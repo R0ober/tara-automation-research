@@ -1,0 +1,2 @@
+script: job.sh
+image: stage1-baseline.sif

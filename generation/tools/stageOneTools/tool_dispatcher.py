@@ -6,8 +6,8 @@ from pathlib import Path
 
 TARADB_PATH = os.path.join(os.path.dirname(__file__), '../../databases/tara_scenarios.db')
 
-def get_taradb_connection():
-    conn = sqlite3.connect(TARADB_PATH)
+def get_taradb_connection(db_path=TARADB_PATH):
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
@@ -35,13 +35,15 @@ def save_threat_scenario_to_db(
     operational_impact: str,
     threat_id: str,
     threat_description: str,
-    root_cause: str
+    root_cause: str,
+    *,
+    db_path=TARADB_PATH,
 ):
     """
     Generically saves any component, asset, damage scenario, and threat scenario 
     into the normalized ISO 21434 database schema, initializing a root attack tree node for Agent 2.
     """
-    conn = get_taradb_connection()
+    conn = get_taradb_connection(db_path)
     cursor = conn.cursor()
     
     try:

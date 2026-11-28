@@ -1,0 +1,32 @@
+Bootstrap: docker
+From: python:3.11-slim
+Stage: iso-index
+
+%files
+    ../../SS_ISO_SAE_21434_2021_EN.pdf /src/SS_ISO_SAE_21434_2021_EN.pdf
+    ../../databases/Seed__ISO__db.py /src/databases/Seed__ISO__db.py
+
+%post
+    pip install --no-cache-dir pymupdf==1.26.5
+    cd /src/databases
+    python3 Seed__ISO__db.py
+
+Bootstrap: docker
+From: python:3.11-slim
+Stage: agent
+
+%files from iso-index
+    /src/databases/iso21434.db /app/databases/iso21434.db
+
+%files
+    ../../agents/stage_1_agent.py /app/agents/stage_1_agent.py
+    ../../agents/model_client.py /app/agents/model_client.py
+    ../../agents/iso_helper_agent.py /app/agents/iso_helper_agent.py
+    ../../tools/stageOneTools/stage_1_tools.py /app/tools/stageOneTools/stage_1_tools.py
+    ../../tools/stageOneTools/tool_dispatcher.py /app/tools/stageOneTools/tool_dispatcher.py
+    ../../APIcaller.py /app/APIcaller.py
+    ../../mitre_attack.db /app/databases/mitre_attack.db
+    ../../databases/Seed_TARA_db.py /app/databases/Seed_TARA_db.py
+
+%post
+    pip install --no-cache-dir openai==1.109.1 requests==2.32.5
