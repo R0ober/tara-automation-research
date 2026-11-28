@@ -2,6 +2,7 @@ import json
 import sqlite3
 import requests
 import re
+from pathlib import Path
 
 MITRE_DB_PATH = "./databases/mitre_attack.db"
 TARA_DB_PATH = "./databases/tara_scenarios.db"
@@ -92,9 +93,14 @@ def search_local_iso_database(query: str, top_k: int = 4) -> str:
     if not words:
         return "No valid search terms provided."
     
-    fts_query = " OR ".join(words)
+    fts_query = " OR ".join(f'"{word}"' for word in words)
 
-    conn = sqlite3.connect(TARA_DB_PATH)
+    # The ISO seeder writes iso21434.db. Older local setups kept iso_chunks
+    # inside the scenario database.
+    index = Path("databases/iso21434.db")
+    if not index.is_file():
+        index = Path(TARA_DB_PATH)
+    conn = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
     cursor = conn.cursor()
     
     # bm25() ranks results by relevance (lower score = better match)
