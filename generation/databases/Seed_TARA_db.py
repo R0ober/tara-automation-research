@@ -63,14 +63,14 @@ CREATE TABLE attack_feasibility (
 );
 """
 
-def create_database():
-    conn = sqlite3.connect(DB_PATH)
-    # Enables foreign key constraints in SQLite
-    conn.execute("PRAGMA foreign_keys = ON;")
-    conn.executescript(schema)
-    conn.commit()
-    conn.close()
-    print("Successfully created and initialized tara_scenarios.db!")
+def create_database(path=DB_PATH):
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.executescript("BEGIN;\n" + schema + "\nCOMMIT;")
+    finally:
+        conn.close()
+    print(f"Initialized scenario database at {path}.")
 
 if __name__ == "__main__":
     create_database()
