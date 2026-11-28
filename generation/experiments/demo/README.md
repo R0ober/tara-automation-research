@@ -16,7 +16,7 @@ Use `ssh minerva 'sacct -j JOB_ID --format=JobID,State,ExitCode'` with the
 printed job ID. The preparation job stores the pinned llama.cpp CUDA image and
 both model files in `~/tara-demo/model-inference/assets` on Minerva. Later
 runs reuse them. The inference and tool-call demos request one L4 GPU.
-The reviewed Stage 1 demo accepts any GPU type in the partition.
+Both Stage 1 demos accept any GPU type in the partition.
 
 ## Model inference
 
@@ -70,3 +70,50 @@ The demo checks the item ID and one component ID against the approved file.
 Open `output/result.json` in the printed run directory to see the input hash,
 tool call, model answer, and verification result.
 If a model reply fails verification, the file includes the failed reply and the reason.
+
+## Generate one Stage 1 candidate
+
+Build the agent image and review the item on your laptop.
+
+```bash
+(cd generation/experiments/demo && apptainer build stage1-baseline/stage1-baseline.sif stage1-baseline/stage1-baseline.def)
+python3 generation/review_and_submit.py \
+  --item shared/architecture/ota-adas/item-definition.json \
+  --job-yaml generation/experiments/demo/stage1-baseline/job.yaml
+```
+
+The demo requests the item reader on turn one. On turn two, it requires a
+tool call and offers only the scenario save tool. The model supplies the arguments. Each run creates
+`output/tara_scenarios.db` and stops after the first successful save.
+If the agent ends without saving, Slurm reports a failure. Read the tool
+calls and errors in `slurm-JOB_ID.log`.
+
+From the run directory on Minerva, print the candidate for human review.
+
+```bash
+python3 -c 'import sqlite3; db = sqlite3.connect("file:output/tara_scenarios.db?mode=ro", uri=True); print(db.execute("SELECT threat_id, asset_id, description, root_cause FROM threat_scenarios").fetchone())'
+```
+
+## Compare direct JSON drafts
+
+Run the GPU asset preparation above, then download the 27B weights once (16.6 GB).
+
+```bash
+python3 infrastructure/minerva/submit.py --job-yaml generation/experiments/demo/direct-json/prepare-27b.yaml
+```
+
+After the download job succeeds, build the client and review the item.
+
+```bash
+(cd generation/experiments/demo && apptainer build direct-json/direct-json.sif direct-json/direct-json.def)
+python3 generation/review_and_submit.py --item shared/architecture/ota-adas/item-definition.json \
+  --job-yaml generation/experiments/demo/direct-json/job.yaml
+```
+
+One GPU runs both models in sequence. Each model receives a short JSON probe,
+then the same prompt, complete item, output schema, and 2,048-token reply limit.
+Read `threat-scenarios.json` and `validation.json` in `output/qwen2.5-1.5b/` and
+`output/qwen3.8-27b/`. Validation checks the structure and references.
+Review the scenario descriptions and assumptions against the item. If a reply
+fails validation, inspect `response.json` for the original model output. Slurm
+reports failure if either model fails. Each model keeps its own results.

@@ -1,0 +1,9 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%files
+    ../../agents/model_client.py /app/model_client.py
+    direct-json/draft.py /app/draft.py
+
+%post
+    pip install --no-cache-dir openai==1.109.1 pydantic==2.12.5
