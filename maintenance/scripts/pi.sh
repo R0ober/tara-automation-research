@@ -21,4 +21,9 @@ if [[ -n "${TARA_MAINTENANCE_MODEL:-}" ]]; then
   MODEL_ARGS=(--model "$TARA_MAINTENANCE_MODEL")
 fi
 
+PI_BIN="${PI_BIN:-}"
+if [[ -n "$PI_BIN" ]]; then
+  exec "$PI_BIN" --approve "${PROVIDER_ARGS[@]}" "${MODEL_ARGS[@]}" "$@"
+fi
+
 exec npx --yes @earendil-works/pi-coding-agent@1.5.2 --approve "${PROVIDER_ARGS[@]}" "${MODEL_ARGS[@]}" "$@"

@@ -1,0 +1,26 @@
+Bootstrap: docker
+From: node:22-bookworm-slim
+
+%files
+    maintenance/pyproject.toml /app/maintenance/pyproject.toml
+    maintenance/src /app/maintenance/src
+    maintenance/scripts /app/maintenance/scripts
+    maintenance/config /app/maintenance/config
+    maintenance/examples /app/maintenance/examples
+    maintenance/experiments /app/maintenance/experiments
+    maintenance/.pi /app/maintenance/.pi
+    shared /app/shared
+
+%post
+    apt-get update
+    apt-get install -y --no-install-recommends python3
+    rm -rf /var/lib/apt/lists/*
+    npm install -g @earendil-works/pi-coding-agent@1.5.2
+    npm cache clean --force
+    mkdir -p /app/maintenance/output
+    chmod +x /app/maintenance/scripts/pi.sh
+
+%environment
+    export PYTHON=/usr/bin/python3
+    export PYTHONPATH=/app/maintenance/src
+    export PI_BIN=/usr/local/bin/pi

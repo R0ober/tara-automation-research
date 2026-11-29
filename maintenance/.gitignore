@@ -19,3 +19,6 @@ output/
 
 # Node extension test temporary reports
 .pi-index-*/
+
+# Built Apptainer container images
+*.sif

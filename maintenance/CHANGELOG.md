@@ -39,6 +39,10 @@ version.
   unaffected-version handling, and existing-TARA conflict review.
 - Repeatable DeepSeek/Pi NVD scenario and roadmap for NVD Boolean semantics,
   incremental updates, independent datasets, and OpenCTI integration.
+- Minerva Apptainer container definition, Slurm job script, and `models.json`
+  generator for running the Pi maintenance agent against a local `llama.cpp`
+  server on Minerva GPUs (`experiments/minerva/`), plus `PI_BIN` launcher
+  override support in `scripts/pi.sh`.
 - Eight-record real NVD evaluation, including unaffected versions, N/A CPE
   conflicts, and feature-specific Mosquitto preconditions.
 - Optional `--tara-output` writer carrying `maintenance_review` in a complete
