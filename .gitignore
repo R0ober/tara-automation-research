@@ -6,6 +6,7 @@ Thumbs.db
 .idea/
 .vscode/
 
+
 # secrets and local configuration. 
 .env
 .env.*
@@ -15,6 +16,7 @@ Thumbs.db
 id_rsa*
 id_ed25519*
 
+
 # common local enviormensts and caches
 .venv/
 venv/
@@ -22,6 +24,7 @@ __pycache__/
 *.py[cod]
 node_modules/
 .cache/
+*.egg-info/
 
 # subprojects can add their own .gitignore files for stack-specific entries.
 
