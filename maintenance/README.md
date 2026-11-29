@@ -299,6 +299,9 @@ For a model-backed smoke test, configure a valid provider and run:
 See [experiments/README.md](experiments/README.md) for DeepSeek configuration,
 the iteration record, and metric definitions.
 
+For running the Pi agent against a local `llama.cpp` server on Chalmers
+Minerva, see [experiments/minerva/README.md](experiments/minerva/README.md).
+
 ## Project layout
 
 ```text

@@ -1,0 +1,50 @@
+# Run Maintenance Pi Agent on Minerva
+
+This setup runs the existing `maintenance` Pi agent (`scripts/pi.sh`, `.pi/extensions/tara-maintenance/`, and `experiments/pi_smoke.py`) on Chalmers Minerva against a local `llama.cpp` server.
+
+## Prerequisites
+
+1. Configure Minerva SSH access as described in [infrastructure/minerva/README.md](../../../infrastructure/minerva/README.md).
+2. Ensure the shared CUDA `llama.cpp` runtime and GGUF weights exist on Minerva (if not already prepared by the Generation demo):
+
+```bash
+python3 infrastructure/minerva/submit.py --job-yaml generation/experiments/demo/prepare-assets/job.yaml
+```
+
+## Build the Maintenance Pi container
+
+From the **repository root**, build `maintenance-pi.sif` once (and rebuild after changing `maintenance/` or `shared/`):
+
+```bash
+apptainer build maintenance/experiments/minerva/maintenance-pi.sif maintenance/experiments/minerva/maintenance-pi.def
+```
+
+The image pre-installs Node.js 22, Python 3, and `@earendil-works/pi-coding-agent@1.5.2` so compute nodes do not require outbound `npx` downloads. Local `.env`, `.venv/`, `data/`, and `output/` directories are excluded from the image.
+
+## Submit the job
+
+From the **repository root**:
+
+```bash
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/job.yaml
+```
+
+Optional Slurm environment overrides (for example via `sbatch --export`):
+
+- `MINERVA_SCENARIO`: `synthetic` (default) or `nvd`
+- `MINERVA_RUNS`: number of independent Pi sessions (default `1`)
+- `MINERVA_ASSETS_DIR`: directory containing `llama-cli-b12648-cuda.sif` and GGUF weights (default `~/tara-demo/model-inference/assets`)
+- `MINERVA_MODEL_FILE`: GGUF filename inside `MINERVA_ASSETS_DIR`
+- `MINERVA_MODEL_ID`: model alias passed to `llama serve` and Pi `models.json`
+- `MINERVA_CTX_SIZE`: context window size (default `8192`)
+
+## Inspect results
+
+Replace `/path/to/your/run` with the remote run directory printed by `submit.py`:
+
+```bash
+ssh minerva 'cat /path/to/your/run/output/pi-example-experiment/summary.json'
+ssh minerva 'cat /path/to/your/run/output/example-pi-report.json'
+```
+
+If the server or Pi run fails, inspect `slurm-<jobid>.log` and `output/server.log` in the remote run directory.
