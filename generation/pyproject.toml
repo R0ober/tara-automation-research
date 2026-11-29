@@ -8,8 +8,11 @@ version = "0.1.0"
 description = "Asset and threat scenario identification from TARA item definitions."
 requires-python = ">=3.11"
 dependencies = [
+    "langchain==1.5.2",
     "langchain-core==1.8.5",
+    "langchain-openai==1.1.9",
     "openai==1.109.1",
+    "pydantic>=2.7.4,<3",
 ]
 
 [tool.setuptools.packages.find]

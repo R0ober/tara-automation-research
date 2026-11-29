@@ -24,6 +24,12 @@ Not yet defined. Record important technical decisions as ADRs in
 
 ## Run Stage 1 locally
 
+From the repository root, install the package in your active virtual environment.
+
+```bash
+pip install -e ./generation/
+```
+
 Start a model server and prepare the Stage 1 databases before running the agent.
 For a local Ollama server with the `qwen3.5-65k` model, run this command from the repository root.
 
@@ -40,7 +46,7 @@ Use `--item` to select another item. If the server requires an API key, set
 
 ## Tests
 
-Run the Stage 1 launcher and database tests from the repository root:
+Run the generation tests from the repository root using the same environment.
 
 ```bash
 python3 -m unittest discover -s generation/tests

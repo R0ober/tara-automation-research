@@ -19,9 +19,9 @@ def _emit(event: str, **fields: object) -> None:
 @after_model
 def log_model_decision(state: AgentState, runtime: Runtime) -> None:
     """Logs the text, reasoning blocks, and tool requests in one model reply."""
-    message = state["messages"][-1]
-    if not isinstance(message, AIMessage):
-        return
+    # LangChain can append a tool acknowledgement after a structured answer.
+    message = next(msg for msg in reversed(state["messages"]) if isinstance(msg, AIMessage))
+    answer = state.get("structured_response")
 
     if isinstance(message.content, list):
         for block in message.content:
@@ -33,6 +33,9 @@ def log_model_decision(state: AgentState, runtime: Runtime) -> None:
     if message.text:
         _emit("model_text", text=message.text)
     for call in message.tool_calls:
+        if answer is not None and call["name"] == type(answer).__name__:
+            _emit("model_answer", call_id=call["id"], answer=call["args"])
+            continue
         _emit("tool_request", call_id=call["id"], name=call["name"], args=call["args"])
     for call in message.invalid_tool_calls:
         _emit("invalid_tool_request", call_id=call["id"], name=call["name"], args=call["args"])
