@@ -17,5 +17,8 @@ output/
 # Generated Pi/session files, if any
 .pi/sessions/
 
+# Node extension test temporary reports
+.pi-index-*/
+
 # Built Apptainer container images
 *.sif
