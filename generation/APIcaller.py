@@ -1,39 +1,15 @@
 import json
-import sqlite3
-import requests
-import re
+import sys
 from pathlib import Path
 
-MITRE_DB_PATH = "./databases/mitre_attack.db"
-TARA_DB_PATH = "./databases/tara_scenarios.db"
+import requests
 
-def get_db_connection():
-    conn = sqlite3.connect(MITRE_DB_PATH)
-    conn.row_factory = sqlite3.Row  
-    return conn
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-# Callback 1: Standard SQL search over ICS + Enterprise MITRE ATT&CK
-def search_mitre_attack(keyword: str, limit: int = 50):
-    search_term = f"%{keyword.lower()}%"
-    
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    query = """
-        SELECT attack_id, domain, name, tactics, platforms, description
-        FROM techniques
-        WHERE LOWER(attack_id) LIKE ? OR LOWER(name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(platforms) LIKE ?
-        LIMIT ?
-    """
-    
-    cursor.execute(query, (search_term, search_term, search_term, search_term, limit))
-    rows = cursor.fetchall()
-    conn.close()
-    
-    # Convert sqlite3.Row objects to standard dictionaries
-    return [dict(row) for row in rows]
+from tara_generation.tools.iso import search_local_iso_database
+from tara_generation.tools.mitre import get_db_connection, search_mitre_attack
 
-# Callback 2: NIST NVD CVE Lookup with SQLite Caching
+
 def check_component_cves(cpe_string: str, nvd_api_key: str = None):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -85,41 +61,3 @@ def check_component_cves(cpe_string: str, nvd_api_key: str = None):
     conn.close()
 
     return cves
-
-def search_local_iso_database(query: str, top_k: int = 4) -> str:
-    """Searches the indexed ISO/SAE 21434 SQLite FTS5 database for relevant clauses."""
-    # Extract clean alphanumeric keywords and join with OR for broad matching
-    words = re.findall(r"\b[a-zA-Z0-9-]{3,}\b", query)
-    if not words:
-        return "No valid search terms provided."
-    
-    fts_query = " OR ".join(f'"{word}"' for word in words)
-
-    # The ISO seeder writes iso21434.db. Older local setups kept iso_chunks
-    # inside the scenario database.
-    index = Path("databases/iso21434.db")
-    if not index.is_file():
-        index = Path(TARA_DB_PATH)
-    conn = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
-    cursor = conn.cursor()
-    
-    # bm25() ranks results by relevance (lower score = better match)
-    cursor.execute("""
-        SELECT page_num, content 
-        FROM iso_chunks 
-        WHERE iso_chunks MATCH ? 
-        ORDER BY bm25(iso_chunks) 
-        LIMIT ?
-    """, (fts_query, top_k))
-    
-    results = cursor.fetchall()
-    conn.close()
-
-    if not results:
-        return "No matching sections found in ISO/SAE 21434."
-
-    formatted = []
-    for page_num, content in results:
-        formatted.append(f"[Page {page_num}]:\n{content}")
-        
-    return "\n\n---\n\n".join(formatted)

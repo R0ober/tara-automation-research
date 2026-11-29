@@ -14,6 +14,8 @@ This subproject generates TARA content from the shared reference architecture:
 ## Current status
 
 Stage 1 reads an item definition and calls tools through a model server.
+The Stage 1 loop and its tool schemas live in `src/tara_generation/agents/stage_1/`.
+The Python functions that read the item, query the indexes, and save scenarios live in `src/tara_generation/tools/`.
 
 ## Planned implementation
 
@@ -23,7 +25,7 @@ Not yet defined. Record important technical decisions as ADRs in
 ## Run Stage 1 locally
 
 Start a model server and prepare the Stage 1 databases before running the agent.
-For a local Ollama server with, run this command from the repository root.
+For a local Ollama server with the `qwen3.5-65k` model, run this command from the repository root.
 
 ```bash
 (
@@ -38,7 +40,11 @@ Use `--item` to select another item. If the server requires an API key, set
 
 ## Tests
 
-Not yet defined. Planned test types: unit tests and formal-analysis integration tests.
+Run the Stage 1 launcher and database tests from the repository root:
+
+```bash
+python3 -m unittest discover -s generation/tests
+```
 
 ## Known limitations
 

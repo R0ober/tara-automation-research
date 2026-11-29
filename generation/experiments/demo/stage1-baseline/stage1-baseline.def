@@ -19,14 +19,11 @@ Stage: agent
     /src/databases/iso21434.db /app/databases/iso21434.db
 
 %files
-    ../../agents/stage_1_agent.py /app/agents/stage_1_agent.py
-    ../../agents/model_client.py /app/agents/model_client.py
-    ../../agents/iso_helper_agent.py /app/agents/iso_helper_agent.py
-    ../../tools/stageOneTools/stage_1_tools.py /app/tools/stageOneTools/stage_1_tools.py
-    ../../tools/stageOneTools/tool_dispatcher.py /app/tools/stageOneTools/tool_dispatcher.py
-    ../../APIcaller.py /app/APIcaller.py
+    ../../src/tara_generation /app/src/tara_generation
     ../../mitre_attack.db /app/databases/mitre_attack.db
-    ../../databases/Seed_TARA_db.py /app/databases/Seed_TARA_db.py
+
+%environment
+    export PYTHONPATH=/app/src
 
 %post
-    pip install --no-cache-dir openai==1.109.1 requests==2.32.5
+    pip install --no-cache-dir openai==1.109.1

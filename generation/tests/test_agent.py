@@ -1,16 +1,18 @@
-from stage_1_agent import run_tara_agent
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
 
-system_prompt = """
-You are an expert Automotive Cybersecurity Engineer specializing in TARA (Threat Analysis and Risk Assessment) 
-according to ISO/SAE 21434. Your job is to analyze item definitions, look up relevant MITRE ATT&CK techniques, 
-and identify component vulnerabilities using your tools.
-"""
 
-user_prompt = """
-Please load the braking system item definition (AUTO-BBW-01), identify the core components, 
-and search our local MITRE ATT&CK database for firmware or CAN bus related threats that could impact them.
-"""
-
-final_answer = run_tara_agent(system_prompt, user_prompt, model_name="gpt-4o")
-print("\n--- Final Agent TARA Report ---")
-print(final_answer)
+class Stage1LauncherTest(unittest.TestCase):
+    def test_checkout_launcher_validates_input_from_another_directory(self):
+        launcher = Path(__file__).resolve().parents[1] / "agents/stage_1_agent.py"
+        with tempfile.TemporaryDirectory() as workdir:
+            Path(workdir, "invalid.json").write_text("{}", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(launcher), "--item", "invalid.json"],
+                cwd=workdir, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Expected a non-empty item_definition.item_id", result.stderr)

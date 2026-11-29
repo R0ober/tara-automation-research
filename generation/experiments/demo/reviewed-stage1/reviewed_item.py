@@ -5,9 +5,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from model_client import create_client, read_model_settings
-from stage_1_tools import stage1_tools
-from tool_dispatcher import get_item_definition
+from tara_generation.model_client import create_client, read_model_settings
+from tara_generation.agents.stage_1.tool_schemas import stage1_tools
+from tara_generation.tools.item_definition import get_item_definition
 
 
 def write_result(path, result):

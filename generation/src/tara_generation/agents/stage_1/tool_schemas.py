@@ -1,5 +1,3 @@
-# tools/stage_1_tools.py
-
 stage1_tools = [
     {
         "type": "function",

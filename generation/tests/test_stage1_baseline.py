@@ -1,12 +1,16 @@
 import json
 import sqlite3
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from generation.agents.stage_1_agent import create_database, run_stage1_agent
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from tara_generation.agents.stage_1.agent import run_stage1_agent
+from tara_generation.tools.scenarios import create_database
 
 
 def call(name, arguments):

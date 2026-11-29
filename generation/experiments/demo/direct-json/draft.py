@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from model_client import create_client, read_model_settings
+from tara_generation.model_client import create_client, read_model_settings
 
 
 class Scenario(BaseModel):

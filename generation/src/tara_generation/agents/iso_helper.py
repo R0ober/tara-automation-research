@@ -1,11 +1,4 @@
-
-import os
-import sys
-
-# Add parent directory to path so it can find APIcaller from the root
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-from APIcaller import search_local_iso_database
+from tara_generation.tools.iso import search_local_iso_database
 
 
 def query_iso_expert(question: str, *, client, model: str) -> str:

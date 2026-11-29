@@ -39,5 +39,5 @@ echo "Model: $weights"
 sha256sum input/item-definition.json
 apptainer exec --pwd /app --bind ./input:/input:ro --bind ./output:/output \
     --env "OPENAI_BASE_URL=$endpoint/v1" --env "OPENAI_MODEL=$model_alias" \
-    ./image.sif python3 -u /app/agents/stage_1_agent.py --item /input/item-definition.json \
+    ./image.sif python3 -u -m tara_generation.agents.stage_1.agent --item /input/item-definition.json \
     --first-scenario-db /output/tara_scenarios.db
