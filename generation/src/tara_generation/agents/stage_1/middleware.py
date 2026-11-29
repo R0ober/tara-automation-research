@@ -1,0 +1,65 @@
+"""Trace the model decisions and tool results in a Stage 1 run."""
+
+import json
+import sys
+from collections.abc import Callable
+from time import perf_counter
+
+from langchain.agents.middleware import AgentState, ToolCallRequest, after_model, wrap_tool_call
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.runtime import Runtime
+
+
+def _emit(event: str, **fields: object) -> None:
+    line = json.dumps({"event": event, **fields}, ensure_ascii=False)
+    sys.stderr.write(line + "\n")
+    sys.stderr.flush()
+
+
+@after_model
+def log_model_decision(state: AgentState, runtime: Runtime) -> None:
+    """Logs the text, reasoning blocks, and tool requests in one model reply."""
+    message = state["messages"][-1]
+    if not isinstance(message, AIMessage):
+        return
+
+    if isinstance(message.content, list):
+        for block in message.content:
+            if isinstance(block, dict) and block.get("type") in {"reasoning", "thinking"}:
+                text = block.get("reasoning") or block.get("thinking") or block.get("text")
+                if isinstance(text, str) and text:
+                    _emit("model_reasoning", text=text)
+
+    if message.text:
+        _emit("model_text", text=message.text)
+    for call in message.tool_calls:
+        _emit("tool_request", call_id=call["id"], name=call["name"], args=call["args"])
+    for call in message.invalid_tool_calls:
+        _emit("invalid_tool_request", call_id=call["id"], name=call["name"], args=call["args"])
+
+
+@wrap_tool_call
+def log_tool_result(
+    request: ToolCallRequest,
+    handler: Callable[[ToolCallRequest], ToolMessage],
+) -> ToolMessage:
+    """Times an item tool call and logs its result or the error it raised."""
+    call = request.tool_call
+    identity = {"call_id": call["id"], "name": call["name"]}
+    start = perf_counter()
+    try:
+        result = handler(request)
+    except Exception as error:
+        elapsed_ms = round((perf_counter() - start) * 1000, 2)
+        _emit("tool_error", **identity, elapsed_ms=elapsed_ms, error=str(error))
+        raise
+
+    elapsed_ms = round((perf_counter() - start) * 1000, 2)
+    output = result.content
+    if isinstance(output, str):
+        try:
+            output = json.loads(output)
+        except json.JSONDecodeError:
+            pass  # Some tools return plain text, including error messages.
+    _emit("tool_result", **identity, elapsed_ms=elapsed_ms, status=result.status, output=output)
+    return result
