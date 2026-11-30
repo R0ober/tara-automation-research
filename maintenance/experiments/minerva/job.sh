@@ -12,7 +12,7 @@ assets="${MINERVA_ASSETS_DIR:-$HOME/tara-demo/model-inference/assets}"
 runtime="$assets/llama-cli-b12648-cuda.sif"
 weights="${MINERVA_MODEL_FILE:-91cad51170dc346986eccefdc2dd33a9da36ead9-qwen2.5-1.5b-instruct-q4_k_m.gguf}"
 model_id="${MINERVA_MODEL_ID:-qwen2.5-1.5b-instruct}"
-ctx_size="${MINERVA_CTX_SIZE:-8192}"
+ctx_size="${MINERVA_CTX_SIZE:-16384}"
 scenario="${MINERVA_SCENARIO:-synthetic}"
 runs="${MINERVA_RUNS:-1}"
 

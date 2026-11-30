@@ -12,7 +12,7 @@ def build_models_config(
     endpoint: str,
     model_id: str = "qwen2.5-1.5b-instruct",
     provider: str = "llama-cpp",
-    context_window: int = 8192,
+    context_window: int = 16384,
     max_tokens: int = 2048,
 ) -> dict[str, object]:
     """Return a Pi models.json payload targeting an OpenAI-compatible server."""
@@ -49,7 +49,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--endpoint", required=True, help="Server base URL (e.g. http://127.0.0.1:8080)")
     parser.add_argument("--model-id", default="qwen2.5-1.5b-instruct")
     parser.add_argument("--provider", default="llama-cpp")
-    parser.add_argument("--context-window", type=int, default=8192)
+    parser.add_argument("--context-window", type=int, default=16384)
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--output", type=Path, required=True, help="Destination models.json path")
     args = parser.parse_args(argv)
