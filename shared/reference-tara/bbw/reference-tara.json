@@ -269,7 +269,7 @@
             "title": "Unauthorized diagnostic brake-demand override",
             "target_component": "COMP-VDCM",
             "target_interface": "CONN-BRK-01",
-            "vulnerability_reference": "VDCM permits a brake-demand override while driving without checking the client’s authority for that operation.",
+            "vulnerability_reference": "VDCM permits a brake-demand override while driving without checking the client’s authority for that operation (related BLE stack vulnerability: CVE-2020-24490 on BlueZ 5.54).",
             "technical_detail": "Workshop access requires a paired client within BLE range or a physical connection to the diagnostic connector. The VDCM accepts the override through either interface. The model leaves override priority relative to pedal demand and override duration unspecified.",
             "attack_potential": {
               "elapsed_time": {
