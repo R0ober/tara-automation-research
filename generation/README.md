@@ -1,8 +1,17 @@
 # Generation
 
-The launcher reviews the item in TARAV. After approval, Minerva generates
-asset candidates, consolidates the inventory, and identifies threat scenarios.
-The launcher downloads the SQLite database and JSON report to the local run directory.
+Generates the first steps of a TARA (ISO/SAE 21434) from an item definition:
+
+1. **Asset identification**: propose assets for each function, then merge them
+   into one inventory.
+2. **Threat scenario identification**: propose threat scenarios for each asset.
+
+You review the item in TARAV first. After approval, the jobs run on the
+Minerva GPU cluster, and the launcher downloads every result to a local run
+folder.
+
+New here? Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). It explains the
+data flow, the folders, and the words we use.
 
 ## Prepare Minerva
 
@@ -18,26 +27,45 @@ python3 infrastructure/minerva/submit.py --job-yaml generation/experiments/demo/
 
 ## Run the pipeline
 
-Build TARAV and the client image on your laptop. Rebuild the image when the
-generation package changes.
+Build TARAV and the client image on your laptop. Rebuild the image whenever
+anything in `src/` changes, because Minerva runs the code inside the image.
 
 ```bash
 (cd generation/tarav && go build -o bin/tarav ./cmd/tarav)
 (cd generation/experiments/demo && apptainer build pipeline/client.sif pipeline/client.def)
-python3 generation/review_and_submit.py --item shared/architecture/ota-adas/item-definition.json
+python3 -m generation.launcher.review_and_submit --item shared/architecture/ota-adas/item-definition.json
 ```
 
-Keep the launcher running while the jobs execute. It prints each job ID and
-download location. To run Stage 2 again from an existing Stage 1 run, use
-`python3 generation/orchestrator.py --run-dir <run-directory>`.
+Run the launcher from the repository root. Keep it running while the jobs
+execute. It prints each job ID and download location.
 
-To recover failed or unfinished assets, use the same Stage 1 run directory and
-add `--resume-from <previous-stage2-directory>/scenarios.db`. Recovery writes
-to a new directory. Each asset's JSON entry lists its attempts and outcomes.
-
-## Test locally
+To run Stage 2 again from an existing Stage 1 run folder:
 
 ```bash
-pip install -e ./generation
-python3 -m unittest discover -s generation/tests
+python3 -m generation.launcher.rerun_scenarios --run-dir <stage1-folder>
+```
+
+To retry only the failed or unfinished assets, add
+`--resume-from <stage1-folder>/<stage2-folder>/scenarios.db`. Each run writes
+to a new `stage2-*` folder. In `threat-scenarios.json`, every asset lists its
+attempts and their outcomes.
+
+## Develop and test locally
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e "./generation[dev]"
+pytest generation/tests                 # all tests, no GPU or Minerva needed
+ruff check generation && ruff format generation
+```
+
+`tests/test_model_surface.py` records everything the agents send to the
+model. If it fails, your change alters agent behaviour. See the test's
+docstring before you regenerate its golden file.
+
+You can run a single step locally against any OpenAI-compatible server:
+
+```bash
+export OPENAI_BASE_URL=http://127.0.0.1:8080/v1 OPENAI_MODEL=<model>
+python -m tara_generation.asset_identification.propose --item <item.json> --function-id FUNC-01
 ```
