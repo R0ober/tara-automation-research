@@ -35,33 +35,43 @@ def write_stage2_inputs(folder: Path, asset_names=("A", "B")) -> tuple[Path, Pat
         ``(item_path, inventory_path)``.
     """
     item = folder / "item.json"
-    item.write_text(json.dumps({
-        "item_definition": {"item_id": "I", "functions": [{"function_id": "F", "name": "Brake"}]},
-        "assets": [{"asset_id": "SRC", "damage_scenarios": [{"damage_id": "DS-1", "description": "Crash"}]}],
-    }))
+    item.write_text(
+        json.dumps(
+            {
+                "item_definition": {"item_id": "I", "functions": [{"function_id": "F", "name": "Brake"}]},
+                "assets": [{"asset_id": "SRC", "damage_scenarios": [{"damage_id": "DS-1", "description": "Crash"}]}],
+            }
+        )
+    )
     assets = [
         {
             "asset_id": name,
             "name": name,
-            "requirements": [{
-                "source_candidate_id": f"{name}-claim",
-                "function_id": "F",
-                "security_property": "integrity",
-                "rationale": "Needed by F",
-                "evidence": [{"element_id": "F", "pointer": "/item_definition/functions/0"}],
-            }],
+            "requirements": [
+                {
+                    "source_candidate_id": f"{name}-claim",
+                    "function_id": "F",
+                    "security_property": "integrity",
+                    "rationale": "Needed by F",
+                    "evidence": [{"element_id": "F", "pointer": "/item_definition/functions/0"}],
+                }
+            ],
         }
         for name in asset_names
     ]
     inventory = folder / "inventory.json"
-    inventory.write_text(json.dumps({
-        "schema_version": 1,
-        "review_status": "unreviewed",
-        "item_id": "I",
-        "input_sha256": hashlib.sha256(item.read_bytes()).hexdigest(),
-        "candidate_inventory_sha256": "0" * 64,
-        "assets": assets,
-    }))
+    inventory.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "review_status": "unreviewed",
+                "item_id": "I",
+                "input_sha256": hashlib.sha256(item.read_bytes()).hexdigest(),
+                "candidate_inventory_sha256": "0" * 64,
+                "assets": assets,
+            }
+        )
+    )
     return item, inventory
 
 

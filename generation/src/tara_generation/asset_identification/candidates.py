@@ -63,9 +63,7 @@ def generate_candidate_inventory(model: BaseChatModel, item_path: Path, output: 
     """
     item_bytes = item_path.read_bytes()
     item = parse_item_definition(item_bytes)
-    function_passes = [
-        {"function_id": function_id, "status": "pending"} for function_id in declared_function_ids(item)
-    ]
+    function_passes = [{"function_id": function_id, "status": "pending"} for function_id in declared_function_ids(item)]
     inventory = {
         "schema_version": 1,
         "item_id": item["item_definition"]["item_id"],

@@ -3,7 +3,6 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from helpers import write_stage2_inputs
 
 from generation.launcher.checks import (
     check_candidate_inventory,
@@ -14,6 +13,8 @@ from generation.launcher.checks import (
 from generation.launcher.minerva import parse_job_state
 from tara_generation.threat_scenarios.prepare import prepare_database
 from tara_generation.threat_scenarios.store import ScenarioStore
+
+from helpers import write_stage2_inputs
 
 
 def check_functions(*function_ids):

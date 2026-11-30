@@ -1,9 +1,10 @@
 """Pytest fixtures shared by all test files."""
 
 import pytest
-from helpers import BBW_ITEM, OTA_ITEM
 
 from tara_generation.item.lookup import load_item_definition
+
+from helpers import BBW_ITEM, OTA_ITEM
 
 
 @pytest.fixture

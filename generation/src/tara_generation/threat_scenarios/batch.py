@@ -65,9 +65,7 @@ def run_batch(
             attempt = store.start_attempt(asset_id)
             print(f"Processing {asset_id}, attempt {attempt}", flush=True)
             try:
-                count = run_asset_pass(
-                    model, item, store, asset_id, mitre_db=mitre_db, previous_error=previous_error
-                )
+                count = run_asset_pass(model, item, store, asset_id, mitre_db=mitre_db, previous_error=previous_error)
             except Exception as error:
                 # Record the failure and carry on with the next asset.
                 message = f"{type(error).__name__}: {error}"

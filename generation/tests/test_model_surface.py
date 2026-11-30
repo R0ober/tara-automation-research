@@ -23,7 +23,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from helpers import ARCHITECTURE, ScriptedModel, tool_call
 from langchain_core.messages import convert_to_openai_messages
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
@@ -33,6 +32,8 @@ from tara_generation.asset_identification.propose import propose_assets
 from tara_generation.config import ASSET_IDENTIFICATION_CHAT, THREAT_SCENARIO_CHAT, create_chat_model
 from tara_generation.files import sha256_of_file
 from tara_generation.threat_scenarios.batch import run_batch
+
+from helpers import ARCHITECTURE, ScriptedModel, tool_call
 
 GOLDEN = Path(__file__).parent / "golden" / "model_surface.json"
 
@@ -50,11 +51,13 @@ class RecordingModel(ScriptedModel):
         return self
 
     def _generate(self, messages, *args, **kwargs):
-        self.requests.append({
-            "tools": self.bound_tools,
-            "bind_options": self.bind_options,
-            "messages": convert_to_openai_messages(messages),
-        })
+        self.requests.append(
+            {
+                "tools": self.bound_tools,
+                "bind_options": self.bind_options,
+                "messages": convert_to_openai_messages(messages),
+            }
+        )
         return super()._generate(messages, *args, **kwargs)
 
 
@@ -68,19 +71,22 @@ def propose_surface():
     prefix = "/components/3/hosted_software"
     field = "security_configuration/secoc_freshness_counter_enabled"
     candidate = {
-        "name": "Freshness counter", "security_property": "Integrity",
+        "name": "Freshness counter",
+        "security_property": "Integrity",
         "justification": "A replayed brake command would bypass the freshness check.",
         "evidence": [{"element_id": "COMP-EBCM", "pointer": f"{prefix}/0/{field}"}],
     }
     corrected = dict(candidate, evidence=[{"element_id": "COMP-EBCM", "pointer": f"{prefix}/1/{field}"}])
-    model = record([
-        tool_call("list_item_elements", "list", kind="components"),
-        tool_call("inspect_item_element", "inspect-function", element_id="FUNC-BRK-03"),
-        tool_call("get_related_elements", "related", element_id="COMP-EBCM"),
-        tool_call("inspect_item_element", "inspect-component", element_id="COMP-EBCM"),
-        tool_call("FunctionCandidates", "answer-1", candidates=[candidate]),
-        tool_call("FunctionCandidates", "answer-2", candidates=[corrected]),
-    ])
+    model = record(
+        [
+            tool_call("list_item_elements", "list", kind="components"),
+            tool_call("inspect_item_element", "inspect-function", element_id="FUNC-BRK-03"),
+            tool_call("get_related_elements", "related", element_id="COMP-EBCM"),
+            tool_call("inspect_item_element", "inspect-component", element_id="COMP-EBCM"),
+            tool_call("FunctionCandidates", "answer-1", candidates=[candidate]),
+            tool_call("FunctionCandidates", "answer-2", candidates=[corrected]),
+        ]
+    )
     trace = io.StringIO()
     with redirect_stderr(trace):
         result = propose_assets(model, item, "FUNC-BRK-03")
@@ -91,17 +97,33 @@ def propose_surface():
 def candidate_inventory_surface(folder: Path):
     """The candidate inventory file written for a small item."""
     item = folder / "item.json"
-    item.write_text(json.dumps({"item_definition": {"item_id": "DEMO", "functions": [
-        {"function_id": "F1", "name": "Read speed"}, {"function_id": "F2", "name": "Show speed"},
-    ]}}))
-    candidate = {"name": "Speed", "security_property": "Integrity", "justification": "Shown to the driver.",
-                 "evidence": [{"element_id": "F1", "pointer": "/item_definition/functions/0/name"}]}
-    model = record([
-        tool_call("inspect_item_element", "a", element_id="F1"),
-        tool_call("FunctionCandidates", "b", candidates=[candidate]),
-        tool_call("inspect_item_element", "c", element_id="F2"),
-        tool_call("FunctionCandidates", "d", candidates=[]),
-    ])
+    item.write_text(
+        json.dumps(
+            {
+                "item_definition": {
+                    "item_id": "DEMO",
+                    "functions": [
+                        {"function_id": "F1", "name": "Read speed"},
+                        {"function_id": "F2", "name": "Show speed"},
+                    ],
+                }
+            }
+        )
+    )
+    candidate = {
+        "name": "Speed",
+        "security_property": "Integrity",
+        "justification": "Shown to the driver.",
+        "evidence": [{"element_id": "F1", "pointer": "/item_definition/functions/0/name"}],
+    }
+    model = record(
+        [
+            tool_call("inspect_item_element", "a", element_id="F1"),
+            tool_call("FunctionCandidates", "b", candidates=[candidate]),
+            tool_call("inspect_item_element", "c", element_id="F2"),
+            tool_call("FunctionCandidates", "d", candidates=[]),
+        ]
+    )
     output = folder / "asset-candidates.json"
     with redirect_stderr(io.StringIO()):
         generate_candidate_inventory(model, item, output)
@@ -109,17 +131,38 @@ def candidate_inventory_surface(folder: Path):
 
 
 def consolidate_surface():
-    inventory = {"schema_version": 1, "item_id": "ITEM", "input_sha256": "a" * 64, "functions": [
-        {"function_id": function_id, "status": "completed", "candidates": [{
-            "candidate_id": f"{function_id}:1", "name": "Demand", "security_property": prop,
-            "justification": f"Used by {function_id}",
-            "evidence": [{"element_id": "C1", "pointer": "/components/0"}],
-        }]}
-        for function_id, prop in [("F1", "Integrity"), ("F2", "Authenticity")]
-    ]}
-    model = record([tool_call("Grouping", "group", groups=[
-        {"name": "Brake demand", "candidate_ids": ["F2:1", "F1:1"]},
-    ])])
+    inventory = {
+        "schema_version": 1,
+        "item_id": "ITEM",
+        "input_sha256": "a" * 64,
+        "functions": [
+            {
+                "function_id": function_id,
+                "status": "completed",
+                "candidates": [
+                    {
+                        "candidate_id": f"{function_id}:1",
+                        "name": "Demand",
+                        "security_property": prop,
+                        "justification": f"Used by {function_id}",
+                        "evidence": [{"element_id": "C1", "pointer": "/components/0"}],
+                    }
+                ],
+            }
+            for function_id, prop in [("F1", "Integrity"), ("F2", "Authenticity")]
+        ],
+    }
+    model = record(
+        [
+            tool_call(
+                "Grouping",
+                "group",
+                groups=[
+                    {"name": "Brake demand", "candidate_ids": ["F2:1", "F1:1"]},
+                ],
+            )
+        ]
+    )
     result = consolidate(model, json.dumps(inventory).encode())
     return {"requests": model.requests, "result": result}
 
@@ -131,21 +174,39 @@ def scenarios_surface(folder: Path):
     item_id = json.loads(item.read_bytes())["item_definition"]["item_id"]
 
     inventory = folder / "consolidated-inventory.json"
-    inventory.write_text(json.dumps({
-        "schema_version": 1, "review_status": "unreviewed", "item_id": item_id,
-        "input_sha256": sha256_of_file(item),
-        "candidate_inventory_sha256": "b" * 64,
-        "assets": [{"asset_id": "OTA:asset:FUNC-01:1", "name": "Braking request", "requirements": [{
-            "function_id": "FUNC-01", "source_candidate_id": "FUNC-01:1", "security_property": "integrity",
-            "rationale": "A forged request causes unwanted braking.",
-            "evidence": [{"element_id": "COMP-ADAS", "pointer": "/components/1/role"}],
-        }]}],
-    }))
+    inventory.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "review_status": "unreviewed",
+                "item_id": item_id,
+                "input_sha256": sha256_of_file(item),
+                "candidate_inventory_sha256": "b" * 64,
+                "assets": [
+                    {
+                        "asset_id": "OTA:asset:FUNC-01:1",
+                        "name": "Braking request",
+                        "requirements": [
+                            {
+                                "function_id": "FUNC-01",
+                                "source_candidate_id": "FUNC-01:1",
+                                "security_property": "integrity",
+                                "rationale": "A forged request causes unwanted braking.",
+                                "evidence": [{"element_id": "COMP-ADAS", "pointer": "/components/1/role"}],
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
     mitre = folder / "mitre.db"
     with closing(sqlite3.connect(mitre)) as db, db:
         db.execute("CREATE TABLE techniques (attack_id, domain, name, tactics, platforms, description)")
-        db.execute("INSERT INTO techniques VALUES ('T0001', 'ICS', 'Spoof Reporting Message', 'evasion', "
-                   "'Control Server', 'Adversaries may spoof brake messages.')")
+        db.execute(
+            "INSERT INTO techniques VALUES ('T0001', 'ICS', 'Spoof Reporting Message', 'evasion', "
+            "'Control Server', 'Adversaries may spoof brake messages.')"
+        )
 
     scenario = {
         "description": "A forged deceleration request reaches the braking controller.",
@@ -155,14 +216,18 @@ def scenarios_surface(folder: Path):
         "assumptions": ["The CAN bus is reachable."],
     }
     fixed = dict(scenario, evidence=[{"element_id": "COMP-ADAS", "pointer": "/components/1/role"}])
-    first = record([
-        tool_call("lookup_mitre", "mitre", keyword="spoof"),
-        tool_call("AssetScenarios", "answer-1", scenarios=[scenario]),
-    ])
-    second = record([
-        tool_call("inspect_item_element", "inspect", element_id="COMP-ADAS"),
-        tool_call("AssetScenarios", "answer-2", scenarios=[fixed]),
-    ])
+    first = record(
+        [
+            tool_call("lookup_mitre", "mitre", keyword="spoof"),
+            tool_call("AssetScenarios", "answer-1", scenarios=[scenario]),
+        ]
+    )
+    second = record(
+        [
+            tool_call("inspect_item_element", "inspect", element_id="COMP-ADAS"),
+            tool_call("AssetScenarios", "answer-2", scenarios=[fixed]),
+        ]
+    )
     runs = []
     checkpoint = None
     for name, model in (("first", first), ("second", second)):
@@ -171,11 +236,13 @@ def scenarios_surface(folder: Path):
         with redirect_stderr(io.StringIO()), patch("sys.stdout", io.StringIO()):
             complete = run_batch(model, item, inventory, output, mitre, resume_from=checkpoint)
         checkpoint = output / "scenarios.db"
-        runs.append({
-            "complete": complete,
-            "requests": model.requests,
-            "report": json.loads((output / "threat-scenarios.json").read_text(encoding="utf-8")),
-        })
+        runs.append(
+            {
+                "complete": complete,
+                "requests": model.requests,
+                "report": json.loads((output / "threat-scenarios.json").read_text(encoding="utf-8")),
+            }
+        )
     return runs
 
 
@@ -186,9 +253,12 @@ def model_settings_surface():
         for name, chat_settings in (("proposal", ASSET_IDENTIFICATION_CHAT), ("scenarios", THREAT_SCENARIO_CHAT)):
             model = create_chat_model(chat_settings)
             settings[name] = {
-                "model": model.model_name, "base_url": model.openai_api_base,
-                "temperature": model.temperature, "timeout": model.request_timeout,
-                "max_tokens": model.max_tokens, "max_retries": model.max_retries,
+                "model": model.model_name,
+                "base_url": model.openai_api_base,
+                "temperature": model.temperature,
+                "timeout": model.request_timeout,
+                "max_tokens": model.max_tokens,
+                "max_retries": model.max_retries,
                 "api_key": model.openai_api_key.get_secret_value(),
             }
     return settings

@@ -23,12 +23,14 @@ def test_each_run_reads_its_own_item(bbw_item, ota_item):
         assets = tools["list_item_elements"].invoke({"kind": "assets"})
         assert asset_id in [asset["id"] for asset in assets]
 
-        reply = tools["inspect_item_element"].invoke({
-            "type": "tool_call",
-            "name": "inspect_item_element",
-            "id": "inspect-1",
-            "args": {"element_id": asset_id},
-        })
+        reply = tools["inspect_item_element"].invoke(
+            {
+                "type": "tool_call",
+                "name": "inspect_item_element",
+                "id": "inspect-1",
+                "args": {"element_id": asset_id},
+            }
+        )
         record = json.loads(reply.content)["record"]
         assert reply.tool_call_id == "inspect-1"
         assert record["asset_id"] == asset_id

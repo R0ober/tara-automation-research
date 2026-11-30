@@ -3,10 +3,11 @@ import sys
 from unittest.mock import patch
 
 import pytest
-from helpers import BBW_ITEM, ScriptedModel, tool_call
 
 from tara_generation.asset_identification import candidates
 from tara_generation.files import sha256_of_file
+
+from helpers import BBW_ITEM, ScriptedModel, tool_call
 
 CANDIDATE = {
     "name": "Position",

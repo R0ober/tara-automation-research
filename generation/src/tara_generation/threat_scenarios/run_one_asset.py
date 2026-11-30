@@ -27,9 +27,7 @@ def main() -> None:
     try:
         model = create_chat_model(THREAT_SCENARIO_CHAT)
         with ScenarioStore.open(args.database) as store:
-            count = run_asset_pass(
-                model, args.item, store, args.asset_id, mitre_db=args.mitre_db, iso_db=args.iso_db
-            )
+            count = run_asset_pass(model, args.item, store, args.asset_id, mitre_db=args.mitre_db, iso_db=args.iso_db)
     except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(1, f"Asset pass failed: {error}\n")
     print(f"Saved {count} scenarios for {args.asset_id}")

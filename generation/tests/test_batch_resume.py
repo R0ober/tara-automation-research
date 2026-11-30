@@ -1,9 +1,22 @@
 import json
 from unittest.mock import patch
 
+from tara_generation.threat_scenarios.batch import run_batch
+
 from helpers import write_stage2_inputs
 
-from tara_generation.threat_scenarios.batch import run_batch
+
+def fake_asset_pass(visited: list[str], failing_asset: str | None):
+    """A stand-in for run_asset_pass: records the asset, then fails or saves no scenarios."""
+
+    def fake_pass(model, item_path, store, asset_id, **kwargs):
+        visited.append(asset_id)
+        if asset_id == failing_asset:
+            raise TimeoutError("deadline")
+        store.save_scenarios(asset_id, [])
+        return 0
+
+    return fake_pass
 
 
 def test_only_the_failed_asset_runs_again_and_the_history_survives(tmp_path):
@@ -16,13 +29,7 @@ def test_only_the_failed_asset_runs_again_and_the_history_survives(tmp_path):
         output = tmp_path / str(run)
         output.mkdir()
         visited = []
-
-        def fake_pass(model, item_path, store, asset_id, **kwargs):
-            visited.append(asset_id)
-            if run == 0 and asset_id == "B":
-                raise TimeoutError("deadline")
-            store.save_scenarios(asset_id, [])
-            return 0
+        fake_pass = fake_asset_pass(visited, failing_asset="B" if run == 0 else None)
 
         with patch("tara_generation.threat_scenarios.batch.run_asset_pass", side_effect=fake_pass):
             complete = run_batch(None, item, inventory, output, tmp_path / "mitre.db", resume_from=checkpoint)

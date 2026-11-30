@@ -72,9 +72,7 @@ def index_candidates(inventory: CompletedCandidateInventory) -> CandidateIndex:
 
 def ask_model_to_group(model: BaseChatModel, candidates: CandidateIndex) -> list[AssetGroup]:
     """Asks the model which candidates describe the same asset."""
-    records = [
-        {"function_id": function_id, **candidate.model_dump()} for function_id, candidate in candidates.values()
-    ]
+    records = [{"function_id": function_id, **candidate.model_dump()} for function_id, candidate in candidates.values()]
     agent = create_structured_agent(model, Grouping, instructions=GROUP_CANDIDATES_INSTRUCTIONS)
     result = agent.invoke(
         {"messages": [{"role": "user", "content": json.dumps(records)}]},
@@ -104,18 +102,22 @@ def build_assets(item_id: str, groups: list[AssetGroup], candidates: CandidateIn
         requirements = []
         for candidate_id in sorted(group.candidate_ids):
             function_id, candidate = candidates[candidate_id]
-            requirements.append({
-                "function_id": function_id,
-                "source_candidate_id": candidate_id,
-                "security_property": candidate.security_property.lower(),
-                "rationale": candidate.justification,
-                "evidence": [citation.model_dump() for citation in candidate.evidence],
-            })
-        assets.append({
-            "asset_id": f"{item_id}:asset:{min(group.candidate_ids)}",
-            "name": group.name,
-            "requirements": requirements,
-        })
+            requirements.append(
+                {
+                    "function_id": function_id,
+                    "source_candidate_id": candidate_id,
+                    "security_property": candidate.security_property.lower(),
+                    "rationale": candidate.justification,
+                    "evidence": [citation.model_dump() for citation in candidate.evidence],
+                }
+            )
+        assets.append(
+            {
+                "asset_id": f"{item_id}:asset:{min(group.candidate_ids)}",
+                "name": group.name,
+                "requirements": requirements,
+            }
+        )
     return assets
 
 

@@ -1,11 +1,12 @@
 import json
 
 import pytest
-from helpers import write_stage2_inputs
 
 from tara_generation.errors import InvalidCitationError, InvalidInputError
 from tara_generation.threat_scenarios.prepare import prepare_database
 from tara_generation.threat_scenarios.store import ScenarioStore
+
+from helpers import write_stage2_inputs
 
 
 def edit_requirement(inventory, **changes):

@@ -164,8 +164,8 @@ class NewScenario:
 class ScenarioStore:
     """An open ``scenarios.db``. Use it as a context manager so it is closed:
 
-        with ScenarioStore.open(path) as store:
-            store.unfinished_assets()
+    with ScenarioStore.open(path) as store:
+        store.unfinished_assets()
     """
 
     def __init__(self, connection: sqlite3.Connection):
@@ -228,9 +228,7 @@ class ScenarioStore:
             FileExistsError: If ``destination`` already exists.
         """
         with closing(_connect_read_only(source)) as checkpoint:
-            hashes = checkpoint.execute(
-                "SELECT input_sha256, consolidated_inventory_sha256 FROM run_inputs"
-            ).fetchone()
+            hashes = checkpoint.execute("SELECT input_sha256, consolidated_inventory_sha256 FROM run_inputs").fetchone()
             if hashes != (item_sha256, inventory_sha256):
                 raise InvalidInputError("Checkpoint does not match the item and consolidated inventory.")
             destination.touch(exist_ok=False)
@@ -374,13 +372,16 @@ class ScenarioStore:
         """Builds threat-scenarios.json: the run inputs, then each asset with its
         status, attempt history and saved scenarios."""
         report = dict(self.db.execute("SELECT * FROM run_inputs").fetchone())
-        report["assets"] = [self._asset_report(row) for row in self.db.execute("""
+        report["assets"] = [
+            self._asset_report(row)
+            for row in self.db.execute("""
             SELECT a.*, CASE WHEN p.asset_id IS NOT NULL THEN 'completed'
                              WHEN f.asset_id IS NOT NULL THEN 'failed' ELSE 'pending' END AS status,
                    f.error
             FROM assets a LEFT JOIN scenario_passes p USING(asset_id)
             LEFT JOIN scenario_failures f USING(asset_id) ORDER BY a.asset_id
-        """).fetchall()]
+        """).fetchall()
+        ]
         return report
 
     def _asset_report(self, row: sqlite3.Row) -> dict[str, Any]:

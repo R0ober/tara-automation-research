@@ -12,9 +12,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from infrastructure.minerva import submit
-
 from generation.launcher.jobs import JobSpec
+from infrastructure.minerva import submit
 
 GENERATION = Path(__file__).resolve().parents[1]
 JOB_SCRIPT = GENERATION / "experiments/demo/pipeline/job.sh"

@@ -2,12 +2,13 @@ import io
 from contextlib import redirect_stderr
 
 import pytest
-from helpers import ScriptedModel, tool_call, write_stage2_inputs
 
 from tara_generation.errors import InvalidCitationError, InvalidInputError, ModelAnswerError
 from tara_generation.threat_scenarios.asset_pass import citation_correction, run_asset_pass
 from tara_generation.threat_scenarios.prepare import prepare_database
 from tara_generation.threat_scenarios.store import ScenarioStore
+
+from helpers import ScriptedModel, tool_call, write_stage2_inputs
 
 GOOD_SCENARIO = {
     "description": "A forged request causes unwanted braking.",

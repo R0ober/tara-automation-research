@@ -34,3 +34,15 @@ where = ["src"]
 testpaths = ["tests"]
 # The repository root, so tests can import generation.launcher and infrastructure.
 pythonpath = [".."]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["tarav"]
+
+[tool.ruff.lint]
+# E/F: errors and pyflakes, I: import order, B: likely bugs, UP: modern syntax.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tara_generation", "generation", "infrastructure"]
+known-local-folder = ["helpers"]

@@ -52,24 +52,34 @@ class FakeMinerva:
 
     def outputs_for(self, operation, inputs):
         if operation == "inventory":
-            return {"asset-candidates.json": json.dumps({
-                "input_sha256": sha256(inputs["item-definition.json"]),
-                "functions": [{"function_id": "F1", "status": "completed", "candidates": []}],
-            }).encode()}
+            return {
+                "asset-candidates.json": json.dumps(
+                    {
+                        "input_sha256": sha256(inputs["item-definition.json"]),
+                        "functions": [{"function_id": "F1", "status": "completed", "candidates": []}],
+                    }
+                ).encode()
+            }
         if operation == "consolidate":
             candidates = inputs["asset-candidates.json"]
-            return {"consolidated-inventory.json": json.dumps({
-                "input_sha256": json.loads(candidates)["input_sha256"],
-                "candidate_inventory_sha256": sha256(candidates),
-                "assets": [{"asset_id": "I:asset:F1:1"}],
-            }).encode()}
+            return {
+                "consolidated-inventory.json": json.dumps(
+                    {
+                        "input_sha256": json.loads(candidates)["input_sha256"],
+                        "candidate_inventory_sha256": sha256(candidates),
+                        "assets": [{"asset_id": "I:asset:F1:1"}],
+                    }
+                ).encode()
+            }
         return {
             "scenarios.db": b"database",
-            "threat-scenarios.json": json.dumps({
-                "input_sha256": sha256(inputs["item-definition.json"]),
-                "consolidated_inventory_sha256": sha256(inputs["consolidated-inventory.json"]),
-                "assets": [{"asset_id": "I:asset:F1:1", "status": "completed"}],
-            }).encode(),
+            "threat-scenarios.json": json.dumps(
+                {
+                    "input_sha256": sha256(inputs["item-definition.json"]),
+                    "consolidated_inventory_sha256": sha256(inputs["consolidated-inventory.json"]),
+                    "assets": [{"asset_id": "I:asset:F1:1", "status": "completed"}],
+                }
+            ).encode(),
         }
 
 

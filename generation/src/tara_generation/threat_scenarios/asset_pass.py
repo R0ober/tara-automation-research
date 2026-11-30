@@ -13,8 +13,8 @@ One pass, step by step:
 import json
 from pathlib import Path
 
-from langchain_core.language_models import BaseChatModel
 from jsonpointer import resolve_pointer
+from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
 from tara_generation.contracts import ArchitectureCitation, NonblankText

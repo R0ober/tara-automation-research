@@ -3,11 +3,12 @@ import json
 from contextlib import redirect_stderr
 
 import pytest
-from helpers import ScriptedModel, tool_call
 
 from tara_generation.asset_identification.propose import architecture_view, propose_assets
 from tara_generation.errors import ElementLookupError, InvalidCitationError
 from tara_generation.llm.agent_tools import build_item_tools
+
+from helpers import ScriptedModel, tool_call
 
 ITEM = {
     "item_definition": {
@@ -101,8 +102,12 @@ def test_a_wrong_index_lists_the_matching_field(bbw_item):
     wrong = cite(f"{prefix}/0/{field}", element_id="COMP-EBCM")
     with pytest.raises(InvalidCitationError, match=f"Matching fields in this record: {prefix}/1/{field}"):
         run_pass(
-            inspect("FUNC-BRK-03"), inspect("COMP-EBCM"), submit(wrong), submit(wrong),
-            item=bbw_item, function_id="FUNC-BRK-03",
+            inspect("FUNC-BRK-03"),
+            inspect("COMP-EBCM"),
+            submit(wrong),
+            submit(wrong),
+            item=bbw_item,
+            function_id="FUNC-BRK-03",
         )
 
 

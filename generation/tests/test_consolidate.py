@@ -1,27 +1,32 @@
 import json
 
 import pytest
-from helpers import ScriptedModel, tool_call
 
 from tara_generation.asset_identification.consolidate import consolidate
 from tara_generation.errors import ModelAnswerError
+
+from helpers import ScriptedModel, tool_call
 
 
 @pytest.fixture
 def inventory():
     functions = []
     for function_id, security_property in [("F1", "Integrity"), ("F2", "Authenticity")]:
-        functions.append({
-            "status": "completed",
-            "function_id": function_id,
-            "candidates": [{
-                "candidate_id": f"{function_id}:1",
-                "name": "Demand",
-                "security_property": security_property,
-                "justification": f"Used by {function_id}",
-                "evidence": [{"element_id": "C1", "pointer": "/components/0"}],
-            }],
-        })
+        functions.append(
+            {
+                "status": "completed",
+                "function_id": function_id,
+                "candidates": [
+                    {
+                        "candidate_id": f"{function_id}:1",
+                        "name": "Demand",
+                        "security_property": security_property,
+                        "justification": f"Used by {function_id}",
+                        "evidence": [{"element_id": "C1", "pointer": "/components/0"}],
+                    }
+                ],
+            }
+        )
     return {"schema_version": 1, "item_id": "ITEM", "input_sha256": "a" * 64, "functions": functions}
 
 

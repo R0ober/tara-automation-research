@@ -88,9 +88,7 @@ def check_evidence(
     inspected = [
         json.loads(message.text)
         for message in messages
-        if isinstance(message, ToolMessage)
-        and message.name == "inspect_item_element"
-        and message.status == "success"
+        if isinstance(message, ToolMessage) and message.name == "inspect_item_element" and message.status == "success"
     ]
     if function not in inspected:
         raise InvalidCitationError(f"Inspect the assigned function at {function['pointer']} before answering.")
