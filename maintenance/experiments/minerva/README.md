@@ -36,7 +36,7 @@ Optional Slurm environment overrides (for example via `sbatch --export`):
 - `MINERVA_ASSETS_DIR`: directory containing `llama-cli-b12648-cuda.sif` and GGUF weights (default `~/tara-demo/model-inference/assets`)
 - `MINERVA_MODEL_FILE`: GGUF filename inside `MINERVA_ASSETS_DIR`
 - `MINERVA_MODEL_ID`: model alias passed to `llama serve` and Pi `models.json`
-- `MINERVA_CTX_SIZE`: context window size (default `8192`)
+- `MINERVA_CTX_SIZE`: context window size (default `16384`)
 
 ## Inspect results
 
