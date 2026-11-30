@@ -1,6 +1,8 @@
-"""Run the two Stage 1 jobs on Minerva after TARAV approves the item."""
+"""Run inventory, consolidation, and threat scenario jobs on Minerva after TARAV approves the item."""
 
 from dataclasses import dataclass
+import argparse
+import shutil
 import hashlib
 import json
 import shlex
@@ -88,16 +90,19 @@ def wait_for_job(job_id: str) -> str:
         time.sleep(POLL_INTERVAL_S)
 
 
-def _stage_and_submit(source: Path, destination_name: str, verbose: bool) -> RemoteRun:
+def _stage_and_submit(sources: list[Path], operation: str, verbose: bool) -> RemoteRun:
     remote_dir = submit.create_run_directory()
     print(f"Run files  minerva:{remote_dir}", flush=True)
 
     with tempfile.TemporaryDirectory() as staging_dir:
-        (Path(staging_dir) / source.name).write_bytes(source.read_bytes())
+        for source in sources:
+            shutil.copyfile(source, Path(staging_dir) / source.name)
+        (Path(staging_dir) / "operation").write_text(operation)
         submit.upload_job(remote_dir, IMAGE, Path(staging_dir), JOB, verbose)
 
-    job_id = submit.submit_job(remote_dir)
-    print(f"Submitted  Slurm job {job_id} for {destination_name}", flush=True)
+    options = ("--gres=gpu:L40s:1", "--time=04:00:00", "--job-name=tara-scenarios") if operation == "scenarios" else ()
+    job_id = submit.submit_job(remote_dir, options=options)
+    print(f"Submitted  Slurm job {job_id} for {operation}", flush=True)
     return RemoteRun(dir=remote_dir, job_id=job_id)
 
 
@@ -109,9 +114,9 @@ def _save_failure_checkpoint(run: RemoteRun, destination: Path) -> None:
         print(f"Downloaded checkpoint {checkpoint}", flush=True)
 
 
-def run_job(source: Path, destination: Path, verbose: bool) -> dict:
+def run_job(source: Path, destination: Path, verbose: bool, operation: str) -> dict:
     """Stage one input, wait for Slurm completion, and download the JSON output."""
-    run = _stage_and_submit(source, destination.name, verbose)
+    run = _stage_and_submit([source], operation, verbose)
     remote_output = f"{run.output_path}/{destination.name}"
     state = wait_for_job(run.job_id)
 
@@ -160,8 +165,42 @@ def _validate_consolidated(
         raise ValueError("Consolidated inventory does not match the Stage 1 inputs.")
 
 
+def run_stage2(run_dir: Path, verbose: bool = False) -> Path:
+    """Submit one job for all assets and fetch its database and export."""
+    item = run_dir / "item-definition.json"
+    inventory = run_dir / "consolidated-inventory.json"
+    catalog = ROOT / "generation/mitre_attack.db"
+    inputs = [item, inventory, catalog]
+    
+    for path in [*inputs, IMAGE]:
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    
+    output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
+    run = _stage_and_submit(inputs, "scenarios", verbose)
+    state = wait_for_job(run.job_id)
+    
+    for name in ("scenarios.db", "threat-scenarios.json"):
+        if _scp_download(f"{run.output_path}/{name}", output / name, check=state == "COMPLETED"):
+            print(f"Downloaded {output / name}", flush=True)
+    
+    if state != "COMPLETED":
+        raise RuntimeError(f"Stage 2 ended in {state}. See {run.log_path} and checkpoints in {output}.")
+    
+    report = json.loads((output / "threat-scenarios.json").read_bytes())
+    expected = json.loads(inventory.read_bytes())
+    
+    if (report["input_sha256"] != hashlib.sha256(item.read_bytes()).hexdigest()
+            or report["consolidated_inventory_sha256"] != hashlib.sha256(inventory.read_bytes()).hexdigest()
+            or sorted(a["asset_id"] for a in report["assets"]) != sorted(a["asset_id"] for a in expected["assets"])
+            or any(a["status"] != "completed" for a in report["assets"])):
+        raise ValueError(f"Incomplete or mismatched Stage 2 output in {output}")
+    
+    return output
+
+
 def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
-    """Run inventory and consolidation jobs and return the local handoff directory."""
+    """Run all three jobs and return the local run directory."""
     if not IMAGE.is_file():
         raise ValueError(
             f"Missing {IMAGE}. From generation/experiments/demo run: "
@@ -177,14 +216,24 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
     item_hash = hashlib.sha256(item).hexdigest()
 
     inventory_path = run_dir / "asset-candidates.json"
-    inventory = run_job(source, inventory_path, verbose)
+    inventory = run_job(source, inventory_path, verbose, "inventory")
     declared = json.loads(item)["item_definition"]["functions"]
     _validate_inventory(inventory_path, inventory, item_hash, {fn["function_id"] for fn in declared})
 
     consolidated_path = run_dir / "consolidated-inventory.json"
-    consolidated = run_job(inventory_path, consolidated_path, verbose)
+    consolidated = run_job(inventory_path, consolidated_path, verbose, "consolidate")
     inventory_hash = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
     _validate_consolidated(consolidated, item_hash, inventory_hash)
 
-    print(f"Stage 2 inputs ready in {run_dir}", flush=True)
+    run_stage2(run_dir, verbose)
     return run_dir
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run Stage 2 from a saved Stage 1 directory.")
+    parser.add_argument("--run-dir", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        run_stage2(args.run_dir.resolve())
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Stage 2 failed: {error}\n")

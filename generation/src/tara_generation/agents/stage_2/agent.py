@@ -65,7 +65,7 @@ def run_stage2_agent(*, item_definition: JsonObject, client: BaseChatModel, mode
         checkpointer=InMemorySaver(serde=serde),
     )
 
-    config = {"configurable": {"thread_id": "stage_1_workflow"}, "recursion_limit": 30}
+    config = {"configurable": {"thread_id": "stage_2_workflow"}, "recursion_limit": 30}
     
     try:
         result = agent.invoke(
@@ -77,12 +77,12 @@ def run_stage2_agent(*, item_definition: JsonObject, client: BaseChatModel, mode
             },
             config=config,
         )
-        print("\nStage 1 Agent Completed Execution!")
+        print("\nStage 2 Agent Completed Execution!")
         messages = result.get("messages", [])
         if messages:
             print(messages[-1].content)
     except GraphRecursionError as error:
-        raise RuntimeError(f"Stage 1 agent exceeded maximum recursion limit: {error}") from error
+        raise RuntimeError(f"Stage 2 agent exceeded maximum recursion limit: {error}") from error
 
 
 def create_agent_model() -> tuple[ChatOpenAI, str]:
@@ -100,11 +100,28 @@ def create_agent_model() -> tuple[ChatOpenAI, str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Stage 1 on an item definition using LangChain.")
+    parser = argparse.ArgumentParser(description="Run Stage 2 on an item definition using LangChain.")
     parser.add_argument("--item", required=True, type=Path, help="Item definition JSON file.")
     parser.add_argument("--first-scenario-db", type=Path,
                         help="Create a new SQLite file and stop after the first committed scenario.")
+    parser.add_argument("--asset-id", help="Run one asset from a prepared Stage 2 database.")
+    parser.add_argument("--database", type=Path, help="Prepared run database for the asset pass.")
+    parser.add_argument("--mitre-db", type=Path)
+    parser.add_argument("--iso-db", type=Path)
     args = parser.parse_args()
+    if args.asset_id or args.database or args.mitre_db or args.iso_db:
+        if not args.asset_id or not args.database or args.first_scenario_db:
+            parser.error("Use --asset-id and --database together for the prepared asset pass.")
+        from tara_generation.agents.stage_2.asset_pass import run_asset_pass
+
+        try:
+            model, _ = create_agent_model()
+            count = run_asset_pass(model, args.item, args.database, args.asset_id,
+                                   mitre_db=args.mitre_db, iso_db=args.iso_db)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            parser.exit(1, f"Asset pass failed: {error}\n")
+        print(f"Saved {count} scenarios for {args.asset_id}")
+        return
 
     try:
         item_definition = load_item_definition(args.item)
@@ -126,7 +143,7 @@ def main() -> None:
             parser.exit(1, f"Could not create {args.first_scenario_db}: {error}\n")
 
     try:
-        run_stage1_agent(
+        run_stage2_agent(
             item_definition=item_definition,
             client=client,
             model_name=model_name,

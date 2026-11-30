@@ -2,7 +2,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-from typing import Annotated
 
 from jsonpointer import EndOfList, JsonPointerException, escape, resolve_pointer
 from langchain.agents import create_agent
@@ -14,10 +13,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.errors import GraphRecursionError
 from openai import APIError
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from tara_generation.agents.stage_1.middleware import log_model_decision, log_tool_result
 from tara_generation.agents.stage_1.tools import build_stage1_tools
+from tara_generation.inventory_schema import ArchitectureCitation, NonblankText
 from tara_generation.model_client import read_model_settings
 from tara_generation.tools.item_definition import JsonObject, get_item_definition, inspect_item_element
 
@@ -30,17 +30,6 @@ TASK = (
     "For each candidate, name one cybersecurity property, explain in one sentence "
     "how its loss would affect the function, and cite inspected records by exact ID and JSON Pointer."
 )
-
-NonblankText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-
-
-class ArchitectureCitation(BaseModel):
-    """An inspected architecture record or a field within it."""
-
-    model_config = ConfigDict(extra="forbid")
-    element_id: str
-    pointer: str
-
 
 class AssetCandidate(BaseModel):
     """One proposed asset for human review."""

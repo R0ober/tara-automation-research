@@ -79,8 +79,8 @@ def upload_job(remote_dir, image_path, input_dir, script_path, verbose):
     print(f"Uploaded   {', '.join(uploaded)}", flush=True)
 
 
-def submit_job(remote_dir):
-    submit = shlex.join(["sbatch", "--parsable", "--chdir", remote_dir, f"{remote_dir}/job.sh"])
+def submit_job(remote_dir, *, options=()):
+    submit = shlex.join(["sbatch", "--parsable", *options, "--chdir", remote_dir, f"{remote_dir}/job.sh"])
     result = subprocess.run(
         ["ssh", *SSH_OPTIONS, "minerva", submit], check=True, stdout=subprocess.PIPE, text=True,
     )

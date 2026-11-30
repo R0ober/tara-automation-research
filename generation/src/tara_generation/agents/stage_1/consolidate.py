@@ -15,7 +15,8 @@ from openai import APIError
 from pydantic import BaseModel, Field
 
 from tara_generation.agents.stage_1.inventory import _save
-from tara_generation.agents.stage_1.propose_asset import AssetCandidate, NonblankText, create_proposal_model
+from tara_generation.agents.stage_1.propose_asset import AssetCandidate, create_proposal_model
+from tara_generation.inventory_schema import ConsolidatedInventory, NonblankText
 
 
 class Candidate(AssetCandidate):
@@ -110,9 +111,14 @@ def consolidate(model: BaseChatModel, data: bytes) -> dict:
             })
         assets.append({"asset_id": f"{inventory.item_id}:asset:{min(group.candidate_ids)}",
                       "name": group.name, "requirements": requirements})
-    return {"schema_version": 1, "review_status": "unreviewed", "item_id": inventory.item_id,
-            "input_sha256": inventory.input_sha256,
-            "candidate_inventory_sha256": hashlib.sha256(data).hexdigest(), "assets": assets}
+    return ConsolidatedInventory(
+        schema_version=1,
+        review_status="unreviewed",
+        item_id=inventory.item_id,
+        input_sha256=inventory.input_sha256,
+        candidate_inventory_sha256=hashlib.sha256(data).hexdigest(),
+        assets=assets,
+    ).model_dump()
 
 
 def main() -> None:

@@ -15,7 +15,7 @@ SUBMIT = GENERATION.parent / "infrastructure/minerva/submit.py"
 def main():
     parser = argparse.ArgumentParser(description="Review an item definition before submitting a Minerva job.")
     parser.add_argument("--item", required=True, type=Path, help="Item definition to review.")
-    parser.add_argument("--job-yaml", type=Path, help="Submit one custom job instead of the Stage 1 pipeline.")
+    parser.add_argument("--job-yaml", type=Path, help="Submit one custom job instead of the generation pipeline.")
     parser.add_argument("--output-root", type=Path, default=GENERATION.parent / "tmp/minerva",
                         help="Parent directory for local pipeline results.")
     parser.add_argument("--verbose", action="store_true", help="Show local job paths and all file transfers.")

@@ -1,15 +1,16 @@
 import sqlite3
+from pathlib import Path
 
 MITRE_DB_PATH = "./databases/mitre_attack.db"
 
 
-def get_db_connection():
-    conn = sqlite3.connect(MITRE_DB_PATH)
+def get_db_connection(db_path=MITRE_DB_PATH):
+    conn = sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row  
     return conn
 
 # Callback 1: Standard SQL search over ICS + Enterprise MITRE ATT&CK
-def search_mitre_attack(keyword: str, limit: int = 50):
+def search_mitre_attack(keyword: str, limit: int = 50, *, db_path=MITRE_DB_PATH):
     ''' Searches the MITRE ATT&CK database for techniques matching the given keyword. Returns a list of matching techniques with their details.
     
     Args:
@@ -22,7 +23,7 @@ def search_mitre_attack(keyword: str, limit: int = 50):
     '''
     search_term = f"%{keyword.lower()}%"
     
-    conn = get_db_connection()
+    conn = get_db_connection(db_path)
     cursor = conn.cursor()
     
     query = """

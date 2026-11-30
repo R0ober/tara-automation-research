@@ -1,14 +1,13 @@
-from langchain_core.tools import BaseTool, tool
-from langchain_protocol import Annotated
+from typing import Annotated
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.tools import tool
 from pydantic import Field
 
-from generation.src.tara_generation.agents.iso_helper import query_iso_expert
 from tara_generation.tools import item_definition
 from tara_generation.tools.item_definition import JsonObject
-from tara_generation.tools.item_definition import JsonObject, get_item_definition as load_item_definition
 from tara_generation.tools.mitre import search_mitre_attack as query_mitre
-from tara_generation.tools.scenarios import TARADB_PATH, create_database, save_threat_scenario_to_db as save_scenario
-
+from tara_generation.tools.scenarios import save_threat_scenario_to_db as save_scenario
 
 
 def build_stage2_tools(item: JsonObject, client: BaseChatModel, model_name: str, db_path: str):

@@ -5,7 +5,7 @@ from pathlib import Path
 TARA_DB_PATH = "./databases/tara_scenarios.db"
 
 
-def search_local_iso_database(query: str, top_k: int = 4) -> str:
+def search_local_iso_database(query: str, top_k: int = 4, *, db_path: Path | None = None) -> str:
     """Searches the indexed ISO/SAE 21434 SQLite FTS5 database for relevant clauses."""
     # Extract clean alphanumeric keywords and join with OR for broad matching
     words = re.findall(r"\b[a-zA-Z0-9-]{3,}\b", query)
@@ -16,8 +16,8 @@ def search_local_iso_database(query: str, top_k: int = 4) -> str:
 
     # The ISO seeder writes iso21434.db. Older local setups kept iso_chunks
     # inside the scenario database.
-    index = Path("databases/iso21434.db")
-    if not index.is_file():
+    index = db_path or Path("databases/iso21434.db")
+    if db_path is None and not index.is_file():
         index = Path(TARA_DB_PATH)
     conn = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
     cursor = conn.cursor()
