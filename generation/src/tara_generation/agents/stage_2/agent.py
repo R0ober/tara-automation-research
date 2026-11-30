@@ -19,7 +19,8 @@ def create_agent_model() -> tuple[ChatOpenAI, str]:
         base_url=base_url,
         api_key=os.environ.get("OPENAI_API_KEY") or "unused",
         temperature=0.1,
-        timeout=720,
+        timeout=1440,
+        max_tokens=32768,
         max_retries=0,
     )
     return client, model_name

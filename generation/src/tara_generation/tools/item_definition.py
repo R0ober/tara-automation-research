@@ -1,3 +1,4 @@
+from jsonpointer import escape
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -213,3 +214,19 @@ def get_related_elements(item: JsonObject, element_id: str) -> list[dict[str, st
                 if element_id in (link["source_id"], link["target_id"]):
                     related.append(link)
     return related
+
+
+def matching_field_paths(value: object, path: str, field_token: str) -> list[str]:
+    """Finds object fields with the same escaped JSON Pointer token."""
+    matches = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            token = escape(key)
+            child_path = f"{path}/{token}"
+            if token == field_token:
+                matches.append(child_path)
+            matches.extend(matching_field_paths(child, child_path, field_token))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            matches.extend(matching_field_paths(child, f"{path}/{index}", field_token))
+    return matches

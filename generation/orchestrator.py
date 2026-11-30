@@ -6,6 +6,8 @@ import shutil
 import hashlib
 import json
 import shlex
+import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -165,7 +167,7 @@ def _validate_consolidated(
         raise ValueError("Consolidated inventory does not match the Stage 1 inputs.")
 
 
-def run_stage2(run_dir: Path, verbose: bool = False) -> Path:
+def run_stage2(run_dir: Path, verbose: bool = False, *, resume_from: Path | None = None) -> Path:
     """Submit one job for all assets and fetch its database and export."""
     item = run_dir / "item-definition.json"
     inventory = run_dir / "consolidated-inventory.json"
@@ -176,8 +178,24 @@ def run_stage2(run_dir: Path, verbose: bool = False) -> Path:
         if not path.is_file():
             raise FileNotFoundError(path)
     
-    output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
-    run = _stage_and_submit(inputs, "scenarios", verbose)
+    with tempfile.TemporaryDirectory() as folder:
+        if resume_from is not None:
+            # Snapshot before upload, including committed pages in a possible WAL.
+            checkpoint = Path(folder) / "checkpoint.db"
+            with closing(sqlite3.connect(resume_from.resolve().as_uri() + "?mode=ro", uri=True)) as src:
+                hashes = src.execute("SELECT input_sha256, consolidated_inventory_sha256 FROM run_inputs").fetchone()
+                if hashes != (hashlib.sha256(item.read_bytes()).hexdigest(),
+                              hashlib.sha256(inventory.read_bytes()).hexdigest()):
+                    raise ValueError("Checkpoint does not match the selected Stage 1 run.")
+                if not src.execute("SELECT asset_id FROM assets EXCEPT SELECT asset_id FROM scenario_passes").fetchone():
+                    print(f"All assets already completed in {resume_from}", flush=True)
+                    return resume_from.parent
+                with closing(sqlite3.connect(checkpoint)) as dst:
+                    src.backup(dst)
+            inputs.append(checkpoint)
+        output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
+        print(f"Local Stage 2 output: {output}", flush=True)
+        run = _stage_and_submit(inputs, "scenarios", verbose)
     state = wait_for_job(run.job_id)
     
     for name in ("scenarios.db", "threat-scenarios.json"):
@@ -232,8 +250,9 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Stage 2 from a saved Stage 1 directory.")
     parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--resume-from", type=Path, help="Retry unfinished assets from this Stage 2 database.")
     args = parser.parse_args()
     try:
-        run_stage2(args.run_dir.resolve())
-    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        run_stage2(args.run_dir.resolve(), resume_from=args.resume_from)
+    except (ValueError, RuntimeError, OSError, sqlite3.Error, subprocess.SubprocessError) as error:
         parser.exit(1, f"Stage 2 failed: {error}\n")

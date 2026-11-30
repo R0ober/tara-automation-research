@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from jsonpointer import EndOfList, JsonPointerException, escape, resolve_pointer
+from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models import BaseChatModel
@@ -19,7 +19,7 @@ from tara_generation.agents.stage_1.middleware import log_model_decision, log_to
 from tara_generation.agents.stage_1.tools import build_stage1_tools
 from tara_generation.inventory_schema import ArchitectureCitation, NonblankText
 from tara_generation.model_client import read_model_settings
-from tara_generation.tools.item_definition import JsonObject, get_item_definition, inspect_item_element
+from tara_generation.tools.item_definition import JsonObject, get_item_definition, inspect_item_element, matching_field_paths
 
 
 TASK = (
@@ -80,22 +80,6 @@ def _points_into_record(pointer: str, source: JsonObject) -> bool:
     return not isinstance(value, EndOfList)
 
 
-def _matching_field_paths(value: object, path: str, field_token: str) -> list[str]:
-    """Finds object fields with the same escaped JSON Pointer token."""
-    matches = []
-    if isinstance(value, dict):
-        for key, child in value.items():
-            token = escape(key)
-            child_path = f"{path}/{token}"
-            if token == field_token:
-                matches.append(child_path)
-            matches.extend(_matching_field_paths(child, child_path, field_token))
-    elif isinstance(value, list):
-        for index, child in enumerate(value):
-            matches.extend(_matching_field_paths(child, f"{path}/{index}", field_token))
-    return matches
-
-
 def check_evidence(
     answer: FunctionCandidates,
     messages: list[BaseMessage],
@@ -120,7 +104,7 @@ def check_evidence(
                 raise ValueError(f"{error} Inspect the record before citing it.")
             if not _points_into_record(citation.pointer, source):
                 token = citation.pointer.rsplit("/", 1)[-1]
-                matches = _matching_field_paths(source["record"], source["pointer"], token)
+                matches = matching_field_paths(source["record"], source["pointer"], token)
                 if matches:
                     error += f" Matching fields in this record: {', '.join(matches)}."
                 raise ValueError(f"{error} Verify the evidence or drop the unsupported claim.")

@@ -13,6 +13,7 @@ from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
 from tara_generation.agents.stage_1.middleware import log_model_decision, log_tool_result
+from tara_generation.tools.item_definition import matching_field_paths
 from tara_generation.agents.stage_2.tools import build_stage2_tools
 from tara_generation.inventory_schema import ArchitectureCitation, NonblankText
 from tara_generation.tools.item_definition import inspect_item_element, parse_item_definition
@@ -46,7 +47,7 @@ TASK = (
 
 
 def run_asset_pass(model: BaseChatModel, item_path: Path, database: Path, asset_id: str,
-                   *, mitre_db: Path | None = None, iso_db: Path | None = None) -> int:
+                   *, mitre_db: Path | None = None, iso_db: Path | None = None, previous_error: str | None = None) -> int:
     """Generates one asset's scenarios and commits the validated pass atomically.
 
     Returns:
@@ -88,6 +89,19 @@ def run_asset_pass(model: BaseChatModel, item_path: Path, database: Path, asset_
                              middleware=[log_model_decision, log_tool_result])
         
         context = {"asset": dict(asset), "claims": list(claims.values()), "damage_scenarios": list(damages.values())}
+        if previous_error and "Invalid evidence pointer: " in previous_error:
+            pointer = previous_error.partition("Invalid evidence pointer: ")[2]
+            # Suggest existing fields only in the same architecture record.
+            fields = pointer.split("/")
+            if len(fields) >= 4 and fields[1] in item and fields[2].isdecimal():
+                root = "/".join(fields[:3])
+                record = resolve_pointer(item, root, default=None)
+                if isinstance(record, dict):
+                    context["citation_correction"] = {
+                        "rejected": pointer,
+                        "matching_fields": matching_field_paths(record, root, fields[-1]),
+                        "instruction": "Inspect the record and cite a supported field or drop the claim.",
+                    }
         result = agent.invoke({"messages": [{"role": "user", "content": json.dumps(context)}]},
                               config={"recursion_limit": 30})
         answer = result.get("structured_response")

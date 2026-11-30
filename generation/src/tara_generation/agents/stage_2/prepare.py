@@ -37,6 +37,32 @@ CREATE TABLE requirement_evidence (
     pointer TEXT NOT NULL,
     PRIMARY KEY (source_candidate_id, position)
 );
+CREATE TABLE source_damage_scenarios (
+    damage_id TEXT NOT NULL,
+    source_asset_id TEXT NOT NULL,
+    description TEXT NOT NULL,
+    pointer TEXT NOT NULL UNIQUE,
+    PRIMARY KEY (source_asset_id, damage_id)
+);
+CREATE TABLE scenario_passes (asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id));
+CREATE TABLE threat_scenarios (
+    threat_id TEXT PRIMARY KEY,
+    asset_id TEXT NOT NULL REFERENCES scenario_passes(asset_id),
+    description TEXT NOT NULL,
+    assumptions_json TEXT NOT NULL,
+    evidence_json TEXT NOT NULL
+);
+CREATE TABLE scenario_requirements (
+    threat_id TEXT NOT NULL REFERENCES threat_scenarios(threat_id),
+    source_candidate_id TEXT NOT NULL REFERENCES asset_requirements(source_candidate_id),
+    PRIMARY KEY (threat_id, source_candidate_id)
+);
+CREATE TABLE scenario_damage (
+    threat_id TEXT NOT NULL REFERENCES threat_scenarios(threat_id),
+    pointer TEXT NOT NULL REFERENCES source_damage_scenarios(pointer),
+    rationale TEXT NOT NULL,
+    PRIMARY KEY (threat_id, pointer)
+);
 """
 
 
@@ -72,6 +98,13 @@ def prepare_database(item_path: Path, inventory_path: Path, output: Path) -> Non
                 inventory.item_id, inventory.input_sha256, hashlib.sha256(data).hexdigest(),
                 inventory.candidate_inventory_sha256, inventory.review_status,
             ))
+
+            for asset_index, source in enumerate(item.get("assets", [])):
+                for index, scenario in enumerate(source.get("damage_scenarios", [])):
+                    conn.execute("INSERT INTO source_damage_scenarios VALUES (?, ?, ?, ?)", (
+                        scenario["damage_id"], source["asset_id"], scenario["description"],
+                        f"/assets/{asset_index}/damage_scenarios/{index}",
+                    ))
 
             for asset in inventory.assets:
                 conn.execute("INSERT INTO assets VALUES (?, ?)", (asset.asset_id, asset.name))

@@ -31,6 +31,10 @@ Keep the launcher running while the jobs execute. It prints each job ID and
 download location. To run Stage 2 again from an existing Stage 1 run, use
 `python3 generation/orchestrator.py --run-dir <run-directory>`.
 
+To recover failed or unfinished assets, use the same Stage 1 run directory and
+add `--resume-from <previous-stage2-directory>/scenarios.db`. Recovery writes
+to a new directory. Each asset's JSON entry lists its attempts and outcomes.
+
 ## Test locally
 
 ```bash
