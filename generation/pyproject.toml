@@ -8,12 +8,29 @@ version = "0.1.0"
 description = "Asset and threat scenario identification from TARA item definitions."
 requires-python = ">=3.11"
 dependencies = [
+    "jsonpointer>=3,<4",
     "langchain==1.5.2",
     "langchain-core==1.8.5",
     "langchain-openai==1.1.9",
+    "langgraph>=1.2,<2",
     "openai==1.109.1",
     "pydantic>=2.7.4,<3",
 ]
 
+[project.optional-dependencies]
+# Tests and linting: pip install -e "./generation[dev]"
+dev = [
+    "pytest>=8",
+    "pyyaml>=6",  # The launcher tests import infrastructure/minerva/submit.py.
+    "ruff>=0.6",
+]
+# Rebuilding the ISO index from the PDF: pip install -e "./generation[seed]"
+seed = ["pymupdf>=1.24"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The repository root, so tests can import generation.launcher and infrastructure.
+pythonpath = [".."]
