@@ -1,4 +1,8 @@
-"""Trace the model decisions and tool results in a Stage 1 run."""
+"""Log what the model decides and what each tool returns, as JSON lines on stderr.
+
+Both the asset and the threat scenario agents use these as LangChain middleware.
+The Slurm log then shows every tool call, its result, and the final answer.
+"""
 
 import json
 import sys
@@ -66,3 +70,7 @@ def log_tool_result(
             pass  # Some tools return plain text, including error messages.
     _emit("tool_result", **identity, elapsed_ms=elapsed_ms, status=result.status, output=output)
     return result
+
+
+# Pass this list as ``middleware=`` to create_agent to trace an agent.
+TRACING_MIDDLEWARE = [log_model_decision, log_tool_result]

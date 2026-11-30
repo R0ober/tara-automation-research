@@ -23,24 +23,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from langchain_core.messages import AIMessage, convert_to_openai_messages
+from helpers import ARCHITECTURE, ScriptedModel, tool_call
+from langchain_core.messages import convert_to_openai_messages
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from fakes import ScriptedModel
-# BASELINE-IMPORTS (old layout, replaced after the refactor)
-from tara_generation.agents.stage_1.inventory import generate_inventory as generate_candidate_inventory
-from tara_generation.agents.stage_1.consolidate import consolidate
-from tara_generation.agents.stage_1.propose_asset import propose_assets, create_proposal_model
-from tara_generation.agents.stage_2.agent import create_agent_model
-from tara_generation.agents.stage_2.batch import run_batch
-PROPOSAL_TEMPERATURE, SCENARIO_TEMPERATURE = 0, 0.1
-
-
-def create_chat_model(temperature):
-    return create_proposal_model() if temperature == 0 else create_agent_model()[0]
+from tara_generation.asset_identification.candidates import generate_candidate_inventory
+from tara_generation.asset_identification.consolidate import consolidate
+from tara_generation.asset_identification.propose import propose_assets
+from tara_generation.config import ASSET_IDENTIFICATION_CHAT, THREAT_SCENARIO_CHAT, create_chat_model
+from tara_generation.files import sha256_of_file
+from tara_generation.threat_scenarios.batch import run_batch
 
 GOLDEN = Path(__file__).parent / "golden" / "model_surface.json"
-ARCHITECTURE = Path(__file__).resolve().parents[2] / "shared" / "architecture"
 
 
 class RecordingModel(ScriptedModel):
@@ -62,10 +56,6 @@ class RecordingModel(ScriptedModel):
             "messages": convert_to_openai_messages(messages),
         })
         return super()._generate(messages, *args, **kwargs)
-
-
-def tool_call(name, call_id, **args):
-    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
 
 
 def record(replies):
@@ -138,13 +128,12 @@ def scenarios_surface(folder: Path):
     """A Stage 2 run that fails on a bad pointer, then resumes with the correction hint."""
     item = folder / "item-definition.json"
     item.write_bytes((ARCHITECTURE / "ota-adas" / "item-definition.json").read_bytes())
-    import hashlib
+    item_id = json.loads(item.read_bytes())["item_definition"]["item_id"]
 
     inventory = folder / "consolidated-inventory.json"
     inventory.write_text(json.dumps({
-        "schema_version": 1, "review_status": "unreviewed", "item_id": json.loads(item.read_bytes())[
-            "item_definition"]["item_id"],
-        "input_sha256": hashlib.sha256(item.read_bytes()).hexdigest(),
+        "schema_version": 1, "review_status": "unreviewed", "item_id": item_id,
+        "input_sha256": sha256_of_file(item),
         "candidate_inventory_sha256": "b" * 64,
         "assets": [{"asset_id": "OTA:asset:FUNC-01:1", "name": "Braking request", "requirements": [{
             "function_id": "FUNC-01", "source_candidate_id": "FUNC-01:1", "security_property": "integrity",
@@ -194,8 +183,8 @@ def model_settings_surface():
     env = {"OPENAI_BASE_URL": "http://127.0.0.1:8080/v1", "OPENAI_MODEL": "demo-model", "OPENAI_API_KEY": ""}
     settings = {}
     with patch.dict(os.environ, env):
-        for name, temperature in (("proposal", PROPOSAL_TEMPERATURE), ("scenarios", SCENARIO_TEMPERATURE)):
-            model = create_chat_model(temperature=temperature)
+        for name, chat_settings in (("proposal", ASSET_IDENTIFICATION_CHAT), ("scenarios", THREAT_SCENARIO_CHAT)):
+            model = create_chat_model(chat_settings)
             settings[name] = {
                 "model": model.model_name, "base_url": model.openai_api_base,
                 "temperature": model.temperature, "timeout": model.request_timeout,

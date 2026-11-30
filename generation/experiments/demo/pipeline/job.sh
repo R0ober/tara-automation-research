@@ -1,4 +1,14 @@
 #!/bin/bash
+# Runs one generation job on Minerva: starts a local model server on the GPU,
+# then runs one tara_generation module against it.
+#
+# The launcher (generation/launcher/) uploads this script with:
+#   input/operation   which job to run: inventory, consolidate or scenarios
+#   input/...         the job's input files
+#   image.sif         the client image built from client.def
+# Results are written to output/. Keep the file names in sync with
+# generation/launcher/jobs.py.
+#
 #SBATCH --job-name=tara-stage1
 #SBATCH --partition=long
 #SBATCH --gres=gpu:1
@@ -8,26 +18,36 @@
 #SBATCH --output=slurm-%j.log
 
 set -eu
+
+# --- Model server settings --------------------------------------------------------
 assets="$HOME/tara-demo/model-inference/assets"
 weights=4af51b3542f775b0a8e4b310bfb3f17e01c306c9-Qwen3.8-27B-UD-Q4_K_M.gguf
 model=qwen3.8-27b
+context_tokens=32768  # The scenarios job needs a larger context; see below.
+
 mkdir -p output
 echo "Model: $weights"
-context_tokens=32768
+
+# --- Pick the module and arguments for this job -----------------------------------
 case "$(cat input/operation)" in
     inventory)
-        agent=(stage_1.inventory --item /input/item-definition.json --output /output/asset-candidates.json) ;;
+        module=tara_generation.asset_identification.candidates
+        args=(--item /input/item-definition.json --output /output/asset-candidates.json) ;;
     consolidate)
-        agent=(stage_1.consolidate --inventory /input/asset-candidates.json --output /output/consolidated-inventory.json) ;;
+        module=tara_generation.asset_identification.consolidate
+        args=(--inventory /input/asset-candidates.json --output /output/consolidated-inventory.json) ;;
     scenarios)
+        module=tara_generation.threat_scenarios.batch
         context_tokens=65536
-        agent=(stage_2.batch --item /input/item-definition.json --inventory /input/consolidated-inventory.json
-               --output-dir /output --mitre-db /input/mitre_attack.db)
+        args=(--item /input/item-definition.json --inventory /input/consolidated-inventory.json
+              --output-dir /output --mitre-db /input/mitre_attack.db)
         if [[ -f input/checkpoint.db ]]; then
-            agent+=(--resume-from /input/checkpoint.db)
+            args+=(--resume-from /input/checkpoint.db)
         fi ;;
     *) echo "Unknown job operation" >&2; exit 1 ;;
 esac
+
+# --- Start the model server on a free local port ----------------------------------
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 endpoint="http://127.0.0.1:$port"
 
@@ -39,6 +59,7 @@ apptainer exec --nv --env LD_LIBRARY_PATH=/app:/.singularity.d/libs:/usr/local/c
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" || true' EXIT
 
+# Wait up to 10 minutes for the server to load the model.
 until curl --silent --fail --max-time 2 "$endpoint/health" > /dev/null; do
     if ! kill -0 "$server_pid" 2>/dev/null || (( SECONDS >= 600 )); then
         echo "Model server failed to start. See output/server.log." >&2
@@ -47,6 +68,7 @@ until curl --silent --fail --max-time 2 "$endpoint/health" > /dev/null; do
     sleep 1
 done
 
+# --- Run the job in the client image ----------------------------------------------
 apptainer exec --cleanenv --bind ./input:/input:ro --bind ./output:/output \
     --env "OPENAI_BASE_URL=$endpoint/v1" --env "OPENAI_MODEL=$model" \
-    ./image.sif python3 -m "tara_generation.agents.${agent[0]}" "${agent[@]:1}"
+    ./image.sif python3 -m "$module" "${args[@]}"

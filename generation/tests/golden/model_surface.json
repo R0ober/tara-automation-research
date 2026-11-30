@@ -1271,11 +1271,11 @@
             "attempts": [
               {
                 "attempt": 1,
-                "error": "ValueError: Invalid evidence pointer: /components/1/rolee",
+                "error": "InvalidCitationError: Invalid evidence pointer: /components/1/rolee",
                 "outcome": "failed"
               }
             ],
-            "error": "ValueError: Invalid evidence pointer: /components/1/rolee",
+            "error": "InvalidCitationError: Invalid evidence pointer: /components/1/rolee",
             "name": "Braking request",
             "scenarios": [],
             "status": "failed"
@@ -1679,7 +1679,7 @@
             "attempts": [
               {
                 "attempt": 1,
-                "error": "ValueError: Invalid evidence pointer: /components/1/rolee",
+                "error": "InvalidCitationError: Invalid evidence pointer: /components/1/rolee",
                 "outcome": "failed"
               },
               {

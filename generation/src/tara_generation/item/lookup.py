@@ -1,12 +1,32 @@
-from jsonpointer import escape
+"""Read-only lookups in an item definition.
+
+An item definition is a JSON document with these collections:
+
+    /item_definition/functions        function_id
+    /components                       component_id
+    /connections                      connection_id
+    /interfaces                       interface_id
+    /assets                           asset_id
+    /assets/<n>/damage_scenarios      damage_id
+    /external_actors                  actor_id
+
+Every lookup returns a JSON Pointer to where the record lives, so the model
+can cite exact fields. The agent tools in ``llm/agent_tools.py`` are thin
+wrappers around these functions.
+"""
+
 import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from jsonpointer import escape
+
+from tara_generation.errors import ElementLookupError, InvalidInputError
 
 JsonObject = dict[str, Any]
 
+# The field that holds each record's ID, per collection.
 ID_FIELDS = {
     "functions": "function_id",
     "components": "component_id",
@@ -17,6 +37,7 @@ ID_FIELDS = {
     "external_actors": "actor_id",
 }
 
+# The fields that refer to other records, per collection.
 LINK_FIELDS = {
     "assets": ("parent_component", "associated_connections", "damage_scenarios"),
     "components": ("interfaces",),
@@ -25,45 +46,33 @@ LINK_FIELDS = {
 }
 
 
-def get_item_definition(item_path: Path) -> JsonObject:
-    """Loads an item definition from disk.
-
-    Args:
-      item_path: Path to a UTF-8 item definition JSON file.
-
-    Returns:
-      The complete document, including the item ID at
-      `document["item_definition"]["item_id"]`.
+def load_item_definition(item_path: Path) -> JsonObject:
+    """Loads and checks an item definition file.
 
     Raises:
-      OSError: If the file cannot be read.
-      ValueError: If the file is invalid UTF-8 or JSON, or if the document
-        lacks a nonblank string item ID.
+        OSError: If the file cannot be read.
+        ValueError: If the file is not UTF-8 JSON, or has no item ID.
     """
     return parse_item_definition(item_path.read_bytes())
 
 
 def parse_item_definition(data: bytes) -> JsonObject:
-    """Parses the exact UTF-8 item bytes used to identify a generation run."""
+    """Parses item definition bytes and checks that it has an item ID.
+
+    We keep the exact bytes elsewhere, because their SHA-256 identifies the run.
+    """
     document = json.loads(data.decode("utf-8"))
     definition = document.get("item_definition") if isinstance(document, dict) else None
     item_id = definition.get("item_id") if isinstance(definition, dict) else None
     if not isinstance(item_id, str) or not item_id.strip():
-        raise ValueError("Expected a non-empty item_definition.item_id.")
+        raise InvalidInputError("Expected a non-empty item_definition.item_id.")
     return document
 
 
 def _iter_records(item: JsonObject, kind: str) -> Iterator[tuple[str, JsonObject]]:
-    """Iterates over the records in one collection in file order.
-
-    Args:
-      item: The complete item definition.
-      kind: A collection name from ID_FIELDS.
-
-    Yields:
-      Pairs of (JSON Pointer, source record).
-    """
+    """Yields ``(json_pointer, record)`` for each record of one kind, in file order."""
     if kind == "damage_scenarios":
+        # Damage scenarios are nested inside their asset.
         for asset_index, asset in enumerate(item.get("assets", [])):
             for index, scenario in enumerate(asset.get("damage_scenarios", [])):
                 yield f"/assets/{asset_index}/damage_scenarios/{index}", scenario
@@ -84,47 +93,35 @@ def list_item_elements(item: JsonObject, kind: str) -> list[JsonObject]:
     """Lists the elements of one collection in file order.
 
     Args:
-      item: The complete document returned by get_item_definition().
-      kind: One of functions, components, connections, interfaces, assets,
-        damage_scenarios, or external_actors.
+        item: The item definition.
+        kind: A collection name from ``ID_FIELDS``.
 
     Returns:
-      A list of summaries with an `id`, a display `name`, and a JSON
-      `pointer` to the source record. An empty collection gives an empty list.
+        One ``{"id", "name", "pointer"}`` summary per element. An empty
+        collection gives an empty list.
 
     Raises:
-      ValueError: If the collection name is unknown.
+        ElementLookupError: If ``kind`` is not a known collection.
     """
     if kind not in ID_FIELDS:
         supported = ", ".join(ID_FIELDS)
-        raise ValueError(f"Unknown kind {kind!r}. Choose from {supported}.")
+        raise ElementLookupError(f"Unknown kind {kind!r}. Choose from {supported}.")
 
     id_field = ID_FIELDS[kind]
-    summaries = []
-    for pointer, record in _iter_records(item, kind):
-        summaries.append(
-            {
-                "id": record[id_field],
-                "name": record.get("name", record.get("description")),
-                "pointer": pointer,
-            }
-        )
-    return summaries
+    return [
+        {"id": record[id_field], "name": record.get("name", record.get("description")), "pointer": pointer}
+        for pointer, record in _iter_records(item, kind)
+    ]
 
 
 def inspect_item_element(item: JsonObject, element_id: str) -> JsonObject:
-    """Looks up one element by its exact ID.
-
-    Args:
-      item: The complete document returned by get_item_definition().
-      element_id: An ID from list_item_elements(), such as `COMP-BPSU`.
+    """Finds one element by its exact ID, in any collection.
 
     Returns:
-      A dictionary with the collection name in `kind`, the source location
-      in `pointer`, and the complete element in `record`.
+        ``{"kind": collection, "pointer": json_pointer, "record": full_record}``.
 
     Raises:
-      ValueError: If the ID is missing from the item or matches several records.
+        ElementLookupError: If no record or more than one record has this ID.
     """
     matches = []
     for kind, id_field in ID_FIELDS.items():
@@ -133,24 +130,15 @@ def inspect_item_element(item: JsonObject, element_id: str) -> JsonObject:
                 matches.append({"kind": kind, "pointer": pointer, "record": record})
 
     if not matches:
-        raise ValueError(f"Unknown element ID {element_id!r}.")
+        raise ElementLookupError(f"Unknown element ID {element_id!r}.")
     if len(matches) > 1:
         locations = ", ".join(match["pointer"] for match in matches)
-        raise ValueError(f"Ambiguous element ID {element_id!r} at {locations}.")
+        raise ElementLookupError(f"Ambiguous element ID {element_id!r} at {locations}.")
     return matches[0]
 
 
 def _link_targets(record: JsonObject, field: str, pointer: str) -> Iterator[tuple[str, str]]:
-    """Reads the target IDs declared in one link field.
-
-    Args:
-      record: The source record that contains the link field.
-      field: The name of the link field.
-      pointer: The JSON Pointer to the source record.
-
-    Yields:
-      Pairs of (target ID, JSON Pointer to that ID).
-    """
+    """Yields ``(target_id, pointer_to_that_id)`` for one link field of a record."""
     field_pointer = f"{pointer}/{field}"
 
     if field == "damage_scenarios":
@@ -168,44 +156,24 @@ def _link_targets(record: JsonObject, field: str, pointer: str) -> Iterator[tupl
 
 
 def _links_from(kind: str, record: JsonObject, pointer: str) -> Iterator[dict[str, str]]:
-    """Collects the outgoing links declared by one record.
-
-    Args:
-      kind: The record's collection name in LINK_FIELDS.
-      record: The source record.
-      pointer: The JSON Pointer to the source record.
-
-    Yields:
-      One link per reference, with its source ID, field, target ID, and
-      JSON Pointer to the target ID in the source record.
-    """
+    """Yields every outgoing link declared by one record."""
     source_id = record[ID_FIELDS[kind]]
     for field in LINK_FIELDS[kind]:
         for target_id, target_pointer in _link_targets(record, field, pointer):
-            yield {
-                "source_id": source_id,
-                "field": field,
-                "target_id": target_id,
-                "pointer": target_pointer,
-            }
+            yield {"source_id": source_id, "field": field, "target_id": target_id, "pointer": target_pointer}
 
 
 def get_related_elements(item: JsonObject, element_id: str) -> list[dict[str, str]]:
-    """Finds the incoming and outgoing direct links for an element.
-
-    Args:
-      item: The complete document returned by get_item_definition().
-      element_id: An ID from list_item_elements(), such as `ASSET-03`.
+    """Finds the direct links into and out of one element.
 
     Returns:
-      A list of links with `source_id`, `field`, `target_id`, and a JSON
-      `pointer` to the target ID in the source record. An element with no
-      declared links gives an empty list.
+        Links with ``source_id``, ``field``, ``target_id`` and a JSON
+        ``pointer`` to the target ID. An element without links gives ``[]``.
 
     Raises:
-      ValueError: If the ID is missing from the item or matches several records.
+        ElementLookupError: If the ID is unknown or ambiguous.
     """
-    inspect_item_element(item, element_id)  # Distinguish an unknown ID from an unlinked element.
+    inspect_item_element(item, element_id)  # Tell an unknown ID apart from an unlinked element.
 
     related = []
     for kind in LINK_FIELDS:
@@ -217,7 +185,19 @@ def get_related_elements(item: JsonObject, element_id: str) -> list[dict[str, st
 
 
 def matching_field_paths(value: object, path: str, field_token: str) -> list[str]:
-    """Finds object fields with the same escaped JSON Pointer token."""
+    """Finds every field named ``field_token`` below ``value``.
+
+    Used to suggest the right pointer when the model cites a field at the wrong
+    place, for example ``hosted_software/0/x`` when ``x`` is in ``hosted_software/1``.
+
+    Args:
+        value: The record (or part of it) to search.
+        path: The JSON Pointer of ``value``.
+        field_token: The last token of the rejected pointer, already escaped.
+
+    Returns:
+        JSON Pointers to the matching fields, in document order.
+    """
     matches = []
     if isinstance(value, dict):
         for key, child in value.items():
