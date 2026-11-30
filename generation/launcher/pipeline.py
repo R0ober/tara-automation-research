@@ -22,7 +22,7 @@ from generation.launcher.checks import (
 from generation.launcher.jobs import CONSOLIDATE_JOB, INVENTORY_JOB, SCENARIOS_JOB, JobSpec
 from generation.launcher.minerva import GENERATION, IMAGE, scp_download, submit_job, wait_for_job
 
-MITRE_CATALOG = GENERATION / "mitre_attack.db"
+MITRE_CATALOG = GENERATION / "data/mitre_attack.db"
 
 
 def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:

@@ -28,6 +28,4 @@ node_modules/
 
 # subprojects can add their own .gitignore files for stack-specific entries.
 
-generation/ics-attack.json
-generation/enterprise-attack.json
 tmp*

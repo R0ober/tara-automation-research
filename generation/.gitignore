@@ -1,1 +1,6 @@
 *.sif
+
+# Large or licensed source data (see data/README.md).
+data/ics-attack.json
+data/enterprise-attack.json
+data/iso21434.db
