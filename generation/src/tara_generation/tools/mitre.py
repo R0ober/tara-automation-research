@@ -10,6 +10,16 @@ def get_db_connection():
 
 # Callback 1: Standard SQL search over ICS + Enterprise MITRE ATT&CK
 def search_mitre_attack(keyword: str, limit: int = 50):
+    ''' Searches the MITRE ATT&CK database for techniques matching the given keyword. Returns a list of matching techniques with their details.
+    
+    Args:
+        keyword (str): The search term to look for in the MITRE ATT&CK database.
+        limit (int): The maximum number of results to return. Default is 50.
+        
+    Returns:
+        List[dict]: A list of dictionaries, each containing details of a matching technique.
+    
+    '''
     search_term = f"%{keyword.lower()}%"
     
     conn = get_db_connection()
