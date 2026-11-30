@@ -10,15 +10,12 @@ from jsonpointer import EndOfList, resolve_pointer
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models import BaseChatModel
-from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from tara_generation.agents.stage_1.middleware import log_model_decision, log_tool_result
-from tara_generation.agents.stage_1.tools import build_stage1_tools
+from tara_generation.agents.stage_2.tools import build_stage2_tools
 from tara_generation.inventory_schema import ArchitectureCitation, NonblankText
-from tara_generation.tools.iso import search_local_iso_database
 from tara_generation.tools.item_definition import inspect_item_element, parse_item_definition
-from tara_generation.tools.mitre import search_mitre_attack
 
 
 class DamageLink(BaseModel):
@@ -57,18 +54,25 @@ def run_asset_pass(model: BaseChatModel, item_path: Path, database: Path, asset_
     """
     raw = item_path.read_bytes()
     item = parse_item_definition(raw)
+
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=rw", uri=True)) as db:
+        
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
         inputs = db.execute("SELECT input_sha256 FROM run_inputs").fetchone()
+        
         if not inputs or inputs["input_sha256"] != hashlib.sha256(raw).hexdigest():
             raise ValueError("Database does not match the supplied item.")
+        
         asset = db.execute("SELECT * FROM assets WHERE asset_id = ?", (asset_id,)).fetchone()
+        
+        
         if asset is None:
             raise ValueError(f"Unknown asset: {asset_id}")
         if db.execute("SELECT 1 FROM scenario_passes WHERE asset_id = ?", (asset_id,)).fetchone():
             raise ValueError(f"Asset already completed: {asset_id}")
         claims = {}
+        
         for row in db.execute("SELECT * FROM asset_requirements WHERE asset_id = ?", (asset_id,)):
             cid = row["source_candidate_id"]
             evidence = db.execute(
@@ -76,36 +80,28 @@ def run_asset_pass(model: BaseChatModel, item_path: Path, database: Path, asset_
                 (cid,),
             )
             claims[cid] = {**dict(row), "evidence": [dict(e) for e in evidence]}
-        damages = {r["pointer"]: dict(r) for r in db.execute("SELECT * FROM source_damage_scenarios")}
-        tools = build_stage1_tools(item)
-        if mitre_db is not None:
-            @tool
-            def lookup_mitre(keyword: str) -> list[dict]:
-                """Find reference technique IDs and names for classification."""
-                rows = search_mitre_attack(keyword, limit=5, db_path=mitre_db)
-                return [{key: row[key] for key in ("attack_id", "domain", "name")} for row in rows]
-            tools.append(lookup_mitre)
-        if iso_db is not None:
-            @tool
-            def lookup_iso(question: str) -> str:
-                """Retrieve indexed standard excerpts and their page numbers."""
-                return search_local_iso_database(question, db_path=iso_db)
-            tools.append(lookup_iso)
 
+
+        damages = {r["pointer"]: dict(r) for r in db.execute("SELECT * FROM source_damage_scenarios")}
+        tools = build_stage2_tools(item, mitre_db=mitre_db, iso_db=iso_db)
         agent = create_agent(model, system_prompt=TASK, tools=tools, response_format=ToolStrategy(AssetScenarios),
                              middleware=[log_model_decision, log_tool_result])
+        
         context = {"asset": dict(asset), "claims": list(claims.values()), "damage_scenarios": list(damages.values())}
         result = agent.invoke({"messages": [{"role": "user", "content": json.dumps(context)}]},
                               config={"recursion_limit": 30})
         answer = result.get("structured_response")
+        
         if not isinstance(answer, AssetScenarios):
             raise ValueError("Expected a structured scenario response.")
 
         with db:
             db.execute("INSERT INTO scenario_passes VALUES (?)", (asset_id,))
             for index, scenario in enumerate(answer.scenarios, 1):
+                
                 if not set(scenario.requirement_ids).issubset(claims):
                     raise ValueError("Scenario references a requirement outside the assigned asset.")
+                
                 for citation in scenario.evidence:
                     root = inspect_item_element(item, citation.element_id)["pointer"]
                     if citation.pointer != root and not citation.pointer.startswith(root + "/"):
@@ -114,16 +110,21 @@ def run_asset_pass(model: BaseChatModel, item_path: Path, database: Path, asset_
                     value = resolve_pointer(item, citation.pointer, default=missing)
                     if value is missing or isinstance(value, EndOfList):
                         raise ValueError(f"Invalid evidence pointer: {citation.pointer}")
+                
                 scenario_id = f"{asset_id}:scenario:{index}"
+                
                 db.execute("INSERT INTO threat_scenarios VALUES (?, ?, ?, ?, ?)", (
                     scenario_id, asset_id, scenario.description, json.dumps(scenario.assumptions),
                     json.dumps([c.model_dump() for c in scenario.evidence]),
                 ))
+                
                 db.executemany("INSERT INTO scenario_requirements VALUES (?, ?)",
                                [(scenario_id, cid) for cid in scenario.requirement_ids])
+                
                 for link in scenario.damage_links:
                     if link.pointer not in damages:
                         raise ValueError(f"Unknown damage scenario: {link.pointer}")
                     db.execute("INSERT INTO scenario_damage VALUES (?, ?, ?)",
                                (scenario_id, link.pointer, link.rationale))
+        
         return len(answer.scenarios)

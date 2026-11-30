@@ -13,10 +13,3 @@ def read_model_settings():
     if not model:
         raise ValueError("Set OPENAI_MODEL to the model name served at OPENAI_BASE_URL.")
     return base_url, model
-
-
-def create_client(base_url):
-    from openai import OpenAI
-
-    # The SDK requires a key even for servers that run without authentication.
-    return OpenAI(base_url=base_url, api_key=os.environ.get("OPENAI_API_KEY") or "unused")

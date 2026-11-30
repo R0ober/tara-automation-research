@@ -213,17 +213,3 @@ def get_related_elements(item: JsonObject, element_id: str) -> list[dict[str, st
                 if element_id in (link["source_id"], link["target_id"]):
                     related.append(link)
     return related
-
-
-
-if __name__ == "__main__":
-
-    ROOT_DIR = Path(__file__).resolve().parents[4]
-    print(ROOT_DIR)
-    json_path = ROOT_DIR / "shared" / "architecture" / "bbw" / "item-definition.json"
-    print(json_path)
-    with json_path.open("r", encoding="utf-8") as f:
-        data = json.load(f)
-    #print(inspect_item_element(data,"COMP-BPSU"))
-    print(list_item_elements(data,"connections"))
-

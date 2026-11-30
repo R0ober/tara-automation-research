@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 
 from infrastructure.minerva import submit  # noqa: E402
 
-JOB = ROOT / "generation/experiments/demo/stage1/job.sh"
+JOB = ROOT / "generation/experiments/demo/pipeline/job.sh"
 IMAGE = JOB.with_name("client.sif")
 
 ACTIVE_SLURM_STATES = {
@@ -204,7 +204,7 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
     if not IMAGE.is_file():
         raise ValueError(
             f"Missing {IMAGE}. From generation/experiments/demo run: "
-            "apptainer build stage1/client.sif propose-asset/propose-asset.def"
+            "apptainer build pipeline/client.sif pipeline/client.def"
         )
 
     output_root.mkdir(parents=True, exist_ok=True)
