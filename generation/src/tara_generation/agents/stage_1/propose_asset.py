@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Annotated
 
+from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models import BaseChatModel
@@ -34,7 +35,7 @@ NonblankText = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 
 
 class ArchitectureCitation(BaseModel):
-    """An architecture record inspected during the run."""
+    """An inspected architecture record or a field within it."""
 
     model_config = ConfigDict(extra="forbid")
     element_id: str
@@ -75,6 +76,21 @@ def architecture_view(item: JsonObject) -> JsonObject:
     }
 
 
+def _points_into_record(pointer: str, source: JsonObject) -> bool:
+    """Returns whether a JSON Pointer identifies the record or an existing descendant."""
+    root = source["pointer"]
+    if pointer == root:
+        return True
+    if not pointer.startswith(root + "/"):
+        return False
+    try:
+        value = resolve_pointer(source["record"], pointer[len(root):])
+    except JsonPointerException:
+        return False
+    # An array's '-' token denotes the insertion point after the last element.
+    return not isinstance(value, EndOfList)
+
+
 def check_evidence(
     answer: FunctionCandidates,
     messages: list[BaseMessage],
@@ -94,7 +110,7 @@ def check_evidence(
     for candidate in answer.candidates:
         for citation in candidate.evidence:
             source = inspect_item_element(architecture, citation.element_id)
-            if source not in inspected or citation.pointer != source["pointer"]:
+            if source not in inspected or not _points_into_record(citation.pointer, source):
                 raise ValueError(f"Unsupported citation: {citation.element_id} at {citation.pointer}.")
 
 
@@ -145,6 +161,20 @@ def propose_assets(model: BaseChatModel, item: JsonObject, function_id: str) -> 
             return {"function_id": function_id, **answer.model_dump()}
 
 
+def create_proposal_model() -> ChatOpenAI:
+    """Builds the configured chat client for architecture inspections."""
+    base_url, model_name = read_model_settings()
+    return ChatOpenAI(
+        model=model_name,
+        base_url=base_url,
+        api_key=os.environ.get("OPENAI_API_KEY") or "unused",
+        temperature=0,
+        timeout=720,
+        max_retries=0,
+        max_tokens=8192,
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Propose assets for one function in a reviewed item.")
     parser.add_argument("--item", type=Path, required=True)
@@ -156,16 +186,7 @@ def main() -> None:
         if not functions:
             raise ValueError("The item declares no functions.")
         function_id = args.function_id if args.function_id is not None else functions[0]["function_id"]
-        base_url, model_name = read_model_settings()
-        model = ChatOpenAI(
-            model=model_name,
-            base_url=base_url,
-            api_key=os.environ.get("OPENAI_API_KEY") or "unused",
-            temperature=0,
-            timeout=720,
-            max_retries=0,
-            max_tokens=8192,
-        )
+        model = create_proposal_model()
         result = propose_assets(model, item, function_id)
     except (OSError, ValueError, APIError, GraphRecursionError) as error:
         parser.exit(1, f"Asset proposal failed: {error}\n")

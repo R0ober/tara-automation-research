@@ -39,8 +39,12 @@ def get_item_definition(item_path: Path) -> JsonObject:
       ValueError: If the file is invalid UTF-8 or JSON, or if the document
         lacks a nonblank string item ID.
     """
-    with item_path.open(encoding="utf-8") as item_file:
-        document = json.load(item_file)
+    return parse_item_definition(item_path.read_bytes())
+
+
+def parse_item_definition(data: bytes) -> JsonObject:
+    """Parses the exact UTF-8 item bytes used to identify a generation run."""
+    document = json.loads(data.decode("utf-8"))
     definition = document.get("item_definition") if isinstance(document, dict) else None
     item_id = definition.get("item_id") if isinstance(definition, dict) else None
     if not isinstance(item_id, str) or not item_id.strip():
