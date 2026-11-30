@@ -398,7 +398,7 @@
             "title": "Unauthorized reading of the local telemetry queue",
             "target_component": "COMP-TCU",
             "target_interface": "INT-WIFI-AP",
-            "vulnerability_reference": "Pending reports are readable by the TCU telemetry account and root.",
+            "vulnerability_reference": "Pending reports are readable by the TCU telemetry account and root (related cabin Wi-Fi resolver vulnerability: CVE-2020-25681 on dnsmasq 2.82).",
             "technical_detail": "Acknowledged reports leave the persistent queue. The oldest pending report is discarded when full. Cabin Wi-Fi membership does not grant report access, SSH root login requires a separate workshop key, and the physical serial session has no queue read access. The baseline establishes no unauthorized reader.",
             "attack_potential": null
           }
