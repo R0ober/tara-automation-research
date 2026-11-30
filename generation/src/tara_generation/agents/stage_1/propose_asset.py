@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import Annotated
 
-from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
+from jsonpointer import EndOfList, JsonPointerException, escape, resolve_pointer
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models import BaseChatModel
@@ -91,6 +91,22 @@ def _points_into_record(pointer: str, source: JsonObject) -> bool:
     return not isinstance(value, EndOfList)
 
 
+def _matching_field_paths(value: object, path: str, field_token: str) -> list[str]:
+    """Finds object fields with the same escaped JSON Pointer token."""
+    matches = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            token = escape(key)
+            child_path = f"{path}/{token}"
+            if token == field_token:
+                matches.append(child_path)
+            matches.extend(_matching_field_paths(child, child_path, field_token))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            matches.extend(_matching_field_paths(child, f"{path}/{index}", field_token))
+    return matches
+
+
 def check_evidence(
     answer: FunctionCandidates,
     messages: list[BaseMessage],
@@ -110,8 +126,15 @@ def check_evidence(
     for candidate in answer.candidates:
         for citation in candidate.evidence:
             source = inspect_item_element(architecture, citation.element_id)
-            if source not in inspected or not _points_into_record(citation.pointer, source):
-                raise ValueError(f"Unsupported citation: {citation.element_id} at {citation.pointer}.")
+            error = f"Unsupported citation: {citation.element_id} at {citation.pointer}."
+            if source not in inspected:
+                raise ValueError(f"{error} Inspect the record before citing it.")
+            if not _points_into_record(citation.pointer, source):
+                token = citation.pointer.rsplit("/", 1)[-1]
+                matches = _matching_field_paths(source["record"], source["pointer"], token)
+                if matches:
+                    error += f" Matching fields in this record: {', '.join(matches)}."
+                raise ValueError(f"{error} Verify the evidence or drop the unsupported claim.")
 
 
 def propose_assets(model: BaseChatModel, item: JsonObject, function_id: str) -> JsonObject:
@@ -171,7 +194,7 @@ def create_proposal_model() -> ChatOpenAI:
         temperature=0,
         timeout=720,
         max_retries=0,
-        max_tokens=8192,
+        max_tokens=16384,
     )
 
 

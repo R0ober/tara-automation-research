@@ -96,6 +96,17 @@ class ProposeAssetTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unsupported citation: F1"):
                     self.run_pass(self.inspect("F1"), self.inspect("F2"), self.submit(wrong), self.submit(wrong))
 
+    def test_bbw_wrong_software_index_reports_the_matching_field(self):
+        path = Path(__file__).resolve().parents[2] / "shared/architecture/bbw/item-definition.json"
+        self.item = get_item_definition(path)
+        prefix = "/components/3/hosted_software"
+        field = "security_configuration/secoc_freshness_counter_enabled"
+        citation = {"element_id": "COMP-EBCM", "pointer": f"{prefix}/0/{field}"}
+        wrong = dict(self.candidate, evidence=[citation])
+        with self.assertRaisesRegex(ValueError, f"Matching fields in this record: {prefix}/1/{field}"):
+            self.run_pass(self.inspect("FUNC-BRK-03"), self.inspect("COMP-EBCM"),
+                          self.submit(wrong), self.submit(wrong), function_id="FUNC-BRK-03")
+
     def test_rejects_uninspected_citation_even_on_second_candidate(self):
         wrong = dict(self.candidate, evidence=[{"element_id": "F2", "pointer": "/item_definition/functions/1"}])
         with self.assertRaisesRegex(ValueError, "Unsupported citation: F2"):

@@ -15,13 +15,15 @@ SUBMIT = GENERATION.parent / "infrastructure/minerva/submit.py"
 def main():
     parser = argparse.ArgumentParser(description="Review an item definition before submitting a Minerva job.")
     parser.add_argument("--item", required=True, type=Path, help="Item definition to review.")
-    parser.add_argument("--job-yaml", required=True, type=Path, help="Job to submit after approval.")
+    parser.add_argument("--job-yaml", type=Path, help="Submit one custom job instead of the Stage 1 pipeline.")
+    parser.add_argument("--output-root", type=Path, default=GENERATION.parent / "tmp/minerva",
+                        help="Parent directory for local pipeline results.")
     parser.add_argument("--verbose", action="store_true", help="Show local job paths and all file transfers.")
     args = parser.parse_args()
 
     if not args.item.is_file():
         parser.error(f"Expected an item definition at {args.item}")
-    if not args.job_yaml.is_file():
+    if args.job_yaml and not args.job_yaml.is_file():
         parser.error(f"Expected a job file at {args.job_yaml}")
     if not TARAV.is_file():
         parser.error("Build tarav first: (cd generation/tarav && go build -o bin/tarav ./cmd/tarav)")
@@ -41,6 +43,12 @@ def main():
     if hashlib.sha256(item_bytes).hexdigest() != record.get("sha256"):
         parser.exit(1, "The item changed after approval. Review it again.\n")
 
+    if args.job_yaml is None:
+        from orchestrator import run_pipeline
+
+        run_pipeline(item_bytes, args.output_root, args.verbose)
+        return 0
+
     with tempfile.TemporaryDirectory(prefix="tara-reviewed-") as folder:
         (Path(folder) / "item-definition.json").write_bytes(item_bytes)
         command = [sys.executable, SUBMIT, "--job-yaml", args.job_yaml, "--input-dir", folder]
@@ -53,7 +61,7 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"Review or submission failed: {error}")
     except KeyboardInterrupt:
         sys.exit(130)
