@@ -18,8 +18,8 @@ Reference artifacts:
 
 ## Labeled rule-baseline experiment
 
-`datasets/synthetic-maintenance.json` contains 12 labeled cases: 6 expected
-`review_required`, 4 expected `no_review`, and 2 expected `unresolved`. Cases
+`datasets/synthetic-maintenance.json` contains 12 labeled cases: 8 expected
+`review_required`, 2 expected `no_review`, and 2 expected `unresolved`. Cases
 cover component and exact-CPE matching, existing CVEs, mixed known/unknown
 identifiers, component changes, and identical states.
 

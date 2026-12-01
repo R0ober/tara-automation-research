@@ -366,7 +366,7 @@ class RuleAcceptanceTests(ConfigurationAcceptanceTestCase):
             "nonprintable": cpe23(product="wid\nget"),
             "invalid hyphen escape": cpe23(product=r"foo\-bar"),
         }
-        for invalid_part in ("x", "?", "a*", ""):
+        for invalid_part in ("x", "?", "a*", "", r"\*", r"\?"):
             malformed[f"part {invalid_part!r}"] = cpe23(part=invalid_part)
 
         closed_item = architecture(declaration=COMPLETE, declare=True)

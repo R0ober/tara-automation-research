@@ -437,6 +437,37 @@ class EvaluationTests(unittest.TestCase):
         self.assertTrue(support["CVE-2026-2003"])
         self.assertFalse(support["CVE-2026-2004"])
 
+        false_unknown = platform_only
+        false_unknown["decision"] = "unresolved"
+        false_unknown["evidence"]["applicability"] = "UNKNOWN"
+        false_unknown["evidence"]["applicability_unknown"] = True
+        valid_unknown = recommendation(unsupported_change, tara())
+        empty_change = change("CVE-2026-2005")
+        empty_change["configurations"] = []
+        empty_unknown = recommendation(empty_change, tara())
+        unknown_cases = [
+            {
+                "expected_decision": "unresolved",
+                "expected_components": [],
+                "change": input_change,
+            }
+            for input_change in (platform_change, unsupported_change, empty_change)
+        ]
+        with patch(
+            "tara_maintenance.evaluate.evaluate_changes",
+            return_value={
+                "recommendations": [false_unknown, valid_unknown, empty_unknown]
+            },
+        ):
+            unknown_result = evaluate_dataset(tara(), architecture, {"cases": unknown_cases})
+        unknown_support = {
+            item["change_id"]: item["evidence_supported"]
+            for item in unknown_result["cases"]
+        }
+        self.assertFalse(unknown_support["CVE-2026-2003"])
+        self.assertTrue(unknown_support["CVE-2026-2004"])
+        self.assertTrue(unknown_support["CVE-2026-2005"])
+
     def test_evaluate_cli_forwards_inventory_mode_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)

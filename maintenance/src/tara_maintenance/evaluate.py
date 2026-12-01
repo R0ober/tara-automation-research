@@ -185,6 +185,10 @@ def _configuration_evidence_is_supported(
 
     decision = prediction["decision"]
     if applicability == "UNKNOWN":
+        if configurations and all(
+            _configuration_is_negative(configuration) for configuration in configurations
+        ):
+            return False
         return decision == "unresolved" and not matched
 
     existing_references = evidence.get("existing_vulnerability_references")

@@ -251,8 +251,8 @@ reason `unknown_version`. A rule version of `-` without ranges matches only
 installed `-`; installed `*` or `?` is `UNKNOWN` with `unknown_version`, and a
 known non-N/A installed version is `FALSE` with `version_outside_rule`. A full
 `*` rule version without ranges matches a known installed version; installed
-`*`, `?`, or `-` is `UNKNOWN` with `unknown_version`. Partial-wildcard versions
-are `UNKNOWN` with `unsupported_version_constraint`.
+`*`, `?`, or `-` is `UNKNOWN` with `unknown_version`. Partial-wildcard rule
+versions are `UNKNOWN` with `unsupported_version_constraint`.
 
 A range rule MUST have a full `*` version. Combining an exact, N/A, or
 partial-wildcard rule version with range bounds is `UNKNOWN` with reason

@@ -55,7 +55,8 @@ version.
   inventory modes, and complete machine-readable applicability evidence.
 - Manifest-backed NVD conversion with raw SHA-256 verification, snapshot
   provenance, UUID/index validation, and input-order preservation.
-- Configuration-semantics fixtures covering all 28 acceptance tests and ADR 0004.
+- Configuration-semantics fixtures supporting acceptance tests 1-25 and 27,
+  plus ADR 0004; tests 26 and 28 run in `test_nvd.py` and `test_baseline.py`.
 
 ### Changed
 
