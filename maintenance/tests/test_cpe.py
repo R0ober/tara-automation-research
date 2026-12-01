@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import unittest
 
-from tara_maintenance.cpe import cpe_version, product_key, rule_matches_version
+from tara_maintenance.cpe import (
+    concrete_identity,
+    cpe_version,
+    parse_cpe23,
+    product_key,
+    rule_matches_version,
+)
 
 INSTALLED = "cpe:2.3:o:linux:linux_kernel:5.10.70:*:*:*:*:*:*:*"
 WILDCARD = "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*"
@@ -74,6 +80,29 @@ class CpeVersionTests(unittest.TestCase):
 
         self.assertFalse(rule_matches_version(rule, INSTALLED))
 
+
+    def test_configuration_binding_distinguishes_escaped_literals(self) -> None:
+        binding = parse_cpe23(
+            "cpe:2.3:a:vendor:foo\\*bar:2\\?0:*:*:*:*:*:*:*"
+        )
+        self.assertIsNotNone(binding)
+        assert binding is not None
+        self.assertTrue(concrete_identity(binding))
+        self.assertEqual(binding.attributes[2].value, "foo*bar")
+        self.assertFalse(binding.attributes[2].has_wildcard)
+        self.assertEqual(binding.version.value, "2?0")
+
+    def test_configuration_binding_rejects_invalid_escape_and_bad_part(self) -> None:
+        self.assertIsNone(
+            parse_cpe23("cpe:2.3:a:vendor:foo\\-bar:1:*:*:*:*:*:*:*")
+        )
+        self.assertIsNone(parse_cpe23(WILDCARD.replace(":o:", ":*:", 1)))
+
+    def test_configuration_binding_retains_unescaped_hyphen(self) -> None:
+        binding = parse_cpe23("cpe:2.3:a:vendor:foo-bar:1:*:*:*:*:*:*:*")
+        self.assertIsNotNone(binding)
+        assert binding is not None
+        self.assertEqual(binding.attributes[2].value, "foo-bar")
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
+from . import configuration
 from .cpe import product_key, rule_matches_version
 
 JsonObject = dict[str, Any]
@@ -62,30 +63,43 @@ def load_json(path: str | Path) -> JsonObject:
 
 
 def evaluate_changes(
-    tara: JsonObject, architecture: JsonObject, changes: JsonObject
+    tara: JsonObject, architecture: JsonObject, changes: JsonObject, *, inventory_mode: str = "open"
 ) -> JsonObject:
     """Evaluate a change document against a TARA and its item architecture."""
 
-    return MaintenanceBaseline(tara, architecture).evaluate(changes)
+    return MaintenanceBaseline(
+        tara, architecture, inventory_mode=inventory_mode
+    ).evaluate(changes)
 
 
 class MaintenanceBaseline:
     """Index reference artifacts and produce deterministic review decisions."""
 
-    def __init__(self, tara: JsonObject, architecture: JsonObject) -> None:
+    def __init__(
+        self, tara: JsonObject, architecture: JsonObject, *, inventory_mode: str = "open"
+    ) -> None:
         if not isinstance(tara, dict) or not isinstance(architecture, dict):
             raise InputError("TARA and architecture roots must be objects")
+        if inventory_mode not in {"open", "closed"}:
+            raise InputError("inventory_mode must be 'open' or 'closed'")
         self.tara = tara
         self.architecture = architecture
+        self.inventory_mode = inventory_mode
         if not isinstance(self.tara.get("tara_metadata", {}), dict):
             raise InputError("TARA 'tara_metadata' must be an object")
         if not isinstance(self.architecture.get("item_definition", {}), dict):
             raise InputError("Architecture 'item_definition' must be an object")
         self._validate_item_identity()
+        if inventory_mode == "closed":
+            try:
+                configuration.validate_closed_architecture(architecture)
+            except ValueError as error:
+                raise InputError(str(error)) from error
 
         self._component_names: dict[str, str] = {}
         self._cpe_inventory: dict[str, list[JsonObject]] = defaultdict(list)
         self._cpe_products: dict[tuple[str, str, str], list[JsonObject]] = defaultdict(list)
+        self._configuration_inventory: list[JsonObject] = []
         self._component_scenarios: dict[str, set[str]] = defaultdict(set)
         self._component_attacks: dict[str, list[AttackReference]] = defaultdict(list)
         self._cve_attacks: dict[str, list[AttackReference]] = defaultdict(list)
@@ -98,21 +112,23 @@ class MaintenanceBaseline:
         if not isinstance(changes, dict) or not isinstance(changes.get("changes"), list):
             raise InputError("Change document must contain a 'changes' array")
 
-        recommendations: list[JsonObject] = []
+        validated: list[JsonObject] = []
         seen_ids: set[str] = set()
         for position, raw_change in enumerate(changes["changes"]):
             if not isinstance(raw_change, dict):
                 raise InputError(f"Change at index {position} must be an object")
             change = self._validate_change(raw_change, position)
-            change_id = change["change_id"]
-            if change_id in seen_ids:
-                raise InputError(f"Duplicate change_id: {change_id}")
-            seen_ids.add(change_id)
+            if change["change_id"] in seen_ids:
+                raise InputError(f"Duplicate change_id: {change['change_id']}")
+            seen_ids.add(change["change_id"])
+            validated.append(change)
+
+        recommendations: list[JsonObject] = []
+        for change in validated:
             if change["type"] == "vulnerability":
                 recommendations.append(self._evaluate_vulnerability(change))
             else:
                 recommendations.append(self._evaluate_component_change(change))
-
         counts = {
             decision: sum(item["decision"] == decision for item in recommendations)
             for decision in ("review_required", "no_review", "unresolved")
@@ -165,6 +181,19 @@ class MaintenanceBaseline:
                 cpe = software.get("cpe")
                 if not isinstance(cpe, str) or not cpe:
                     continue
+                self._configuration_inventory.append(
+                    {
+                        "component_id": component_id,
+                        "kind": kind,
+                        "name": software.get("name"),
+                        "descriptive_version": (
+                            software.get("kernel_version")
+                            if software.get("kernel_version") is not None
+                            else software.get("version")
+                        ),
+                        "cpe": cpe,
+                    }
+                )
                 inventory_entry = {
                     "component_id": component_id,
                     "kind": kind,
@@ -230,6 +259,19 @@ class MaintenanceBaseline:
             raise InputError(f"Change {change['change_id']}: source_url must be a string")
 
         change_type = change["type"]
+        if "configurations" in change:
+            if change_type != "vulnerability":
+                raise InputError("configurations are only valid on vulnerability changes")
+            try:
+                configuration.validate_change(change)
+            except ValueError as error:
+                raise InputError(f"Change {change['change_id']}: {error}") from error
+            cve_id = change.get("cve_id")
+            if not isinstance(cve_id, str) or not CVE_PATTERN.fullmatch(cve_id.strip()):
+                raise InputError(f"Change {change['change_id']}: cve_id must be a valid CVE identifier")
+            normalized = dict(change)
+            normalized["cve_id"] = cve_id.strip().upper()
+            return normalized
         if change_type == "vulnerability":
             cve_id = change.get("cve_id")
             if not isinstance(cve_id, str) or not CVE_PATTERN.fullmatch(cve_id.strip()):
@@ -309,6 +351,214 @@ class MaintenanceBaseline:
         return value
 
     def _evaluate_vulnerability(self, change: JsonObject) -> JsonObject:
+        if "configurations" in change:
+            return self._evaluate_configuration_vulnerability(change)
+        return self._evaluate_legacy_vulnerability(change)
+
+    def _evaluate_configuration_vulnerability(self, change: JsonObject) -> JsonObject:
+        evaluation = configuration.evaluate(
+            change["configurations"], self._configuration_inventory, self.inventory_mode
+        )
+        structured = evaluation.evidence
+        evidence = self._base_evidence(change)
+        snapshot = change.get("source_snapshot") or {}
+        evidence["source"].update(
+            {
+                "snapshot_id": snapshot.get("snapshot_id"),
+                "snapshot_sha256": snapshot.get("sha256"),
+                "api_timestamp": snapshot.get("api_timestamp"),
+                "api_url": snapshot.get("api_url"),
+            }
+        )
+        evidence["inventory_mode"] = self.inventory_mode
+        evidence["applicability"] = evaluation.applicability
+        evidence["applicability_unknown"] = evaluation.applicability == "UNKNOWN"
+        evidence["configuration_evaluation"] = structured
+
+        source_rules = {
+            (config["config_index"], node["node_index"], rule["cpe_index"]): rule
+            for config in change["configurations"]
+            for node in config["nodes"]
+            for rule in node["cpe_match"]
+        }
+        evaluated_rules = {
+            (rule["config_index"], rule["node_index"], rule["cpe_index"]): rule
+            for config in structured["configurations"]
+            for node in config["nodes"]
+            for rule in node["rules"]
+        }
+        positive = {
+            (item["config_index"], item["node_index"], item["cpe_index"])
+            for item in structured["positive_vulnerable_rules"]
+        }
+        matched_components: set[str] = set()
+        matched_software = []
+        matched_rules = []
+        excluded = []
+        for identity, rule_result in evaluated_rules.items():
+            source_rule = source_rules[identity]
+            for installed in rule_result["inventory_results"]:
+                if identity in positive and installed["result"] == "TRUE":
+                    matched_components.add(installed["component_id"])
+                    matched_software.append(
+                        {
+                            "component_id": installed["component_id"],
+                            "kind": installed["software_kind"],
+                            "name": self._configuration_software_name(installed),
+                            "version": installed["descriptive_version"],
+                            "cpe": installed["installed_cpe"],
+                            "cpe_version": installed["installed_version"],
+                        }
+                    )
+                    matched_rules.append(
+                        self._configuration_compatibility_rule(
+                            source_rule, identity, installed
+                        )
+                    )
+                if (
+                    rule_result["vulnerable"]
+                    and rule_result["result"] == "FALSE"
+                    and installed["result"] == "FALSE"
+                ):
+                    excluded.append(
+                        {
+                            **self._configuration_compatibility_rule(
+                                source_rule, identity, installed
+                            ),
+                            "software": self._configuration_software_name(installed),
+                        }
+                    )
+
+        evidence["matched_components"] = [
+            {
+                "component_id": component_id,
+                "name": self._component_names[component_id],
+                "matched_by": ["configurations"],
+            }
+            for component_id in sorted(matched_components)
+        ]
+        evidence["matched_software"] = self._unique_configuration_views(
+            matched_software,
+            lambda item: (
+                item["component_id"], item["kind"], item["cpe"], item["version"]
+            ),
+        )
+        compatibility_key = lambda item: (
+            item["config_index"], item["node_index"], item["cpe_index"],
+            item["component_id"], item["kind"], item["cpe"],
+            item["match_criteria_id"], item["installed_cpe"],
+            item["descriptive_version"],
+        )
+        evidence["matched_cpe_rules"] = self._unique_configuration_views(
+            matched_rules, compatibility_key
+        )
+        evidence["excluded_software"] = self._unique_configuration_views(
+            excluded, compatibility_key
+        )
+        evidence["unresolved_identifiers"] = {"components": [], "cpes": []}
+        matched_mapping = {component_id: ["configurations"] for component_id in matched_components}
+        evidence["related_threat_scenarios"] = self._related_scenarios(matched_mapping)
+        evidence["related_attack_steps"] = self._related_attacks(matched_mapping)
+
+        existing_references = self._deduplicate_references(
+            self._cve_attacks.get(change["cve_id"], [])
+        )
+        if existing_references:
+            evidence["existing_vulnerability_references"] = [
+                reference.as_dict() for reference in existing_references
+            ]
+        if evaluation.applicability == "APPLICABLE":
+            applicable_references = [
+                reference
+                for reference in existing_references
+                if reference.target_component in matched_components
+            ]
+            if applicable_references:
+                decision = "no_review"
+                rationale = (
+                    f"{change['cve_id']} is already referenced by the existing TARA "
+                    "for a positively matched component."
+                )
+            else:
+                decision = "review_required"
+                rationale = (
+                    f"{change['cve_id']} has affirmative vulnerable-product evidence "
+                    "for at least one component without an existing component reference."
+                )
+        elif evaluation.applicability == "NOT_APPLICABLE":
+            if existing_references:
+                decision = "review_required"
+                rationale = (
+                    f"{change['cve_id']} is referenced by the TARA, but configuration "
+                    "applicability is negative for the supplied inventory and snapshot."
+                )
+            else:
+                decision = "no_review"
+                rationale = (
+                    "The evaluated configuration expression is not applicable to the "
+                    "supplied architecture, inventory declaration, and NVD snapshot."
+                )
+        else:
+            decision = "unresolved"
+            rationale = (
+                "Configuration evidence is incomplete or unsupported; applicability "
+                "to the item remains unknown."
+            )
+        return {
+            "change_id": change["change_id"],
+            "change_type": change["type"],
+            "vulnerability_id": change["cve_id"],
+            "decision": decision,
+            "rationale": rationale,
+            "evidence": evidence,
+        }
+
+    def _configuration_software_name(self, installed: JsonObject) -> Any:
+        for entry in self._configuration_inventory:
+            if (
+                entry["component_id"] == installed["component_id"]
+                and entry["kind"] == installed["software_kind"]
+                and entry["cpe"] == installed["installed_cpe"]
+                and entry["descriptive_version"] == installed["descriptive_version"]
+            ):
+                return entry["name"]
+        return None
+
+    @staticmethod
+    def _configuration_compatibility_rule(
+        source_rule: JsonObject, identity: tuple[int, int, int], installed: JsonObject
+    ) -> JsonObject:
+        return {
+            "cpe": source_rule["criteria"],
+            **{
+                field: source_rule[field]
+                for field in configuration.RANGE_FIELDS
+                if field in source_rule
+            },
+            "config_index": identity[0],
+            "node_index": identity[1],
+            "cpe_index": identity[2],
+            "match_criteria_id": source_rule["match_criteria_id"],
+            "component_id": installed["component_id"],
+            "kind": installed["software_kind"],
+            "installed_cpe": installed["installed_cpe"],
+            "installed_version": installed["installed_version"],
+            "descriptive_version": installed["descriptive_version"],
+        }
+
+    @staticmethod
+    def _unique_configuration_views(items: list[JsonObject], key: Any) -> list[JsonObject]:
+        def normalized(item: JsonObject) -> tuple[Any, ...]:
+            return tuple(
+                value if isinstance(value, int)
+                else (0, "") if value is None else (1, str(value))
+                for value in key(item)
+            )
+
+        unique = {key(item): item for item in items}
+        return sorted(unique.values(), key=normalized)
+
+    def _evaluate_legacy_vulnerability(self, change: JsonObject) -> JsonObject:
         matched_components, matched_software, unknown, range_evidence = (
             self._match_vulnerability(change)
         )
@@ -424,7 +674,8 @@ class MaintenanceBaseline:
                     matched_software.append(software)
                 continue
 
-            candidates = self._cpe_products.get(product_key(cpe) or (), [])
+            key = product_key(cpe)
+            candidates = self._cpe_products.get(key, []) if key is not None else []
             if not candidates:
                 unknown_cpes.append(cpe)
                 continue

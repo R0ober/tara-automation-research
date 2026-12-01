@@ -40,6 +40,57 @@ function invocationSignature(input: Record<string, unknown>, cwd: string): strin
 	return JSON.stringify(normalized);
 }
 
+function recommendationIndex(report: Record<string, unknown>): string {
+	const recommendations = Array.isArray(report.recommendations) ? report.recommendations : [];
+	const rows = recommendations.map((raw) => {
+		const recommendation = raw as Record<string, unknown>;
+		const evidence = (recommendation.evidence || {}) as Record<string, unknown>;
+		const matched = Array.isArray(evidence.matched_components)
+			? evidence.matched_components.flatMap((item) => {
+					const component = item as Record<string, unknown>;
+					return Array.isArray(component.matched_by) ? component.matched_by.map(String) : [];
+				})
+			: [];
+		const matchedBy = [...new Set(matched)].sort().join(",") || "none";
+		const subject = recommendation.vulnerability_id || recommendation.component_id || "";
+		return `- ${recommendation.change_id} | ${subject} | ${recommendation.decision} | matched_by: ${matchedBy}`;
+	});
+	return `Complete recommendation index (${rows.length}):\n${rows.join("\n")}`;
+}
+
+function compactReport(report: Record<string, unknown>): string {
+	const recommendations = Array.isArray(report.recommendations) ? report.recommendations : [];
+	const compacted = recommendations.map((raw) => {
+		const recommendation = raw as Record<string, unknown>;
+		const evidence = (recommendation.evidence || {}) as Record<string, unknown>;
+		const evaluation = evidence.configuration_evaluation;
+		if (!evaluation || typeof evaluation !== "object" || Array.isArray(evaluation)) {
+			return recommendation;
+		}
+		const typedEvaluation = evaluation as Record<string, unknown>;
+		const configurations = Array.isArray(typedEvaluation.configurations)
+			? typedEvaluation.configurations.map((rawConfiguration) => {
+					const configuration = rawConfiguration as Record<string, unknown>;
+					const nodes = Array.isArray(configuration.nodes)
+						? configuration.nodes.map((rawNode) => {
+								const { rules: _rules, ...nodeSummary } = rawNode as Record<string, unknown>;
+								return nodeSummary;
+							})
+						: configuration.nodes;
+					return { ...configuration, nodes };
+				})
+			: typedEvaluation.configurations;
+		return {
+			...recommendation,
+			evidence: {
+				...evidence,
+				configuration_evaluation: { ...typedEvaluation, configurations },
+			},
+		};
+	});
+	return JSON.stringify({ ...report, recommendations: compacted }, null, 2);
+}
+
 export default function taraMaintenance(pi: ExtensionAPI) {
 	const pendingInvocations = new Set<string>();
 	const temporaryDirectories = new Set<string>();
@@ -70,12 +121,13 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 		name: "tara_maintenance",
 		label: "TARA maintenance",
 		description:
-			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Supports exact/wildcard CPEs and numeric version ranges; does not fetch feeds or update risk ratings.",
+			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Evaluates NVD configuration AND/OR/negation, vulnerable products, required platforms, exact/wildcard CPEs, and numeric version ranges. Inventory mode defaults to open, so absent software is unknown rather than presumed absent; closed requires an explicit complete-inventory declaration. Does not fetch feeds or update risk ratings.",
 		promptSnippet: "Triage TARA vulnerability and component changes with inspectable evidence",
 		promptGuidelines: [
 			"Use tara_maintenance when the user asks whether new vulnerabilities or component changes require review of an existing TARA.",
 			"Preserve tara_maintenance decisions verbatim; do not reclassify unresolved cases as no_review or invent missing applicability evidence.",
 			"When presenting tara_maintenance results, identify the matched components, existing attack steps, or missing mappings that support each recommendation.",
+			"Inventory mode defaults to open. Use closed only when the architecture explicitly declares a complete item software inventory with resolved product aliases; platform matches and missing software must not be presented as vulnerable-component matches.",
 		],
 		parameters: Type.Object(
 			{
@@ -91,6 +143,11 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 				),
 				output_path: Type.Optional(
 					Type.String({ description: "Optional report path within maintenance/" }),
+				),
+				inventory_mode: Type.Optional(
+					Type.Union([Type.Literal("open"), Type.Literal("closed")], {
+						description: "Inventory completeness assumption (default: open)",
+					}),
 				),
 			},
 			{ additionalProperties: false },
@@ -112,41 +169,49 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 					architecturePath: params.architecture_path,
 					changesPath: params.changes_path,
 					outputPath: absoluteOutputPath,
+					inventoryMode: params.inventory_mode,
 				};
 				const run = () => runBaseline(paths, ctx.cwd, signal);
 				const result = absoluteOutputPath
 					? await withFileMutationQueue(absoluteOutputPath, run)
 					: await run();
 
-				const truncation = truncateHead(result.rendered, {
-					maxLines: DEFAULT_MAX_LINES,
-					maxBytes: DEFAULT_MAX_BYTES,
-				});
-				let outputPath = result.outputPath;
-				if (truncation.truncated && !outputPath) {
-					const temporaryDirectory = await mkdtemp(join(tmpdir(), "tara-maintenance-"));
-					temporaryDirectories.add(temporaryDirectory);
-					outputPath = join(temporaryDirectory, "report.json");
-					await writeFile(outputPath, result.rendered, "utf8");
-				}
+			const truncation = truncateHead(result.rendered, {
+				maxLines: DEFAULT_MAX_LINES,
+				maxBytes: DEFAULT_MAX_BYTES,
+			});
+			const compacted = truncation.truncated ? compactReport(result.report) : result.rendered;
+			const compactTruncation = truncateHead(compacted, {
+				maxLines: DEFAULT_MAX_LINES,
+				maxBytes: DEFAULT_MAX_BYTES,
+			});
+			let outputPath = result.outputPath;
+			if (truncation.truncated && !outputPath) {
+				const temporaryDirectory = await mkdtemp(join(tmpdir(), "tara-maintenance-"));
+				temporaryDirectories.add(temporaryDirectory);
+				outputPath = join(temporaryDirectory, "report.json");
+				await writeFile(outputPath, result.rendered, "utf8");
+			}
 
-				let text = truncation.content;
-				if (truncation.truncated) {
-					text +=
-						`\n\n[Report truncated to ${truncation.outputLines} lines and ` +
-						`${formatSize(truncation.outputBytes)}. Complete report: ${outputPath}]`;
-				} else if (outputPath) {
-					text += `\n\n[Complete report: ${outputPath}]`;
-				}
-				const details: MaintenanceDetails = {
-					summary: result.report.summary,
-					outputPath,
-					truncated: truncation.truncated,
-				};
-				return {
-					content: [{ type: "text", text }],
-					details,
-				};
+			let text = truncation.truncated
+				? `${recommendationIndex(result.report)}\n\n${compactTruncation.content}`
+				: truncation.content;
+			if (truncation.truncated) {
+				text +=
+					`\n\n[Detailed rule and inventory-entry evidence was compacted. ` +
+					`Complete report: ${outputPath}]`;
+			} else if (outputPath) {
+				text += `\n\n[Complete report: ${outputPath}]`;
+			}
+			const details: MaintenanceDetails = {
+				summary: result.report.summary,
+				outputPath,
+				truncated: truncation.truncated,
+			};
+			return {
+				content: [{ type: "text", text }],
+				details,
+			};
 			} finally {
 				pendingInvocations.delete(signature);
 			}

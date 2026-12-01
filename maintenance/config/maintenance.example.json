@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "inventory_mode": "open",
   "tara_path": "../shared/reference-tara/bbw/reference-tara.json",
   "architecture_path": "../shared/architecture/bbw/item-definition.json",
   "changes_path": "data/changes.json",

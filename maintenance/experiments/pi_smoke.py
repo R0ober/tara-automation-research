@@ -18,6 +18,7 @@ EXPECTED_ARGUMENTS = {
     "config_path": "config/maintenance.example.json",
     "changes_path": "examples/changes.json",
     "output_path": "output/example-pi-report.json",
+    "inventory_mode": "open",
 }
 EXPECTED_SUMMARY = {
     "total": 4,
@@ -52,6 +53,7 @@ SCENARIOS = {
             "config_path": "config/maintenance.example.json",
             "changes_path": "experiments/datasets/nvd-bbw/changes.json",
             "output_path": "output/nvd-pi-report.json",
+            "inventory_mode": "open",
         },
         expected_summary={
             "total": 8,
@@ -134,6 +136,7 @@ def validate_run(
                 for field in (
                     "matched_software",
                     "matched_cpe_rules",
+                    "matched_components",
                     "excluded_software",
                 ):
                     entries = evidence.get(field, [])
@@ -153,6 +156,41 @@ def validate_run(
                         f"Recommendation {index} unresolved_identifiers must be an object"
                     )
                     normalized_evidence["unresolved_identifiers"] = {}
+                configuration_evaluation = evidence.get("configuration_evaluation")
+                if not scenario.synthetic:
+                    if not isinstance(configuration_evaluation, dict):
+                        errors.append(
+                            f"Recommendation {index} configuration_evaluation must be an object"
+                        )
+                        configuration_evaluation = {}
+                    for field in (
+                        "configurations",
+                        "positive_vulnerable_rules",
+                        "platform_matches",
+                        "disqualified_matches",
+                    ):
+                        if not isinstance(configuration_evaluation.get(field), list):
+                            errors.append(
+                                f"Recommendation {index} configuration_evaluation.{field} "
+                                "must be an array"
+                            )
+                    normalized_evidence["configuration_evaluation"] = (
+                        configuration_evaluation
+                    )
+                    source = evidence.get("source", {})
+                    provenance_fields = (
+                        "snapshot_id",
+                        "snapshot_sha256",
+                        "api_timestamp",
+                        "api_url",
+                    )
+                    if not isinstance(source, dict) or any(
+                        not isinstance(source.get(field), str) or not source[field].strip()
+                        for field in provenance_fields
+                    ):
+                        errors.append(
+                            f"Recommendation {index} requires complete NVD snapshot provenance"
+                        )
                 recommendation = {**recommendation, "evidence": normalized_evidence}
             recommendations.append(recommendation)
     for recommendation in recommendations:
@@ -187,6 +225,23 @@ def validate_run(
         for field in ("matched_software", "matched_cpe_rules", "excluded_software")
         for item in recommendation.get("evidence", {}).get(field, [])
     }
+    for recommendation in recommendations:
+        evaluation = recommendation.get("evidence", {}).get(
+            "configuration_evaluation", {}
+        )
+        for configuration in evaluation.get("configurations", []):
+            if not isinstance(configuration, dict):
+                continue
+            for node in configuration.get("nodes", []):
+                if not isinstance(node, dict):
+                    continue
+                for rule in node.get("rules", []):
+                    if not isinstance(rule, dict):
+                        continue
+                    report_cpes.add(rule.get("criteria"))
+                    for inventory_result in rule.get("inventory_results", []):
+                        if isinstance(inventory_result, dict):
+                            report_cpes.add(inventory_result.get("installed_cpe"))
     for recommendation in recommendations:
         report_cpes.update(
             recommendation.get("evidence", {})

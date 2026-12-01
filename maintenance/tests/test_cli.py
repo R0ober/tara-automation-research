@@ -186,5 +186,39 @@ class CommandLineTests(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+    def test_dual_output_validation_error_creates_neither_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            tara_output = input_dir / "reviewed-tara.json"
+            self.changes["changes"][0]["configurations"] = []
+            self.changes["changes"][0]["affected_cpes"] = [
+                "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*:*"
+            ]
+
+            completed = self.run_cli(input_dir, output, tara_output)
+
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("mixes legacy fields", completed.stderr)
+            self.assertFalse(output.exists())
+            self.assertFalse(tara_output.exists())
+
+    def test_dual_output_overlay_error_preserves_complete_report_only(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            tara_output = input_dir / "reviewed-tara.json"
+            self.tara["maintenance_review"] = {"existing": True}
+
+            completed = self.run_cli(input_dir, output, tara_output)
+
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("already contains maintenance_review", completed.stderr)
+            self.assertFalse(tara_output.exists())
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["summary"]["total"], 1)
+            self.assertEqual(report["recommendations"][0]["change_id"], "VULN-CLI")
+
+
 if __name__ == "__main__":
     unittest.main()

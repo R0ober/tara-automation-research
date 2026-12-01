@@ -6,8 +6,12 @@ Call the `tara_maintenance` tool exactly once with these literal arguments:
 - `config_path`: `config/maintenance.example.json`
 - `changes_path`: `examples/changes.json`
 - `output_path`: `output/example-pi-report.json`
+- `inventory_mode`: `open`
 
 Do not use `config/maintenance.json` or `data/changes.json` for this command.
+
+The explicit open inventory mode keeps absent software unknown; platform-only
+matches are not vulnerable-component matches.
 Do not replace the tool with a shell script or a second implementation of the
 rules. After the tool returns:
 

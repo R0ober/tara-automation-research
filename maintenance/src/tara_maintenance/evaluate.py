@@ -19,6 +19,8 @@ def evaluate_dataset(
     architecture: dict[str, Any],
     dataset: dict[str, Any],
     changes_document: dict[str, Any] | None = None,
+    *,
+    inventory_mode: str = "open",
 ) -> dict[str, Any]:
     """Evaluate decision and structural-evidence metrics for a labeled dataset."""
 
@@ -56,7 +58,12 @@ def evaluate_dataset(
     cases = normalized_cases
     changes = [case["change"] for case in cases]
 
-    report = evaluate_changes(tara, architecture, {"changes": changes})
+    report = evaluate_changes(
+        tara,
+        architecture,
+        {"changes": changes},
+        inventory_mode=inventory_mode,
+    )
     predictions = {item["change_id"]: item for item in report["recommendations"]}
     results = []
     for case in cases:
@@ -135,6 +142,8 @@ def _evidence_is_supported(
         known_expected = set(expected_components) - unknown_components
         if matched != known_expected:
             return False
+        if "configuration_evaluation" in evidence:
+            return _configuration_evidence_is_supported(prediction, evidence, matched)
         if decision == "review_required":
             return bool(matched or evidence.get("excluded_software"))
         if decision == "no_review":
@@ -159,12 +168,58 @@ def _evidence_is_supported(
     return not evidence.get("related_attack_steps")
 
 
+def _configuration_evidence_is_supported(
+    prediction: dict[str, Any], evidence: dict[str, Any], matched: set[str]
+) -> bool:
+    evaluation = evidence.get("configuration_evaluation")
+    if not isinstance(evaluation, dict):
+        return False
+    configurations = evaluation.get("configurations")
+    if not isinstance(configurations, list):
+        return False
+    applicability = evidence.get("applicability")
+    if applicability not in ("APPLICABLE", "NOT_APPLICABLE", "UNKNOWN"):
+        return False
+    if evidence.get("applicability_unknown") is not (applicability == "UNKNOWN"):
+        return False
+
+    decision = prediction["decision"]
+    if applicability == "UNKNOWN":
+        return decision == "unresolved" and not matched
+
+    existing_references = evidence.get("existing_vulnerability_references")
+    if applicability == "APPLICABLE":
+        if not matched:
+            return False
+        if decision == "review_required":
+            return True
+        return decision == "no_review" and bool(existing_references)
+
+    if matched or not configurations:
+        return False
+    all_false = all(
+        isinstance(configuration, dict) and configuration.get("result") == "FALSE"
+        for configuration in configurations
+    )
+    negative_evidence = all_false or bool(evaluation.get("platform_matches"))
+    if not negative_evidence:
+        return False
+    if decision == "no_review":
+        return True
+    return decision == "review_required" and bool(existing_references)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tara-maintenance-evaluate")
     parser.add_argument("--config", help="Maintenance configuration JSON")
     parser.add_argument("--dataset", required=True, help="Labeled evaluation dataset JSON")
     parser.add_argument("--changes", help="External converted changes referenced by change_id")
     parser.add_argument("--output", help="Write metrics JSON instead of using standard output")
+    parser.add_argument(
+        "--inventory-mode",
+        choices=("open", "closed"),
+        help="Inventory completeness assumption; overrides the config (default: open)",
+    )
     args = parser.parse_args(argv)
     try:
         config_path = find_config_path(args.config)
@@ -191,6 +246,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_json(architecture_path),
             load_json(dataset_path),
             changes_document,
+            inventory_mode=args.inventory_mode or config.get("inventory_mode") or "open",
         )
         rendered = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
         if args.output:

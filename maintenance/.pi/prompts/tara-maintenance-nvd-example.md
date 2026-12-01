@@ -6,9 +6,14 @@ Call the `tara_maintenance` tool exactly once with these literal arguments:
 - `config_path`: `config/maintenance.example.json`
 - `changes_path`: `experiments/datasets/nvd-bbw/changes.json`
 - `output_path`: `output/nvd-pi-report.json`
+- `inventory_mode`: `open`
 
 These are real NVD records, not the synthetic `examples/changes.json` file. Do
 not use `config/maintenance.json` or `data/changes.json` for this command.
+
+The explicit open inventory mode preserves unknown applicability for absent
+software. Interpret `configuration_evaluation` operators and platform matches;
+only positive vulnerable witnesses establish affected components.
 
 After the tool returns:
 

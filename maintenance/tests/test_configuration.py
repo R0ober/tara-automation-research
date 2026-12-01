@@ -22,7 +22,13 @@ class ConfigurationTests(unittest.TestCase):
             "threat_scenarios_and_attack_trees": [],
         }
         self.architecture = {
-            "item_definition": {"item_id": "ITEM-CONFIG"},
+            "item_definition": {
+                "item_id": "ITEM-CONFIG",
+                "software_inventory": {
+                    "complete_for_item": True,
+                    "product_aliases_resolved": True,
+                },
+            },
             "components": [{"component_id": "COMP-1", "name": "Controller"}],
         }
         self.one_change = {
@@ -70,6 +76,20 @@ class ConfigurationTests(unittest.TestCase):
         return config_path
 
     @staticmethod
+    def configuration_change() -> dict:
+        return {
+            "changes": [
+                {
+                    "change_id": "VULN-CONFIGURATION",
+                    "type": "vulnerability",
+                    "cve_id": "CVE-2026-0002",
+                    "configurations": [],
+                    "source": "configuration inventory-mode test",
+                }
+            ]
+        }
+
+    @staticmethod
     def run_cli(
         arguments: list[str],
         config_path: Path | None = None,
@@ -100,6 +120,53 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             report = json.loads(completed.stdout)
             self.assertEqual(report["summary"]["review_required"], 1)
+
+
+    def test_inventory_mode_defaults_and_cli_overrides_config(self) -> None:
+        for config_mode, cli_mode, expected in (
+            (None, None, "open"),
+            ("closed", None, "closed"),
+            ("closed", "open", "open"),
+            ("open", "closed", "closed"),
+        ):
+            with self.subTest(config_mode=config_mode, cli_mode=cli_mode):
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    directory = Path(temporary_directory)
+                    paths = self.write_fixtures(directory, self.configuration_change())
+                    config = self.write_config(directory, paths, directory / "report.json")
+                    document = json.loads(config.read_text(encoding="utf-8"))
+                    if config_mode is not None:
+                        document["inventory_mode"] = config_mode
+                    config.write_text(json.dumps(document), encoding="utf-8")
+                    arguments = ["--config", str(config), "--stdout"]
+                    if cli_mode is not None:
+                        arguments.extend(("--inventory-mode", cli_mode))
+
+                    completed = self.run_cli(arguments)
+
+                    self.assertEqual(completed.returncode, 0, completed.stderr)
+                    report = json.loads(completed.stdout)
+                    evidence = report["recommendations"][0]["evidence"]
+                    self.assertEqual(evidence["inventory_mode"], expected)
+
+    def test_invalid_inventory_mode_returns_input_error(self) -> None:
+        for invalid_value in ("complete", None, True):
+            with self.subTest(invalid_value=invalid_value):
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    directory = Path(temporary_directory)
+                    paths = self.write_fixtures(directory, self.one_change)
+                    config = self.write_config(directory, paths, directory / "report.json")
+                    document = json.loads(config.read_text(encoding="utf-8"))
+                    document["inventory_mode"] = invalid_value
+                    config.write_text(json.dumps(document), encoding="utf-8")
+
+                    completed = self.run_cli(["--config", str(config), "--stdout"])
+
+                    self.assertEqual(completed.returncode, 2)
+                    self.assertIn(
+                        "inventory_mode must be 'open' or 'closed'", completed.stderr
+                    )
+                    self.assertEqual(completed.stdout, "")
 
     def test_cli_changes_and_output_override_config(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

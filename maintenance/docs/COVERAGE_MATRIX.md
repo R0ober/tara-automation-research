@@ -35,6 +35,13 @@ real records do not cover.
 | Wrong agent input substitution | Agent event stream | Fail experiment | Covered |
 | Incomplete/misattributed CPE summary | Agent event stream | Fail experiment | Covered |
 | TARA output preserves original content | Real BBW round-trip comparison | Original JSON unchanged outside review overlay | Covered |
-| Configuration/node AND/OR/negation applicability | Spec fixtures + real NVD regression | Full three-valued evaluation | Specified; implementation open |
+| Configuration/node AND/OR/negation applicability | Spec fixtures + real NVD regression | Full three-valued evaluation | Covered |
+| Vulnerable product with missing AND platform | Open versus validated closed inventory | Open unresolved; closed evidence-based no review | Covered |
+| TRUE platform OR UNKNOWN vulnerable rule | Adversarial configuration fixture | Unknown/unresolved, never negative suppression | Covered |
+| Invalid closed inventory containers/identities | Non-object, wildcard, partial-wildcard, N/A fixtures | InputError, never silent inventory skipping | Covered |
+| Escaped literals and unsupported CPE attributes | Binding fixtures including invalid `\-` | Deterministic UNKNOWN/malformed reasons, no guessed match | Covered |
+| Mixed UNKNOWN reasons and evidence ordering | Multi-entry, duplicate-criteria fixtures | Sorted reason selection and byte-identical reports | Covered |
+| Manifest provenance and multi-input conversion | Eight raw snapshots plus order/error fixtures | Raw hash verification and argument-order output | Covered |
+| Legacy update-attribute divergence | `update=rc1`, installed 5.9.0 | Configuration UNKNOWN; legacy behavior unchanged | Covered |
 | Existing CVE description/CVSS update | Snapshot pairs | Policy-based review | Roadmap, not covered |
 | OpenCTI relationship context | OpenCTI test instance | Provenance-preserving adapter evaluation | Roadmap, not covered |

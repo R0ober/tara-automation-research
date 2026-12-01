@@ -5,6 +5,13 @@ Call the `tara_maintenance` tool exactly once with no path arguments. It must
 read `config/maintenance.json` or `TARA_MAINTENANCE_CONFIG` and use the actual
 configured local change set. Do not substitute any file from `examples/`.
 
+The tool evaluates full NVD configuration semantics, including operators and
+required non-vulnerable platforms. Inventory mode defaults to `open`: absent
+software remains unknown rather than presumed absent. Do not request `closed`
+unless the architecture explicitly declares complete item software inventory
+and resolved product aliases. Never present platform-only matches as vulnerable
+component matches.
+
 After the tool returns:
 
 1. Give one small table with the total and each decision count.

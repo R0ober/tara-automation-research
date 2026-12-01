@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+import copy
+import hashlib
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
 from tara_maintenance import InputError, evaluate_changes, load_json
 from tara_maintenance.baseline import JsonObject
 from tara_maintenance.evaluate import evaluate_dataset
+from tara_maintenance.nvd import main as nvd_main
 from tara_maintenance.nvd import nvd_to_changes
 
 MAINTENANCE_DIR = Path(__file__).resolve().parents[1]
@@ -103,7 +110,8 @@ class NvdIntegrationTests(unittest.TestCase):
         self.assertIn("copy_page_to_iter_pipe", dirty_pipe["summary"])
         self.assertEqual(dirty_pipe["vulnerability_status"], "Analyzed")
         self.assertEqual(dirty_pipe["cisa"]["exploit_added"], "2022-04-25")
-        self.assertTrue(dirty_pipe["affected_cpe_ranges"])
+        self.assertTrue(dirty_pipe["configurations"])
+        self.assertNotIn("affected_cpe_ranges", dirty_pipe)
 
     def test_new_vulnerability_with_unaffected_version_does_not_require_review(self) -> None:
         change = {
@@ -196,7 +204,14 @@ class NvdIntegrationTests(unittest.TestCase):
 
         report = evaluate_changes(self.tara, self.architecture, {"changes": changes})
 
-        self.assertTrue(changes[0]["applicability_unknown"])
+        self.assertEqual(changes[0]["configurations"], [])
+        for legacy_field in (
+            "affected_components",
+            "affected_cpes",
+            "affected_cpe_ranges",
+            "applicability_unknown",
+        ):
+            self.assertNotIn(legacy_field, changes[0])
         self.assertEqual(report["recommendations"][0]["decision"], "unresolved")
         evaluation = evaluate_dataset(
             self.tara,
@@ -234,6 +249,447 @@ class NvdIntegrationTests(unittest.TestCase):
         report = evaluate_changes(self.tara, self.architecture, {"changes": [change]})
 
         self.assertEqual(report["recommendations"][0]["decision"], "unresolved")
+
+
+DELETE = object()
+
+
+def minimal_nvd_document(*cve_ids: str) -> JsonObject:
+    return {
+        "vulnerabilities": [
+            {"cve": {"id": cve_id, "descriptions": []}}
+            for cve_id in (cve_ids or ("CVE-2026-0001",))
+        ]
+    }
+
+
+def valid_nvd_document() -> JsonObject:
+    document = minimal_nvd_document()
+    document["vulnerabilities"][0]["cve"]["configurations"] = [
+        {
+            "operator": "AND",
+            "nodes": [
+                {
+                    "operator": "OR",
+                    "cpeMatch": [
+                        {
+                            "vulnerable": True,
+                            "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                            "matchCriteriaId": "00000000-0000-0000-0000-000000000001",
+                        }
+                    ],
+                }
+            ],
+        }
+    ]
+    return document
+
+
+def alter_document(document: JsonObject, path: tuple[object, ...], value: object) -> None:
+    target = document
+    for key in path[:-1]:
+        target = target[key]
+    if value is DELETE:
+        del target[path[-1]]
+    else:
+        target[path[-1]] = value
+
+
+class NvdNormalizationTests(unittest.TestCase):
+    def test_configuration_tree_preserves_rules_ranges_and_source_indices(self) -> None:
+        document = minimal_nvd_document()
+        document["vulnerabilities"][0]["cve"]["configurations"] = [
+            {
+                "operator": "AND",
+                "negate": True,
+                "nodes": [
+                    {
+                        "operator": "OR",
+                        "cpeMatch": [
+                            {
+                                "vulnerable": True,
+                                "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                                "matchCriteriaId": "00000000-0000-0000-0000-000000000001",
+                                "versionStartIncluding": "1.0",
+                                "versionEndIncluding": "2.0",
+                                "versionStartExcluding": "1.1",
+                                "versionEndExcluding": "1.9",
+                            },
+                            {
+                                "vulnerable": False,
+                                "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                                "matchCriteriaId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                            },
+                        ],
+                    },
+                    {
+                        "operator": "AND",
+                        "negate": True,
+                        "cpeMatch": [
+                            {
+                                "vulnerable": False,
+                                "criteria": "cpe:2.3:o:vendor:platform:*:*:*:*:*:*:*:*",
+                                "matchCriteriaId": "00000000-0000-0000-0000-000000000002",
+                            }
+                        ],
+                    },
+                ],
+            },
+            {
+                "nodes": [
+                    {
+                        "operator": "OR",
+                        "cpeMatch": [
+                            {
+                                "vulnerable": True,
+                                "criteria": "cpe:2.3:a:other:product:1.0:*:*:*:*:*:*:*",
+                                "matchCriteriaId": "00000000-0000-0000-0000-000000000003",
+                            }
+                        ],
+                    }
+                ]
+            },
+        ]
+
+        change = nvd_to_changes(document)[0]
+
+        self.assertEqual(
+            change["configurations"],
+            [
+                {
+                    "config_index": 0,
+                    "operator": "AND",
+                    "negate": True,
+                    "nodes": [
+                        {
+                            "node_index": 0,
+                            "operator": "OR",
+                            "negate": False,
+                            "cpe_match": [
+                                {
+                                    "cpe_index": 0,
+                                    "vulnerable": True,
+                                    "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                                    "match_criteria_id": "00000000-0000-0000-0000-000000000001",
+                                    "version_start_including": "1.0",
+                                    "version_end_including": "2.0",
+                                    "version_start_excluding": "1.1",
+                                    "version_end_excluding": "1.9",
+                                },
+                                {
+                                    "cpe_index": 1,
+                                    "vulnerable": False,
+                                    "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                                    "match_criteria_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                                },
+                            ],
+                        },
+                        {
+                            "node_index": 1,
+                            "operator": "AND",
+                            "negate": True,
+                            "cpe_match": [
+                                {
+                                    "cpe_index": 0,
+                                    "vulnerable": False,
+                                    "criteria": "cpe:2.3:o:vendor:platform:*:*:*:*:*:*:*:*",
+                                    "match_criteria_id": "00000000-0000-0000-0000-000000000002",
+                                }
+                            ],
+                        },
+                    ],
+                },
+                {
+                    "config_index": 1,
+                    "negate": False,
+                    "nodes": [
+                        {
+                            "node_index": 0,
+                            "operator": "OR",
+                            "negate": False,
+                            "cpe_match": [
+                                {
+                                    "cpe_index": 0,
+                                    "vulnerable": True,
+                                    "criteria": "cpe:2.3:a:other:product:1.0:*:*:*:*:*:*:*",
+                                    "match_criteria_id": "00000000-0000-0000-0000-000000000003",
+                                }
+                            ],
+                        }
+                    ],
+                },
+            ],
+        )
+        for legacy_field in (
+            "affected_components",
+            "affected_cpes",
+            "affected_cpe_ranges",
+            "applicability_unknown",
+        ):
+            self.assertNotIn(legacy_field, change)
+
+    def test_missing_or_empty_configurations_normalize_to_empty(self) -> None:
+        for configurations in (DELETE, []):
+            with self.subTest(configurations=configurations):
+                document = minimal_nvd_document()
+                if configurations is not DELETE:
+                    document["vulnerabilities"][0]["cve"]["configurations"] = configurations
+                change = nvd_to_changes(document)[0]
+                self.assertEqual(change["configurations"], [])
+                self.assertEqual(
+                    change["source_snapshot"],
+                    {
+                        "snapshot_id": None,
+                        "sha256": None,
+                        "api_timestamp": None,
+                        "api_url": None,
+                    },
+                )
+
+    def test_provenance_populates_source_snapshot_without_rehashing(self) -> None:
+        provenance = {
+            "snapshot_id": "dataset/snapshot.json",
+            "sha256": "A" * 64,
+            "api_timestamp": "2026-11-22T09:54:08.673",
+            "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-0001",
+        }
+
+        change = nvd_to_changes(minimal_nvd_document(), provenance=provenance)[0]
+
+        self.assertEqual(
+            change["source_snapshot"],
+            {
+                "snapshot_id": "dataset/snapshot.json",
+                "sha256": "A" * 64,
+                "api_timestamp": "2026-11-22T09:54:08.673",
+                "api_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-0001",
+            },
+        )
+
+    def test_invalid_provenance_is_an_input_error(self) -> None:
+        valid = {
+            "snapshot_id": "dataset/snapshot.json",
+            "sha256": "a" * 64,
+            "api_timestamp": "timestamp",
+            "source_url": "https://example.test/source",
+        }
+        cases = [
+            "not an object",
+            {},
+            {**valid, "snapshot_id": ""},
+            {**valid, "api_timestamp": None},
+            {**valid, "source_url": "  "},
+            {**valid, "sha256": "a" * 63},
+            {**valid, "sha256": "g" * 64},
+        ]
+        for provenance in cases:
+            with self.subTest(provenance=provenance):
+                with self.assertRaises(InputError):
+                    nvd_to_changes(minimal_nvd_document(), provenance=provenance)
+
+    def test_malformed_configuration_structures_are_input_errors(self) -> None:
+        root = ("vulnerabilities", 0, "cve", "configurations")
+        node = root + (0, "nodes", 0)
+        match = node + ("cpeMatch", 0)
+        cases = [
+            ("null configurations", root, None),
+            ("object configurations", root, {}),
+            ("non-object configuration", root + (0,), 42),
+            ("missing nodes", root + (0, "nodes"), DELETE),
+            ("null nodes", root + (0, "nodes"), None),
+            ("empty nodes", root + (0, "nodes"), []),
+            ("invalid configuration operator", root + (0, "operator"), "XOR"),
+            ("null configuration negate", root + (0, "negate"), None),
+            ("non-object node", node, 42),
+            ("children", node + ("children",), []),
+            ("null children", node + ("children",), None),
+            ("missing node operator", node + ("operator",), DELETE),
+            ("invalid node operator", node + ("operator",), "and"),
+            ("null node negate", node + ("negate",), None),
+            ("missing cpeMatch", node + ("cpeMatch",), DELETE),
+            ("empty cpeMatch", node + ("cpeMatch",), []),
+            ("object cpeMatch", node + ("cpeMatch",), {}),
+            ("non-object match", match, 42),
+            ("missing vulnerable", match + ("vulnerable",), DELETE),
+            ("null vulnerable", match + ("vulnerable",), None),
+            ("integer vulnerable", match + ("vulnerable",), 1),
+            ("missing criteria", match + ("criteria",), DELETE),
+            ("non-string criteria", match + ("criteria",), 42),
+            ("missing matchCriteriaId", match + ("matchCriteriaId",), DELETE),
+            ("empty matchCriteriaId", match + ("matchCriteriaId",), ""),
+            ("malformed matchCriteriaId", match + ("matchCriteriaId",), "not-a-uuid"),
+            (
+                "non-UUID matchCriteriaId",
+                match + ("matchCriteriaId",),
+                "00000000-0000-0000-0000-00000000000g",
+            ),
+        ]
+        for name, path, value in cases:
+            with self.subTest(name=name):
+                document = valid_nvd_document()
+                alter_document(document, path, value)
+                with self.assertRaises(InputError):
+                    nvd_to_changes(document)
+
+        for range_field in (
+            "versionStartIncluding",
+            "versionEndIncluding",
+            "versionStartExcluding",
+            "versionEndExcluding",
+        ):
+            with self.subTest(range_field=range_field):
+                document = valid_nvd_document()
+                alter_document(document, match + (range_field,), None)
+                with self.assertRaises(InputError):
+                    nvd_to_changes(document)
+
+
+class NvdCommandLineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary_directory.cleanup)
+        self.directory = Path(self.temporary_directory.name)
+
+    def write_snapshot(self, name: str, *cve_ids: str) -> Path:
+        path = self.directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = (json.dumps(minimal_nvd_document(*cve_ids)) + "\n").encode("utf-8")
+        path.write_bytes(raw)
+        return path
+
+    def record_for(self, path: Path, file_name: str | None = None) -> JsonObject:
+        return {
+            "file": file_name or path.name,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "source_url": f"https://example.test/{path.name}",
+            "api_timestamp": "2026-11-22T09:54:08.673",
+        }
+
+    def write_manifest(self, name: str, records: list[JsonObject]) -> Path:
+        path = self.directory / name
+        path.write_text(
+            json.dumps({"dataset_id": "dataset", "records": records}), encoding="utf-8"
+        )
+        return path
+
+    def run_nvd(
+        self, inputs: list[Path], output: Path, manifest: Path | None = None
+    ) -> tuple[int, str]:
+        arguments = []
+        if manifest is not None:
+            arguments.extend(("--manifest", str(manifest)))
+        arguments.extend(str(path) for path in inputs)
+        arguments.extend(("--output", str(output)))
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            status = nvd_main(arguments)
+        return status, stderr.getvalue()
+
+    def test_tracked_changes_regenerate_from_eight_raw_snapshots(self) -> None:
+        inputs = sorted(NVD_DIR.glob("CVE-*.json"))
+        output = self.directory / "changes.json"
+        self.assertEqual(len(inputs), 8)
+
+        status, error = self.run_nvd(inputs, output, NVD_DIR / "manifest.json")
+
+        self.assertEqual(status, 0, error)
+        converted = load_json(output)
+        self.assertEqual(converted, load_json(NVD_DIR / "changes.json"))
+        self.assertEqual(len(converted["changes"]), 8)
+        for change in converted["changes"]:
+            self.assertTrue(change["configurations"])
+            self.assertTrue(all(change["source_snapshot"].values()))
+
+    def test_manifest_provenance_and_manifest_parent_resolution(self) -> None:
+        snapshot = self.write_snapshot("data/input.json", "CVE-2026-0002")
+        record = self.record_for(snapshot, "data/input.json")
+        manifest = self.write_manifest("manifest.json", [record])
+        output = self.directory / "changes.json"
+
+        status, error = self.run_nvd([snapshot], output, manifest)
+
+        self.assertEqual(status, 0, error)
+        snapshot_evidence = load_json(output)["changes"][0]["source_snapshot"]
+        self.assertEqual(
+            snapshot_evidence,
+            {
+                "snapshot_id": "dataset/data/input.json",
+                "sha256": record["sha256"],
+                "api_timestamp": record["api_timestamp"],
+                "api_url": record["source_url"],
+            },
+        )
+
+    def test_raw_hash_mismatch_produces_no_converted_output(self) -> None:
+        valid = self.write_snapshot("valid.json", "CVE-2026-0001")
+        changed = self.write_snapshot("changed.json", "CVE-2026-0002")
+        valid_record = self.record_for(valid)
+        changed_record = self.record_for(changed)
+        manifest = self.write_manifest("manifest.json", [valid_record, changed_record])
+        changed.write_bytes(changed.read_bytes() + b"\n")
+        output = self.directory / "changes.json"
+
+        status, error = self.run_nvd([valid, changed], output, manifest)
+
+        self.assertEqual(status, 2)
+        self.assertIn("SHA-256 mismatch", error)
+        self.assertFalse(output.exists())
+
+    def test_unmatched_duplicate_and_ambiguous_manifest_matches_fail(self) -> None:
+        snapshot = self.write_snapshot("input.json")
+        other = self.write_snapshot("other.json", "CVE-2026-0002")
+        record = self.record_for(snapshot)
+        cases = {
+            "unmatched": ([self.record_for(other)], "no manifest record"),
+            "duplicate": ([record, copy.deepcopy(record)], "duplicate"),
+            "ambiguous": (
+                [record, {**copy.deepcopy(record), "file": "./input.json"}],
+                "ambiguous",
+            ),
+        }
+        for name, (records, message) in cases.items():
+            with self.subTest(name=name):
+                manifest = self.write_manifest(f"{name}.json", records)
+                output = self.directory / f"{name}-changes.json"
+                status, error = self.run_nvd([snapshot], output, manifest)
+                self.assertEqual(status, 2)
+                self.assertIn(message, error)
+                self.assertFalse(output.exists())
+
+    def test_input_order_and_document_order_override_manifest_order(self) -> None:
+        first = self.write_snapshot("first.json", "CVE-2026-0002", "CVE-2026-0001")
+        second = self.write_snapshot("second.json", "CVE-2026-0003")
+        manifest = self.write_manifest(
+            "manifest.json", [self.record_for(second), self.record_for(first)]
+        )
+
+        for name, inputs, expected in (
+            ("forward", [first, second], ["CVE-2026-0002", "CVE-2026-0001", "CVE-2026-0003"]),
+            ("reverse", [second, first], ["CVE-2026-0003", "CVE-2026-0002", "CVE-2026-0001"]),
+        ):
+            with self.subTest(order=name):
+                output = self.directory / f"{name}.json"
+                status, error = self.run_nvd(inputs, output, manifest)
+                self.assertEqual(status, 0, error)
+                changes = load_json(output)["changes"]
+                self.assertEqual([change["cve_id"] for change in changes], expected)
+
+    def test_cli_without_manifest_emits_four_null_snapshot_fields(self) -> None:
+        snapshot = self.write_snapshot("input.json")
+        output = self.directory / "changes.json"
+
+        status, error = self.run_nvd([snapshot], output)
+
+        self.assertEqual(status, 0, error)
+        self.assertEqual(
+            load_json(output)["changes"][0]["source_snapshot"],
+            {
+                "snapshot_id": None,
+                "sha256": None,
+                "api_timestamp": None,
+                "api_url": None,
+            },
+        )
 
 if __name__ == "__main__":
     unittest.main()

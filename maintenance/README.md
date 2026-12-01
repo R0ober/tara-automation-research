@@ -73,12 +73,15 @@ uses an allowlisted environment and does not inherit provider credentials.
 Configuration paths are resolved relative to `maintenance/`. Explicit CLI paths
 are resolved relative to the caller's working directory. Precedence is:
 
-1. `--tara`, `--architecture`, `--changes`, and `--output`;
+1. `--tara`, `--architecture`, `--changes`, `--output`, and `--inventory-mode`;
 2. `--config` or `TARA_MAINTENANCE_CONFIG`;
 3. `config/maintenance.json` when it exists.
 
-The versioned configuration schema rejects unknown keys instead of silently
-ignoring misspellings.
+`inventory_mode` defaults to `open`, so an absent product remains unresolved.
+Use `closed` only with an architecture that explicitly declares complete,
+alias-resolved software inventory with concrete CPE identities. The versioned
+configuration schema rejects unknown keys instead of silently ignoring
+misspellings.
 
 For the standalone CLI, use `--stdout`, `--output -`, or `output_path: "-"`.
 
@@ -168,12 +171,13 @@ report is written only after all inputs pass validation.
 
 The project includes eight real NVD CVE API 2.0 snapshots, provenance hashes,
 converted changes, and manually reviewed labels under `experiments/datasets/nvd-bbw/`.
-The NVD adapter preserves vulnerable CPEs, numeric version ranges, timestamps,
-descriptions, and available CISA fields.
+The NVD adapter preserves complete configurations, vulnerable and platform CPE
+rules, numeric version ranges, timestamps, descriptions, CISA fields, and raw
+snapshot provenance.
 
-The draft [NVD configuration-semantics specification](docs/specs/nvd-configuration-semantics.md)
-defines the next implementation contract and acceptance tests; full
-configuration evaluation is not implemented yet.
+The [NVD configuration-semantics specification](docs/specs/nvd-configuration-semantics.md)
+defines the implemented three-valued operators, open/closed inventories,
+evidence contract, decision mapping, and 28 acceptance tests.
 
 **NVD notice:** This product uses data from the NVD API but is not endorsed or
 certified by the NVD.
@@ -215,6 +219,12 @@ explicitly `true`. Such explicitly unknown records produce `unresolved`.
 Matching supports exact CPEs, part/vendor/product wildcard matching, and
 numeric/dotted version ranges. Nonnumeric comparisons remain unresolved. The
 baseline does not infer applicability from `summary`.
+
+NVD-derived changes instead carry normalized `configurations` with source
+indices, node/configuration operators, negation, vulnerable and platform rules,
+and `source_snapshot` provenance. This representation is exclusive with the
+legacy applicability fields. Configuration evaluation uses three-valued logic;
+`evidence.applicability_unknown` is true exactly for aggregate `UNKNOWN`.
 
 ### Component change
 
@@ -356,9 +366,11 @@ configuration, and ignored result location with each experiment.
 ## Known limitations
 
 - CPE range matching supports numeric/dotted versions only; nonnumeric versions
-  and product aliases require further handling.
-- NVD configurations are flattened for extraction; nested AND/OR, negation, and
-  platform prerequisites are not yet evaluated as Boolean expressions.
+  and product aliases require further handling. Full CPE 2.3 attribute matching
+  is not implemented; specific unsupported attributes remain explicit unknowns
+  unless a supported conjunct is definitively false.
+- Closed inventory requires an explicit completeness declaration and concrete
+  identities; the shared BBW architecture is not declared complete.
 - Existing-CVE suppression ignores new severity, exploitability, patch, and
   description information unless a version-applicability conflict is detected.
 - Any effective change to a known component is flagged; the baseline does not
@@ -371,8 +383,9 @@ configuration, and ignored result location with each experiment.
   an attack is feasible.
 
 See [ADR 0001](docs/decisions/0001-deterministic-maintenance-baseline.md),
-[ADR 0002](docs/decisions/0002-pi-extension-for-maintenance-agent.md), and
-[ADR 0003](docs/decisions/0003-nvd-version-aware-applicability.md) for the
+[ADR 0002](docs/decisions/0002-pi-extension-for-maintenance-agent.md),
+[ADR 0003](docs/decisions/0003-nvd-version-aware-applicability.md), and
+[ADR 0004](docs/decisions/0004-nvd-configuration-semantics.md) for the
 baseline, agent interface, and NVD applicability rationale.
 
 See [ROADMAP.md](ROADMAP.md) for prioritized follow-up work.

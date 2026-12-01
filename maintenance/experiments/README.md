@@ -80,14 +80,8 @@ Convert and evaluate entirely offline:
 
 ```bash
 .venv/bin/tara-maintenance-nvd \
-  experiments/datasets/nvd-bbw/CVE-2020-12351.json \
-  experiments/datasets/nvd-bbw/CVE-2022-0847.json \
-  experiments/datasets/nvd-bbw/CVE-2021-34434.json \
-  experiments/datasets/nvd-bbw/CVE-2020-22284.json \
-  experiments/datasets/nvd-bbw/CVE-2014-4883.json \
-  experiments/datasets/nvd-bbw/CVE-2020-22283.json \
-  experiments/datasets/nvd-bbw/CVE-2024-3935.json \
-  experiments/datasets/nvd-bbw/CVE-2024-10525.json \
+  --manifest experiments/datasets/nvd-bbw/manifest.json \
+  experiments/datasets/nvd-bbw/CVE-*.json \
   --output experiments/datasets/nvd-bbw/changes.json
 
 .venv/bin/tara-maintenance-evaluate \
@@ -98,8 +92,7 @@ Convert and evaluate entirely offline:
 ```
 
 The initial exact-CPE-only run produced 1 `review_required` and 3 `unresolved`.
-After version-aware matching and migration to the current per-system shared BBW
-artifacts, the observed result on 2026-11-26 is:
+After full configuration evaluation, the observed result on 2026-12-01 is:
 
 | Total | Correct | Accuracy | Detection recall | False-positive rate | Evidence support | Unresolved |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -166,13 +159,15 @@ failure remain available.
 | Component matching was described as CPE matching | Simplified `matched_by` and row-specific checks | False-CPE-claim gate |
 | NVD gate rejected valid wildcard range CPEs | Include matched and excluded rule evidence in the CPE allowlist | Range-CPE gate test |
 
-Final observed synthetic run on 2026-11-20: **3/3 sessions passed all gates**,
+Final observed synthetic run on 2026-12-01: **3/3 sessions passed all gates**,
 with manual review of all three responses. The actual `/tara-maintenance`
 command also completed one model-driven tool call and reported the configured
 empty set without substituting example data.
 
-Final observed NVD run on 2026-11-22: **3/3 sessions passed all gates**, with
-manual review of all three responses.
+Final observed NVD run on 2026-12-01: **3/3 sessions passed all gates**, with
+manual review of all three responses. Oversized detailed evidence is compacted
+in the Pi tool result without dropping any recommendation; the complete JSON
+report remains authoritative.
 
 ## Remaining validity limits
 
@@ -180,8 +175,8 @@ manual review of all three responses.
   stable model wording.
 - The labels and structural evidence checks are aligned with the implemented
   rules; independent analyst-labeled cases are still required.
-- NVD ingestion and numeric CPE ranges are covered; Boolean NVD configuration
-  semantics, nonnumeric versions, new attack-chain reasoning, and risk
+- NVD ingestion, numeric CPE ranges, and Boolean configuration semantics are
+  covered. Full CPE 2.3 attribute matching, new attack-chain reasoning, and risk
   recalculation remain unevaluated.
 - Model responses remain explanatory views of the JSON report. The deterministic
   report is authoritative.

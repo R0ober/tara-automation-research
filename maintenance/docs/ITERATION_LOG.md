@@ -111,3 +111,35 @@ safety coverage without changing the eight-record expected labels.
   TARA fixtures instead of attributing stale references to the shared TARA.
 - Confined Pi-requested report output to `maintenance/` and documented the
   Node.js 22.18 minimum for direct TypeScript runner imports.
+
+## Iteration 7: NVD configuration-semantics implementation
+
+### Delivered
+
+- Replaced flattened NVD extraction with validated, source-indexed
+  configurations/nodes/cpeMatch preservation and manifest-backed raw snapshot
+  provenance.
+- Added deterministic CPE binding, three-valued configuration evaluation,
+  affirmative witnesses, disqualified evidence, open/closed inventories, and
+  complete configuration evidence while preserving legacy inputs.
+- Added `inventory_mode` throughout Python, configuration, both CLIs, evaluation,
+  and Pi. Closed mode requires an explicit complete, alias-resolved inventory.
+- Added compact Pi output for oversized reports: every recommendation remains
+  visible while complete rule/inventory evidence stays in the JSON report.
+- Added ADR 0004 and consumer-visible coverage for the specification's 28
+  acceptance tests.
+
+### Observed verification on 2026-12-01
+
+- Python: 140 tests passed. Node/Pi runner and extension: 11 tests passed.
+- Synthetic evaluation: 12/12 decisions and evidence support, with two
+  unresolved cases preserved.
+- Real NVD evaluation: 8/8 decisions and evidence support; 5 `review_required`,
+  3 `no_review`, and 0 `unresolved`, unchanged from the previous labels.
+- Pi synthetic scenario: 3/3 sessions passed. Initial NVD runs exposed a 50 KB
+  tool-result truncation that hid six recommendations; after compacting detailed
+  evidence while retaining a complete recommendation index, 3/3 NVD sessions
+  passed. All three final NVD responses were manually checked for row coverage,
+  decisions, and evidence attribution.
+- These are deterministic regressions and smoke results, not independent analyst
+  validation or proof of broad real-world accuracy.

@@ -375,6 +375,110 @@ class MaintenanceBaselineTests(unittest.TestCase):
             ["VULN-2", "VULN-1"],
         )
 
+    @staticmethod
+    def configuration_vulnerability(criteria: str, **overrides: object) -> dict:
+        change = {
+            "change_id": "CONFIG-1",
+            "type": "vulnerability",
+            "cve_id": "CVE-2020-12351",
+            "source": "configuration-test",
+            "configurations": [
+                {
+                    "config_index": 0,
+                    "negate": False,
+                    "nodes": [
+                        {
+                            "node_index": 0,
+                            "operator": "OR",
+                            "negate": False,
+                            "cpe_match": [
+                                {
+                                    "cpe_index": 0,
+                                    "vulnerable": True,
+                                    "criteria": criteria,
+                                    "match_criteria_id": "11111111-1111-1111-1111-111111111111",
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+        change.update(overrides)
+        return change
+
+    def test_configuration_existing_reference_is_component_specific(self) -> None:
+        applicable = self.configuration_vulnerability(
+            "cpe:2.3:a:bluez:bluez:5.54:*:*:*:*:*:*:*"
+        )
+        self.assertEqual(self.evaluate_one(applicable)["decision"], "no_review")
+
+        other_component = copy.deepcopy(self.architecture)
+        other_component["components"].append(
+            {
+                "component_id": "COMP-OTHER",
+                "name": "Other BlueZ installation",
+                "hosted_software": [
+                    {
+                        "name": "bluez-other",
+                        "version": "5.54",
+                        "cpe": "cpe:2.3:a:bluez:bluez:5.54:*:*:*:*:*:*:*",
+                    }
+                ],
+            }
+        )
+        baseline = MaintenanceBaseline(self.tara, other_component)
+        result = baseline.evaluate({"changes": [applicable]})["recommendations"][0]
+        self.assertEqual(result["decision"], "no_review")
+        self.assertEqual(len(result["evidence"]["matched_components"]), 2)
+
+        self.tara["threat_scenarios_and_attack_trees"][0]["attack_tree"]["children"][0][
+            "target_component"
+        ] = "COMP-EBCM"
+        baseline = MaintenanceBaseline(self.tara, self.architecture)
+        result = baseline.evaluate({"changes": [applicable]})["recommendations"][0]
+        self.assertEqual(result["decision"], "review_required")
+
+    def test_legacy_update_divergence_and_shapes_are_unchanged(self) -> None:
+        architecture = {
+            "item_definition": {"item_id": "ITEM-1"},
+            "components": [
+                {
+                    "component_id": "COMP-VDCM",
+                    "name": "Vehicle domain controller",
+                    "os": {
+                        "name": "Linux",
+                        "kernel_version": "5.9.0",
+                        "cpe": "cpe:2.3:o:linux:linux_kernel:5.9.0:*:*:*:*:*:*:*",
+                    },
+                }
+            ],
+        }
+        criteria = "cpe:2.3:o:linux:linux_kernel:5.9.0:rc1:*:*:*:*:*:*"
+        legacy = self.vulnerability(
+            cve_id="CVE-2020-12351",
+            affected_components=[],
+            affected_cpe_ranges=[{"cpe": criteria}],
+        )
+        legacy_result = evaluate_changes(
+            self.tara, architecture, {"changes": [legacy]}
+        )["recommendations"][0]
+        self.assertNotIn("applicability_unknown", legacy_result["evidence"])
+        self.assertEqual(legacy_result["decision"], "no_review")
+        self.assertNotIn("configuration_evaluation", legacy_result["evidence"])
+        self.assertNotIn("cpe_version", legacy_result["evidence"]["matched_software"][0])
+
+        configured = self.configuration_vulnerability(criteria)
+        configured_result = evaluate_changes(
+            self.tara, architecture, {"changes": [configured]}
+        )["recommendations"][0]
+        self.assertEqual(configured_result["decision"], "unresolved")
+        self.assertEqual(
+            configured_result["evidence"]["configuration_evaluation"]["configurations"][0]
+            ["nodes"][0]["rules"][0]["reason"],
+            "unsupported_cpe",
+        )
+
     def test_shared_reference_artifacts_support_cve_maintenance(self) -> None:
         tara = load_json(TARA_PATH)
         architecture = load_json(ARCHITECTURE_PATH)
@@ -405,6 +509,40 @@ class MaintenanceBaselineTests(unittest.TestCase):
         self.assertEqual(
             report["recommendations"][1]["evidence"]["matched_software"][0]["name"],
             "mosquitto",
+        )
+
+
+    def test_configuration_descriptive_version_falls_back_from_null_kernel_version(self) -> None:
+        architecture = {
+            "item_definition": {"item_id": "ITEM-1"},
+            "components": [
+                {
+                    "component_id": "COMP-VDCM",
+                    "name": "Vehicle domain controller",
+                    "os": {
+                        "name": "Linux",
+                        "kernel_version": None,
+                        "version": "5.10.70",
+                        "cpe": "cpe:2.3:o:linux:linux_kernel:5.10.70:*:*:*:*:*:*:*",
+                    },
+                }
+            ],
+        }
+        configured = self.configuration_vulnerability(
+            "cpe:2.3:o:linux:linux_kernel:5.10.70:*:*:*:*:*:*:*"
+        )
+
+        result = evaluate_changes(
+            self.tara, architecture, {"changes": [configured]}
+        )["recommendations"][0]
+
+        self.assertEqual(result["decision"], "no_review")
+        self.assertEqual(
+            result["evidence"]["matched_software"][0]["version"], "5.10.70"
+        )
+        self.assertEqual(
+            result["evidence"]["matched_cpe_rules"][0]["descriptive_version"],
+            "5.10.70",
         )
 
 
