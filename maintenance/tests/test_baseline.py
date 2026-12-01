@@ -407,6 +407,86 @@ class MaintenanceBaselineTests(unittest.TestCase):
             "mosquitto",
         )
 
+    def test_shared_bbw_existing_cve_and_version_conflict(self) -> None:
+        tara = load_json(TARA_PATH)
+        architecture = load_json(ARCHITECTURE_PATH)
+        changes = {
+            "changes": [
+                self.vulnerability(
+                    "BBW-EXISTING-BLUEZ",
+                    cve_id="CVE-2020-24490",
+                    affected_components=[],
+                    affected_cpes=["cpe:2.3:a:bluez:bluez:5.54:*:*:*:*:*:*:*"],
+                ),
+                {
+                    "change_id": "BBW-CONFLICT-BLUEZ",
+                    "type": "vulnerability",
+                    "cve_id": "CVE-2020-24490",
+                    "affected_cpe_ranges": [
+                        {
+                            "cpe": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
+                            "version_end_excluding": "5.54",
+                        }
+                    ],
+                    "source": "Synthetic NVD exclusion test",
+                },
+            ]
+        }
+
+        report = evaluate_changes(tara, architecture, changes)
+
+        self.assertEqual(
+            [item["decision"] for item in report["recommendations"]],
+            ["no_review", "review_required"],
+        )
+        self.assertEqual(
+            report["recommendations"][0]["evidence"]["existing_vulnerability_references"][0]["node_id"],
+            "AT-BRK-02-B2",
+        )
+        self.assertEqual(
+            report["recommendations"][1]["evidence"]["excluded_software"][0]["software"],
+            "bluez",
+        )
+
+    def test_shared_ota_adas_existing_and_new_cves(self) -> None:
+        ota_tara = load_json(
+            REPOSITORY_ROOT / "shared" / "reference-tara" / "ota-adas" / "reference-tara.json"
+        )
+        ota_arch = load_json(
+            REPOSITORY_ROOT / "shared" / "architecture" / "ota-adas" / "item-definition.json"
+        )
+        changes = {
+            "changes": [
+                self.vulnerability(
+                    "OTA-EXISTING-DNSMASQ",
+                    cve_id="CVE-2020-25681",
+                    affected_components=[],
+                    affected_cpes=["cpe:2.3:a:thekelleys:dnsmasq:2.82:*:*:*:*:*:*:*"],
+                ),
+                self.vulnerability(
+                    "OTA-NEW-OPENSSL",
+                    cve_id="CVE-2026-90003",
+                    affected_components=[],
+                    affected_cpes=["cpe:2.3:a:openssl:openssl:3.0.4:*:*:*:*:*:*:*"],
+                ),
+            ]
+        }
+
+        report = evaluate_changes(ota_tara, ota_arch, changes)
+
+        self.assertEqual(
+            [item["decision"] for item in report["recommendations"]],
+            ["no_review", "review_required"],
+        )
+        self.assertEqual(
+            report["recommendations"][0]["evidence"]["existing_vulnerability_references"][0]["node_id"],
+            "AT-OTA-03-B2",
+        )
+        self.assertEqual(
+            report["recommendations"][1]["evidence"]["matched_software"][0]["name"],
+            "openssl",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
