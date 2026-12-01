@@ -3,7 +3,7 @@
     item-definition.json        (written by people, reviewed in TARAV)
       -> asset-candidates.json        CandidateInventory / CompletedCandidateInventory
       -> consolidated-inventory.json  ConsolidatedInventory
-      -> scenarios.db + threat-scenarios.json  (see threat_scenarios/store.py)
+      -> scenarios.db + threat-scenarios.json  (see threat_scenarios/scenario_store.py)
 
 Warning: ``ArchitectureCitation`` and ``AssetCandidate`` are also part of the
 answer schema that the model fills in. Their class names, field names, field

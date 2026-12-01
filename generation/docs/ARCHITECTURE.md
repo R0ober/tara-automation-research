@@ -42,7 +42,7 @@ generation/
 ├── src/tara_generation/       Runs inside the container on Minerva.
 │   ├── asset_identification/  Stage 1 (ISO/SAE 21434 clause 15.3)
 │   ├── threat_scenarios/      Stage 2 (clause 15.4)
-│   │   └── store.py           ALL SQL for scenarios.db
+│   │   └── scenario_store.py  ALL SQL for scenarios.db
 │   ├── item/
 │   │   ├── lookup.py          Find elements and links in an item definition
 │   │   └── citations.py       The one citation rule
@@ -65,12 +65,32 @@ generation/
 
 ### Import rules
 
+- **Import our own modules, never names from them.** Every call to our own
+  code then says where it comes from:
+
+  ```python
+  # Yes
+  from tara_generation.llm import agent_tools
+  tools = agent_tools.build_item_tools(architecture)
+
+  # No: a reader cannot tell where build_item_tools lives
+  from tara_generation.llm.agent_tools import build_item_tools
+  tools = build_item_tools(architecture)
+  ```
+
+  This applies to `tara_generation`, `generation.launcher` and the test
+  `helpers`. Do not name a local variable after an imported module (for
+  example `store = ...` when `store` is a module). Standard library and
+  third-party imports (`from pathlib import Path`) are unchanged.
+- In tests, patch a function on the module that defines it
+  (`patch.object(propose, "propose_assets")`), because callers look it up
+  there.
 - `asset_identification/` and `threat_scenarios/` never import from each
   other. Shared code goes in `item/`, `llm/`, `contracts.py`, `config.py`,
   `errors.py` or `files.py`.
 - `launcher/` never imports `tara_generation`. It runs on your laptop without
   the package's dependencies.
-- Only `threat_scenarios/store.py` runs SQL against `scenarios.db`. The
+- Only `threat_scenarios/scenario_store.py` runs SQL against `scenarios.db`. The
   launcher has two read-only queries in `launcher/checks.py` that mirror it.
 
 ## How an agent works

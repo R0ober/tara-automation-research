@@ -44,8 +44,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from tara_generation.contracts import ConsolidatedAsset
-from tara_generation.errors import InvalidInputError
+from tara_generation import contracts, errors
 
 SCHEMA = """
 CREATE TABLE run_inputs (
@@ -195,7 +194,7 @@ class ScenarioStore:
         path: Path,
         run_inputs: RunInputs,
         damage_scenarios: Iterable[DamageScenario],
-        assets: Iterable[ConsolidatedAsset],
+        assets: Iterable[contracts.ConsolidatedAsset],
     ) -> None:
         """Creates a new database from already validated inputs.
 
@@ -230,7 +229,7 @@ class ScenarioStore:
         with closing(_connect_read_only(source)) as checkpoint:
             hashes = checkpoint.execute("SELECT input_sha256, consolidated_inventory_sha256 FROM run_inputs").fetchone()
             if hashes != (item_sha256, inventory_sha256):
-                raise InvalidInputError("Checkpoint does not match the item and consolidated inventory.")
+                raise errors.InvalidInputError("Checkpoint does not match the item and consolidated inventory.")
             destination.touch(exist_ok=False)
             try:
                 with closing(sqlite3.connect(destination)) as copy:
@@ -245,7 +244,7 @@ class ScenarioStore:
         """Raises InvalidInputError if the database was built from a different item."""
         inputs = self.db.execute("SELECT input_sha256 FROM run_inputs").fetchone()
         if not inputs or inputs["input_sha256"] != item_sha256:
-            raise InvalidInputError("Database does not match the supplied item.")
+            raise errors.InvalidInputError("Database does not match the supplied item.")
 
     def start_new_run(self) -> None:
         """Gets the database ready for a new run.
@@ -314,9 +313,9 @@ class ScenarioStore:
         """
         asset = self.db.execute("SELECT asset_id, name FROM assets WHERE asset_id = ?", (asset_id,)).fetchone()
         if asset is None:
-            raise InvalidInputError(f"Unknown asset: {asset_id}")
+            raise errors.InvalidInputError(f"Unknown asset: {asset_id}")
         if self.db.execute("SELECT 1 FROM scenario_passes WHERE asset_id = ?", (asset_id,)).fetchone():
-            raise InvalidInputError(f"Asset already completed: {asset_id}")
+            raise errors.InvalidInputError(f"Asset already completed: {asset_id}")
 
         requirements = []
         for row in self.db.execute(
@@ -439,7 +438,7 @@ def _insert_inputs(
     connection: sqlite3.Connection,
     run_inputs: RunInputs,
     damage_scenarios: Iterable[DamageScenario],
-    assets: Iterable[ConsolidatedAsset],
+    assets: Iterable[contracts.ConsolidatedAsset],
 ) -> None:
     connection.execute(
         "INSERT INTO run_inputs VALUES (?, ?, ?, ?, ?)",

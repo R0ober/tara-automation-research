@@ -1,10 +1,10 @@
 import json
 
-from tara_generation.llm.agent_tools import build_item_tools
+from tara_generation.llm import agent_tools
 
 
 def test_tools_expose_only_the_lookup_argument():
-    tools = build_item_tools({})
+    tools = agent_tools.build_item_tools({})
     schemas = {tool.name: tool.tool_call_schema.model_json_schema() for tool in tools}
     expected = {
         "list_item_elements": "kind",
@@ -19,7 +19,7 @@ def test_tools_expose_only_the_lookup_argument():
 
 def test_each_run_reads_its_own_item(bbw_item, ota_item):
     for item, asset_id in ((bbw_item, "ASSET-BRK-01"), (ota_item, "ASSET-01")):
-        tools = {tool.name: tool for tool in build_item_tools(item)}
+        tools = {tool.name: tool for tool in agent_tools.build_item_tools(item)}
         assets = tools["list_item_elements"].invoke({"kind": "assets"})
         assert asset_id in [asset["id"] for asset in assets]
 

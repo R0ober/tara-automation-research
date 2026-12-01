@@ -9,12 +9,9 @@ import argparse
 import sqlite3
 from pathlib import Path
 
-from tara_generation.contracts import ConsolidatedInventory
-from tara_generation.errors import InvalidCitationError, InvalidInputError
-from tara_generation.files import sha256_hex
-from tara_generation.item.citations import CitationProblem, find_citation_problem
-from tara_generation.item.lookup import JsonObject, parse_item_definition
-from tara_generation.threat_scenarios.store import DamageScenario, RunInputs, ScenarioStore
+from tara_generation import contracts, errors, files
+from tara_generation.item import citations, lookup
+from tara_generation.threat_scenarios import scenario_store
 
 
 def prepare_database(item_path: Path, inventory_path: Path, output: Path) -> None:
@@ -32,18 +29,18 @@ def prepare_database(item_path: Path, inventory_path: Path, output: Path) -> Non
         FileExistsError: ``output`` already exists.
     """
     item_bytes = item_path.read_bytes()
-    item = parse_item_definition(item_bytes)
+    item = lookup.parse_item_definition(item_bytes)
     inventory_bytes = inventory_path.read_bytes()
-    inventory = ConsolidatedInventory.model_validate_json(inventory_bytes)
+    inventory = contracts.ConsolidatedInventory.model_validate_json(inventory_bytes)
 
-    check_inventory_matches_item(inventory, item, sha256_hex(item_bytes))
+    check_inventory_matches_item(inventory, item, files.sha256_hex(item_bytes))
 
-    ScenarioStore.create(
+    scenario_store.ScenarioStore.create(
         output,
-        RunInputs(
+        scenario_store.RunInputs(
             item_id=inventory.item_id,
             input_sha256=inventory.input_sha256,
-            consolidated_inventory_sha256=sha256_hex(inventory_bytes),
+            consolidated_inventory_sha256=files.sha256_hex(inventory_bytes),
             candidate_inventory_sha256=inventory.candidate_inventory_sha256,
             review_status=inventory.review_status,
         ),
@@ -52,31 +49,33 @@ def prepare_database(item_path: Path, inventory_path: Path, output: Path) -> Non
     )
 
 
-def check_inventory_matches_item(inventory: ConsolidatedInventory, item: JsonObject, item_sha256: str) -> None:
+def check_inventory_matches_item(
+    inventory: contracts.ConsolidatedInventory, item: lookup.JsonObject, item_sha256: str
+) -> None:
     """Raises if the inventory was not built from this item or cites missing records."""
     definition = item["item_definition"]
     if inventory.item_id != definition["item_id"] or inventory.input_sha256 != item_sha256:
-        raise InvalidInputError("Inventory item ID or SHA-256 does not match the item definition.")
+        raise errors.InvalidInputError("Inventory item ID or SHA-256 does not match the item definition.")
 
     function_ids = {function["function_id"] for function in definition["functions"]}
     for asset in inventory.assets:
         for requirement in asset.requirements:
             if requirement.function_id not in function_ids:
-                raise InvalidInputError(
+                raise errors.InvalidInputError(
                     f"Unknown function {requirement.function_id} in {requirement.source_candidate_id}"
                 )
             for citation in requirement.evidence:
-                problem = find_citation_problem(item, citation)
-                if problem is CitationProblem.OUTSIDE_RECORD:
-                    raise InvalidCitationError(f"Citation outside {citation.element_id}: {citation.pointer}")
-                if problem is CitationProblem.FIELD_NOT_FOUND:
-                    raise InvalidCitationError(f"Unknown evidence pointer: {citation.pointer}")
+                problem = citations.find_citation_problem(item, citation)
+                if problem is citations.CitationProblem.OUTSIDE_RECORD:
+                    raise errors.InvalidCitationError(f"Citation outside {citation.element_id}: {citation.pointer}")
+                if problem is citations.CitationProblem.FIELD_NOT_FOUND:
+                    raise errors.InvalidCitationError(f"Unknown evidence pointer: {citation.pointer}")
 
 
-def damage_scenarios_in(item: JsonObject) -> list[DamageScenario]:
+def damage_scenarios_in(item: lookup.JsonObject) -> list[scenario_store.DamageScenario]:
     """Lists the damage scenarios written under the item's assets, with their pointers."""
     return [
-        DamageScenario(
+        scenario_store.DamageScenario(
             damage_id=scenario["damage_id"],
             source_asset_id=asset["asset_id"],
             description=scenario["description"],

@@ -11,9 +11,8 @@ import argparse
 import sqlite3
 from pathlib import Path
 
-from tara_generation.config import THREAT_SCENARIO_CHAT, create_chat_model
-from tara_generation.threat_scenarios.asset_pass import run_asset_pass
-from tara_generation.threat_scenarios.store import ScenarioStore
+from tara_generation import config
+from tara_generation.threat_scenarios import asset_pass, scenario_store
 
 
 def main() -> None:
@@ -25,9 +24,11 @@ def main() -> None:
     parser.add_argument("--iso-db", type=Path)
     args = parser.parse_args()
     try:
-        model = create_chat_model(THREAT_SCENARIO_CHAT)
-        with ScenarioStore.open(args.database) as store:
-            count = run_asset_pass(model, args.item, store, args.asset_id, mitre_db=args.mitre_db, iso_db=args.iso_db)
+        model = config.create_chat_model(config.THREAT_SCENARIO_CHAT)
+        with scenario_store.ScenarioStore.open(args.database) as store:
+            count = asset_pass.run_asset_pass(
+                model, args.item, store, args.asset_id, mitre_db=args.mitre_db, iso_db=args.iso_db
+            )
     except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(1, f"Asset pass failed: {error}\n")
     print(f"Saved {count} scenarios for {args.asset_id}")

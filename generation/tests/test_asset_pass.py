@@ -3,12 +3,10 @@ from contextlib import redirect_stderr
 
 import pytest
 
-from tara_generation.errors import InvalidCitationError, InvalidInputError, ModelAnswerError
-from tara_generation.threat_scenarios.asset_pass import citation_correction, run_asset_pass
-from tara_generation.threat_scenarios.prepare import prepare_database
-from tara_generation.threat_scenarios.store import ScenarioStore
+from tara_generation import errors
+from tara_generation.threat_scenarios import asset_pass, prepare, scenario_store
 
-from helpers import ScriptedModel, tool_call, write_stage2_inputs
+import helpers
 
 GOOD_SCENARIO = {
     "description": "A forged request causes unwanted braking.",
@@ -22,21 +20,21 @@ GOOD_SCENARIO = {
 @pytest.fixture
 def run(tmp_path):
     """Prepares a database and returns a function that runs asset A's pass with one scripted answer."""
-    item, inventory = write_stage2_inputs(tmp_path)
+    item, inventory = helpers.write_stage2_inputs(tmp_path)
     database = tmp_path / "scenarios.db"
-    prepare_database(item, inventory, database)
+    prepare.prepare_database(item, inventory, database)
 
     def run_with_answer(*scenarios):
-        answer = tool_call("AssetScenarios", "answer", scenarios=list(scenarios))
-        with ScenarioStore.open(database) as store, redirect_stderr(io.StringIO()):
-            return run_asset_pass(ScriptedModel(messages=iter([answer])), item, store, "A")
+        answer = helpers.tool_call("AssetScenarios", "answer", scenarios=list(scenarios))
+        with scenario_store.ScenarioStore.open(database) as store, redirect_stderr(io.StringIO()):
+            return asset_pass.run_asset_pass(helpers.ScriptedModel(messages=iter([answer])), item, store, "A")
 
     run_with_answer.database = database
     return run_with_answer
 
 
 def saved_report(database):
-    with ScenarioStore.open(database) as store:
+    with scenario_store.ScenarioStore.open(database) as store:
         return {asset["asset_id"]: asset for asset in store.build_report()["assets"]}
 
 
@@ -56,19 +54,23 @@ def test_an_empty_answer_completes_the_asset(run):
 
 def test_the_same_asset_cannot_complete_twice(run):
     run()
-    with pytest.raises(InvalidInputError, match="already completed"):
+    with pytest.raises(errors.InvalidInputError, match="already completed"):
         run()
 
 
 @pytest.mark.parametrize(
     "change, error, message",
     [
-        ({"requirement_ids": ["B-claim"]}, ModelAnswerError, "outside the assigned asset"),
-        ({"damage_links": [{"pointer": "/assets/9", "rationale": "x"}]}, ModelAnswerError, "Unknown damage"),
-        ({"evidence": [{"element_id": "F", "pointer": "/assets/0"}]}, InvalidCitationError, "Evidence outside F"),
+        ({"requirement_ids": ["B-claim"]}, errors.ModelAnswerError, "outside the assigned asset"),
+        ({"damage_links": [{"pointer": "/assets/9", "rationale": "x"}]}, errors.ModelAnswerError, "Unknown damage"),
+        (
+            {"evidence": [{"element_id": "F", "pointer": "/assets/0"}]},
+            errors.InvalidCitationError,
+            "Evidence outside F",
+        ),
         (
             {"evidence": [{"element_id": "F", "pointer": "/item_definition/functions/0/nam"}]},
-            InvalidCitationError,
+            errors.InvalidCitationError,
             "Invalid evidence pointer: /item_definition/functions/0/nam",
         ),
     ],
@@ -82,7 +84,7 @@ def test_a_rejected_answer_saves_nothing(run, change, error, message):
 def test_correction_hint_lists_fields_with_the_same_name():
     item = {"components": [{"component_id": "C", "software": [{"name": "a"}, {"version": "1"}]}]}
     previous_error = "InvalidCitationError: Invalid evidence pointer: /components/0/software/0/version"
-    assert citation_correction(item, previous_error) == {
+    assert asset_pass.citation_correction(item, previous_error) == {
         "rejected": "/components/0/software/0/version",
         "matching_fields": ["/components/0/software/1/version"],
         "instruction": "Inspect the record and cite a supported field or drop the claim.",
@@ -100,4 +102,4 @@ def test_correction_hint_lists_fields_with_the_same_name():
 )
 def test_no_correction_hint_for_other_errors(previous_error):
     item = {"components": [{"component_id": "C"}]}
-    assert citation_correction(item, previous_error) is None
+    assert asset_pass.citation_correction(item, previous_error) is None

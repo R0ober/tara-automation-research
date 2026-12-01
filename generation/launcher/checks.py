@@ -6,7 +6,7 @@ make sure each result belongs to this run and is complete.
 This module runs on your laptop and uses only the standard library. It does
 not import tara_generation, so the launcher works without that package's
 dependencies. The two SQL queries below mirror ScenarioStore
-(src/tara_generation/threat_scenarios/store.py).
+(src/tara_generation/threat_scenarios/scenario_store.py).
 """
 
 import hashlib

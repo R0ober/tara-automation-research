@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from tara_generation.asset_identification.consolidate import consolidate
-from tara_generation.errors import ModelAnswerError
+from tara_generation import errors
+from tara_generation.asset_identification import consolidate
 
-from helpers import ScriptedModel, tool_call
+import helpers
 
 
 @pytest.fixture
@@ -31,8 +31,8 @@ def inventory():
 
 
 def group(inventory, candidate_ids):
-    answer = tool_call("Grouping", "group", groups=[{"name": "Demand", "candidate_ids": candidate_ids}])
-    return consolidate(ScriptedModel(messages=iter([answer])), json.dumps(inventory).encode())
+    answer = helpers.tool_call("Grouping", "group", groups=[{"name": "Demand", "candidate_ids": candidate_ids}])
+    return consolidate.consolidate(helpers.ScriptedModel(messages=iter([answer])), json.dumps(inventory).encode())
 
 
 def test_a_merge_keeps_both_requirements(inventory):
@@ -53,7 +53,7 @@ def test_a_merge_keeps_both_requirements(inventory):
 
 @pytest.mark.parametrize("candidate_ids", [["F1:1"], ["F1:1", "F2:1", "F1:1"], ["F1:1", "invented"]])
 def test_rejects_a_grouping_that_is_not_a_partition(inventory, candidate_ids):
-    with pytest.raises(ModelAnswerError, match="Invalid grouping"):
+    with pytest.raises(errors.ModelAnswerError, match="Invalid grouping"):
         group(inventory, candidate_ids)
 
 

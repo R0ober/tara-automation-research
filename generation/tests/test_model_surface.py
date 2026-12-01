@@ -26,19 +26,16 @@ from unittest.mock import patch
 from langchain_core.messages import convert_to_openai_messages
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from tara_generation.asset_identification.candidates import generate_candidate_inventory
-from tara_generation.asset_identification.consolidate import consolidate
-from tara_generation.asset_identification.propose import propose_assets
-from tara_generation.config import ASSET_IDENTIFICATION_CHAT, THREAT_SCENARIO_CHAT, create_chat_model
-from tara_generation.files import sha256_of_file
-from tara_generation.threat_scenarios.batch import run_batch
+from tara_generation import config, files
+from tara_generation.asset_identification import candidates, consolidate, propose
+from tara_generation.threat_scenarios import batch
 
-from helpers import ARCHITECTURE, ScriptedModel, tool_call
+import helpers
 
 GOLDEN = Path(__file__).parent / "golden" / "model_surface.json"
 
 
-class RecordingModel(ScriptedModel):
+class RecordingModel(helpers.ScriptedModel):
     """A scripted model that also records every request it receives."""
 
     requests: list = []
@@ -67,7 +64,7 @@ def record(replies):
 
 def propose_surface():
     """A Stage 1 pass that uses every tool, cites a wrong field, and corrects it."""
-    item = json.loads((ARCHITECTURE / "bbw" / "item-definition.json").read_bytes())
+    item = json.loads((helpers.ARCHITECTURE / "bbw" / "item-definition.json").read_bytes())
     prefix = "/components/3/hosted_software"
     field = "security_configuration/secoc_freshness_counter_enabled"
     candidate = {
@@ -79,17 +76,17 @@ def propose_surface():
     corrected = dict(candidate, evidence=[{"element_id": "COMP-EBCM", "pointer": f"{prefix}/1/{field}"}])
     model = record(
         [
-            tool_call("list_item_elements", "list", kind="components"),
-            tool_call("inspect_item_element", "inspect-function", element_id="FUNC-BRK-03"),
-            tool_call("get_related_elements", "related", element_id="COMP-EBCM"),
-            tool_call("inspect_item_element", "inspect-component", element_id="COMP-EBCM"),
-            tool_call("FunctionCandidates", "answer-1", candidates=[candidate]),
-            tool_call("FunctionCandidates", "answer-2", candidates=[corrected]),
+            helpers.tool_call("list_item_elements", "list", kind="components"),
+            helpers.tool_call("inspect_item_element", "inspect-function", element_id="FUNC-BRK-03"),
+            helpers.tool_call("get_related_elements", "related", element_id="COMP-EBCM"),
+            helpers.tool_call("inspect_item_element", "inspect-component", element_id="COMP-EBCM"),
+            helpers.tool_call("FunctionCandidates", "answer-1", candidates=[candidate]),
+            helpers.tool_call("FunctionCandidates", "answer-2", candidates=[corrected]),
         ]
     )
     trace = io.StringIO()
     with redirect_stderr(trace):
-        result = propose_assets(model, item, "FUNC-BRK-03")
+        result = propose.propose_assets(model, item, "FUNC-BRK-03")
     events = [json.loads(line)["event"] for line in trace.getvalue().splitlines() if line.startswith("{")]
     return {"requests": model.requests, "result": result, "trace_events": events}
 
@@ -118,15 +115,15 @@ def candidate_inventory_surface(folder: Path):
     }
     model = record(
         [
-            tool_call("inspect_item_element", "a", element_id="F1"),
-            tool_call("FunctionCandidates", "b", candidates=[candidate]),
-            tool_call("inspect_item_element", "c", element_id="F2"),
-            tool_call("FunctionCandidates", "d", candidates=[]),
+            helpers.tool_call("inspect_item_element", "a", element_id="F1"),
+            helpers.tool_call("FunctionCandidates", "b", candidates=[candidate]),
+            helpers.tool_call("inspect_item_element", "c", element_id="F2"),
+            helpers.tool_call("FunctionCandidates", "d", candidates=[]),
         ]
     )
     output = folder / "asset-candidates.json"
     with redirect_stderr(io.StringIO()):
-        generate_candidate_inventory(model, item, output)
+        candidates.generate_candidate_inventory(model, item, output)
     return {"file": output.read_text(encoding="utf-8")}
 
 
@@ -154,7 +151,7 @@ def consolidate_surface():
     }
     model = record(
         [
-            tool_call(
+            helpers.tool_call(
                 "Grouping",
                 "group",
                 groups=[
@@ -163,14 +160,14 @@ def consolidate_surface():
             )
         ]
     )
-    result = consolidate(model, json.dumps(inventory).encode())
+    result = consolidate.consolidate(model, json.dumps(inventory).encode())
     return {"requests": model.requests, "result": result}
 
 
 def scenarios_surface(folder: Path):
     """A Stage 2 run that fails on a bad pointer, then resumes with the correction hint."""
     item = folder / "item-definition.json"
-    item.write_bytes((ARCHITECTURE / "ota-adas" / "item-definition.json").read_bytes())
+    item.write_bytes((helpers.ARCHITECTURE / "ota-adas" / "item-definition.json").read_bytes())
     item_id = json.loads(item.read_bytes())["item_definition"]["item_id"]
 
     inventory = folder / "consolidated-inventory.json"
@@ -180,7 +177,7 @@ def scenarios_surface(folder: Path):
                 "schema_version": 1,
                 "review_status": "unreviewed",
                 "item_id": item_id,
-                "input_sha256": sha256_of_file(item),
+                "input_sha256": files.sha256_of_file(item),
                 "candidate_inventory_sha256": "b" * 64,
                 "assets": [
                     {
@@ -218,14 +215,14 @@ def scenarios_surface(folder: Path):
     fixed = dict(scenario, evidence=[{"element_id": "COMP-ADAS", "pointer": "/components/1/role"}])
     first = record(
         [
-            tool_call("lookup_mitre", "mitre", keyword="spoof"),
-            tool_call("AssetScenarios", "answer-1", scenarios=[scenario]),
+            helpers.tool_call("lookup_mitre", "mitre", keyword="spoof"),
+            helpers.tool_call("AssetScenarios", "answer-1", scenarios=[scenario]),
         ]
     )
     second = record(
         [
-            tool_call("inspect_item_element", "inspect", element_id="COMP-ADAS"),
-            tool_call("AssetScenarios", "answer-2", scenarios=[fixed]),
+            helpers.tool_call("inspect_item_element", "inspect", element_id="COMP-ADAS"),
+            helpers.tool_call("AssetScenarios", "answer-2", scenarios=[fixed]),
         ]
     )
     runs = []
@@ -234,7 +231,7 @@ def scenarios_surface(folder: Path):
         output = folder / name
         output.mkdir()
         with redirect_stderr(io.StringIO()), patch("sys.stdout", io.StringIO()):
-            complete = run_batch(model, item, inventory, output, mitre, resume_from=checkpoint)
+            complete = batch.run_batch(model, item, inventory, output, mitre, resume_from=checkpoint)
         checkpoint = output / "scenarios.db"
         runs.append(
             {
@@ -250,8 +247,11 @@ def model_settings_surface():
     env = {"OPENAI_BASE_URL": "http://127.0.0.1:8080/v1", "OPENAI_MODEL": "demo-model", "OPENAI_API_KEY": ""}
     settings = {}
     with patch.dict(os.environ, env):
-        for name, chat_settings in (("proposal", ASSET_IDENTIFICATION_CHAT), ("scenarios", THREAT_SCENARIO_CHAT)):
-            model = create_chat_model(chat_settings)
+        for name, chat_settings in (
+            ("proposal", config.ASSET_IDENTIFICATION_CHAT),
+            ("scenarios", config.THREAT_SCENARIO_CHAT),
+        ):
+            model = config.create_chat_model(chat_settings)
             settings[name] = {
                 "model": model.model_name,
                 "base_url": model.openai_api_base,

@@ -13,8 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from generation.launcher import pipeline
-from generation.launcher.minerva import RemoteRun
+from generation.launcher import minerva, pipeline
 
 ITEM = json.dumps({"item_definition": {"item_id": "I", "functions": [{"function_id": "F1"}]}}).encode()
 
@@ -41,7 +40,7 @@ class FakeMinerva:
         for name, content in self.outputs_for(job.operation, inputs).items():
             (output / name).write_bytes(content)
         self.states[job_id] = self.final_states.get(job.operation, "COMPLETED")
-        return RemoteRun(dir=str(self.folder / job_id), job_id=job_id)
+        return minerva.RemoteRun(dir=str(self.folder / job_id), job_id=job_id)
 
     def wait_for_job(self, job_id):
         return self.states[job_id]
@@ -91,27 +90,27 @@ def fake(tmp_path):
     catalog.write_bytes(b"catalog")
 
     def start(**final_states):
-        minerva = FakeMinerva(tmp_path / "remote", final_states)
+        cluster = FakeMinerva(tmp_path / "remote", final_states)
         patches = [
-            patch.object(pipeline, "IMAGE", image),
+            patch.object(minerva, "IMAGE", image),
             patch.object(pipeline, "MITRE_CATALOG", catalog),
-            patch.object(pipeline, "submit_job", minerva.submit_job),
-            patch.object(pipeline, "wait_for_job", minerva.wait_for_job),
-            patch.object(pipeline, "scp_download", minerva.scp_download),
+            patch.object(minerva, "submit_job", cluster.submit_job),
+            patch.object(minerva, "wait_for_job", cluster.wait_for_job),
+            patch.object(minerva, "scp_download", cluster.scp_download),
         ]
         for active in patches:
             active.start()
-        return minerva
+        return cluster
 
     yield start
     patch.stopall()
 
 
 def test_runs_the_three_jobs_in_order_with_the_right_inputs(fake, tmp_path, capsys):
-    minerva = fake()
+    cluster = fake()
     run_dir = pipeline.run_pipeline(ITEM, tmp_path / "runs")
 
-    assert minerva.submitted == [
+    assert cluster.submitted == [
         ("inventory", ["item-definition.json"]),
         ("consolidate", ["asset-candidates.json"]),
         ("scenarios", ["item-definition.json", "consolidated-inventory.json", "mitre_attack.db"]),

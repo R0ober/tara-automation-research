@@ -17,7 +17,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-from generation.launcher.pipeline import run_scenarios
+from generation.launcher import pipeline
 
 
 def main() -> None:
@@ -27,7 +27,7 @@ def main() -> None:
     parser.add_argument("--verbose", action="store_true", help="Show all file transfers.")
     args = parser.parse_args()
     try:
-        run_scenarios(args.run_dir.resolve(), args.verbose, resume_from=args.resume_from)
+        pipeline.run_scenarios(args.run_dir.resolve(), args.verbose, resume_from=args.resume_from)
     except (ValueError, RuntimeError, OSError, sqlite3.Error, subprocess.SubprocessError) as error:
         parser.exit(1, f"Stage 2 failed: {error}\n")
 

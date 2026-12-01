@@ -17,15 +17,10 @@ from jsonpointer import resolve_pointer
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
-from tara_generation.contracts import ArchitectureCitation, NonblankText
-from tara_generation.errors import InvalidCitationError, ModelAnswerError
-from tara_generation.files import sha256_hex
-from tara_generation.item.citations import CitationProblem, find_citation_problem
-from tara_generation.item.lookup import JsonObject, matching_field_paths, parse_item_definition
-from tara_generation.llm.agent_tools import build_item_tools, build_reference_tools
-from tara_generation.llm.prompts import CITATION_CORRECTION_INSTRUCTION, THREAT_SCENARIOS_INSTRUCTIONS
-from tara_generation.llm.structured import create_structured_agent, structured_answer
-from tara_generation.threat_scenarios.store import AssetContext, NewScenario, ScenarioStore
+from tara_generation import contracts, errors, files
+from tara_generation.item import citations, lookup
+from tara_generation.llm import agent_tools, prompts, structured
+from tara_generation.threat_scenarios import scenario_store
 
 # The most model steps (tool calls and answers) in one pass.
 RECURSION_LIMIT = 30
@@ -39,15 +34,15 @@ MISSING_FIELD_ERROR = "Invalid evidence pointer: "
 # The answer schema. The model sees these class and field names.
 class DamageLink(BaseModel):
     pointer: str
-    rationale: NonblankText
+    rationale: contracts.NonblankText
 
 
 class ThreatScenario(BaseModel):
-    description: NonblankText
-    requirement_ids: list[NonblankText] = Field(min_length=1)
-    evidence: list[ArchitectureCitation] = Field(min_length=1)
+    description: contracts.NonblankText
+    requirement_ids: list[contracts.NonblankText] = Field(min_length=1)
+    evidence: list[contracts.ArchitectureCitation] = Field(min_length=1)
     damage_links: list[DamageLink]
-    assumptions: list[NonblankText]
+    assumptions: list[contracts.NonblankText]
 
 
 class AssetScenarios(BaseModel):
@@ -57,7 +52,7 @@ class AssetScenarios(BaseModel):
 def run_asset_pass(
     model: BaseChatModel,
     item_path: Path,
-    store: ScenarioStore,
+    store: scenario_store.ScenarioStore,
     asset_id: str,
     *,
     mitre_db: Path | None = None,
@@ -83,8 +78,8 @@ def run_asset_pass(
             Nothing is saved in that case.
     """
     item_bytes = item_path.read_bytes()
-    item = parse_item_definition(item_bytes)
-    store.check_item_hash(sha256_hex(item_bytes))
+    item = lookup.parse_item_definition(item_bytes)
+    store.check_item_hash(files.sha256_hex(item_bytes))
     context = store.load_asset_context(asset_id)
 
     # The model sees the requirements as "claims".
@@ -93,25 +88,27 @@ def run_asset_pass(
     if correction is not None:
         prompt["citation_correction"] = correction
 
-    agent = create_structured_agent(
+    agent = structured.create_structured_agent(
         model,
         AssetScenarios,
-        instructions=THREAT_SCENARIOS_INSTRUCTIONS,
-        tools=build_item_tools(item) + build_reference_tools(mitre_db=mitre_db, iso_db=iso_db),
+        instructions=prompts.THREAT_SCENARIOS_INSTRUCTIONS,
+        tools=agent_tools.build_item_tools(item) + agent_tools.build_reference_tools(mitre_db=mitre_db, iso_db=iso_db),
         trace=True,
     )
     result = agent.invoke(
         {"messages": [{"role": "user", "content": json.dumps(prompt)}]},
         config={"recursion_limit": RECURSION_LIMIT},
     )
-    answer = structured_answer(result, AssetScenarios)
+    answer = structured.structured_answer(result, AssetScenarios)
 
     scenarios = [check_scenario(scenario, item, context) for scenario in answer.scenarios]
     store.save_scenarios(asset_id, scenarios)
     return len(scenarios)
 
 
-def check_scenario(scenario: ThreatScenario, item: JsonObject, context: AssetContext) -> NewScenario:
+def check_scenario(
+    scenario: ThreatScenario, item: lookup.JsonObject, context: scenario_store.AssetContext
+) -> scenario_store.NewScenario:
     """Checks one scenario from the model and converts it for saving.
 
     Raises:
@@ -120,20 +117,20 @@ def check_scenario(scenario: ThreatScenario, item: JsonObject, context: AssetCon
         InvalidCitationError: A citation is outside its record or names a missing field.
     """
     if not set(scenario.requirement_ids).issubset(context.requirement_ids()):
-        raise ModelAnswerError("Scenario references a requirement outside the assigned asset.")
+        raise errors.ModelAnswerError("Scenario references a requirement outside the assigned asset.")
 
     for citation in scenario.evidence:
-        problem = find_citation_problem(item, citation)
-        if problem is CitationProblem.OUTSIDE_RECORD:
-            raise InvalidCitationError(f"Evidence outside {citation.element_id}: {citation.pointer}")
-        if problem is CitationProblem.FIELD_NOT_FOUND:
-            raise InvalidCitationError(f"{MISSING_FIELD_ERROR}{citation.pointer}")
+        problem = citations.find_citation_problem(item, citation)
+        if problem is citations.CitationProblem.OUTSIDE_RECORD:
+            raise errors.InvalidCitationError(f"Evidence outside {citation.element_id}: {citation.pointer}")
+        if problem is citations.CitationProblem.FIELD_NOT_FOUND:
+            raise errors.InvalidCitationError(f"{MISSING_FIELD_ERROR}{citation.pointer}")
 
     for link in scenario.damage_links:
         if link.pointer not in context.damage_pointers():
-            raise ModelAnswerError(f"Unknown damage scenario: {link.pointer}")
+            raise errors.ModelAnswerError(f"Unknown damage scenario: {link.pointer}")
 
-    return NewScenario(
+    return scenario_store.NewScenario(
         description=scenario.description,
         requirement_ids=scenario.requirement_ids,
         evidence=[citation.model_dump() for citation in scenario.evidence],
@@ -149,7 +146,7 @@ def rejected_pointer_in(previous_error: str | None) -> str | None:
     return None
 
 
-def citation_correction(item: JsonObject, previous_error: str | None) -> dict | None:
+def citation_correction(item: lookup.JsonObject, previous_error: str | None) -> dict | None:
     """Builds a hint for the model after it cited a field that does not exist.
 
     The hint lists fields with the same name in the same architecture record,
@@ -175,6 +172,6 @@ def citation_correction(item: JsonObject, previous_error: str | None) -> dict | 
 
     return {
         "rejected": pointer,
-        "matching_fields": matching_field_paths(record, record_pointer, tokens[-1]),
-        "instruction": CITATION_CORRECTION_INSTRUCTION,
+        "matching_fields": lookup.matching_field_paths(record, record_pointer, tokens[-1]),
+        "instruction": prompts.CITATION_CORRECTION_INSTRUCTION,
     }

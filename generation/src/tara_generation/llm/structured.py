@@ -19,8 +19,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel
 
-from tara_generation.errors import ModelAnswerError
-from tara_generation.llm.tracing import TRACING_MIDDLEWARE
+from tara_generation import errors
+from tara_generation.llm import tracing
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
@@ -50,7 +50,7 @@ def create_structured_agent(
         model,
         tools=list(tools) if tools is not None else None,
         system_prompt=instructions,
-        middleware=TRACING_MIDDLEWARE if trace else (),
+        middleware=tracing.TRACING_MIDDLEWARE if trace else (),
         response_format=ToolStrategy(answer_schema),
         checkpointer=checkpointer,
     )
@@ -64,5 +64,5 @@ def structured_answer(result: dict, answer_schema: type[Answer]) -> Answer:
     """
     answer = result.get("structured_response")
     if not isinstance(answer, answer_schema):
-        raise ModelAnswerError(f"Expected a {answer_schema.__name__} response.")
+        raise errors.ModelAnswerError(f"Expected a {answer_schema.__name__} response.")
     return answer

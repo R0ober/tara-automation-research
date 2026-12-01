@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from generation.launcher.pipeline import run_pipeline
+from generation.launcher import pipeline
 
 GENERATION = Path(__file__).resolve().parents[1]
 TARAV = GENERATION / "tarav/bin/tarav"
@@ -69,7 +69,7 @@ def main() -> int:
         parser.exit(1, "The item changed after approval. Review it again.\n")
 
     if args.job_yaml is None:
-        run_pipeline(item_bytes, args.output_root, args.verbose)
+        pipeline.run_pipeline(item_bytes, args.output_root, args.verbose)
         return 0
 
     # A custom job: hand the approved item to the generic Minerva submitter.

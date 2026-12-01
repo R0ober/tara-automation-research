@@ -1,9 +1,9 @@
 import json
 from unittest.mock import patch
 
-from tara_generation.threat_scenarios.batch import run_batch
+from tara_generation.threat_scenarios import batch
 
-from helpers import write_stage2_inputs
+import helpers
 
 
 def fake_asset_pass(visited: list[str], failing_asset: str | None):
@@ -20,7 +20,7 @@ def fake_asset_pass(visited: list[str], failing_asset: str | None):
 
 
 def test_only_the_failed_asset_runs_again_and_the_history_survives(tmp_path):
-    item, inventory = write_stage2_inputs(tmp_path)
+    item, inventory = helpers.write_stage2_inputs(tmp_path)
     checkpoint = None
 
     # Run 0 fails asset B. Run 1 resumes from run 0 and retries only B.
@@ -31,8 +31,8 @@ def test_only_the_failed_asset_runs_again_and_the_history_survives(tmp_path):
         visited = []
         fake_pass = fake_asset_pass(visited, failing_asset="B" if run == 0 else None)
 
-        with patch("tara_generation.threat_scenarios.batch.run_asset_pass", side_effect=fake_pass):
-            complete = run_batch(None, item, inventory, output, tmp_path / "mitre.db", resume_from=checkpoint)
+        with patch("tara_generation.threat_scenarios.asset_pass.run_asset_pass", side_effect=fake_pass):
+            complete = batch.run_batch(None, item, inventory, output, tmp_path / "mitre.db", resume_from=checkpoint)
 
         assert visited == expected_assets
         assert complete == (run > 0)

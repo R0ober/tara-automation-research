@@ -21,17 +21,8 @@ from langgraph.errors import GraphRecursionError
 from openai import APIError
 from pydantic import BaseModel, Field
 
-from tara_generation.config import ASSET_IDENTIFICATION_CHAT, create_chat_model
-from tara_generation.contracts import (
-    CandidateRecord,
-    CompletedCandidateInventory,
-    ConsolidatedInventory,
-    NonblankText,
-)
-from tara_generation.errors import InvalidInputError, ModelAnswerError
-from tara_generation.files import sha256_hex, write_json_atomically
-from tara_generation.llm.prompts import GROUP_CANDIDATES_INSTRUCTIONS
-from tara_generation.llm.structured import create_structured_agent, structured_answer
+from tara_generation import config, contracts, errors, files
+from tara_generation.llm import prompts, structured
 
 # Grouping needs no tools, so the model should answer straight away.
 RECURSION_LIMIT = 6
@@ -39,8 +30,8 @@ RECURSION_LIMIT = 6
 
 # The answer schema. The model sees these class and field names.
 class AssetGroup(BaseModel):
-    name: NonblankText
-    candidate_ids: list[NonblankText] = Field(min_length=1)
+    name: contracts.NonblankText
+    candidate_ids: list[contracts.NonblankText] = Field(min_length=1)
 
 
 class Grouping(BaseModel):
@@ -48,10 +39,10 @@ class Grouping(BaseModel):
 
 
 # candidate_id -> (function_id, candidate)
-CandidateIndex = dict[str, tuple[str, CandidateRecord]]
+CandidateIndex = dict[str, tuple[str, contracts.CandidateRecord]]
 
 
-def index_candidates(inventory: CompletedCandidateInventory) -> CandidateIndex:
+def index_candidates(inventory: contracts.CompletedCandidateInventory) -> CandidateIndex:
     """Maps every candidate ID to its function and candidate.
 
     Raises:
@@ -61,11 +52,11 @@ def index_candidates(inventory: CompletedCandidateInventory) -> CandidateIndex:
     seen_functions = set()
     for entry in inventory.functions:
         if entry.function_id in seen_functions:
-            raise InvalidInputError(f"Duplicate function ID: {entry.function_id}")
+            raise errors.InvalidInputError(f"Duplicate function ID: {entry.function_id}")
         seen_functions.add(entry.function_id)
         for candidate in entry.candidates:
             if candidate.candidate_id in index:
-                raise InvalidInputError(f"Duplicate candidate ID: {candidate.candidate_id}")
+                raise errors.InvalidInputError(f"Duplicate candidate ID: {candidate.candidate_id}")
             index[candidate.candidate_id] = (entry.function_id, candidate)
     return index
 
@@ -73,12 +64,12 @@ def index_candidates(inventory: CompletedCandidateInventory) -> CandidateIndex:
 def ask_model_to_group(model: BaseChatModel, candidates: CandidateIndex) -> list[AssetGroup]:
     """Asks the model which candidates describe the same asset."""
     records = [{"function_id": function_id, **candidate.model_dump()} for function_id, candidate in candidates.values()]
-    agent = create_structured_agent(model, Grouping, instructions=GROUP_CANDIDATES_INSTRUCTIONS)
+    agent = structured.create_structured_agent(model, Grouping, instructions=prompts.GROUP_CANDIDATES_INSTRUCTIONS)
     result = agent.invoke(
         {"messages": [{"role": "user", "content": json.dumps(records)}]},
         config={"recursion_limit": RECURSION_LIMIT},
     )
-    return structured_answer(result, Grouping).groups
+    return structured.structured_answer(result, Grouping).groups
 
 
 def check_every_candidate_used_once(groups: list[AssetGroup], candidates: CandidateIndex) -> None:
@@ -88,7 +79,9 @@ def check_every_candidate_used_once(groups: list[AssetGroup], candidates: Candid
         missing = sorted(candidates.keys() - counts.keys())
         unknown = sorted(counts.keys() - candidates.keys())
         repeated = sorted(candidate_id for candidate_id, count in counts.items() if count > 1)
-        raise ModelAnswerError(f"Invalid grouping. Missing: {missing}. Unknown: {unknown}. Repeated: {repeated}.")
+        raise errors.ModelAnswerError(
+            f"Invalid grouping. Missing: {missing}. Unknown: {unknown}. Repeated: {repeated}."
+        )
 
 
 def build_assets(item_id: str, groups: list[AssetGroup], candidates: CandidateIndex) -> list[dict]:
@@ -135,17 +128,17 @@ def consolidate(model: BaseChatModel, candidate_inventory_bytes: bytes) -> dict:
         ValueError: If the input is invalid or the model's grouping is not a
             partition of the candidates.
     """
-    inventory = CompletedCandidateInventory.model_validate_json(candidate_inventory_bytes)
+    inventory = contracts.CompletedCandidateInventory.model_validate_json(candidate_inventory_bytes)
     candidates = index_candidates(inventory)
     groups = ask_model_to_group(model, candidates) if candidates else []
     check_every_candidate_used_once(groups, candidates)
 
-    return ConsolidatedInventory(
+    return contracts.ConsolidatedInventory(
         schema_version=1,
         review_status="unreviewed",
         item_id=inventory.item_id,
         input_sha256=inventory.input_sha256,
-        candidate_inventory_sha256=sha256_hex(candidate_inventory_bytes),
+        candidate_inventory_sha256=files.sha256_hex(candidate_inventory_bytes),
         assets=build_assets(inventory.item_id, groups, candidates),
     ).model_dump()
 
@@ -156,8 +149,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = consolidate(create_chat_model(ASSET_IDENTIFICATION_CHAT), args.inventory.read_bytes())
-        write_json_atomically(args.output, result, must_not_exist=True)
+        result = consolidate(config.create_chat_model(config.ASSET_IDENTIFICATION_CHAT), args.inventory.read_bytes())
+        files.write_json_atomically(args.output, result, must_not_exist=True)
     except (ValueError, OSError, APIError, GraphRecursionError) as error:
         parser.exit(1, f"Asset consolidation failed: {error}\n")
 

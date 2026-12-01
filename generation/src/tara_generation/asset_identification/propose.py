@@ -27,19 +27,9 @@ from langgraph.errors import GraphRecursionError
 from openai import APIError
 from pydantic import BaseModel, ConfigDict
 
-from tara_generation.config import ASSET_IDENTIFICATION_CHAT, create_chat_model
-from tara_generation.contracts import AssetCandidate
-from tara_generation.errors import ElementLookupError, InvalidCitationError
-from tara_generation.item.citations import find_citation_problem
-from tara_generation.item.lookup import (
-    JsonObject,
-    inspect_item_element,
-    load_item_definition,
-    matching_field_paths,
-)
-from tara_generation.llm.agent_tools import build_item_tools
-from tara_generation.llm.prompts import PROPOSE_ASSETS_RETRY, PROPOSE_ASSETS_TASK
-from tara_generation.llm.structured import create_structured_agent, structured_answer
+from tara_generation import config, contracts, errors
+from tara_generation.item import citations, lookup
+from tara_generation.llm import agent_tools, prompts, structured
 
 # The first answer plus one corrected answer.
 MAX_ATTEMPTS = 2
@@ -53,10 +43,10 @@ class FunctionCandidates(BaseModel):
     """The supported asset candidates for the assigned function."""
 
     model_config = ConfigDict(extra="forbid")
-    candidates: list[AssetCandidate]
+    candidates: list[contracts.AssetCandidate]
 
 
-def architecture_view(item: JsonObject) -> JsonObject:
+def architecture_view(item: lookup.JsonObject) -> lookup.JsonObject:
     """Returns only the architecture parts of the item, at their original JSON Pointers.
 
     Assets and damage scenarios are left out on purpose: the model should find
@@ -73,8 +63,8 @@ def architecture_view(item: JsonObject) -> JsonObject:
 def check_evidence(
     answer: FunctionCandidates,
     messages: list[BaseMessage],
-    architecture: JsonObject,
-    function: JsonObject,
+    architecture: lookup.JsonObject,
+    function: lookup.JsonObject,
 ) -> None:
     """Checks that the answer is backed by records the model actually inspected.
 
@@ -91,24 +81,24 @@ def check_evidence(
         if isinstance(message, ToolMessage) and message.name == "inspect_item_element" and message.status == "success"
     ]
     if function not in inspected:
-        raise InvalidCitationError(f"Inspect the assigned function at {function['pointer']} before answering.")
+        raise errors.InvalidCitationError(f"Inspect the assigned function at {function['pointer']} before answering.")
 
     for candidate in answer.candidates:
         for citation in candidate.evidence:
-            source = inspect_item_element(architecture, citation.element_id)
+            source = lookup.inspect_item_element(architecture, citation.element_id)
             error = f"Unsupported citation: {citation.element_id} at {citation.pointer}."
             if source not in inspected:
-                raise InvalidCitationError(f"{error} Inspect the record before citing it.")
-            if find_citation_problem(architecture, citation) is not None:
+                raise errors.InvalidCitationError(f"{error} Inspect the record before citing it.")
+            if citations.find_citation_problem(architecture, citation) is not None:
                 # Help the model by listing fields with the same name elsewhere in the record.
                 field_name = citation.pointer.rsplit("/", 1)[-1]
-                matches = matching_field_paths(source["record"], source["pointer"], field_name)
+                matches = lookup.matching_field_paths(source["record"], source["pointer"], field_name)
                 if matches:
                     error += f" Matching fields in this record: {', '.join(matches)}."
-                raise InvalidCitationError(f"{error} Verify the evidence or drop the unsupported claim.")
+                raise errors.InvalidCitationError(f"{error} Verify the evidence or drop the unsupported claim.")
 
 
-def propose_assets(model: BaseChatModel, item: JsonObject, function_id: str) -> JsonObject:
+def propose_assets(model: BaseChatModel, item: lookup.JsonObject, function_id: str) -> lookup.JsonObject:
     """Proposes zero or more assets for one declared function.
 
     Args:
@@ -124,35 +114,35 @@ def propose_assets(model: BaseChatModel, item: JsonObject, function_id: str) -> 
         ValueError: If the answer still fails the checks after the last attempt.
     """
     architecture = architecture_view(item)
-    function = inspect_item_element(architecture, function_id)
+    function = lookup.inspect_item_element(architecture, function_id)
     if function["kind"] != "functions":
-        raise ElementLookupError(f"Expected a function ID, got {function_id!r}.")
+        raise errors.ElementLookupError(f"Expected a function ID, got {function_id!r}.")
 
-    agent = create_structured_agent(
+    agent = structured.create_structured_agent(
         model,
         FunctionCandidates,
-        tools=build_item_tools(architecture),
+        tools=agent_tools.build_item_tools(architecture),
         trace=True,
         # Keep the conversation between attempts, so a correction can reuse
         # earlier inspections. The serializer must be allowed to restore our
         # answer class from the saved conversation.
         checkpointer=InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=[FunctionCandidates])),
     )
-    config = {"configurable": {"thread_id": function_id}, "recursion_limit": RECURSION_LIMIT}
-    prompt = PROPOSE_ASSETS_TASK.format(function_id=function_id)
+    run_config = {"configurable": {"thread_id": function_id}, "recursion_limit": RECURSION_LIMIT}
+    prompt = prompts.PROPOSE_ASSETS_TASK.format(function_id=function_id)
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         result = agent.invoke(
             {"messages": [{"role": "user", "content": prompt}], "structured_response": None},
-            config=config,
+            config=run_config,
         )
         try:
-            answer = structured_answer(result, FunctionCandidates)
+            answer = structured.structured_answer(result, FunctionCandidates)
             check_evidence(answer, result["messages"], architecture, function)
         except ValueError as error:
             if attempt == MAX_ATTEMPTS:
                 raise
-            prompt = f"{error} {PROPOSE_ASSETS_RETRY}"
+            prompt = f"{error} {prompts.PROPOSE_ASSETS_RETRY}"
         else:
             return {"function_id": function_id, **answer.model_dump()}
     raise AssertionError("unreachable: the loop always returns or raises")
@@ -164,12 +154,12 @@ def main() -> None:
     parser.add_argument("--function-id", help="Function to examine. Defaults to the first declared function.")
     args = parser.parse_args()
     try:
-        item = load_item_definition(args.item)
+        item = lookup.load_item_definition(args.item)
         functions = item["item_definition"].get("functions", [])
         if not functions:
             raise ValueError("The item declares no functions.")
         function_id = args.function_id if args.function_id is not None else functions[0]["function_id"]
-        result = propose_assets(create_chat_model(ASSET_IDENTIFICATION_CHAT), item, function_id)
+        result = propose_assets(config.create_chat_model(config.ASSET_IDENTIFICATION_CHAT), item, function_id)
     except (OSError, ValueError, APIError, GraphRecursionError) as error:
         parser.exit(1, f"Asset proposal failed: {error}\n")
     print(json.dumps(result, indent=2, ensure_ascii=False))

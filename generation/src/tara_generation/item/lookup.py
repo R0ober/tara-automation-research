@@ -22,7 +22,7 @@ from typing import Any
 
 from jsonpointer import escape
 
-from tara_generation.errors import ElementLookupError, InvalidInputError
+from tara_generation import errors
 
 JsonObject = dict[str, Any]
 
@@ -65,7 +65,7 @@ def parse_item_definition(data: bytes) -> JsonObject:
     definition = document.get("item_definition") if isinstance(document, dict) else None
     item_id = definition.get("item_id") if isinstance(definition, dict) else None
     if not isinstance(item_id, str) or not item_id.strip():
-        raise InvalidInputError("Expected a non-empty item_definition.item_id.")
+        raise errors.InvalidInputError("Expected a non-empty item_definition.item_id.")
     return document
 
 
@@ -105,7 +105,7 @@ def list_item_elements(item: JsonObject, kind: str) -> list[JsonObject]:
     """
     if kind not in ID_FIELDS:
         supported = ", ".join(ID_FIELDS)
-        raise ElementLookupError(f"Unknown kind {kind!r}. Choose from {supported}.")
+        raise errors.ElementLookupError(f"Unknown kind {kind!r}. Choose from {supported}.")
 
     id_field = ID_FIELDS[kind]
     return [
@@ -130,10 +130,10 @@ def inspect_item_element(item: JsonObject, element_id: str) -> JsonObject:
                 matches.append({"kind": kind, "pointer": pointer, "record": record})
 
     if not matches:
-        raise ElementLookupError(f"Unknown element ID {element_id!r}.")
+        raise errors.ElementLookupError(f"Unknown element ID {element_id!r}.")
     if len(matches) > 1:
         locations = ", ".join(match["pointer"] for match in matches)
-        raise ElementLookupError(f"Ambiguous element ID {element_id!r} at {locations}.")
+        raise errors.ElementLookupError(f"Ambiguous element ID {element_id!r} at {locations}.")
     return matches[0]
 
 

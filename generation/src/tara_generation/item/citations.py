@@ -11,8 +11,8 @@ from enum import Enum
 
 from jsonpointer import EndOfList, JsonPointerException, resolve_pointer
 
-from tara_generation.contracts import ArchitectureCitation
-from tara_generation.item.lookup import JsonObject, inspect_item_element
+from tara_generation import contracts
+from tara_generation.item import lookup
 
 
 class CitationProblem(Enum):
@@ -20,7 +20,7 @@ class CitationProblem(Enum):
     FIELD_NOT_FOUND = "The pointer does not lead to an existing value."
 
 
-def find_citation_problem(item: JsonObject, citation: ArchitectureCitation) -> CitationProblem | None:
+def find_citation_problem(item: lookup.JsonObject, citation: contracts.ArchitectureCitation) -> CitationProblem | None:
     """Checks one citation against the item.
 
     Returns:
@@ -29,7 +29,7 @@ def find_citation_problem(item: JsonObject, citation: ArchitectureCitation) -> C
     Raises:
         ElementLookupError: If the cited element ID does not exist in ``item``.
     """
-    record_pointer = inspect_item_element(item, citation.element_id)["pointer"]
+    record_pointer = lookup.inspect_item_element(item, citation.element_id)["pointer"]
     if not is_same_or_below(citation.pointer, record_pointer):
         return CitationProblem.OUTSIDE_RECORD
     if not pointer_exists(item, citation.pointer):
@@ -45,7 +45,7 @@ def is_same_or_below(pointer: str, root: str) -> bool:
     return pointer == root or pointer.startswith(root + "/")
 
 
-def pointer_exists(document: JsonObject, pointer: str) -> bool:
+def pointer_exists(document: lookup.JsonObject, pointer: str) -> bool:
     """True if ``pointer`` leads to an existing value in ``document``."""
     try:
         value = resolve_pointer(document, pointer)

@@ -13,12 +13,10 @@ from pathlib import Path
 from langchain_core.tools import BaseTool, tool
 
 from tara_generation.item import lookup
-from tara_generation.item.lookup import JsonObject
-from tara_generation.references.iso import search_iso_21434
-from tara_generation.references.mitre import search_mitre_attack
+from tara_generation.references import iso, mitre
 
 
-def build_item_tools(item: JsonObject) -> list[BaseTool]:
+def build_item_tools(item: lookup.JsonObject) -> list[BaseTool]:
     """Builds the three read-only inspection tools for one item.
 
     Args:
@@ -30,7 +28,7 @@ def build_item_tools(item: JsonObject) -> list[BaseTool]:
     """
 
     @tool(parse_docstring=True)
-    def list_item_elements(kind: str) -> list[JsonObject]:
+    def list_item_elements(kind: str) -> list[lookup.JsonObject]:
         """Lists the IDs, names, and source pointers in one item collection.
 
         Args:
@@ -43,7 +41,7 @@ def build_item_tools(item: JsonObject) -> list[BaseTool]:
         return lookup.list_item_elements(item, kind)
 
     @tool(parse_docstring=True)
-    def inspect_item_element(element_id: str) -> JsonObject:
+    def inspect_item_element(element_id: str) -> lookup.JsonObject:
         """Reads the complete source record for one declared element.
 
         Args:
@@ -83,7 +81,7 @@ def build_reference_tools(*, mitre_db: Path | None = None, iso_db: Path | None =
         @tool
         def lookup_mitre(keyword: str) -> list[dict]:
             """Find reference technique IDs and names for classification."""
-            rows = search_mitre_attack(keyword, limit=5, db_path=mitre_db)
+            rows = mitre.search_mitre_attack(keyword, limit=5, db_path=mitre_db)
             return [{key: row[key] for key in ("attack_id", "domain", "name")} for row in rows]
 
         tools.append(lookup_mitre)
@@ -93,7 +91,7 @@ def build_reference_tools(*, mitre_db: Path | None = None, iso_db: Path | None =
         @tool
         def lookup_iso(question: str) -> str:
             """Retrieve indexed standard excerpts and their page numbers."""
-            return search_iso_21434(question, db_path=iso_db)
+            return iso.search_iso_21434(question, db_path=iso_db)
 
         tools.append(lookup_iso)
 

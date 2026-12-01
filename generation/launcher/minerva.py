@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from generation.launcher.jobs import JobSpec
+from generation.launcher import jobs
 from infrastructure.minerva import submit
 
 GENERATION = Path(__file__).resolve().parents[1]
@@ -71,7 +71,7 @@ def scp_download(remote_file: str, local_target: Path, *, check: bool = True) ->
     return True
 
 
-def submit_job(job: JobSpec, sources: list[Path], verbose: bool) -> RemoteRun:
+def submit_job(job: jobs.JobSpec, sources: list[Path], verbose: bool) -> RemoteRun:
     """Uploads the input files, the client image and job.sh, then submits the job.
 
     Args:

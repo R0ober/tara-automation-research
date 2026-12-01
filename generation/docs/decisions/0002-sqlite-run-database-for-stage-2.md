@@ -19,7 +19,7 @@ To resume, the launcher uploads a copy of an earlier `scenarios.db`. The new
 run continues from it and writes to a new folder, so the earlier run is never
 changed.
 
-All SQL lives in `threat_scenarios/store.py`.
+All SQL lives in `threat_scenarios/scenario_store.py`.
 
 ## Consequences
 
