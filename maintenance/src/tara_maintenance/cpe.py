@@ -110,22 +110,23 @@ def parse_cpe23(value: str) -> CPEBinding | None:
                 is_full_wildcard=value_text == "*" and has_wildcard and not escaped_wildcard,
             )
         )
-    if any(
-        attribute.value.casefold() not in {"a", "o", "h"}
-        or attribute.has_wildcard
-        or attribute.is_na
-        for attribute in attributes[:1]
-    ):
+    part = attributes[0]
+    literal_part = (
+        part.value.casefold() in {"a", "o", "h"}
+        and not part.has_wildcard
+        and not part.is_na
+    )
+    if not literal_part and not part.is_full_wildcard and not part.is_na:
         return None
     return CPEBinding(value, tuple(attributes))
 
 
 def concrete_identity(binding: CPEBinding) -> bool:
-    """Whether vendor and product are concrete, case-foldable identities."""
+    """Whether part, vendor and product are concrete, case-foldable identities."""
 
     return all(
         not attribute.has_wildcard and not attribute.is_na
-        for attribute in binding.attributes[1:3]
+        for attribute in binding.attributes[:3]
     )
 
 

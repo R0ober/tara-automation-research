@@ -44,6 +44,7 @@ test("Pi runner evaluates the shared reference change set", async () => {
 test("Pi runner forwards closed inventory mode and retains the open default", async (t) => {
 	const temporaryDirectory = await mkdtemp(join(maintenanceRoot, ".pi-runner-mode-"));
 	t.after(() => rm(temporaryDirectory, { recursive: true, force: true }));
+	const configPath = join(temporaryDirectory, "maintenance.json");
 	const paths = {
 		taraPath: join(temporaryDirectory, "tara.json"),
 		architecturePath: join(temporaryDirectory, "architecture.json"),
@@ -88,12 +89,13 @@ test("Pi runner forwards closed inventory mode and retains the open default", as
 	await Promise.all(
 		documents.map(([path, document]) => writeFile(path, JSON.stringify(document), "utf8")),
 	);
+	await writeFile(configPath, JSON.stringify({ schema_version: "1.0" }), "utf8");
 
 	for (const [inventoryMode, expected] of [
 		[undefined, "open"],
 		["closed", "closed"],
 	]) {
-		const result = await runBaseline({ ...paths, inventoryMode }, maintenanceRoot);
+		const result = await runBaseline({ ...paths, configPath, inventoryMode }, maintenanceRoot);
 		assert.equal(result.report.recommendations[0].evidence.inventory_mode, expected);
 	}
 });

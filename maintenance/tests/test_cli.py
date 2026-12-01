@@ -38,7 +38,11 @@ class CommandLineTests(unittest.TestCase):
         }
 
     def run_cli(
-        self, input_dir: Path, output: Path, tara_output: Path | None = None
+        self,
+        input_dir: Path,
+        output: Path,
+        tara_output: Path | None = None,
+        inventory_mode: str | None = None,
     ) -> subprocess.CompletedProcess:
         paths = {
             "tara": self.tara,
@@ -66,6 +70,8 @@ class CommandLineTests(unittest.TestCase):
         ]
         if tara_output:
             command.extend(("--tara-output", str(tara_output)))
+        if inventory_mode is not None:
+            command.extend(("--inventory-mode", inventory_mode))
         return subprocess.run(
             command,
             cwd=MAINTENANCE_DIR,
@@ -87,6 +93,19 @@ class CommandLineTests(unittest.TestCase):
             report = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(report["recommendations"][0]["decision"], "review_required")
             self.assertEqual(report["summary"]["review_required"], 1)
+
+    def test_invalid_inventory_mode_is_an_argparse_error_without_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+
+            completed = self.run_cli(input_dir, output, inventory_mode="hybrid")
+
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("invalid choice", completed.stderr)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertEqual(completed.stdout, "")
+            self.assertFalse(output.exists())
 
     def test_cli_refuses_to_overwrite_input_tara(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

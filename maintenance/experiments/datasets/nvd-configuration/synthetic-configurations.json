@@ -12,6 +12,7 @@
         "vulnStatus": "Analyzed",
         "published": "2026-11-01T00:00:00.000",
         "lastModified": "2026-11-02T00:00:00.000",
+        "references": [],
         "descriptions": [
           {"lang": "en", "value": "Synthetic case-folded exact match with a required platform."}
         ],
@@ -49,6 +50,9 @@
       "cve": {
         "id": "CVE-2026-1002",
         "vulnStatus": "Analyzed",
+        "published": "2026-11-03T00:00:00.000",
+        "lastModified": "2026-11-04T00:00:00.000",
+        "references": [],
         "descriptions": [
           {"lang": "en", "value": "Synthetic inclusive range match."}
         ],
@@ -76,6 +80,9 @@
       "cve": {
         "id": "CVE-2026-1003",
         "vulnStatus": "Awaiting Analysis",
+        "published": "2026-11-05T00:00:00.000",
+        "lastModified": "2026-11-06T00:00:00.000",
+        "references": [],
         "descriptions": [
           {"lang": "en", "value": "Synthetic record without applicability configurations."}
         ]

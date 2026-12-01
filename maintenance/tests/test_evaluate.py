@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from tara_maintenance import InputError, load_json
+from tara_maintenance import InputError, evaluate_changes, load_json
 from tara_maintenance.baseline import JsonObject
 from tara_maintenance.evaluate import evaluate_dataset, main
 
@@ -147,8 +147,23 @@ class EvaluationTests(unittest.TestCase):
                 "platform-only",
                 "no_review",
                 "NOT_APPLICABLE",
-                {"result": "TRUE", "reason": None},
-                [{"config_index": 0, "node_index": 0, "cpe_index": 0}],
+                {
+                    "result": "TRUE",
+                    "reason": None,
+                    "vulnerable_witnesses": [],
+                    "platform_witnesses": [
+                        {"config_index": 0, "node_index": 0, "cpe_index": 1}
+                    ],
+                    "nodes": [
+                        {
+                            "rules": [
+                                {"vulnerable": True, "result": "FALSE"},
+                                {"vulnerable": False, "result": "TRUE"},
+                            ]
+                        }
+                    ],
+                },
+                [{"config_index": 0, "node_index": 0, "cpe_index": 1}],
                 [],
             ),
             (
@@ -259,6 +274,168 @@ class EvaluationTests(unittest.TestCase):
                 self.assertEqual(
                     result["cases"][0]["evidence_supported"], supported
                 )
+
+    def test_configuration_metrics_reject_off_target_and_unsupported_true(self) -> None:
+        widget = "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*"
+        other_widget = "cpe:2.3:a:acme:widget:2.0:*:*:*:*:*:*:*"
+        linux = "cpe:2.3:o:linux:linux_kernel:5.10:*:*:*:*:*:*:*"
+        absent = "cpe:2.3:a:other:absent:1.0:*:*:*:*:*:*:*"
+        architecture = {
+            "item_definition": {"item_id": "ITEM-1"},
+            "components": [
+                {
+                    "component_id": "COMP-APP",
+                    "hosted_software": [
+                        {"name": "Widget", "version": "1.0", "cpe": widget}
+                    ],
+                },
+                {
+                    "component_id": "COMP-OS",
+                    "os": {
+                        "name": "Linux",
+                        "kernel_version": "5.10",
+                        "cpe": linux,
+                    },
+                },
+            ],
+        }
+
+        def rule(
+            criteria: str, *, vulnerable: bool = True, cpe_index: int = 0
+        ) -> JsonObject:
+            return {
+                "cpe_index": cpe_index,
+                "vulnerable": vulnerable,
+                "criteria": criteria,
+                "match_criteria_id": "11111111-1111-1111-1111-111111111111",
+            }
+
+        def change(cve_id: str, *rules: JsonObject) -> JsonObject:
+            return {
+                "change_id": cve_id,
+                "type": "vulnerability",
+                "cve_id": cve_id,
+                "source": "real configuration evaluation",
+                "configurations": [
+                    {
+                        "config_index": 0,
+                        "negate": False,
+                        "nodes": [
+                            {
+                                "node_index": 0,
+                                "operator": "OR",
+                                "negate": False,
+                                "cpe_match": list(rules),
+                            }
+                        ],
+                    }
+                ],
+            }
+
+        def tara(
+            cve_id: str | None = None, component_id: str = "COMP-APP"
+        ) -> JsonObject:
+            scenarios = []
+            if cve_id is not None:
+                scenarios.append(
+                    {
+                        "threat_scenario_id": "TS-1",
+                        "attack_tree": {
+                            "node_id": "LEAF-1",
+                            "target_component": component_id,
+                            "vulnerability_reference": cve_id,
+                        },
+                    }
+                )
+            return {
+                "tara_metadata": {"item_id": "ITEM-1"},
+                "threat_scenarios_and_attack_trees": scenarios,
+            }
+
+        def recommendation(
+            input_change: JsonObject, tara_document: JsonObject
+        ) -> JsonObject:
+            return evaluate_changes(
+                tara_document, architecture, {"changes": [input_change]}
+            )["recommendations"][0]
+
+        off_target_change = change("CVE-2026-2001", rule(widget))
+        off_target = recommendation(
+            off_target_change, tara("CVE-2026-2001", component_id="COMP-OS")
+        )
+        self.assertEqual(off_target["decision"], "review_required")
+        self.assertEqual(
+            off_target["evidence"]["existing_vulnerability_references"][0][
+                "target_component"
+            ],
+            "COMP-OS",
+        )
+        off_target["decision"] = "no_review"
+
+        same_component_change = change("CVE-2026-2002", rule(widget))
+        same_component = recommendation(
+            same_component_change, tara("CVE-2026-2002")
+        )
+        self.assertEqual(same_component["decision"], "no_review")
+        self.assertEqual(
+            same_component["evidence"]["existing_vulnerability_references"][0][
+                "target_component"
+            ],
+            "COMP-APP",
+        )
+
+        platform_change = change(
+            "CVE-2026-2003",
+            rule(other_widget),
+            rule(linux, vulnerable=False, cpe_index=1),
+        )
+        platform_only = recommendation(platform_change, tara())
+        self.assertEqual(platform_only["decision"], "no_review")
+        self.assertEqual(platform_only["evidence"]["applicability"], "NOT_APPLICABLE")
+        self.assertTrue(
+            platform_only["evidence"]["configuration_evaluation"]["platform_matches"]
+        )
+
+        unsupported_change = change(
+            "CVE-2026-2004",
+            rule(absent),
+            rule(linux, vulnerable=False, cpe_index=1),
+        )
+        unsupported = recommendation(unsupported_change, tara())
+        self.assertEqual(unsupported["decision"], "unresolved")
+        self.assertEqual(unsupported["evidence"]["applicability"], "UNKNOWN")
+        unsupported["decision"] = "no_review"
+        unsupported["evidence"]["applicability"] = "NOT_APPLICABLE"
+        unsupported["evidence"]["applicability_unknown"] = False
+
+        cases = []
+        for input_change, expected_components in (
+            (off_target_change, ["COMP-APP"]),
+            (same_component_change, ["COMP-APP"]),
+            (platform_change, []),
+            (unsupported_change, []),
+        ):
+            cases.append(
+                {
+                    "expected_decision": "no_review",
+                    "expected_components": expected_components,
+                    "change": input_change,
+                }
+            )
+        predictions = [off_target, same_component, platform_only, unsupported]
+        with patch(
+            "tara_maintenance.evaluate.evaluate_changes",
+            return_value={"recommendations": predictions},
+        ):
+            result = evaluate_dataset(tara(), architecture, {"cases": cases})
+
+        support = {
+            item["change_id"]: item["evidence_supported"] for item in result["cases"]
+        }
+        self.assertFalse(support["CVE-2026-2001"])
+        self.assertTrue(support["CVE-2026-2002"])
+        self.assertTrue(support["CVE-2026-2003"])
+        self.assertFalse(support["CVE-2026-2004"])
 
     def test_evaluate_cli_forwards_inventory_mode_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

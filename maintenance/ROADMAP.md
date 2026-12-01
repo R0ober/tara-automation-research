@@ -127,7 +127,7 @@ do not implement invented child-node semantics.
 Status: implemented and verified. The adapter preserves the official structure,
 the deterministic evaluator covers the 28 acceptance tests, open inventory is
 the default, and closed inventory requires explicit completeness evidence.
-Verification: 140 Python tests, 11 Node tests, 12/12 synthetic cases, 8/8 real
+Verification: 152 Python tests, 11 Node tests, 12/12 synthetic cases, 8/8 real
 NVD cases, and 3/3 Pi sessions in each scenario. The eight real decisions remain
 5 `review_required`, 3 `no_review`, and 0 `unresolved`.
 

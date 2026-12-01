@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from typing import Any
@@ -363,7 +366,7 @@ class RuleAcceptanceTests(ConfigurationAcceptanceTestCase):
             "nonprintable": cpe23(product="wid\nget"),
             "invalid hyphen escape": cpe23(product=r"foo\-bar"),
         }
-        for invalid_part in ("x", "*", "?", "-", "a*", ""):
+        for invalid_part in ("x", "?", "a*", ""):
             malformed[f"part {invalid_part!r}"] = cpe23(part=invalid_part)
 
         closed_item = architecture(declaration=COMPLETE, declare=True)
@@ -383,6 +386,8 @@ class RuleAcceptanceTests(ConfigurationAcceptanceTestCase):
 
     def test_04_unsupported_identities_are_not_malformed_or_input_errors(self) -> None:
         unsupported = {"CPE 2.2 URI": "cpe:/a:acme:widget:1.0"}
+        for part in ("*", "-"):
+            unsupported[f"part {part}"] = cpe23(part=part)
         for field in ("vendor", "product"):
             for token in ("*", "acme*", "?" , "-"):
                 values = {field: token}
@@ -691,6 +696,36 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
                 else:
                     self.assertEqual(details["disqualified_matches"][0]["reason"], reason)
 
+    def test_16_closed_or_platform_true_preserves_intrinsic_unknown(self) -> None:
+        input_change = change(
+            configuration(
+                node(
+                    rule(cpe23(vendor="*")),
+                    rule(LINUX, vulnerable=False),
+                    operator="OR",
+                )
+            )
+        )
+
+        recommendation = evaluate(
+            input_change,
+            architecture_document=architecture(declaration=COMPLETE, declare=True),
+            inventory_mode="closed",
+        )
+
+        self.assert_applicability(recommendation, "UNKNOWN", "unresolved")
+        details = evaluation(recommendation)
+        rules = details["configurations"][0]["nodes"][0]["rules"]
+        self.assertEqual(details["configurations"][0]["result"], "TRUE")
+        self.assertEqual(
+            (rules[0]["result"], rules[0]["reason"]),
+            ("UNKNOWN", "unsupported_cpe"),
+        )
+        self.assertEqual((rules[1]["result"], rules[1]["reason"]), ("TRUE", "matched"))
+        self.assertEqual(details["platform_matches"], [identity(cpe_index=1)])
+        self.assertEqual(details["positive_vulnerable_rules"], [])
+        self.assertEqual(recommendation["evidence"]["matched_components"], [])
+
     def test_17_negated_absence_cannot_create_positive_evidence(self) -> None:
         input_change = change(configuration(node(rule(ABSENT), negate=True)))
         recommendation = evaluate(
@@ -816,6 +851,7 @@ class InventoryAndMaintenanceAcceptanceTests(ConfigurationAcceptanceTestCase):
             cpe23(vendor="*"),
             cpe23(vendor="acme*"),
             cpe23(product="-"),
+            cpe23(part=r"\*"),
         ]
         for invalid_cpe in invalid_cpes:
             for container in ("os", "hosted_software"):
@@ -927,7 +963,7 @@ class ValidationAcceptanceTests(ConfigurationAcceptanceTestCase):
             malformed = single_rule_change()
             malformed["configurations"][0]["nodes"][0]["operator"] = operator
             invalid.append(malformed)
-        for operator in (None, "XOR"):
+        for operator in (None, "XOR", 1):
             malformed = single_rule_change()
             malformed["configurations"][0]["operator"] = operator
             invalid.append(malformed)
@@ -1024,6 +1060,12 @@ class ValidationAcceptanceTests(ConfigurationAcceptanceTestCase):
                     "match_criteria_id"
                 ] = match_id
                 self.assert_invalid(malformed)
+
+        uppercase = single_rule_change()
+        uppercase["configurations"][0]["nodes"][0]["cpe_match"][0][
+            "match_criteria_id"
+        ] = DEFAULT_MATCH_ID.upper()
+        self.assert_applicability(evaluate(uppercase), "APPLICABLE", "review_required")
 
         for legacy_field, value in (
             ("affected_components", []),
@@ -1208,6 +1250,36 @@ class AdapterAndDeterminismAcceptanceTests(ConfigurationAcceptanceTestCase):
         null_source = null_report["recommendations"][0]["evidence"]["source"]
         for field in ("snapshot_id", "snapshot_sha256", "api_timestamp", "api_url"):
             self.assertIsNone(null_source[field])
+
+    def test_27_reports_are_byte_identical_across_processes(self) -> None:
+        payload = {
+            "tara": tara(),
+            "architecture": architecture(),
+            "changes": {"changes": nvd_to_changes(load_json(FIXTURE_PATH))},
+        }
+        script = (
+            "import json, sys\n"
+            "from tara_maintenance import evaluate_changes\n"
+            "payload = json.load(sys.stdin)\n"
+            "report = evaluate_changes(\n"
+            "    payload['tara'], payload['architecture'], payload['changes']\n"
+            ")\n"
+            "sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False))\n"
+        )
+        serialized = json.dumps(payload)
+        outputs = []
+        for hash_seed in ("1", "2"):
+            completed = subprocess.run(
+                [sys.executable, "-c", script],
+                input=serialized,
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**os.environ, "PYTHONHASHSEED": hash_seed},
+            )
+            outputs.append(completed.stdout.encode("utf-8"))
+
+        self.assertEqual(outputs[0], outputs[1])
 
     def test_27_duplicate_criteria_retain_identities_and_repeat_is_byte_identical(self) -> None:
         first_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"

@@ -48,9 +48,8 @@ version.
 - Optional `--tara-output` writer carrying `maintenance_review` in a complete
   TARA copy with real-file round-trip and in-place-write protection.
 - Scenario coverage matrix and measured iteration log.
-- Implementation-ready NVD configuration-semantics specification with
-  official-schema data shape, three-valued logic, evidence contract, and 28
-  acceptance tests.
+- Implemented NVD configuration-semantics specification with official-schema
+  data shape, three-valued logic, evidence contract, and 28 acceptance tests.
 - Full NVD configuration preservation and deterministic three-valued evaluation
   with vulnerable/platform witnesses, disqualified evidence, open/closed
   inventory modes, and complete machine-readable applicability evidence.
@@ -106,3 +105,8 @@ version.
   uncaught key or type errors.
 - Explicit provider/model environment values now override the local `.env`
   instead of being overwritten by `scripts/pi.sh`.
+- Deterministic compatibility-view sorting now handles mixed integer, string,
+  and null descriptive versions without cross-type comparison failures.
+- Configuration evidence metrics require on-target existing references and
+  actual negative configurations; full wildcard/N-A CPE parts follow NIST IR
+  7695 as unsupported identities rather than malformed CPEs.

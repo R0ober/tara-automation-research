@@ -545,6 +545,36 @@ class MaintenanceBaselineTests(unittest.TestCase):
             "5.10.70",
         )
 
+    def test_configuration_mixed_descriptive_version_types_sort_deterministically(self) -> None:
+        installed = "cpe:2.3:a:bluez:bluez:5.54:*:*:*:*:*:*:*"
+        architecture = {
+            "item_definition": {"item_id": "ITEM-1"},
+            "components": [
+                {
+                    "component_id": "COMP-VDCM",
+                    "name": "Vehicle domain controller",
+                    "hosted_software": [
+                        {"name": "numeric", "version": 1, "cpe": installed},
+                        {"name": "text", "version": "1", "cpe": installed},
+                    ],
+                }
+            ],
+        }
+        configured = self.configuration_vulnerability(installed)
+
+        first = evaluate_changes(self.tara, architecture, {"changes": [configured]})
+        second = evaluate_changes(self.tara, architecture, {"changes": [configured]})
+
+        self.assertEqual(first, second)
+        evidence = first["recommendations"][0]["evidence"]
+        self.assertEqual(
+            [entry["version"] for entry in evidence["matched_software"]], ["1", 1]
+        )
+        self.assertEqual(
+            [entry["descriptive_version"] for entry in evidence["matched_cpe_rules"]],
+            ["1", 1],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

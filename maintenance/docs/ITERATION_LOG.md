@@ -131,7 +131,7 @@ safety coverage without changing the eight-record expected labels.
 
 ### Observed verification on 2026-12-01
 
-- Python: 140 tests passed. Node/Pi runner and extension: 11 tests passed.
+- Python: 152 tests passed. Node/Pi runner and extension: 11 tests passed.
 - Synthetic evaluation: 12/12 decisions and evidence support, with two
   unresolved cases preserved.
 - Real NVD evaluation: 8/8 decisions and evidence support; 5 `review_required`,

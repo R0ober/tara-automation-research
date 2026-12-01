@@ -2,6 +2,10 @@
 
 Status: Accepted
 
+This ADR partially supersedes [ADR 0003](0003-nvd-version-aware-applicability.md)
+for configuration applicability; its offline-snapshot and numeric-range decisions
+remain in effect.
+
 ## The problem
 
 NVD CVE API 2.0 configurations are Boolean applicability expressions, not flat

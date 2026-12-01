@@ -593,12 +593,33 @@ class NvdCommandLineTests(unittest.TestCase):
         status, error = self.run_nvd(inputs, output, NVD_DIR / "manifest.json")
 
         self.assertEqual(status, 0, error)
+        self.assertEqual(
+            output.read_bytes(), (NVD_DIR / "changes.json").read_bytes()
+        )
         converted = load_json(output)
-        self.assertEqual(converted, load_json(NVD_DIR / "changes.json"))
         self.assertEqual(len(converted["changes"]), 8)
+        manifest = load_json(NVD_DIR / "manifest.json")
+        self.assertEqual(len(manifest["records"]), 8)
+        records = {record["cve_id"]: record for record in manifest["records"]}
+        self.assertEqual(
+            set(records), {change["cve_id"] for change in converted["changes"]}
+        )
         for change in converted["changes"]:
             self.assertTrue(change["configurations"])
-            self.assertTrue(all(change["source_snapshot"].values()))
+            record = records[change["cve_id"]]
+            snapshot = NVD_DIR / record["file"]
+            self.assertEqual(
+                hashlib.sha256(snapshot.read_bytes()).hexdigest(), record["sha256"]
+            )
+            self.assertEqual(
+                change["source_snapshot"],
+                {
+                    "snapshot_id": f"{manifest['dataset_id']}/{record['file']}",
+                    "sha256": record["sha256"],
+                    "api_timestamp": record["api_timestamp"],
+                    "api_url": record["source_url"],
+                },
+            )
 
     def test_manifest_provenance_and_manifest_parent_resolution(self) -> None:
         snapshot = self.write_snapshot("data/input.json", "CVE-2026-0002")

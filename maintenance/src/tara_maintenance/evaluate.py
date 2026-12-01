@@ -193,20 +193,45 @@ def _configuration_evidence_is_supported(
             return False
         if decision == "review_required":
             return True
-        return decision == "no_review" and bool(existing_references)
+        return decision == "no_review" and any(
+            isinstance(reference, dict)
+            and reference.get("target_component") in matched
+            for reference in existing_references or []
+        )
 
     if matched or not configurations:
         return False
-    all_false = all(
-        isinstance(configuration, dict) and configuration.get("result") == "FALSE"
-        for configuration in configurations
-    )
-    negative_evidence = all_false or bool(evaluation.get("platform_matches"))
-    if not negative_evidence:
+    if not all(_configuration_is_negative(configuration) for configuration in configurations):
         return False
     if decision == "no_review":
         return True
     return decision == "review_required" and bool(existing_references)
+
+
+def _configuration_is_negative(configuration: Any) -> bool:
+    if not isinstance(configuration, dict):
+        return False
+    result = configuration.get("result")
+    if result == "FALSE":
+        return True
+    if (
+        result != "TRUE"
+        or configuration.get("vulnerable_witnesses")
+        or not configuration.get("platform_witnesses")
+    ):
+        return False
+    nodes = configuration.get("nodes")
+    if not isinstance(nodes, list):
+        return False
+    for node in nodes:
+        if not isinstance(node, dict) or not isinstance(node.get("rules"), list):
+            return False
+        for rule in node["rules"]:
+            if not isinstance(rule, dict):
+                return False
+            if rule.get("vulnerable") and rule.get("result") != "FALSE":
+                return False
+    return True
 
 
 def main(argv: Sequence[str] | None = None) -> int:

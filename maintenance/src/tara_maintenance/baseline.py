@@ -550,8 +550,11 @@ class MaintenanceBaseline:
     def _unique_configuration_views(items: list[JsonObject], key: Any) -> list[JsonObject]:
         def normalized(item: JsonObject) -> tuple[Any, ...]:
             return tuple(
-                value if isinstance(value, int)
-                else (0, "") if value is None else (1, str(value))
+                (2, value)
+                if isinstance(value, int)
+                else (0, "")
+                if value is None
+                else (1, str(value))
                 for value in key(item)
             )
 

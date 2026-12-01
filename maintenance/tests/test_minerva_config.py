@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -60,7 +61,17 @@ class MinervaConfigTests(unittest.TestCase):
 
     def test_pi_launcher_uses_pi_bin_override(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            stub = Path(tmpdir) / "pi-stub"
+            root = Path(tmpdir)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            launcher = scripts / "pi.sh"
+            shutil.copy2(MAINTENANCE_ROOT / "scripts" / "pi.sh", launcher)
+            (root / ".env").write_text(
+                "TARA_MAINTENANCE_PROVIDER=dotenv-provider\n"
+                "TARA_MAINTENANCE_MODEL=dotenv-model\n",
+                encoding="utf-8",
+            )
+            stub = root / "pi-stub"
             stub.write_text("#!/usr/bin/env bash\nprintf '%s\\n' \"$@\"\n", encoding="utf-8")
             stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
 
@@ -70,8 +81,8 @@ class MinervaConfigTests(unittest.TestCase):
             env["TARA_MAINTENANCE_MODEL"] = "qwen2.5-1.5b-instruct"
 
             completed = subprocess.run(
-                [str(MAINTENANCE_ROOT / "scripts" / "pi.sh"), "--no-session", "--help"],
-                cwd=MAINTENANCE_ROOT,
+                [str(launcher), "--no-session", "--help"],
+                cwd=root,
                 env=env,
                 capture_output=True,
                 text=True,

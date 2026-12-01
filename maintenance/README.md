@@ -253,7 +253,9 @@ field. Non-object differences use the field name `value`.
 | Existing TARA CVE references the same matched component | `no_review` | The baseline suppresses only CVE coverage for the affected component. |
 | Same-product installed version is outside all supplied vulnerable ranges | `no_review` | A new CVE has positive version-exclusion evidence. |
 | Existing TARA CVE conflicts with same-product version exclusion | `review_required` | Current evidence and the attack reference need analyst reconciliation. |
-| No supplied component ID or CPE rule matches the architecture | `unresolved` | Item applicability is unknown. |
+| Configuration evaluation is `UNKNOWN` (including open-inventory absence) | `unresolved` | Applicability evidence is incomplete or unsupported. |
+| New CVE is `NOT_APPLICABLE` (including validated closed-inventory absence) | `no_review` | Negative applicability is supported by the supplied inventory and configuration evidence. |
+| Existing TARA CVE is `NOT_APPLICABLE` | `review_required` | Current negative evidence conflicts with the attack reference. |
 | Known component has different before/after states | `review_required` | Existing and missing attack chains may need review. |
 | Known component has identical before/after states | `no_review` | There is no effective state change. |
 | Changed component is absent from the architecture | `unresolved` | Its relationship to the item is unknown. |

@@ -52,4 +52,5 @@ NVD snapshots and manual labels. DeepSeek/Pi experiments validate tool
 arguments, decisions, and response evidence. Remaining work is in `ROADMAP.md`.
 
 The full configuration follow-up is specified in
-`../specs/nvd-configuration-semantics.md` and superseded by ADR 0004.
+`../specs/nvd-configuration-semantics.md` and implemented through
+[ADR 0004](0004-nvd-configuration-semantics.md).

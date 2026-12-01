@@ -4,7 +4,6 @@ import { join } from "node:path";
 import {
 	DEFAULT_MAX_BYTES,
 	DEFAULT_MAX_LINES,
-	formatSize,
 	truncateHead,
 	withFileMutationQueue,
 	type ExtensionAPI,

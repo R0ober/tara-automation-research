@@ -1,6 +1,6 @@
 # NVD configuration semantics specification
 
-Status: Ready for implementation
+Status: Implemented
 
 Date: 2026-11-22
 Last revised: 2026-12-01
@@ -12,8 +12,8 @@ CVE API 2.0 applicability configurations. Its goal is to decide whether a
 vulnerability applies to software in the reference item without discarding
 configuration structure or treating missing evidence as a negative result.
 
-This document is a specification, not an implementation claim. The current
-implementation remains the flattened exact/range matcher described in ADR 0003.
+The configuration-preserving evaluator and evidence contract are implemented as
+described in [ADR 0004](../decisions/0004-nvd-configuration-semantics.md).
 
 ## 2. Normative language
 
@@ -27,6 +27,8 @@ semantic result, not an exception.
   definitions `config`, `node`, and `cpe_match`, retrieved 2026-12-01.
 - [NVD vulnerability detail-page documentation](https://nvd.nist.gov/vuln/vulnerability-detail-pages),
   section "Known Affected Software Configurations".
+- [NIST IR 7695, Common Platform Enumeration: Naming Specification Version 2.3](https://csrc.nist.gov/pubs/ir/7695/final),
+  Figure 6-3 for formatted-string binding syntax, including `part` and `logical`.
 - [NVD API guidance](https://nvd.nist.gov/developers/start-here).
 - ADR 0003 for the existing numeric CPE range rules.
 
@@ -210,15 +212,17 @@ Exact comparison uses unbound logical values and literal/wildcard metadata,
 never a raw substring search for `*`, `?`, or `-`. The same distinction applies
 to identity, version, and unsupported attributes.
 
-After case folding, `part` MUST be exactly `a`, `o`, or `h` under the CPE 2.3
-ABNF. Any other part, including wildcard, partial-wildcard, or N/A, is malformed
-and produces `UNKNOWN` with reason `malformed_cpe`. A concrete product identity
-also requires literal vendor/product values. Syntactically valid unescaped
-wildcard, partial-wildcard, or N/A vendor/product identities are unsupported
-and produce `UNKNOWN` with reason `unsupported_cpe`; they MUST NOT match every
-inventory entry. Escaped wildcard characters in vendor/product are literal and
-MAY form a concrete identity. Identity validation precedes inventory-absence
-handling in both modes.
+Under the CPE 2.3 ABNF, `part = "h" / "o" / "a" / logical`, and logical values
+are `*` and `-`. A full wildcard or N/A part is syntactically valid but not a
+concrete identity; it produces `UNKNOWN` with reason `unsupported_cpe`. A `?`,
+partial-wildcard, escaped literal wildcard, or any other part is malformed and
+produces `malformed_cpe`.
+A concrete product identity requires a case-folded `a`, `o`, or `h` part and
+literal vendor/product values. Wildcard, partial-wildcard, or N/A
+vendor/product identities are unsupported and produce `unsupported_cpe`; they
+MUST NOT match every inventory entry. Escaped wildcard characters in
+vendor/product are literal and MAY form a concrete identity. Identity
+validation precedes inventory-absence handling in both modes.
 
 CPE attributes are conjunctive. The supported attributes are part, vendor,
 product, and version. Every specific constraint in `update`, `edition`,
@@ -311,8 +315,8 @@ exercise closed-mode tests; tests MUST use explicit synthetic declarations.
 ### 7.3 Aggregation across inventory entries
 
 Rule identity parsing and validation happen before inventory aggregation. A
-malformed CPE (including a non-`a`/`o`/`h` part), CPE 2.2 URI, or unsupported
-wildcard, partial-wildcard, or N/A vendor/product identity is `UNKNOWN` in both
+malformed CPE, CPE 2.2 URI, or unsupported full-wildcard/N-A part or
+wildcard/partial-wildcard/N-A vendor/product identity is `UNKNOWN` in both
 modes, even when no compatible entry exists. Closed absence MUST NOT convert an
 incomparable rule into `FALSE`.
 
@@ -902,9 +906,10 @@ consumer-visible tests pass.
 3. Each exclusive boundary rejects equality.
 4. Boundary subtests cover all of the following: nonnumeric range versions,
    N/A rule with installed wildcard, and exact/N/A rules combined with ranges
-   produce `UNKNOWN`; malformed CPE syntax, every non-`a`/`o`/`h` part, and the
-   invalid `\-` escape produce `malformed_cpe`; CPE 2.2 and
-   wildcard/partial/N/A vendor or product identities produce `unsupported_cpe`.
+   produce `UNKNOWN`; malformed CPE syntax, `?`/partial/escaped-literal/other
+   parts, and the invalid `\-` escape produce `malformed_cpe`; full wildcard/N-A
+   parts, CPE 2.2, and wildcard/partial/N-A vendor or product identities produce
+   `unsupported_cpe`.
    Escaped `\*` and `\?` are legal literals in exact product/version matches;
    an unescaped hyphen inside a value such as `foo-bar` is also literal.
    Supported-field matches with specific unsupported attributes produce
