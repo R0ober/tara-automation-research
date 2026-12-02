@@ -57,8 +57,10 @@ def test_issues_table_content():
     ota = next(v for v in table.values() if v["system"] == "ota-adas")
     ota_nulls = {o for o, f in ((d["object_id"], d["field"]) for d in ota["non_defects"])}
     assert {"TS-OTA-01", "TS-OTA-02"} <= ota_nulls
-    assert ("AT-OTA-03-B1", "target_interface") not in {
-        (d["object_id"], d["field"]) for d in ota["non_defects"]}
+    b7 = [d for d in ota["non_defects"] if d["code"] == "B7"]
+    assert [(d["object_id"], d["field"]) for d in b7] == [("AT-OTA-03-B1", "target_interface")]
+    b3 = next(d for d in bbw["known_defects"] if d["code"] == "B3")
+    assert b3["document"] == "item_definition" and "not in the TARA" in b3["note"]
 
 
 def test_reviewer_no_eval_import():

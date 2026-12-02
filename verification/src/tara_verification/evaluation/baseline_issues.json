@@ -25,7 +25,8 @@
         "object_ids": [
           "INT-ETH-TSN-BRAKE"
         ],
-        "note": "The item-definition name of this interface contains an extra 'Redundant'. The TARA holds no copy of the name, so only a finding on the interface ID itself is this issue; nodes that target the interface are not included."
+        "note": "Located in the item definition, not in the TARA: the name of this interface contains an extra 'Redundant'. The TARA holds no copy of the name, so a finding located in the TARA does not hit this entry; only a finding whose object_id is the interface ID itself does. Nodes that target the interface are not included.",
+        "document": "item_definition"
       },
       {
         "code": "B9",
@@ -482,6 +483,12 @@
         "object_id": "TS-OTA-03",
         "field": "traceability_and_risk_summary.residual_risk",
         "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "B7",
+        "object_id": "AT-OTA-03-B1",
+        "field": "target_interface",
+        "note": "target_interface is null on purpose."
       }
     ]
   }

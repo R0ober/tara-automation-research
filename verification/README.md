@@ -223,7 +223,8 @@ Matching (ADR 0001), per case, findings in output order:
    the name, so the nodes that target the interface are not included.
 3. Every other finding is an FP. An FP whose `(object_id, field)` is a known
    non-defect (a null risk field of the baseline, or a B8 numbering gap) is
-   tagged with its code in the report.
+   tagged with its code in the report. B7 (`AT-OTA-03-B1.target_interface`
+   is null on purpose) is a non-defect of the `ota-adas` baseline.
 
 Location-only matching drops the category condition and is reported
 separately. A clean-baseline run counts as cases without defects; the report

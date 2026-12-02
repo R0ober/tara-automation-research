@@ -29,6 +29,9 @@ from typing import Any
 
 TABLE_NAME = "baseline_issues.json"
 
+# Known defects located in the item definition rather than the TARA.
+ITEM_DEFINITION_DEFECTS = ("B3",)
+
 # Object IDs whose known defects must also match the field (by prefix).
 FIELD_SCOPED_OBJECTS = ("tara_metadata",)
 
@@ -40,9 +43,10 @@ KNOWN_DEFECTS: dict[str, tuple[tuple[str, tuple[str, ...], str | None, str], ...
         ("B2", ("CSR-BRK-02.1", "CSR-BRK-03.1"), None,
          "target_component disagrees with the requirement text."),
         ("B3", ("INT-ETH-TSN-BRAKE",), None,
-         "The item-definition name of this interface contains an extra 'Redundant'. The TARA "
-         "holds no copy of the name, so only a finding on the interface ID itself is this "
-         "issue; nodes that target the interface are not included."),
+         "Located in the item definition, not in the TARA: the name of this interface "
+         "contains an extra 'Redundant'. The TARA holds no copy of the name, so a finding "
+         "located in the TARA does not hit this entry; only a finding whose object_id is the "
+         "interface ID itself does. Nodes that target the interface are not included."),
         ("B9", ("tara_metadata",), "version", "The TARA version is still 1.0.0."),
     ),
     "ota-adas": (),
@@ -58,7 +62,9 @@ EXTRA_NON_DEFECTS: dict[str, tuple[tuple[str, str, str, str], ...]] = {
                            (scenario, "proposed_risk_treatment.cybersecurity_requirements"
                                       ".requirement_id"))
     ),
-    "ota-adas": (),
+    "ota-adas": (
+        ("B7", "AT-OTA-03-B1", "target_interface", "target_interface is null on purpose."),
+    ),
 }
 
 # A null value is a "risk field" if the last key on its path matches this.
@@ -116,6 +122,8 @@ def _known_entry(code: str, ids: tuple[str, ...], prefix: str | None, note: str)
     entry = {"code": code, "object_ids": list(ids), "note": note}
     if prefix:
         entry["field_prefix"] = prefix
+    if code in ITEM_DEFINITION_DEFECTS:
+        entry["document"] = "item_definition"
     return entry
 
 
