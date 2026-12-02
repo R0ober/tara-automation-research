@@ -118,7 +118,7 @@ A model config is a JSON file in `configs/`. Never put a key in it;
 | `temperature`, `top_p`, `seed`, `max_tokens` | Sent as given; `null` values are omitted |
 | `context_tokens` | Context size of the server. Estimated input tokens plus `max_tokens` must fit |
 | `timeout_s` | Request timeout |
-| `response_format` | `json_schema` (sends the findings schema), `json_object` or `none`. If the server rejects it with HTTP 400, the request is sent once more without it and the case records `response_format_fallback` |
+| `response_format` | `json_schema` (sends the findings schema), `json_object` or `none`. If the server answers HTTP 400 and the error body names `response_format` or `json_schema`, the request is sent once more without it and the case records `response_format_fallback`; any other HTTP 400 makes the case an `error` |
 | `max_retries`, `backoff_s` | Retries of network errors and HTTP 5xx, with exponential backoff. HTTP 4xx is not retried |
 | `responses_file` | `fake` only: JSON file relative to the config |
 

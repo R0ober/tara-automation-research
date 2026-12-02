@@ -5,7 +5,8 @@ returns a Completion. Two backends exist:
 
 - "openai": an OpenAI-compatible /v1/chat/completions endpoint, called with
   urllib.request. Network errors and HTTP 5xx are retried with exponential
-  backoff; HTTP 4xx is not retried.
+  backoff; HTTP 4xx is not retried. An HTTP 400 whose error body names
+  response_format or json_schema is sent once more without response_format.
 - "fake": no network. Responses come from a JSON file that maps a case ID to a
   response. Tests and command-line demos use it.
 
@@ -161,7 +162,9 @@ class OpenAIClient:
             fallback = False
         except _HTTPStatus as exc:
             # A server that rejects response_format gets the same request without it.
-            if exc.status != 400 or "response_format" not in payload:
+            # Any other HTTP 400 is an error.
+            if not (exc.status == 400 and "response_format" in payload
+                    and rejects_response_format(exc.detail)):
                 raise ClientError(str(exc)) from exc
             payload = {k: v for k, v in payload.items() if k != "response_format"}
             try:
@@ -203,6 +206,13 @@ class _HTTPStatus(Exception):
     def __init__(self, status: int, detail: str):
         super().__init__(f"HTTP {status}: {detail}")
         self.status = status
+        self.detail = detail
+
+
+def rejects_response_format(detail: str) -> bool:
+    """True if an HTTP 400 error body names response_format or json_schema."""
+    text = detail.lower()
+    return "response_format" in text or "json_schema" in text
 
 
 class FakeClient:

@@ -116,13 +116,52 @@ def test_openai_does_not_retry_4xx():
     assert len(seen) == 1
 
 
-def test_openai_falls_back_without_response_format():
+@pytest.mark.parametrize("body", [
+    b'{"error": {"message": "response_format is not supported"}}',
+    b'{"error": "Unsupported JSON_SCHEMA in request"}',
+])
+def test_openai_falls_back_without_response_format(body):
     seen = []
     client = OpenAIClient(CONFIG, sleep=lambda s: None,
-                          opener=scripted([http_error(400), OK_BODY], seen))
+                          opener=scripted([http_error(400, body), OK_BODY], seen))
     result = client.complete(MSGS, response_format={"type": "json_object"})
     assert result.response_format_fallback
     assert "response_format" in seen[0] and "response_format" not in seen[1]
+
+
+def test_other_400_is_an_error_without_fallback():
+    seen = []
+    body = b'{"error": {"message": "the request exceeds the available context size"}}'
+    client = OpenAIClient(CONFIG, sleep=lambda s: None,
+                          opener=scripted([http_error(400, body), OK_BODY], seen))
+    with pytest.raises(ClientError, match="context size"):
+        client.complete(MSGS, response_format={"type": "json_object"})
+    assert len(seen) == 1
+
+
+def test_400_without_response_format_in_request_is_an_error():
+    seen = []
+    body = b'{"error": "response_format is not supported"}'
+    client = OpenAIClient(CONFIG, sleep=lambda s: None,
+                          opener=scripted([http_error(400, body)], seen))
+    with pytest.raises(ClientError):
+        client.complete(MSGS)
+    assert len(seen) == 1
+
+
+def test_other_400_is_recorded_as_case_error(tmp_path):
+    from review_fixtures import make_split, tara
+    from tara_verification.review.llm import reviewer_a as ra
+    split = make_split(tmp_path / "ds", {"c-aaaaaa": tara()})
+    inputs = ra.load_split(split)
+    config = ModelConfig(backend="openai", model="m", context_tokens=100_000,
+                         base_url="http://host:1", response_format="json_object")
+    client = OpenAIClient(config, sleep=lambda s: None,
+                          opener=scripted([http_error(400, b'{"error": "bad model"}')], []))
+    status = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", config,
+                            client, tmp_path / "case")
+    assert status["status"] == "error" and "bad model" in status["error"]
+    assert status["response_format_fallback"] is False
 
 
 def test_openai_api_key_from_env(monkeypatch):
