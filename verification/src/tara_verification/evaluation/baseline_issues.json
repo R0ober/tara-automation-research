@@ -32,7 +32,8 @@
         "object_ids": [
           "tara_metadata"
         ],
-        "note": "The TARA version is still 1.0.0."
+        "note": "The TARA version is still 1.0.0.",
+        "field_prefix": "version"
       }
     ],
     "non_defects": [

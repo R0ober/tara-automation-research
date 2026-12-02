@@ -5,7 +5,9 @@ baseline TARA file (the label field base.tara_sha256):
 
 - known_defects: real defects of the baseline. A finding whose object_id is
   one of their object IDs (and that matches no injected defect) counts as
-  known_issue: not a true positive and not a false positive.
+  known_issue: not a true positive and not a false positive. An entry on
+  tara_metadata, which holds unrelated fields, also needs field_prefix: the
+  finding's field must start with it.
 - non_defects: intentional content that is not a defect, as (object_id,
   field). A finding that hits one exactly is still a false positive; the
   report tags it with the non-defect code.
@@ -27,18 +29,21 @@ from typing import Any
 
 TABLE_NAME = "baseline_issues.json"
 
-# Hand-written known defects, per system: (code, object IDs, note).
-KNOWN_DEFECTS: dict[str, tuple[tuple[str, tuple[str, ...], str], ...]] = {
+# Object IDs whose known defects must also match the field (by prefix).
+FIELD_SCOPED_OBJECTS = ("tara_metadata",)
+
+# Hand-written known defects, per system: (code, object IDs, field prefix or None, note).
+KNOWN_DEFECTS: dict[str, tuple[tuple[str, tuple[str, ...], str | None, str], ...]] = {
     "bbw": (
-        ("B1", ("AT-BRK-02-B2",),
+        ("B1", ("AT-BRK-02-B2",), None,
          "target_interface holds the connection ID CONN-BRK-01."),
-        ("B2", ("CSR-BRK-02.1", "CSR-BRK-03.1"),
+        ("B2", ("CSR-BRK-02.1", "CSR-BRK-03.1"), None,
          "target_component disagrees with the requirement text."),
-        ("B3", ("INT-ETH-TSN-BRAKE",),
+        ("B3", ("INT-ETH-TSN-BRAKE",), None,
          "The item-definition name of this interface contains an extra 'Redundant'. The TARA "
          "holds no copy of the name, so only a finding on the interface ID itself is this "
          "issue; nodes that target the interface are not included."),
-        ("B9", ("tara_metadata",), "The TARA version is still 1.0.0."),
+        ("B9", ("tara_metadata",), "version", "The TARA version is still 1.0.0."),
     ),
     "ota-adas": (),
 }
@@ -99,9 +104,19 @@ def build_entry(system: str, rev: str, canonical_sha256: str, tara: dict) -> dic
     non_defects += [{"code": c, "object_id": o, "field": f, "note": n}
                     for c, o, f, n in EXTRA_NON_DEFECTS.get(system, ())]
     return {"system": system, "rev": rev, "canonical_sha256": canonical_sha256,
-            "known_defects": [{"code": c, "object_ids": list(ids), "note": n}
-                              for c, ids, n in KNOWN_DEFECTS.get(system, ())],
+            "known_defects": [_known_entry(c, ids, prefix, n)
+                              for c, ids, prefix, n in KNOWN_DEFECTS.get(system, ())],
             "non_defects": non_defects}
+
+
+def _known_entry(code: str, ids: tuple[str, ...], prefix: str | None, note: str) -> dict:
+    scoped = [i for i in ids if i in FIELD_SCOPED_OBJECTS]
+    if scoped and not prefix:
+        raise ValueError(f"{code}: known defects on {scoped} need a field prefix")
+    entry = {"code": code, "object_ids": list(ids), "note": note}
+    if prefix:
+        entry["field_prefix"] = prefix
+    return entry
 
 
 @dataclass(frozen=True)
@@ -109,17 +124,26 @@ class BaselineIssues:
     tara_sha256: str
     system: str
     canonical_sha256: str
-    known_defects: dict[str, str]          # object_id -> code
+    # object_id -> [(code, field prefix or None)]
+    known_defects: dict[str, list[tuple[str, str | None]]]
     non_defects: dict[tuple[str, str], str]  # (object_id, field) -> code
 
     @classmethod
     def from_entry(cls, tara_sha256: str, entry: dict) -> BaselineIssues:
-        known = {oid: d["code"] for d in entry["known_defects"] for oid in d["object_ids"]}
+        known: dict[str, list[tuple[str, str | None]]] = {}
+        for d in entry["known_defects"]:
+            for oid in d["object_ids"]:
+                known.setdefault(oid, []).append((d["code"], d.get("field_prefix")))
         non = {(d["object_id"], d["field"]): d["code"] for d in entry["non_defects"]}
         return cls(tara_sha256, entry["system"], entry["canonical_sha256"], known, non)
 
-    def known_defect(self, object_id: str) -> str | None:
-        return self.known_defects.get(object_id)
+    def known_defect(self, object_id: str, field: str) -> str | None:
+        """Code of the known defect a finding location hits: object_id must match;
+        an entry with a field prefix also needs field to start with it."""
+        for code, prefix in self.known_defects.get(object_id, ()):
+            if prefix is None or field.startswith(prefix):
+                return code
+        return None
 
     def non_defect(self, object_id: str, field: str) -> str | None:
         return self.non_defects.get((object_id, field))

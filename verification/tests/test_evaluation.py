@@ -48,6 +48,8 @@ def test_issues_table_content():
     codes = {d["code"]: d["object_ids"] for d in bbw["known_defects"]}
     assert codes == {"B1": ["AT-BRK-02-B2"], "B2": ["CSR-BRK-02.1", "CSR-BRK-03.1"],
                      "B3": ["INT-ETH-TSN-BRAKE"], "B9": ["tara_metadata"]}
+    prefixes = {d["code"]: d.get("field_prefix") for d in bbw["known_defects"]}
+    assert prefixes == {"B1": None, "B2": None, "B3": None, "B9": "version"}
     nulls = {(d["object_id"], d["field"]) for d in bbw["non_defects"] if d["code"] == "null-risk"}
     assert ("TS-BRK-02", "risk_determination.inherent_risk_value") in nulls
     assert ("TS-BRK-04", "traceability_and_risk_summary.inherent_risk") in nulls

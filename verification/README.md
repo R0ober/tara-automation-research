@@ -217,6 +217,8 @@ Matching (ADR 0001), per case, findings in output order:
 2. A remaining finding whose `object_id` belongs to a known baseline defect
    (B1 `AT-BRK-02-B2`, B2 `CSR-BRK-02.1` and `CSR-BRK-03.1`, B3
    `INT-ETH-TSN-BRAKE`, B9 `tara_metadata`) is a `known_issue` (not FP).
+   `tara_metadata` holds unrelated fields, so its entries also compare the
+   field: B9 matches only a field that starts with `version`.
    B3 is in the item-definition name of the interface; the TARA has no copy of
    the name, so the nodes that target the interface are not included.
 3. Every other finding is an FP. An FP whose `(object_id, field)` is a known
@@ -266,9 +268,9 @@ Reviewer A and evaluation:
   `infeasible`, `unsupported` and for other scenarios cannot be measured yet.
 - Matching on `(scenario_id, object_id)` is coarse for scenario-level fields
   (ADR 0001).
-- Known defects match on `object_id` only, so any finding on `AT-BRK-02-B2`,
-  `CSR-BRK-02.1`, `CSR-BRK-03.1` or `tara_metadata` counts as a known issue,
-  whatever its claim.
+- Known defects match on `object_id` only (plus a field prefix on
+  `tara_metadata`), so any finding on `AT-BRK-02-B2`, `CSR-BRK-02.1` or
+  `CSR-BRK-03.1` counts as a known issue, whatever its claim.
 
 Injector:
 

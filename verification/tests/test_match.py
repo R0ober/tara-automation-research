@@ -4,7 +4,9 @@ from tara_verification.evaluation.match import match_case
 
 from review_fixtures import finding
 
-ISSUES = BaselineIssues("sha", "demo", "csha", known_defects={"AT-OLD": "B1"},
+ISSUES = BaselineIssues("sha", "demo", "csha",
+                        known_defects={"AT-OLD": [("B1", None)],
+                                       "tara_metadata": [("B9", "version")]},
                         non_defects={("TS-1", "risk_determination.inherent_risk_value"):
                                      "null-risk"})
 
@@ -71,4 +73,25 @@ def test_no_findings_and_no_issues_table():
     m = match_case(label(defect()), [], None)
     assert (m.tp, m.fp, m.fn) == (0, 0, 1)
     m = match_case(label(case_type="clean"), [finding("AT-OLD")], None)
+    assert outcomes(m) == ["fp"]
+
+
+def test_tara_metadata_known_issue_needs_field():
+    lab = label(defect())
+    m = match_case(lab, [finding("tara_metadata", "version", scenario_id="tara_metadata"),
+                         finding("tara_metadata", "methodology.risk_matrix.Severe.Low",
+                                 scenario_id="tara_metadata")], ISSUES)
+    assert outcomes(m) == ["known_issue", "fp"]
+    assert m.findings[0].known_issue == "B9"
+
+
+def test_tara_metadata_methodology_is_fp_with_real_table():
+    from tara_verification.evaluation.issues import issues_for, load_table
+    from tara_verification.injection.load import BASELINE_SHA256
+    issues = issues_for(BASELINE_SHA256["bbw"]["tara"], load_table())
+    assert issues.known_defect("tara_metadata", "version") == "B9"
+    assert issues.known_defect("tara_metadata", "methodology.feasibility_mapping.14-19") is None
+    assert issues.known_defect("AT-BRK-02-B2", "anything") == "B1"
+    m = match_case(label(defect()), [finding("tara_metadata", "methodology.risk_matrix",
+                                             scenario_id="tara_metadata")], issues)
     assert outcomes(m) == ["fp"]

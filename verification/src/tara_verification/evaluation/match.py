@@ -6,7 +6,8 @@ Main matching, per case, findings in output order:
    field is reported but is not a condition. The first match of a defect is a
    true positive (tp); later matches of the same defect are duplicates.
 2. A finding that matches no defect and whose object_id belongs to a known
-   baseline defect is a known_issue.
+   baseline defect is a known_issue. Known defects on tara_metadata also
+   require the field to start with the entry's field prefix.
 3. Every other finding is a false positive (fp). If (object_id, field) is a
    known non-defect, the fp carries its code (for example "null-risk").
 
@@ -94,7 +95,7 @@ def match_case(label: Label, findings: list[dict],
             result.detected[fresh[0].defect_id] = i
         elif matches:
             r.outcome, r.defect_id = "duplicate", matches[0].defect_id
-        elif issues and (code := issues.known_defect(loc["object_id"])):
+        elif issues and (code := issues.known_defect(loc["object_id"], loc["field"])):
             r.outcome, r.known_issue = "known_issue", code
         elif issues:
             r.non_defect = issues.non_defect(loc["object_id"], loc["field"])
