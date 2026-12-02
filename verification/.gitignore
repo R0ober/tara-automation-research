@@ -7,3 +7,6 @@ datasets/v0/
 
 # Reviewer run records
 runs/
+
+# Canonical baseline TARA exported for clean runs
+datasets/baseline/
