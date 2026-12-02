@@ -1,0 +1,163 @@
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from review_fixtures import finding, make_split, tara
+from test_match import defect
+from tara_verification.evaluation.__main__ import main as eval_main
+from tara_verification.evaluation.baseline import build_table
+from tara_verification.evaluation.issues import default_table_path, load_table
+from tara_verification.evaluation.metrics import prf, wilson
+from tara_verification.review.llm.__main__ import main as review_main
+from tara_verification.review.llm.reviewer_a import case_id_of
+
+SRC = Path(__file__).resolve().parents[1] / "src" / "tara_verification"
+
+
+@pytest.mark.parametrize("k, n, expected", [
+    (0, 10, [0.0, 0.2775]),
+    (5, 10, [0.2366, 0.7634]),
+    (10, 10, [0.7225, 1.0]),
+    (1, 1, [0.2065, 1.0]),
+    (8, 23, [0.1881, 0.5511]),
+])
+def test_metrics_wilson(k, n, expected):
+    assert wilson(k, n) == pytest.approx(expected, abs=1e-4)
+
+
+def test_wilson_empty_and_prf():
+    assert wilson(0, 0) is None
+    m = prf(tp=3, fp=1, fn=1)
+    assert (m["precision"], m["recall"], m["f1"]) == (0.75, 0.75, 0.75)
+    assert prf(0, 0, 0)["precision"] is None
+
+
+def test_issues_table_up_to_date(repo):
+    """baseline_issues.json equals what the generator derives from the baselines."""
+    committed = json.loads(default_table_path().read_text("utf-8"))
+    assert build_table(repo) == committed
+
+
+def test_issues_table_content():
+    table = load_table()
+    bbw = next(v for v in table.values() if v["system"] == "bbw")
+    codes = {d["code"]: d["object_ids"] for d in bbw["known_defects"]}
+    assert codes == {"B1": ["AT-BRK-02-B2"], "B2": ["CSR-BRK-02.1", "CSR-BRK-03.1"],
+                     "B3": ["INT-ETH-TSN-BRAKE"], "B9": ["tara_metadata"]}
+    nulls = {(d["object_id"], d["field"]) for d in bbw["non_defects"] if d["code"] == "null-risk"}
+    assert ("TS-BRK-02", "risk_determination.inherent_risk_value") in nulls
+    assert ("TS-BRK-04", "traceability_and_risk_summary.inherent_risk") in nulls
+    assert ("AT-BRK-04-B1", "attack_potential") in nulls
+    ota = next(v for v in table.values() if v["system"] == "ota-adas")
+    ota_nulls = {o for o, f in ((d["object_id"], d["field"]) for d in ota["non_defects"])}
+    assert {"TS-OTA-01", "TS-OTA-02"} <= ota_nulls
+    assert ("AT-OTA-03-B1", "target_interface") not in {
+        (d["object_id"], d["field"]) for d in ota["non_defects"]}
+
+
+def test_reviewer_no_eval_import():
+    review = SRC / "review"
+    for path in review.rglob("*.py"):
+        text = path.read_text("utf-8")
+        imports = re.findall(r"^\s*(?:from|import)\s+(\S+)", text, re.MULTILINE)
+        assert not [i for i in imports if "evaluation" in i or "injection" in i], path
+        assert "labels/" not in text, path  # no hard-coded label path
+    code = ("import sys, tara_verification.review.llm.__main__, "
+            "tara_verification.review.evidence; "
+            "bad = [m for m in sys.modules if m.startswith(('tara_verification.evaluation', "
+            "'tara_verification.injection'))]; print(bad); sys.exit(1 if bad else 0)")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                       env={"PYTHONPATH": str(SRC.parent)})
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def make_dataset(root):
+    """Two injected cases plus labels; base hash points to a table entry."""
+    base_doc = tara()
+    cases = {"c-aaaaaa": tara("COMP-ZZ"), "c-bbbbbb": tara(score=99)}
+    split = make_split(root, cases)
+    labels = root / "labels"
+    labels.mkdir()
+    base = {"system": "demo", "tag": "t", "tara_sha256": "a" * 64, "item_sha256": "b" * 64}
+    d1 = defect("d1", "AT-1-B1", "target_component")
+    d2 = defect("d2", "AT-1-B1", "attack_potential.total_score",
+                accepted=[("AT-1-ROOT", "aggregated_attack_potential_score")])
+    for cid, d in (("c-aaaaaa", d1), ("c-bbbbbb", d2)):
+        (labels / f"{cid}.json").write_text(json.dumps({
+            "case_id": cid, "base": base, "split": "dev", "case_type": "single", "seed": 1,
+            "defects": [d]}), "utf-8")
+    clean = root / "clean" / "demo.tara.json"
+    clean.parent.mkdir()
+    clean.write_text(json.dumps(base_doc, indent=2) + "\n", "utf-8")
+    table = {"a" * 64: {"system": "demo", "rev": "t",
+                        "canonical_sha256": __import__("hashlib").sha256(
+                            clean.read_bytes()).hexdigest(),
+                        "known_defects": [{"code": "B1", "object_ids": ["CSR-1.2"], "note": ""}],
+                        "non_defects": [{"code": "null-risk", "object_id": "TS-1",
+                                         "field": "traceability_and_risk_summary.residual_risk",
+                                         "note": ""}]}}
+    (root / "issues.json").write_text(json.dumps(table), "utf-8")
+    return split, labels, clean
+
+
+def test_end_to_end_fake_client(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    clean_id = case_id_of(clean.read_text("utf-8"))
+    hit = finding("AT-1-B1", "target_component", evidence=[
+        {"document": "item_definition", "object_id": None, "field": None, "quote": "COMP-ZZ",
+         "relation": "absent"},
+        {"document": "tara", "object_id": "AT-1-B1", "field": "target_component",
+         "quote": "COMP-ZZ", "relation": "quote"}])
+    responses = {
+        "c-aaaaaa": {"findings": [hit, hit, finding("CSR-1.2", "target_component")]},
+        "c-bbbbbb": ["not json", "still not json"],
+        clean_id: f"```json\n{json.dumps({'findings': [finding('TS-1', 'traceability_and_risk_summary.residual_risk')]})}\n```",
+    }
+    (tmp_path / "responses.json").write_text(json.dumps(responses), "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "responses.json"}), "utf-8")
+    runs = tmp_path / "runs"
+    common = ["--split-dir", str(split), "--config", str(cfg), "--runs-dir", str(runs)]
+    assert review_main(common + ["--run-id", "r"]) == 0
+    assert review_main(common + ["--run-id", "r-clean", "--tara-file", str(clean)]) == 0
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"),
+                      "--clean-run", str(runs / "r-clean"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    m = json.loads((out / "metrics.json").read_text())
+    t = m["totals"]
+    assert (t["tp"], t["fp"], t["fn"], t["duplicate"], t["known_issue"]) == (1, 0, 1, 1, 1)
+    assert (t["precision"], t["recall"]) == (1.0, 0.5)
+    assert m["reviewer"]["status_counts"] == {"ok": 1, "invalid_output": 1, "error": 0}
+    assert m["reviewer"]["model_calls"] == 3  # 1 + (1 + retry)
+    assert m["evidence"] == {"findings": 3, "all_evidence_unresolved": 1,
+                             "all_evidence_unresolved_rate": 0.3333,
+                             "any_evidence_unresolved": 1,
+                             "any_evidence_unresolved_rate": 0.3333}
+    assert m["groups"]["operator"]["C1a"] == {"defects": 2, "tp": 1, "fn": 1, "recall": 0.5,
+                                             "recall_ci95": [0.0945, 0.9055]}
+    c = m["clean"]
+    assert c["baseline_verified"] and c["fp"] == 1 and c["fp_non_defect"] == 1
+    report = (out / "report.md").read_text()
+    for heading in ("## Summary", "## By group", "## Per case", "## False positives",
+                    "## Clean baseline"):
+        assert heading in report
+    assert "TS-1 / TS-1 / traceability_and_risk_summary.residual_risk" in report
+
+
+def test_evaluation_refuses_swapped_runs(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    (tmp_path / "r.json").write_text("{}", "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "r.json"}), "utf-8")
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--runs-dir",
+                        str(runs), "--run-id", "c", "--tara-file", str(clean)]) == 0
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "c"),
+                      "--out", str(tmp_path / "e")]) == 2

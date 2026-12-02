@@ -1,0 +1,144 @@
+"""Render metrics.json as report.md."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def fmt(x: Any) -> str:
+    if x is None:
+        return "–"
+    if isinstance(x, float):
+        return f"{x:.3f}"
+    if isinstance(x, list) and len(x) == 2 and all(isinstance(v, float) for v in x):
+        return f"[{x[0]:.3f}, {x[1]:.3f}]"
+    return str(x)
+
+
+def table(headers: list[str], rows: list[list[Any]]) -> list[str]:
+    def cell(v: Any) -> str:
+        return fmt(v).replace("|", "\\|").replace("\n", " ")
+    out = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    out += ["| " + " | ".join(cell(v) for v in r) + " |" for r in rows]
+    return out
+
+
+def loc(location: dict) -> str:
+    return f"{location['scenario_id']} / {location['object_id']} / {location['field']}"
+
+
+def evidence_cell(f: dict) -> str:
+    resolved = f["evidence_resolved"]
+    if not resolved:
+        return "–"
+    return f"{sum(resolved)}/{len(resolved)}"
+
+
+def render(m: dict) -> str:
+    t, lo, rv, ev = m["totals"], m["location_only"], m["reviewer"], m["evidence"]
+    lines = [f"# Reviewer evaluation: {m['run']['run_id']}", "",
+             f"- Run: `{m['run']['dir']}`",
+             f"- Backend: `{m['run']['backend']}`, model: `{m['run']['model']}`",
+             f"- Prompt SHA-256: `{m['run']['prompt_sha256']}`",
+             f"- Split: `{m['run']['split']}`; labels: `{m['labels_dir']}`", ""]
+    if rv["usage"]["estimated"]:
+        lines += ["Token counts are estimates (characters / 3.5), not server counts.", ""]
+    for w in m["warnings"]:
+        lines.append(f"- Warning: {w}")
+
+    lines += ["## Summary", ""]
+    lines += table(["Metric", "Value"], [
+        ["Cases", rv["cases"]],
+        ["Status ok / invalid_output / error",
+         " / ".join(str(rv["status_counts"][k]) for k in ("ok", "invalid_output", "error"))],
+        ["invalid_output rate", rv["invalid_output_rate"]],
+        ["Retried cases", rv["retried_cases"]],
+        ["Model calls", rv["model_calls"]],
+        ["Dropped (invalid) findings", rv["dropped_findings"]],
+        ["Injected defects", t["defects"]],
+        ["Valid findings", t["findings"]],
+        ["TP / FP / FN", f"{t['tp']} / {t['fp']} / {t['fn']}"],
+        ["Duplicates (not FP)", t["duplicate"]],
+        ["Known issues (not FP)", t["known_issue"]],
+        ["FP on known non-defects", t["fp_non_defect"]],
+        ["Precision (95% Wilson CI)", f"{fmt(t['precision'])} {fmt(t['precision_ci95'])}"],
+        ["Recall (95% Wilson CI)", f"{fmt(t['recall'])} {fmt(t['recall_ci95'])}"],
+        ["F1", t["f1"]],
+        ["Location-only TP / FP / FN", f"{lo['tp']} / {lo['fp']} / {lo['fn']}"],
+        ["Location-only precision / recall", f"{fmt(lo['precision'])} / {fmt(lo['recall'])}"],
+        ["Findings with all evidence unresolved",
+         f"{ev['all_evidence_unresolved']} ({fmt(ev['all_evidence_unresolved_rate'])})"],
+        ["Findings with any evidence unresolved",
+         f"{ev['any_evidence_unresolved']} ({fmt(ev['any_evidence_unresolved_rate'])})"],
+        ["Prompt / completion tokens",
+         f"{rv['usage']['prompt_tokens']} / {rv['usage']['completion_tokens']}"],
+        ["Mean latency per case (s)", rv["mean_latency_s"]],
+        ["Cases with response_format fallback", rv["response_format_fallback_cases"]],
+    ])
+
+    lines += ["", "## By group", "",
+              "Recall counts injected defects by their label attributes. Precision is given "
+              "only for groups that a finding also has (category, scenario); FP counts there "
+              "use the finding's own category and scenario.", ""]
+    for g, rows in m["groups"].items():
+        lines += [f"### {g}", ""]
+        with_p = any("precision" in r for r in rows.values())
+        headers = ["Value", "Defects", "TP", "FN", "Recall", "Recall CI95"]
+        if with_p:
+            headers += ["FP", "Precision", "Precision CI95"]
+        body = []
+        for value, r in rows.items():
+            row = [value, r["defects"], r["tp"], r["fn"], r["recall"], r["recall_ci95"]]
+            if with_p:
+                row += [r.get("fp"), r.get("precision"), r.get("precision_ci95")]
+            body.append(row)
+        lines += table(headers, body) + [""]
+
+    lines += ["## Per case", ""]
+    body = []
+    for c in m["cases"]:
+        d = c["defects"][0] if c["defects"] else None
+        body.append([c["case_id"], c["status"], d and d["operator"],
+                     d and f"{d['object_id']} / {d['field']}", c["findings"], c["tp"],
+                     c["fp"], c["fn"], c["duplicate"], c["known_issue"],
+                     d and ("yes" if d["detected_location_only"] else "no")])
+    lines += table(["Case", "Status", "Operator", "Defect location", "Findings", "TP", "FP",
+                    "FN", "Dup", "Known", "Loc-only hit"], body)
+
+    lines += ["", "## False positives", ""]
+    lines += _fp_table(m["findings"])
+    known = [f for f in m["findings"] if f["outcome"] == "known_issue"]
+    if known:
+        lines += ["", "## Known-issue findings (not FP)", ""]
+        lines += table(["Case", "Code", "Location", "Claim"],
+                       [[f["case_id"], f["known_issue"], loc(f["location"]), f["claim"]]
+                        for f in known])
+
+    if "clean" in m:
+        c = m["clean"]
+        lines += ["", "## Clean baseline", "",
+                  f"- Run: `{c['run']['dir']}`; TARA file: `{c['run']['tara_file']}`",
+                  f"- Baseline TARA SHA-256 (raw): `{c['baseline_tara_sha256']}`",
+                  f"- Reviewed file is the canonical baseline: "
+                  f"{'yes' if c['baseline_verified'] else 'NO'}",
+                  f"- Status ok / invalid_output / error: " + " / ".join(
+                      str(c["reviewer"]["status_counts"][k])
+                      for k in ("ok", "invalid_output", "error")),
+                  f"- False positives: {c['fp']} (on known non-defects: {c['fp_non_defect']})",
+                  f"- Known-issue findings (not FP): {c['known_issue']}", ""]
+        lines += _fp_table(c["findings"])
+        known = [f for f in c["findings"] if f["outcome"] == "known_issue"]
+        if known:
+            lines += ["", "Known-issue findings:", ""]
+            lines += table(["Code", "Location", "Claim"],
+                           [[f["known_issue"], loc(f["location"]), f["claim"]] for f in known])
+    return "\n".join(lines) + "\n"
+
+
+def _fp_table(findings: list[dict]) -> list[str]:
+    fps = [f for f in findings if f["outcome"] == "fp"]
+    if not fps:
+        return ["None."]
+    return table(["Case", "Category", "Location", "Non-defect", "Evidence resolved", "Claim"],
+                 [[f["case_id"], f["category"], loc(f["location"]), f["non_defect"],
+                   evidence_cell(f), f["claim"]] for f in fps])
