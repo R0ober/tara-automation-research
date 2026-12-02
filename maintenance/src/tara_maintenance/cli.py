@@ -36,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--tara-output",
         help="Write the original TARA plus a maintenance_review overlay; never edits in place",
     )
+    parser.add_argument(
+        "--inventory-mode",
+        choices=("open", "closed"),
+        help="Inventory completeness assumption; overrides the config (default: open)",
+    )
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", help="Write the report to this file; overrides the config")
     output.add_argument(
@@ -77,6 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             tara,
             load_json(architecture_path),
             load_json(changes_path),
+            inventory_mode=args.inventory_mode or config.get("inventory_mode") or "open",
         )
         rendered = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
         output_path = _resolve_setting(args.output, config.get("output_path"))

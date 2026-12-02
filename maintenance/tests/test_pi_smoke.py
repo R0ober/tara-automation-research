@@ -1,8 +1,15 @@
 from __future__ import annotations
 
+import copy
 import unittest
 
-from experiments.pi_smoke import EXPECTED_ARGUMENTS, EXPECTED_SUMMARY, validate_example_run
+from experiments.pi_smoke import (
+    EXPECTED_ARGUMENTS,
+    EXPECTED_SUMMARY,
+    SCENARIOS,
+    validate_example_run,
+    validate_run,
+)
 from tara_maintenance.baseline import JsonObject
 
 
@@ -46,9 +53,73 @@ class PiSmokeValidationTests(unittest.TestCase):
                 },
             },
         ]
+        self.nvd_scenario = SCENARIOS["nvd"]
+        self.nvd_events = copy.deepcopy(self.events)
+        self.nvd_events[0]["args"] = dict(self.nvd_scenario.arguments)
+        self.nvd_report: JsonObject = {
+            "summary": dict(self.nvd_scenario.expected_summary),
+            "recommendations": [
+                {
+                    "change_id": "VULN-1",
+                    "vulnerability_id": "CVE-2026-0001",
+                    "decision": "review_required",
+                    "evidence": {
+                        "configuration_evaluation": {
+                            "configurations": [],
+                            "positive_vulnerable_rules": [],
+                            "platform_matches": [],
+                            "disqualified_matches": [],
+                        },
+                        "source": {
+                            "snapshot_id": "dataset/CVE-2026-0001.json",
+                            "snapshot_sha256": "a" * 64,
+                            "api_timestamp": "2026-11-22T09:54:08.673",
+                            "api_url": "https://example.test/CVE-2026-0001.json",
+                        },
+                    },
+                }
+            ],
+        }
 
     def test_valid_tool_run_and_response_pass(self) -> None:
         self.assertEqual(validate_example_run(self.events, self.report), [])
+
+    def test_valid_nvd_evidence_passes_nvd_only_gates(self) -> None:
+        failures = validate_run(self.nvd_events, self.nvd_report, self.nvd_scenario)
+
+        self.assertEqual(failures, [])
+
+    def test_each_missing_configuration_evaluation_array_fails(self) -> None:
+        evaluation = self.nvd_report["recommendations"][0]["evidence"][
+            "configuration_evaluation"
+        ]
+        for field in evaluation:
+            with self.subTest(field=field):
+                report = copy.deepcopy(self.nvd_report)
+                del report["recommendations"][0]["evidence"][
+                    "configuration_evaluation"
+                ][field]
+
+                failures = validate_run(self.nvd_events, report, self.nvd_scenario)
+
+                self.assertIn(
+                    f"Recommendation 0 configuration_evaluation.{field} must be an array",
+                    failures,
+                )
+
+    def test_each_missing_snapshot_provenance_field_fails(self) -> None:
+        source = self.nvd_report["recommendations"][0]["evidence"]["source"]
+        for field in source:
+            with self.subTest(field=field):
+                report = copy.deepcopy(self.nvd_report)
+                del report["recommendations"][0]["evidence"]["source"][field]
+
+                failures = validate_run(self.nvd_events, report, self.nvd_scenario)
+
+                self.assertIn(
+                    "Recommendation 0 requires complete NVD snapshot provenance",
+                    failures,
+                )
 
     def test_malformed_recommendations_return_validation_failures(self) -> None:
         cases = [

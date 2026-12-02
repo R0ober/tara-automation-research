@@ -48,8 +48,15 @@ version.
 - Optional `--tara-output` writer carrying `maintenance_review` in a complete
   TARA copy with real-file round-trip and in-place-write protection.
 - Scenario coverage matrix and measured iteration log.
-- Draft NVD configuration-semantics specification with official-schema data
-  shape, three-valued logic, evidence contract, and 28 acceptance tests.
+- Implemented NVD configuration-semantics specification with official-schema
+  data shape, three-valued logic, evidence contract, and 28 acceptance tests.
+- Full NVD configuration preservation and deterministic three-valued evaluation
+  with vulnerable/platform witnesses, disqualified evidence, open/closed
+  inventory modes, and complete machine-readable applicability evidence.
+- Manifest-backed NVD conversion with raw SHA-256 verification, snapshot
+  provenance, UUID/index validation, and input-order preservation.
+- Configuration-semantics fixtures supporting acceptance tests 1-25 and 27,
+  plus ADR 0004; tests 26 and 28 run in `test_nvd.py` and `test_baseline.py`.
 
 ### Changed
 
@@ -59,6 +66,11 @@ version.
 - Constrain model summaries to compact, row-verifiable evidence tables.
 - Migrate shared BBW inputs to the per-system architecture and reference-TARA
   paths introduced by PR #9, with labels updated for the current TARA.
+- Replace flattened NVD applicability extraction with source-indexed
+  configurations and a configuration-specific evaluation/report path while
+  preserving legacy behavior and ordering.
+- Compact oversized Pi tool results without dropping recommendation identifiers
+  or decisions; complete detailed evidence remains in the JSON report.
 
 ### Fixed
 
@@ -92,3 +104,10 @@ version.
   duplicate tool errors include explicit wait-for-result guidance.
 - Pi smoke validation reports malformed recommendations instead of raising
   uncaught key or type errors.
+- Explicit provider/model environment values now override the local `.env`
+  instead of being overwritten by `scripts/pi.sh`.
+- Deterministic compatibility-view sorting now handles mixed integer, string,
+  and null descriptive versions without cross-type comparison failures.
+- Configuration evidence metrics require on-target existing references and
+  actual negative configurations; full wildcard/N-A CPE parts follow NIST IR
+  7695 as unsupported identities rather than malformed CPEs.

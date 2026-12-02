@@ -10,6 +10,7 @@ export interface BaselinePaths {
 	architecturePath?: string;
 	changesPath?: string;
 	outputPath?: string;
+	inventoryMode?: "open" | "closed";
 }
 
 export interface BaselineResult {
@@ -80,6 +81,7 @@ export async function runBaseline(
 	for (const [flag, path] of inputArguments) {
 		if (path) args.push(flag, absolutePath(path, cwd));
 	}
+	if (paths.inventoryMode) args.push("--inventory-mode", paths.inventoryMode);
 	const outputPath = paths.outputPath
 		? resolveOutputPath(paths.outputPath, cwd)
 		: undefined;

@@ -2,6 +2,10 @@
 
 Status: Accepted
 
+Configuration-applicability aspects are superseded by
+[ADR 0004](0004-nvd-configuration-semantics.md). Offline snapshots and the
+numeric-range decisions in this ADR remain accepted.
+
 ## The problem
 
 Real NVD vulnerability records commonly use wildcard CPEs and version ranges.
@@ -31,12 +35,11 @@ unaffected.
 The implementation compares CPE part, vendor, and product and supports numeric
 or dotted versions, including equivalent trailing zero components. All four
 start/end inclusive/exclusive bounds are supported. Nonnumeric versions remain
-unresolved. Product aliases and complete NVD AND/OR/negation semantics are not
-implemented.
+unresolved. These numeric-range rules are retained by ADR 0004.
 
-The adapter extracts vulnerable CPEs but currently flattens configurations.
-Large records can produce many irrelevant product rules; source evidence is
-retained for later configuration-aware evaluation.
+The historical adapter extracted vulnerable CPEs and flattened configurations.
+ADR 0004 defines the replacement configuration-preserving representation and
+three-valued evaluation.
 
 NVD data requires the notice: "This product uses data from the NVD API but is
 not endorsed or certified by the NVD."
@@ -49,4 +52,5 @@ NVD snapshots and manual labels. DeepSeek/Pi experiments validate tool
 arguments, decisions, and response evidence. Remaining work is in `ROADMAP.md`.
 
 The full configuration follow-up is specified in
-`../specs/nvd-configuration-semantics.md`; it remains unimplemented.
+`../specs/nvd-configuration-semantics.md` and implemented through
+[ADR 0004](0004-nvd-configuration-semantics.md).

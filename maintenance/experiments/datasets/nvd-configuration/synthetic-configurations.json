@@ -1,0 +1,92 @@
+{
+  "resultsPerPage": 3,
+  "startIndex": 0,
+  "totalResults": 3,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-01T00:00:00.000",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2026-1001",
+        "vulnStatus": "Analyzed",
+        "published": "2026-11-01T00:00:00.000",
+        "lastModified": "2026-11-02T00:00:00.000",
+        "references": [],
+        "descriptions": [
+          {"lang": "en", "value": "Synthetic case-folded exact match with a required platform."}
+        ],
+        "configurations": [
+          {
+            "operator": "AND",
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:A:ACME:WIDGET:2.0.10-RC1:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "10000000-0000-0000-0000-000000000001"
+                  }
+                ]
+              },
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": false,
+                    "criteria": "cpe:2.3:o:linux:linux_kernel:5.10:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "10000000-0000-0000-0000-000000000002"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-1002",
+        "vulnStatus": "Analyzed",
+        "published": "2026-11-03T00:00:00.000",
+        "lastModified": "2026-11-04T00:00:00.000",
+        "references": [],
+        "descriptions": [
+          {"lang": "en", "value": "Synthetic inclusive range match."}
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:acme:widget:*:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "10000000-0000-0000-0000-000000000003",
+                    "versionStartIncluding": "2.0.0",
+                    "versionEndIncluding": "2.0.10"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-1003",
+        "vulnStatus": "Awaiting Analysis",
+        "published": "2026-11-05T00:00:00.000",
+        "lastModified": "2026-11-06T00:00:00.000",
+        "references": [],
+        "descriptions": [
+          {"lang": "en", "value": "Synthetic record without applicability configurations."}
+        ]
+      }
+    }
+  ]
+}

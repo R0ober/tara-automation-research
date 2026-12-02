@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "maintenance.json"
 CONFIG_ENVIRONMENT_VARIABLE = "TARA_MAINTENANCE_CONFIG"
 PATH_FIELDS = ("tara_path", "architecture_path", "changes_path", "output_path")
-CONFIG_KEYS = frozenset(("schema_version", *PATH_FIELDS))
+CONFIG_KEYS = frozenset(("schema_version", *PATH_FIELDS, "inventory_mode"))
 
 
 def find_config_path(explicit_path: str | None) -> Path | None:
@@ -39,6 +39,11 @@ def load_config(path: Path) -> dict[str, Any]:
         value = config.get(field)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise InputError(f"Config {path}: {field} must be a non-empty string or null")
+    inventory_mode = config.get("inventory_mode")
+    if "inventory_mode" in config and inventory_mode not in ("open", "closed"):
+        raise InputError(
+            f"Config {path}: inventory_mode must be 'open' or 'closed'"
+        )
     return config
 
 
