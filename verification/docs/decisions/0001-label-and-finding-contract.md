@@ -34,6 +34,11 @@ every label before it is written.
     Summary fields use the prefix `traceability_and_risk_summary.`, for
     example `traceability_and_risk_summary.inherent_risk`.
   - `field` is a dotted path without list indices.
+  - Fields of `tara_metadata` have no scenario and no own ID. For them
+    `object_id` is `tara_metadata` and `field` is the path inside it, for
+    example `methodology.risk_matrix.Severe.Low` or `version`. A finding
+    location in `tara_metadata` also uses `tara_metadata` as `scenario_id`.
+    Labels already use this form for methodology evidence.
 - `edits[].path` is an RFC 6901 JSON pointer into the TARA. It may contain
   list indices. It exists only in labels, which reviewers never see.
 - `evidence[]` is `{document, object_id, field, quote, relation}`.
@@ -42,6 +47,14 @@ every label before it is written.
   - `relation: "absent"` means that `quote` is an ID that the document does
     not define. Operator C1a uses this, because its evidence is the absence of
     an ID. `object_id` and `field` can be null for this relation.
+  - Evidence lookup (`review/evidence.py`): in the TARA and the item
+    definition, `object_id` is a top-level key (`tara_metadata`,
+    `item_definition`) or the own ID of an object, that is the value of its
+    first key ending in `_id` (for example `node_id`, `requirement_id`,
+    `component_id`, `interface_id`). The functional specification has no
+    structure; `object_id` and `field` are null and the quote is searched in
+    the full text. A quote of a number or boolean is its JSON text, for
+    example `"15"`. A list on the field path is searched element by element.
 - `base` records `system`, `tag`, `tara_sha256` and `item_sha256`. During
   development `tag` can be a commit. Dataset v1 must use a tag.
 - `effect` records `band_changed` and `risk_changed`. The injector computes

@@ -169,7 +169,8 @@ def test_cli_run_and_resume(tmp_path, split):
     run = runs / "r1"
     for f in ("config.json", "summary.json", "prompt/reviewer_a.system.txt"):
         assert (run / f).is_file()
-    for f in ("request.json", "response.json", "findings.json", "status.json"):
+    for f in ("request.json", "response.json", "findings.json", "evidence.json",
+              "status.json"):
         assert (run / "cases/c-aaaaaa" / f).is_file()
     config = json.loads((run / "config.json").read_text())
     assert config["prompt"]["sha256"] == ra.sha256_text(ra.load_prompt())

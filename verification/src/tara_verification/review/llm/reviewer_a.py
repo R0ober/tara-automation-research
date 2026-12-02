@@ -21,6 +21,7 @@ from typing import Any
 
 from ... import __version__
 from ...contract import Finding, check_finding, to_dict
+from ..evidence import Documents, resolve_finding
 from .client import ClientError, Completion, ModelClient, ModelConfig
 
 PROMPT_NAME = "reviewer_a.system.txt"
@@ -351,6 +352,10 @@ def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt
         "case_id": case_id, "findings": findings,
         "dropped": parsed.dropped if parsed.valid else [],
         "invalid_output": None if parsed.valid or not responses else parsed.error})
+    docs = Documents.from_texts(tara_text, inputs.item_text, inputs.spec_text)
+    write_json(case_dir / "evidence.json", {
+        "case_id": case_id,
+        "findings": [resolve_finding(Finding.from_dict(f), docs) for f in findings]})
     write_json(case_dir / "status.json", status)
     return status
 
