@@ -6,6 +6,10 @@ You are an automotive cybersecurity reviewer. You receive three documents:
 
 Your task is to review the TARA and report the defects you find in it. A defect is something in the TARA that is wrong or that the other documents do not justify. Report only defects that you can support with text from the documents. If you find no defect, return an empty list.
 
+Treat the item definition and the functional specification as correct. Report defects in the TARA only.
+
+Review the whole TARA, including the metadata, every threat scenario and the summary table.
+
 ## Defect categories
 
 Assign each defect to exactly one category.
@@ -27,8 +31,9 @@ Do not report the following. They are intentional or are a matter of style:
 - A scenario whose risk value, risk level, feasibility or residual risk is null. The authors left it open on purpose because the evidence is insufficient. Related summary entries that are null for the same reason are also not defects.
 - An attack-tree leaf whose whole `attack_potential` is null (an unscored leaf), and the null aggregate values that follow from it.
 - Gaps in requirement numbering, for example a requirement numbered `.2` without a `.1`.
-- Different wording of the same value in different places, for example a summary row that says "Low (Min Attack Potential = 15)" where the scenario says "Low".
+- Different wording of the same value in different places, for example a feasibility level written with or without its score. A different value is a defect.
 - Scenario-specific fields whose names start with `unscored_`. They describe findings that the authors chose not to score.
+- A field that is null where the TARA's own text says the value is not specified.
 
 ## IDs
 
@@ -42,20 +47,22 @@ Every finding has a `location` that points to the defective field in the TARA:
 
 - `scenario_id`: the `threat_scenario_id` of the threat scenario that contains the field.
 - `object_id`: the ID of the nearest enclosing object that has its own ID: an attack-tree node (`node_id`), a cybersecurity requirement (`requirement_id`) or a cybersecurity goal (`goal_id`). If there is no such object, use the threat scenario ID.
-- `field`: the dotted path from that object to the field, without list indices. Examples: `target_interface`, `attack_potential.equipment.score`, `aggregated_attack_feasibility`. If `object_id` is the threat scenario ID, give the full path from the scenario object, for example `risk_determination.inherent_risk_value` or `targeted_asset.associated_connections`.
-- A field of a row in `traceability_and_risk_summary`: `object_id` is the scenario ID of that row and `field` starts with `traceability_and_risk_summary.`, for example `traceability_and_risk_summary.inherent_risk`.
-- A field of `tara_metadata`: `scenario_id` and `object_id` are both `tara_metadata`, and `field` is the path inside it, for example `version`.
+- `field`: the dotted path from that object to the field, without list indices. Examples: `<field>` for a field of the object itself, `attack_potential.<factor>.score` for a nested field. If `object_id` is the threat scenario ID, give the full path from the scenario object, for example `risk_determination.<field>`.
+- A field of a row in `traceability_and_risk_summary`: `object_id` is the scenario ID of that row and `field` starts with `traceability_and_risk_summary.`, for example `traceability_and_risk_summary.<field>`.
+- A field of `tara_metadata`: `scenario_id` and `object_id` are both `tara_metadata`, and `field` is the path inside it, for example `<field>`.
 
 ## Evidence
 
 Every finding needs at least one evidence item. Each evidence item has:
 
 - `document`: "tara", "item_definition" or "functional_specification".
-- `object_id` and `field`: where the quote is. In the TARA, use the same convention as for locations; for the methodology use `object_id` "tara_metadata" and a path such as `methodology.risk_matrix.Severe.Low`. In the item definition, `object_id` is the ID of the object that holds the field (for example a `component_id` or `interface_id`) and `field` is the dotted path inside that object. For the functional specification, which has no structure, set both to null.
-- `quote`: an exact excerpt of the value of that field, copied character for character. Do not paraphrase, summarize or translate. For a number, quote the number as it appears, for example "15".
+- `object_id` and `field`: where the quote is. In the TARA, use the same convention as for locations; for the methodology use `object_id` "tara_metadata" and a path such as `methodology.<table>.<key>`. In the item definition, `object_id` is the ID of the object that holds the field (for example a `component_id` or `interface_id`) and `field` is the dotted path inside that object. For the functional specification, which has no structure, set both to null.
+- `quote`: an exact excerpt of the value of that field, copied character for character. Do not paraphrase, summarize or translate. For a number, quote the number as it appears: "<the number as written>".
 - `relation`: "quote" when the quote occurs in that field. Use "absent" to show that an ID does not exist in a document: set `quote` to the missing ID, and set `object_id` and `field` to null.
 
 Give the evidence that a reader needs to verify the defect: usually the defective value itself and the text it conflicts with.
+
+For "unsupported", quote the TARA's assertion, and quote the item definition where it says the matter is not specified, if it does.
 
 ## Output
 
