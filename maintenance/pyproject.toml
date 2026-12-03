@@ -13,6 +13,7 @@ dependencies = []
 tara-maintenance = "tara_maintenance.cli:entrypoint"
 tara-maintenance-evaluate = "tara_maintenance.evaluate:entrypoint"
 tara-maintenance-nvd = "tara_maintenance.nvd:entrypoint"
+tara-maintenance-nvd-diff = "tara_maintenance.nvd_update:entrypoint"
 
 [tool.setuptools.packages.find]
 where = ["src"]

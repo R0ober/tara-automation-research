@@ -57,6 +57,12 @@ version.
   provenance, UUID/index validation, and input-order preservation.
 - Configuration-semantics fixtures supporting acceptance tests 1-25 and 27,
   plus ADR 0004; tests 26 and 28 run in `test_nvd.py` and `test_baseline.py`.
+- Deterministic previous/current NVD snapshot comparison with strict raw
+  provenance, complete CVSS/CISA/description/configuration differences, ordered
+  review policies, and versioned `cve_update` before/after evidence.
+- `tara-maintenance-nvd-diff`, eight synthetic update snapshot pairs, ADR 0005,
+  28 acceptance scenarios, baseline/evaluation integration, reviewed-TARA
+  evidence preservation, and update-specific Pi compaction.
 
 ### Changed
 
@@ -71,6 +77,12 @@ version.
   preserving legacy behavior and ordering.
 - Compact oversized Pi tool results without dropping recommendation identifiers
   or decisions; complete detailed evidence remains in the JSON report.
+- Revalidate `cve_update` before baseline dispatch and preserve the ordered
+  Rejected/UNKNOWN/conflict/on-target decision precedence without changing
+  inputs that do not carry update evidence.
+- Reject identical resolved report/overlay paths and install each overlay via a
+  same-directory temporary file plus `os.replace`; the two-output command remains
+  non-atomic as a pair.
 
 ### Fixed
 
@@ -111,3 +123,13 @@ version.
 - Configuration evidence metrics require on-target existing references and
   actual negative configurations; full wildcard/N-A CPE parts follow NIST IR
   7695 as unsupported identities rather than malformed CPEs.
+- Compacted Pi results now direct the agent to answer from the completed result
+  instead of rerunning identical inputs solely to inspect omitted evidence; the
+  NVD example prompt also rejects abbreviated or partial CPE strings.
+- Update fixtures now include applicable configurations and `published`
+  metadata, and every `final_decision` is exercised through the public evaluator.
+  Strict JSON handling rejects non-finite numbers in diff, normalized update, and
+  maintenance output paths.
+- New overlay files honor the process umask and replacement preserves an existing
+  target's mode; baseline/evaluation share one update decision/rationale
+  implementation.

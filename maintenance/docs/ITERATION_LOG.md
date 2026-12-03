@@ -143,3 +143,47 @@ safety coverage without changing the eight-record expected labels.
   decisions, and evidence attribution.
 - These are deterministic regressions and smoke results, not independent analyst
   validation or proof of broad real-world accuracy.
+
+## Iteration 8: existing-CVE content update detection
+
+### Delivered
+
+- Added `tara-maintenance-nvd-diff` and pure `diff_nvd_snapshots` comparison for
+  explicit previous/current raw NVD snapshot pairs with manifest-backed hashes,
+  strict provenance, ASCII CVE identity checks, and optional manifest metadata
+  consistency validation.
+- Compared `lastModified`, status, all CVSS versions, all four CISA fields,
+  every language description, and complete configurations using deterministic
+  multiset equivalence and separate source/equivalence configuration views.
+- Added closed `cve_update` validation, complete before/after evidence, ordered
+  Rejected/UNKNOWN/conflict/on-target decision precedence, evaluation support,
+  reviewed-TARA preservation, and update-specific Pi compaction.
+- Added eight synthetic/derived snapshot pairs, ADR 0005, output-path preflight,
+  same-target overlay atomic replacement, write-failure injection, and coverage
+  for the specification's 28 acceptance scenarios.
+
+### Observed verification on 2026-12-03
+
+- Python: 231 tests passed. Node/Pi runner and extension: 13 tests passed.
+- All eight real-CLI update pairs matched expected classes, ordered changed
+  fields, policies, and `final_decision` through `evaluate_changes`. All 16 raw
+  files have verified hashes, IDs, modification timestamps, and `published`
+  fields. New-overlay permissions honor umask and existing target modes are
+  preserved; non-finite numbers are rejected across diff, normalized update,
+  evaluation, and maintenance output paths.
+- The combined real-CLI smoke detected all six fields, produced
+  Rejected-reference `review_required`, preserved complete update evidence, and
+  reconstructed the original TARA exactly after removing the overlay.
+- Existing offline evaluations remained 12/12 synthetic decisions/evidence with
+  two unresolved cases and 8/8 real NVD decisions/evidence with 5
+  `review_required`, 3 `no_review`, and 0 `unresolved`.
+- DeepSeek/Pi synthetic and NVD scenarios each passed 3/3 final sessions with
+  manual response review. Initial NVD runs exposed repeated completed calls and
+  one abbreviated CPE; focused prompt/tool-result guidance corrected both
+  without changing the quality gates or the general completed-call retry API.
+- Independent implementation review found no behavioral blocker/high/medium
+  defects; its missing update-overlay acceptance observation was closed with a
+  permanent public-API round-trip test.
+- The update fixtures are not actual NVD history, independent analyst labels,
+  or evidence of broad real-world accuracy. Incremental retrieval and automatic
+  history discovery remain separate roadmap items.

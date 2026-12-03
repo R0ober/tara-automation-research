@@ -1,0 +1,32 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "sourceIdentifier": "second@example.test",
+        "descriptions": [
+          {"value": "Stable synthetic description.", "lang": "en"}
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "11111111-1111-4111-8111-111111111111"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "vulnStatus": "Analyzed",
+        "lastModified": "2026-01-02T00:00:00.000",
+        "published": "2026-01-01T00:00:00.000",
+        "id": "CVE-2099-0001"
+      }
+    }
+  ]
+}

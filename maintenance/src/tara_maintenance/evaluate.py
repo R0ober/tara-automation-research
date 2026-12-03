@@ -8,8 +8,14 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from .baseline import InputError, evaluate_changes, load_json
+from .baseline import (
+    InputError,
+    _configuration_update_decision,
+    evaluate_changes,
+    load_json,
+)
 from .config import PROJECT_ROOT, find_config_path, load_config, resolve_path
+from .nvd_update import validate_cve_update
 
 DECISIONS = {"review_required", "no_review", "unresolved"}
 
@@ -72,7 +78,7 @@ def evaluate_dataset(
         expected = case["expected_decision"]
         actual = prediction["decision"]
         evidence_supported = _evidence_is_supported(
-            prediction, case.get("expected_components", [])
+            prediction, case.get("expected_components", []), case["change"]
         )
         results.append(
             {
@@ -123,7 +129,7 @@ def _ratio(numerator: int, denominator: int) -> float | None:
 
 
 def _evidence_is_supported(
-    prediction: dict[str, Any], expected_components: Any
+    prediction: dict[str, Any], expected_components: Any, change: dict[str, Any]
 ) -> bool:
     if not isinstance(expected_components, list):
         return False
@@ -143,7 +149,9 @@ def _evidence_is_supported(
         if matched != known_expected:
             return False
         if "configuration_evaluation" in evidence:
-            return _configuration_evidence_is_supported(prediction, evidence, matched)
+            return _configuration_evidence_is_supported(
+                prediction, evidence, matched, change
+            )
         if decision == "review_required":
             return bool(matched or evidence.get("excluded_software"))
         if decision == "no_review":
@@ -169,7 +177,10 @@ def _evidence_is_supported(
 
 
 def _configuration_evidence_is_supported(
-    prediction: dict[str, Any], evidence: dict[str, Any], matched: set[str]
+    prediction: dict[str, Any],
+    evidence: dict[str, Any],
+    matched: set[str],
+    change: dict[str, Any],
 ) -> bool:
     evaluation = evidence.get("configuration_evaluation")
     if not isinstance(evaluation, dict):
@@ -182,6 +193,10 @@ def _configuration_evidence_is_supported(
         return False
     if evidence.get("applicability_unknown") is not (applicability == "UNKNOWN"):
         return False
+    if "cve_update" in change or "cve_update" in evidence:
+        return _configuration_update_evidence_is_supported(
+            prediction, evidence, matched, change, configurations, applicability
+        )
 
     decision = prediction["decision"]
     if applicability == "UNKNOWN":
@@ -210,6 +225,55 @@ def _configuration_evidence_is_supported(
     if decision == "no_review":
         return True
     return decision == "review_required" and bool(existing_references)
+
+
+def _configuration_update_evidence_is_supported(
+    prediction: dict[str, Any],
+    evidence: dict[str, Any],
+    matched: set[str],
+    change: dict[str, Any],
+    configurations: list[Any],
+    applicability: str,
+) -> bool:
+    if "cve_update" not in change or evidence.get("cve_update") != change["cve_update"]:
+        return False
+
+    try:
+        validate_cve_update(change)
+    except (InputError, KeyError, TypeError, ValueError):
+        return False
+
+    existing_references = evidence.get("existing_vulnerability_references") or []
+    if not isinstance(existing_references, list) or any(
+        not isinstance(reference, dict) for reference in existing_references
+    ):
+        return False
+
+    if applicability == "UNKNOWN":
+        if matched or (
+            configurations
+            and all(_configuration_is_negative(configuration) for configuration in configurations)
+        ):
+            return False
+    elif applicability == "APPLICABLE":
+        if not matched:
+            return False
+    elif (
+        matched
+        or not configurations
+        or not all(_configuration_is_negative(configuration) for configuration in configurations)
+    ):
+        return False
+
+    # Self-consistency guard for a baseline-produced or mutated report, not
+    # independent semantic validation of the update decision or rationale.
+    expected_decision, expected_rationale = _configuration_update_decision(
+        change, applicability, matched, existing_references
+    )
+    return (
+        prediction["decision"] == expected_decision
+        and prediction.get("rationale") == expected_rationale
+    )
 
 
 def _configuration_is_negative(configuration: Any) -> bool:

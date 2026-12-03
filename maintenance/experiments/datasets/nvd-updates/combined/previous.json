@@ -1,0 +1,74 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2099-0001",
+        "published": "2026-01-01T00:00:00.000",
+        "lastModified": "2026-01-02T00:00:00.000",
+        "vulnStatus": "Awaiting Analysis",
+        "descriptions": [
+          {"lang": "en", "value": "Original combined description."},
+          {"lang": "fr", "value": "Description originale."}
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "cvssData": {"version": "3.1", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L", "baseScore": 7.3, "baseSeverity": "HIGH"},
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.4
+            },
+            {
+              "source": "secondary@example.test",
+              "type": "Secondary",
+              "cvssData": {"version": "3.1", "vectorString": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N", "baseScore": 3.0, "baseSeverity": "LOW"}
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "cvssData": {"version": "2.0", "vectorString": "AV:N/AC:L/Au:N/C:P/I:P/A:P", "baseScore": 7.5},
+              "baseSeverity": "HIGH",
+              "exploitabilityScore": 10.0,
+              "impactScore": 6.4,
+              "acInsufInfo": false,
+              "obtainAllPrivilege": false,
+              "obtainUserPrivilege": false,
+              "obtainOtherPrivilege": false,
+              "userInteractionRequired": false
+            }
+          ]
+        },
+        "cisaExploitAdd": "2026-01-15",
+        "cisaActionDue": "2026-02-15",
+        "cisaRequiredAction": "Apply the original mitigation.",
+        "configurations": [
+          {
+            "operator": "AND",
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+                    "versionStartIncluding": "1.0",
+                    "versionEndIncluding": "2.0"
+                  },
+                  {
+                    "vulnerable": false,
+                    "criteria": "cpe:2.3:o:vendor:platform:*:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

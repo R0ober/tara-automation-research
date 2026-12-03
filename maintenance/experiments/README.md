@@ -107,6 +107,33 @@ The current decisions are 5 `review_required`, 3 `no_review`, and 0
 `unresolved`. The feature-specific records trigger review of their stated
 preconditions, not automatic exploit confirmation.
 
+## Synthetic NVD snapshot-update experiment
+
+`datasets/nvd-updates/` contains eight explicitly synthetic/derived pairs for
+no monitored change, metadata-only, status, CVSS, CISA, descriptions,
+configurations, and all six fields combined. `manifest.json` records raw hashes
+and provenance. These pairs are not actual NVD history or independent labels.
+
+Run the combined pair through the real diff CLI:
+
+```bash
+.venv/bin/tara-maintenance-nvd-diff \
+  --previous experiments/datasets/nvd-updates/combined/previous.json \
+  --previous-manifest experiments/datasets/nvd-updates/manifest.json \
+  --current experiments/datasets/nvd-updates/combined/current.json \
+  --current-manifest experiments/datasets/nvd-updates/manifest.json \
+  --output output/nvd-update-changes.json
+```
+
+Observed verification on 2026-12-03: all eight pairs matched their expected
+`change_class`, ordered changed fields, policies, and `final_decision` through the
+public diff API plus `evaluate_changes`; all 16 raw hashes and required metadata
+were verified. The combined pair also passed the real diff-to-maintenance CLI
+path with all six changed fields, Rejected-reference review, complete update
+evidence, and exact TARA overlay round-trip.
+Closed-validator, manifest, output-failure, and Pi compaction acceptance cases
+run in the Python and Node suites.
+
 ## DeepSeek + Pi agent experiment
 
 Local `.env` configuration uses an explicit provider to avoid ambiguous model
@@ -158,16 +185,21 @@ failure remain available.
 | CPE wildcards were omitted | Require complete CPE evidence | CPE-membership gate |
 | Component matching was described as CPE matching | Simplified `matched_by` and row-specific checks | False-CPE-claim gate |
 | NVD gate rejected valid wildcard range CPEs | Include matched and excluded rule evidence in the CPE allowlist | Range-CPE gate test |
+| Completed identical calls reran after compacted output | Tell the agent to answer from the completed result and rerun only for an explicit user request or changed inputs | Final live NVD sessions; invocation guard semantics unchanged |
+| A response abbreviated a CPE with an ellipsis | Prefer concise range evidence and require verbatim complete CPE strings | Existing CPE gate plus final live NVD sessions |
 
-Final observed synthetic run on 2026-12-01: **3/3 sessions passed all gates**,
-with manual review of all three responses. The actual `/tara-maintenance`
-command also completed one model-driven tool call and reported the configured
-empty set without substituting example data.
+Final observed synthetic run on 2026-12-03: **3/3 sessions passed all gates**,
+with manual review of all three responses. Separately, the actual
+`/tara-maintenance` command was observed on 2026-12-01 to complete one
+model-driven tool call and report the configured empty set without substituting
+example data.
 
-Final observed NVD run on 2026-12-01: **3/3 sessions passed all gates**, with
-manual review of all three responses. Oversized detailed evidence is compacted
-in the Pi tool result without dropping any recommendation; the complete JSON
-report remains authoritative.
+Final observed NVD run on 2026-12-03: **3/3 sessions passed all gates**, with
+manual review of all three responses. Initial runs exposed unnecessary repeated
+calls after compaction and one abbreviated CPE; prompt/tool-result guidance was
+corrected without weakening the gates. Oversized detailed evidence is compacted
+without dropping any recommendation, and the complete JSON report remains
+authoritative.
 
 ## Remaining validity limits
 
@@ -175,8 +207,9 @@ report remains authoritative.
   stable model wording.
 - The labels and structural evidence checks are aligned with the implemented
   rules; independent analyst-labeled cases are still required.
-- NVD ingestion, numeric CPE ranges, and Boolean configuration semantics are
-  covered. Full CPE 2.3 attribute matching, new attack-chain reasoning, and risk
-  recalculation remain unevaluated.
+- NVD ingestion, numeric CPE ranges, Boolean configuration semantics, and
+  explicit-pair content update detection are covered. Full CPE 2.3 attribute
+  matching, new attack-chain reasoning, and risk recalculation remain
+  unevaluated.
 - Model responses remain explanatory views of the JSON report. The deterministic
   report is authoritative.

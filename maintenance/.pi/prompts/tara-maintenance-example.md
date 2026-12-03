@@ -12,6 +12,7 @@ Do not use `config/maintenance.json` or `data/changes.json` for this command.
 
 The explicit open inventory mode keeps absent software unknown; platform-only
 matches are not vulnerable-component matches.
+
 Do not replace the tool with a shell script or a second implementation of the
 rules. After the tool returns:
 
