@@ -36,6 +36,7 @@ Resuming: a new run starts from a copy of an earlier run's database (a
 """
 
 import json
+import os
 import sqlite3
 from collections.abc import Iterable
 from contextlib import closing
@@ -237,6 +238,31 @@ class ScenarioStore:
             except Exception:
                 destination.unlink()
                 raise
+
+    @classmethod
+    def export_completed_run(cls, source: Path, destination: Path, *, item_id: str, item_sha256: str) -> None:
+        """Publishes a complete Stage 2 snapshot with its original evidence links.
+
+        Raises:
+            InvalidInputError: The item differs, an asset is unfinished, or the
+                run contains no scenarios.
+            FileExistsError: The destination already exists.
+        """
+        with TemporaryDirectory(dir=destination.parent) as directory:
+            snapshot = Path(directory) / "scenarios.db"
+            with closing(_connect_read_only(source)) as original, closing(sqlite3.connect(snapshot)) as copy:
+                original.backup(copy)
+
+            with cls.open(snapshot) as store:
+                inputs = store.db.execute("SELECT item_id, input_sha256 FROM run_inputs").fetchall()
+                if [tuple(row) for row in inputs] != [(item_id, item_sha256)]:
+                    raise errors.InvalidInputError("Stage 2 item ID or SHA-256 does not match the reviewed item.")
+                if not store.all_assets_completed():
+                    raise errors.InvalidInputError("Stage 2 has unfinished assets.")
+                if not store.db.execute("SELECT 1 FROM threat_scenarios LIMIT 1").fetchone():
+                    raise errors.InvalidInputError("Stage 2 has no threat scenarios.")
+
+            os.link(snapshot, destination)
 
     # --- Run bookkeeping -------------------------------------------------------
 
