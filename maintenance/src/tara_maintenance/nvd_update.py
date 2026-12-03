@@ -87,15 +87,15 @@ def _ascii_upper(value: str) -> str:
     return value.translate(ASCII_UPPER)
 
 
-def _validate_finite_json_numbers(value: object, label: str) -> None:
+def _validate_finite_json_numbers(value: object, label: str, path: str = "") -> None:
     if isinstance(value, float) and not math.isfinite(value):
-        raise InputError(f"{label} contains a non-finite JSON number")
+        raise InputError(f"{label}{path} contains a non-finite JSON number")
     if isinstance(value, Mapping):
-        for item in value.values():
-            _validate_finite_json_numbers(item, label)
+        for key, item in value.items():
+            _validate_finite_json_numbers(item, label, f"{path}.{key}")
     elif isinstance(value, list):
-        for item in value:
-            _validate_finite_json_numbers(item, label)
+        for index, item in enumerate(value):
+            _validate_finite_json_numbers(item, label, f"{path}[{index}]")
 
 
 def _single_cve(document: object, label: str) -> tuple[JsonObject, str]:
@@ -545,6 +545,7 @@ def _validate_difference_shape(field: str, before: object, after: object) -> Non
 def validate_cve_update(change: JsonObject) -> None:
     """Validate the closed additive update contract when ``cve_update`` exists."""
 
+    _validate_finite_json_numbers(change, "Change")
     if not isinstance(change, dict):
         raise InputError("Change must be an object")
     if "cve_update" not in change:

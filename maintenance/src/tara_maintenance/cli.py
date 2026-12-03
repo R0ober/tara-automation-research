@@ -7,7 +7,7 @@ import json
 import os
 import stat
 import sys
-import tempfile
+import uuid
 from pathlib import Path
 from typing import Sequence
 
@@ -103,7 +103,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_json(changes_path),
             inventory_mode=args.inventory_mode or config.get("inventory_mode") or "open",
         )
-        rendered = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+        rendered = _render_json(report, "maintenance report")
         if report_path is not None:
             report_path.parent.mkdir(parents=True, exist_ok=True)
             report_path.write_text(rendered, encoding="utf-8")
@@ -111,14 +111,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(rendered)
         if tara_output is not None:
             reviewed_tara = build_reviewed_tara(tara, report)
-            _write_overlay(
-                tara_output,
-                json.dumps(reviewed_tara, indent=2, ensure_ascii=False) + "\n",
-            )
+            _write_overlay(tara_output, _render_json(reviewed_tara, "reviewed TARA"))
     except (InputError, OSError, UnicodeError) as exc:
         print(f"tara-maintenance: {exc}", file=sys.stderr)
         return 2
     return 0
+
+
+def _render_json(document: object, description: str) -> str:
+    try:
+        return (
+            json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+        )
+    except ValueError as exc:
+        raise InputError(f"Cannot render {description} as strict JSON: {exc}") from exc
 
 
 def _write_overlay(path: Path, rendered: str) -> None:
@@ -128,16 +134,25 @@ def _write_overlay(path: Path, rendered: str) -> None:
     try:
         mode = stat.S_IMODE(path.stat().st_mode)
     except FileNotFoundError:
-        mode = 0o644
+        mode = None
     temporary_path: Path | None = None
     try:
-        descriptor, temporary_name = tempfile.mkstemp(
-            dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
-        )
-        temporary_path = Path(temporary_name)
+        for _ in range(100):
+            candidate = path.parent / f".{path.name}.{uuid.uuid4().hex}.tmp"
+            try:
+                descriptor = os.open(
+                    candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666
+                )
+            except FileExistsError:
+                continue
+            temporary_path = candidate
+            break
+        else:
+            raise FileExistsError(f"Cannot create a unique temporary overlay for {path}")
         os.close(descriptor)
         temporary_path.write_text(rendered, encoding="utf-8")
-        temporary_path.chmod(mode)
+        if mode is not None:
+            temporary_path.chmod(mode)
         os.replace(temporary_path, path)
     except (OSError, UnicodeError):
         if temporary_path is not None:

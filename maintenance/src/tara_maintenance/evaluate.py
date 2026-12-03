@@ -15,6 +15,7 @@ from .baseline import (
     load_json,
 )
 from .config import PROJECT_ROOT, find_config_path, load_config, resolve_path
+from .nvd_update import validate_cve_update
 
 DECISIONS = {"review_required", "no_review", "unresolved"}
 
@@ -236,8 +237,6 @@ def _configuration_update_evidence_is_supported(
 ) -> bool:
     if "cve_update" not in change or evidence.get("cve_update") != change["cve_update"]:
         return False
-    # Imported lazily to avoid the nvd_update/baseline import cycle.
-    from .nvd_update import validate_cve_update
 
     try:
         validate_cve_update(change)
@@ -266,6 +265,8 @@ def _configuration_update_evidence_is_supported(
     ):
         return False
 
+    # Self-consistency guard for a baseline-produced or mutated report, not
+    # independent semantic validation of the update decision or rationale.
     expected_decision, expected_rationale = _configuration_update_decision(
         change, applicability, matched, existing_references
     )

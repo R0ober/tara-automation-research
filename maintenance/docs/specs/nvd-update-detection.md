@@ -596,7 +596,7 @@ callers.
 and current raw SHA-256 values differ. Evidence retains the original hash
 spelling; hexadecimal letter case alone does not make the raw snapshots differ.
 This value is computed, never selected by the implementation or inferred from
-the update class.
+the `change_class` value.
 
 `cve_update` contains exactly the keys shown. `changed_fields` and `changes`
 use the fixed order in §9.1. Every `changes[]` entry contains exactly its shown
@@ -699,7 +699,7 @@ evidence. Removing `maintenance_review` still reconstructs the input TARA
 exactly.
 
 Model-facing compact views MAY omit large before/after values only when they
-retain the CVE ID, update class, changed fields, policies, both snapshot IDs and
+retain the CVE ID, `change_class`, changed fields, policies, both snapshot IDs and
 hashes, final decision, and an explicit path to the complete authoritative JSON
 report. Compaction MUST NOT silently drop a changed field or recommendation.
 
@@ -711,7 +711,7 @@ to current source and applicability evidence. It MUST verify:
 - both source snapshots satisfy the exact four-key/nonempty-string/SHA-256
   contract and current provenance equals top-level `source_snapshot`;
 - `schema_version`, field membership/order/uniqueness, operations,
-  before/after shapes and actual differences, policies, update class, and raw
+  before/after shapes and actual differences, policies, `change_class`, and raw
   hash relation satisfy the complete closed matrix in §11.1;
 - every current-facing equality available in the normalized change, including
   the top-level CISA presence/value rule, follows §11.1;
@@ -745,6 +745,11 @@ The following are `InputError`s:
 - Any configuration error defined by the existing configuration specification,
   including invalid indices, operators, negation, rule identities, range types,
   and node `children`.
+- A non-finite JSON number in either raw pair or a normalized change carrying
+  `cve_update`, including NaN, infinities, and overflowed finite literals.
+  Validation errors include the complete key/index path. Diff and maintenance
+  JSON rendering MUST use `allow_nan=False`; serialization failures become
+  `InputError`/nonzero results rather than non-standard JSON.
 - Equal lowercase-normalized supplied SHA-256 values when any monitored view
   differs. The pure comparator MUST reject this inconsistent provenance instead
   of changing either hash or fabricating `raw_snapshots_differ`.
@@ -775,15 +780,18 @@ overlay. Evaluation-input errors likewise produce no evaluation output.
 The dual-output maintenance command remains non-atomic as a pair: a later
 overlay-specific error MAY leave a complete report file. The overlay target
 MUST instead be serialized completely to a temporary file in the target
-directory and installed with `os.replace`. On a handled write/replace failure,
-the temporary file MUST be removed when possible; the target path MUST remain
-absent or contain the previous complete overlay, never a partial overlay. The
-report itself retains its existing non-atomic write behavior. This update item
-does not make report-plus-overlay writing transactional. Every successfully
-written file MUST contain complete serialized JSON. A failed diff or maintenance
-single-output write MUST return a nonzero status and MUST NOT print or otherwise
-report success. The single-output contract does NOT guarantee absence of a
-partial file after such a write failure.
+directory and installed with `os.replace`. A new temporary file MUST be created
+atomically with mode `0o666` and exclusive-create semantics so the process umask
+applies; an existing target's mode MUST be preserved on replacement. On a
+handled write/replace failure, the temporary file MUST be removed when possible;
+the target path MUST remain absent or contain the previous complete overlay,
+never a partial overlay. The report itself retains its existing non-atomic write
+behavior. This update item does not make report-plus-overlay writing
+transactional. Every successfully written file MUST contain complete serialized
+JSON. A failed diff or maintenance single-output write MUST return a nonzero
+status and MUST NOT print or otherwise report success. The single-output
+contract does NOT guarantee absence of a partial file after such a write
+failure.
 
 Full official JSON Schema validation remains a separate workflow. Its absence
 MUST NOT be used as a reason to silently accept wrong container types or to drop
@@ -961,12 +969,12 @@ a decision is asserted, the public maintenance evaluator or real CLI.
     a transition to `Rejected` with reference anywhere. Update evidence and all
     review triggers, including status-only changes, remain visible.
 20. A currently `NOT_APPLICABLE` CVE with reference anywhere, including an
-    off-target reference, produces conflict review for every update class. With
+    off-target reference, produces conflict review for every `change_class` value. With
     no reference anywhere, it remains `no_review`, including after content
     updates.
 21. A currently applicable CVE with no on-target reference, whether it has no
     reference or only an off-target reference, remains `review_required` for
-    every update class. Metadata-only or no-change evidence never suppresses
+    every `change_class` value. Metadata-only or no-change evidence never suppresses
     that decision.
 22. The report contains both strict source snapshots, exact hashes, ordered
     field differences, before/after values, policies, and a rationale consistent
@@ -984,11 +992,11 @@ a decision is asserted, the public maintenance evaluator or real CLI.
     or modified direction, including modified cases with one metric-bearing
     non-null side and one all-empty-object side in either order; other wrong
     before/after shapes or policies; malformed hashes or snapshot keys;
-    inconsistent update class or `raw_snapshots_differ`; every after/current
+    inconsistent `change_class` or `raw_snapshots_differ`; every after/current
     mismatch in §11.1; incorrect top-level CISA presence/value; or a
     decision/rationale inconsistent with §10 and §11.2.
 24. The reviewed-TARA overlay preserves complete update evidence and exact
-    round-trip reconstruction. Pi compaction retains the CVE ID, update class,
+    round-trip reconstruction. Pi compaction retains the CVE ID, `change_class`,
     every changed field and policy, final decision, both snapshot IDs/hashes,
     and the authoritative report path when detailed before/after content is
     omitted.

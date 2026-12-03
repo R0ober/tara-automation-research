@@ -250,7 +250,7 @@ and `source_snapshot` provenance. This representation is exclusive with the
 legacy applicability fields. Configuration evaluation uses three-valued logic;
 `evidence.applicability_unknown` is true exactly for aggregate `UNKNOWN`.
 
-A diff-generated NVD change also carries `cve_update`: update class, canonical
+A diff-generated NVD change also carries `cve_update`: `change_class`, canonical
 changed fields, complete field-level before/after values, review policies, and
 previous/current raw snapshot provenance. Baseline strictly revalidates this
 object before dispatch. It is invalid on legacy applicability changes,
@@ -311,6 +311,7 @@ same-product exclusions, unresolved identifiers, related threat scenarios and
 attack steps, existing CVE references, before/after component states, and a
 complete `cve_update` with ordered field differences and both snapshots. Output
 has no timestamp or random field, so identical inputs produce identical JSON.
+Non-finite numbers are rejected rather than emitted as non-standard JSON.
 
 ## Python API
 

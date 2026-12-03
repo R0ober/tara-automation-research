@@ -15,10 +15,11 @@ component matches.
 For compared NVD CVEs, `evidence.cve_update` records the JSON key
 `change_class`, ordered changed fields, per-field operations and policies, and
 previous/current snapshot IDs and hashes. A raw hash difference alone does not
-prove monitored content changed. If the tool compacts detailed evidence, omitted
-before/after values are
-not unchanged values: use the returned complete report path as the authoritative
-JSON and never reconstruct omitted details from prose.
+prove monitored content changed.
+
+If the tool compacts detailed evidence, use the returned complete report path as
+the authoritative JSON. Omitted before/after values do not imply unchanged
+content; never reconstruct omitted details from prose.
 
 After the tool returns:
 

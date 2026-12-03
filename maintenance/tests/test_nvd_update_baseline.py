@@ -232,6 +232,12 @@ class NvdUpdateBaselineTests(unittest.TestCase):
                 self.assertEqual(
                     result["evidence"]["cve_update"], make_change([item])["cve_update"]
                 )
+        differences = content_differences()
+        result = self.evaluate_one(
+            make_change([differences["cvss"], differences["cisa"]])
+        )
+        self.assertEqual(result["decision"], "review_required")
+        self.assertIn("CVSS, CISA", result["rationale"])
         for differences in ([], [metadata_difference()]):
             with self.subTest(class_name="no-change" if not differences else "metadata"):
                 result = self.evaluate_one(make_change(differences))

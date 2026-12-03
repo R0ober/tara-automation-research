@@ -2,7 +2,7 @@
   "dataset_id": "nvd-updates-synthetic",
   "fixture_origin": "synthetic; not actual NVD history",
   "records": [
-    {"cve_id": "CVE-2099-0001", "file": "combined/current.json", "sha256": "84197c47ac277eb909b84342d5c82d125154e40c5bd6f32ac0f4154f808d3771", "source_url": "https://example.test/nvd/combined/current", "api_timestamp": "2026-03-04T05:06:08.000", "last_modified": "2026-03-04T05:06:07.008"},
+    {"cve_id": "CVE-2099-0001", "file": "combined/current.json", "sha256": "b354632a6884b2851bfab0af1c07584dfc61e37403b774eea8c024f1334fe739", "source_url": "https://example.test/nvd/combined/current", "api_timestamp": "2026-03-04T05:06:08.000", "last_modified": "2026-03-04T05:06:07.008"},
     {"cve_id": "CVE-2099-0001", "file": "no-change/previous.json", "sha256": "7c95110894b7a389be2994e595c80ba744f4338d908855a446d28909ab21ec9b", "source_url": "https://example.test/nvd/no-change/previous", "api_timestamp": "2026-01-02T00:00:01.000", "last_modified": "2026-01-02T00:00:00.000"},
     {"cve_id": "CVE-2099-0001", "file": "cvss/current.json", "sha256": "8ac549bdc6d09c66421b72bb03bbc95448206c676b72d88fae1f6362a095009d", "source_url": "https://example.test/nvd/cvss/current", "api_timestamp": "2026-01-03T00:00:00.000", "last_modified": "2026-01-02T00:00:00.000"},
     {"cve_id": "CVE-2099-0001", "file": "metadata-only/previous.json", "sha256": "a2577c2647c2a943d0e83d47ac2fe65ddb60590a42bac66ecab96a76ee804a98", "source_url": "https://example.test/nvd/metadata-only/previous", "api_timestamp": "2026-01-02T00:00:01.000", "last_modified": "2026-01-02T00:00:00.000"},

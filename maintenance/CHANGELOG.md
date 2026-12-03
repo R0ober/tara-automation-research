@@ -126,8 +126,10 @@ version.
 - Compacted Pi results now direct the agent to answer from the completed result
   instead of rerunning identical inputs solely to inspect omitted evidence; the
   NVD example prompt also rejects abbreviated or partial CPE strings.
-- Update fixtures now include applicable configurations and required
-  `published` metadata, and every `final_decision` is exercised through the
-  public evaluator. Strict JSON handling rejects non-finite numbers.
-- New overlay files use mode 0644 and replacement preserves an existing target's
-  mode; baseline/evaluation share one update decision/rationale implementation.
+- Update fixtures now include applicable configurations and `published`
+  metadata, and every `final_decision` is exercised through the public evaluator.
+  Strict JSON handling rejects non-finite numbers in diff, normalized update, and
+  maintenance output paths.
+- New overlay files honor the process umask and replacement preserves an existing
+  target's mode; baseline/evaluation share one update decision/rationale
+  implementation.

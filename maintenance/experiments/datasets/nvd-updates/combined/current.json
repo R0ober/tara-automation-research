@@ -62,7 +62,7 @@
                   },
                   {
                     "vulnerable": true,
-                    "criteria": "cpe:2.3:a:vendor:product:enterprise:*:*:*:*:*:*:*:*",
+                    "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:enterprise:*:*:*",
                     "matchCriteriaId": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
                     "versionStartExcluding": "1.0",
                     "versionEndExcluding": "3.0"

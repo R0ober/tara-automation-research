@@ -143,7 +143,7 @@ defines explicit snapshot pairing, monitored-field equivalence, field-level
 review policy, before/after evidence, decision precedence, and 28 acceptance
 tests. Status: implemented and verified with ADR 0005, strict change validation,
 eight synthetic snapshot pairs, output-safety tests, and Pi update compaction.
-Verification: 226 Python tests, 13 Node tests, 12/12 synthetic cases, 8/8 real
+Verification: 231 Python tests, 13 Node tests, 12/12 synthetic cases, 8/8 real
 NVD cases, 3/3 Pi sessions in each scenario, and an end-to-end
 diff-to-reviewed-TARA smoke. The update pairs are synthetic/derived, not
 independent or actual NVD history.

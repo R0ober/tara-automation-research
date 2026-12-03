@@ -575,11 +575,6 @@ class MaintenanceBaseline:
         ]
         if existing_references:
             evidence["existing_vulnerability_references"] = existing_references
-        applicable_references = [
-            reference
-            for reference in existing_references
-            if reference.get("target_component") in matched_components
-        ]
         if "cve_update" in change:
             evidence["cve_update"] = deepcopy(change["cve_update"])
             decision, rationale = _configuration_update_decision(
@@ -589,6 +584,11 @@ class MaintenanceBaseline:
                 existing_references,
             )
         elif evaluation.applicability == "APPLICABLE":
+            applicable_references = [
+                reference
+                for reference in existing_references
+                if reference.get("target_component") in matched_components
+            ]
             if applicable_references:
                 decision = "no_review"
                 rationale = (

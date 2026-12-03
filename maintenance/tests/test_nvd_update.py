@@ -15,6 +15,7 @@ from unittest import mock
 
 from tara_maintenance import InputError, evaluate_changes, load_json
 from tara_maintenance.baseline import JsonObject
+from tara_maintenance.cpe import parse_cpe23
 from tara_maintenance.nvd_update import (
     diff_nvd_snapshots,
     main as nvd_diff_main,
@@ -254,6 +255,9 @@ class NvdUpdateFixtureTests(unittest.TestCase):
         self.assertEqual(configuration_difference["after"], change["configurations"])
         self.assertEqual(configuration_difference["after"][0]["operator"], "OR")
         self.assertTrue(configuration_difference["after"][0]["negate"])
+        criteria = configuration_difference["after"][0]["nodes"][0]["cpe_match"][1]["criteria"]
+        self.assertEqual(criteria, "cpe:2.3:a:vendor:product:*:*:*:*:enterprise:*:*:*")
+        self.assertIsNotNone(parse_cpe23(criteria))
 
     def test_action_due_only_cisa_is_completed_at_diff_boundary(self) -> None:
         change = fixture_change("cisa")
@@ -839,6 +843,36 @@ class ClosedCveUpdateValidationTests(unittest.TestCase):
     def assert_invalid(self, change: JsonObject) -> None:
         with self.assertRaises(InputError):
             validate_cve_update(change)
+
+    def test_equal_nan_before_and_after_is_rejected_with_exact_path(self) -> None:
+        invalid = self.valid_change("cvss")
+        entry = invalid["cve_update"]["changes"][0]
+        entry["before"] = {"v31": [{"cvssData": {"baseScore": float("nan")}}]}
+        entry["after"] = copy.deepcopy(entry["before"])
+        with self.assertRaises(InputError) as raised:
+            validate_cve_update(invalid)
+        self.assertEqual(
+            str(raised.exception),
+            "Change.cve_update.changes[0].before.v31[0].cvssData.baseScore "
+            "contains a non-finite JSON number",
+        )
+
+    def test_equal_hashes_hit_change_class_guards_directly(self) -> None:
+        for field, change_class in (
+            ("last_modified", "metadata_only"),
+            ("vulnerability_status", "content_updated"),
+        ):
+            with self.subTest(change_class=change_class):
+                invalid = self.valid_change(field)
+                update = invalid["cve_update"]
+                update["previous_source_snapshot"]["sha256"] = "a" * 64
+                update["current_source_snapshot"]["sha256"] = "a" * 64
+                invalid["source_snapshot"]["sha256"] = "a" * 64
+                update["raw_snapshots_differ"] = False
+                with self.assertRaisesRegex(
+                    InputError, f"^{change_class} requires different raw hashes$"
+                ):
+                    validate_cve_update(invalid)
 
     def test_only_nvd_configuration_vulnerabilities_may_carry_update(self) -> None:
         change = make_document()

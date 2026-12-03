@@ -126,7 +126,7 @@ Run the combined pair through the real diff CLI:
 ```
 
 Observed verification on 2026-12-03: all eight pairs matched their expected
-update class, ordered changed fields, policies, and `final_decision` through the
+`change_class`, ordered changed fields, policies, and `final_decision` through the
 public diff API plus `evaluate_changes`; all 16 raw hashes and required metadata
 were verified. The combined pair also passed the real diff-to-maintenance CLI
 path with all six changed fields, Rejected-reference review, complete update
