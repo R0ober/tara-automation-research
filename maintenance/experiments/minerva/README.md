@@ -52,6 +52,20 @@ ssh minerva 'cat /path/to/your/run/output/example-pi-report.json'
 
 If the server or Pi run fails, inspect `slurm-<jobid>.log` and `output/server.log` in the remote run directory.
 
+## NVD demo job
+
+`job-nvd.yaml` runs the NVD scenario against the 14B model with one server slot and
+a 32k context window. The parameters are stored in `job-nvd.sh`, so no environment
+override is needed:
+
+```bash
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/job-nvd.yaml
+```
+
+`job-nvd.sh` mirrors `job.sh` with a different default configuration; keep the two
+in sync when the job body changes. For a one-off run, override any value with
+`sbatch --export`, for example `MINERVA_MODEL_FILE` or `MINERVA_RUNS`.
+
 ## Container test job
 
 `tests.yaml` runs the Python and Node suites on a Minerva compute node inside the
