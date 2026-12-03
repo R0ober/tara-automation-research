@@ -45,6 +45,43 @@
       },
       "note": "Rebuilt with the larger context window; all eight NVD records and their decisions matched the manual labels.",
       "run_directory": "run-2026-11-30_14-17-18-CAkD1JzC"
+    },
+    {
+      "run_id": "2026-12-03-nvd-4slots-16k",
+      "date": "2026-12-03",
+      "scenario": "nvd",
+      "model": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+      "context_size": 16384,
+      "parallel_slots": 4,
+      "slurm_job": "313942",
+      "state": "FAILED",
+      "elapsed": "00:00:50",
+      "outcome": "failed",
+      "failures": [
+        "No final assistant response was recorded"
+      ],
+      "note": "The prompt reached 15854 tokens and the model returned stopReason 'length' after one output token. The deterministic report was still correct (8 total, 5 review_required, 3 no_review, 0 unresolved); only the agent's final message was lost.",
+      "run_directory": "run-2026-12-03_21-05-20-EcKUv0wp"
+    },
+    {
+      "run_id": "2026-12-03-nvd-1slot-32k",
+      "date": "2026-12-03",
+      "scenario": "nvd",
+      "model": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+      "context_size": 32768,
+      "parallel_slots": 1,
+      "slurm_job": "313948",
+      "state": "COMPLETED",
+      "elapsed": "00:00:42",
+      "outcome": "passed",
+      "summary": {
+        "total": 8,
+        "review_required": 5,
+        "no_review": 3,
+        "unresolved": 0
+      },
+      "note": "One slot with a 32k window fits the Qwen2.5-14B Q4 weights and KV cache on a 24 GB L4. All eight records and the final response matched the manual labels.",
+      "run_directory": "run-2026-12-03_21-05-20-EcKUv0wp"
     }
   ]
 }

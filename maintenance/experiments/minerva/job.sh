@@ -12,7 +12,8 @@ assets="${MINERVA_ASSETS_DIR:-$HOME/tara-demo/model-inference/assets}"
 runtime="$assets/llama-cli-b12648-cuda.sif"
 weights="${MINERVA_MODEL_FILE:-91cad51170dc346986eccefdc2dd33a9da36ead9-qwen2.5-1.5b-instruct-q4_k_m.gguf}"
 model_id="${MINERVA_MODEL_ID:-qwen2.5-1.5b-instruct}"
-ctx_size="${MINERVA_CTX_SIZE:-16384}"
+parallel="${MINERVA_PARALLEL:-1}"
+ctx_size="${MINERVA_CTX_SIZE:-32768}"
 scenario="${MINERVA_SCENARIO:-synthetic}"
 runs="${MINERVA_RUNS:-1}"
 
@@ -29,7 +30,7 @@ endpoint="http://127.0.0.1:$port"
 apptainer exec --nv --env LD_LIBRARY_PATH=/app:/.singularity.d/libs:/usr/local/cuda/lib64 \
     --bind "$assets:/models:ro" "$runtime" /app/llama serve \
     --model "/models/$weights" --alias "$model_id" --device CUDA0 --gpu-layers 99 \
-    --threads 2 --ctx-size "$ctx_size" --temp 0 --repeat-penalty 1.1 --jinja --host 127.0.0.1 --port "$port" > output/server.log 2>&1 &
+    --threads 2 --parallel "$parallel" --ctx-size "$ctx_size" --temp 0 --repeat-penalty 1.1 --jinja --host 127.0.0.1 --port "$port" > output/server.log 2>&1 &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" || true' EXIT
 

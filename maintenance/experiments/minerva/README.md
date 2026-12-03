@@ -36,7 +36,10 @@ Optional Slurm environment overrides (for example via `sbatch --export`):
 - `MINERVA_ASSETS_DIR`: directory containing `llama-cli-b12648-cuda.sif` and GGUF weights (default `~/tara-demo/model-inference/assets`)
 - `MINERVA_MODEL_FILE`: GGUF filename inside `MINERVA_ASSETS_DIR`
 - `MINERVA_MODEL_ID`: model alias passed to `llama serve` and Pi `models.json`
-- `MINERVA_CTX_SIZE`: context window size (default `16384`)
+- `MINERVA_CTX_SIZE`: context window size per slot (default `32768`)
+- `MINERVA_PARALLEL`: number of llama.cpp server slots (default `1`). The NVD
+  scenario prompt reaches about 16k tokens with the current tool set, so a single
+  slot is required for the 32k window to apply to one request.
 
 ## Inspect results
 
