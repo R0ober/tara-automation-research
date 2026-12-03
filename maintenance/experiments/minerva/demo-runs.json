@@ -82,6 +82,25 @@
       },
       "note": "One slot with a 32k window fits the Qwen2.5-14B Q4 weights and KV cache on a 24 GB L4. All eight records and the final response matched the manual labels.",
       "run_directory": "run-2026-12-03_21-05-20-EcKUv0wp"
+    },
+    {
+      "run_id": "2026-12-03-nvd-demo-job",
+      "date": "2026-12-03",
+      "scenario": "nvd",
+      "model": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+      "context_size": 32768,
+      "parallel_slots": 1,
+      "slurm_job": "313978",
+      "state": "COMPLETED",
+      "outcome": "passed",
+      "summary": {
+        "total": 8,
+        "review_required": 5,
+        "no_review": 3,
+        "unresolved": 0
+      },
+      "note": "Submitted from job-nvd.yaml with no environment overrides; the demo parameters are stored in job-nvd.sh.",
+      "run_directory": "run-2026-12-03_21-05-20-EcKUv0wp"
     }
   ]
 }
