@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from generation.launcher import checks, jobs, minerva
+from generation.src.tara_generation.threat_scenarios import handoff
 
 MITRE_CATALOG = minerva.GENERATION / "data/mitre_attack.db"
 
@@ -113,6 +114,8 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
             checkpoint = Path(folder) / "checkpoint.db"
             if not checks.snapshot_checkpoint(resume_from, checkpoint, item_sha256, inventory_sha256):
                 print(f"All assets already completed in {resume_from}", flush=True)
+                database = handoff.verify_completed_run(item, resume_from, inventory_sha256)
+                print(f"Stage 3 input  {database}", flush=True)
                 return resume_from.parent
             inputs.append(checkpoint)
         output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
@@ -132,4 +135,6 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
     report = json.loads((output / "threat-scenarios.json").read_bytes())
     expected_asset_ids = [asset["asset_id"] for asset in json.loads(inventory.read_bytes())["assets"]]
     checks.check_scenario_report(report, output, item_sha256, inventory_sha256, expected_asset_ids)
+    database = handoff.verify_completed_run(item, output / "scenarios.db", inventory_sha256)
+    print(f"Stage 3 input  {database}", flush=True)
     return output

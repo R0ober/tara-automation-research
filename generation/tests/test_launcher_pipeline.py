@@ -8,12 +8,15 @@ between jobs, without SSH or Slurm.
 import hashlib
 import json
 import shutil
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from generation.launcher import minerva, pipeline
+from tara_generation.threat_scenarios import scenario_store
 
 ITEM = json.dumps({"item_definition": {"item_id": "I", "functions": [{"function_id": "F1"}]}}).encode()
 
@@ -70,8 +73,19 @@ class FakeMinerva:
                     }
                 ).encode()
             }
+        db_path = self.folder / "result.db"
+        with closing(sqlite3.connect(db_path)) as db, db:
+            db.executescript(scenario_store.SCHEMA)
+            db.execute("INSERT INTO run_inputs VALUES (?, ?, ?, ?, ?)", (
+                "I", sha256(inputs["item-definition.json"]), sha256(inputs["consolidated-inventory.json"]),
+                "0" * 64, "unreviewed",
+            ))
+            db.execute("INSERT INTO assets VALUES ('I:asset:F1:1', 'Example')")
+            if self.final_states.get(operation, "COMPLETED") == "COMPLETED":
+                db.execute("INSERT INTO scenario_passes VALUES ('I:asset:F1:1')")
+                db.execute("INSERT INTO threat_scenarios VALUES ('T1', 'I:asset:F1:1', 'Example', '[]', '[]')")
         return {
-            "scenarios.db": b"database",
+            "scenarios.db": db_path.read_bytes(),
             "threat-scenarios.json": json.dumps(
                 {
                     "input_sha256": sha256(inputs["item-definition.json"]),
@@ -118,7 +132,12 @@ def test_runs_the_three_jobs_in_order_with_the_right_inputs(fake, tmp_path, caps
     assert (run_dir / "item-definition.json").read_bytes() == ITEM
     (stage2,) = run_dir.glob("stage2-*")
     assert (stage2 / "threat-scenarios.json").is_file()
-    assert (stage2 / "scenarios.db").is_file()
+    database = stage2 / "scenarios.db"
+    assert f"Stage 3 input  {database}" in capsys.readouterr().out
+    assert pipeline.run_scenarios(run_dir, resume_from=database) == stage2
+    assert f"Stage 3 input  {database}" in capsys.readouterr().out
+    assert not (stage2 / "stage3-input.db").exists()
+    assert len(cluster.submitted) == 3
 
 
 def test_a_failed_inventory_job_keeps_the_partial_file(fake, tmp_path, capsys):
@@ -135,4 +154,6 @@ def test_a_failed_scenarios_job_still_downloads_the_checkpoint(fake, tmp_path, c
     with pytest.raises(RuntimeError, match="Stage 2 ended in TIMEOUT"):
         pipeline.run_pipeline(ITEM, tmp_path / "runs")
     (stage2,) = (tmp_path / "runs").glob("stage1-*/stage2-*")
-    assert (stage2 / "scenarios.db").read_bytes() == b"database"
+    with closing(sqlite3.connect((stage2 / "scenarios.db").resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("SELECT count(*) FROM scenario_passes").fetchone() == (0,)
+    assert not (stage2 / "stage3-input.db").exists()

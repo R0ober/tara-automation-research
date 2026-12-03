@@ -22,7 +22,7 @@ class ChatSettings:
 
 
 # Asset identification (propose and consolidate): deterministic answers.
-ASSET_IDENTIFICATION_CHAT = ChatSettings(temperature=0.0, timeout_s=720, max_tokens=16384)
+ASSET_IDENTIFICATION_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)
 
 # Threat scenarios: slightly more varied answers, and more room for long replies.
 THREAT_SCENARIO_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)

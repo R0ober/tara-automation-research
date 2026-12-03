@@ -36,7 +36,6 @@ Resuming: a new run starts from a copy of an earlier run's database (a
 """
 
 import json
-import os
 import sqlite3
 from collections.abc import Iterable
 from contextlib import closing
@@ -174,9 +173,10 @@ class ScenarioStore:
     # --- Opening, creating and copying ---------------------------------------
 
     @classmethod
-    def open(cls, path: Path) -> "ScenarioStore":
-        """Opens an existing database for reading and writing."""
-        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)
+    def open(cls, path: Path, *, read_only: bool = False) -> "ScenarioStore":
+        """Opens an existing database. Reviewers can request a read-only connection."""
+        mode = "ro" if read_only else "rw"
+        connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode={mode}", uri=True)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return cls(connection)
@@ -239,31 +239,6 @@ class ScenarioStore:
                 destination.unlink()
                 raise
 
-    @classmethod
-    def export_completed_run(cls, source: Path, destination: Path, *, item_id: str, item_sha256: str) -> None:
-        """Publishes a complete Stage 2 snapshot with its original evidence links.
-
-        Raises:
-            InvalidInputError: The item differs, an asset is unfinished, or the
-                run contains no scenarios.
-            FileExistsError: The destination already exists.
-        """
-        with TemporaryDirectory(dir=destination.parent) as directory:
-            snapshot = Path(directory) / "scenarios.db"
-            with closing(_connect_read_only(source)) as original, closing(sqlite3.connect(snapshot)) as copy:
-                original.backup(copy)
-
-            with cls.open(snapshot) as store:
-                inputs = store.db.execute("SELECT item_id, input_sha256 FROM run_inputs").fetchall()
-                if [tuple(row) for row in inputs] != [(item_id, item_sha256)]:
-                    raise errors.InvalidInputError("Stage 2 item ID or SHA-256 does not match the reviewed item.")
-                if not store.all_assets_completed():
-                    raise errors.InvalidInputError("Stage 2 has unfinished assets.")
-                if not store.db.execute("SELECT 1 FROM threat_scenarios LIMIT 1").fetchone():
-                    raise errors.InvalidInputError("Stage 2 has no threat scenarios.")
-
-            os.link(snapshot, destination)
-
     # --- Run bookkeeping -------------------------------------------------------
 
     def check_item_hash(self, item_sha256: str) -> None:
@@ -271,6 +246,17 @@ class ScenarioStore:
         inputs = self.db.execute("SELECT input_sha256 FROM run_inputs").fetchone()
         if not inputs or inputs["input_sha256"] != item_sha256:
             raise errors.InvalidInputError("Database does not match the supplied item.")
+
+    def describe_threat(self, threat_id: str) -> tuple[str, str, str]:
+        """Returns the asset ID, asset name, and description for a saved threat."""
+        row = self.db.execute(
+            "SELECT a.asset_id, a.name, t.description FROM threat_scenarios t "
+            "JOIN assets a ON a.asset_id = t.asset_id WHERE t.threat_id = ?",
+            (threat_id,),
+        ).fetchone()
+        if row is None:
+            raise errors.InvalidInputError(f"Unknown threat ID {threat_id!r} in the supplied database.")
+        return row["asset_id"], row["name"], row["description"]
 
     def start_new_run(self) -> None:
         """Gets the database ready for a new run.
