@@ -142,11 +142,13 @@ To carry the review in a complete TARA document, add:
 ```
 
 This option preserves every original field and adds `maintenance_review` with
-the summary and recommendations. It refuses to overwrite any input file or
-stack an existing overlay. Removing that top-level member reconstructs the input
-TARA exactly.
-It does not create attack steps or update risk ratings; those changes still
-require analyst-approved methods.
+the summary and recommendations. It refuses to overwrite any input file, stack
+an existing overlay, or use the same resolved path as the report. Overlay output
+is written completely to a same-directory temporary file and installed with
+`os.replace`; report-plus-overlay writing as a pair remains non-atomic. Removing
+the top-level review member reconstructs the input TARA exactly. It does not
+create attack steps or update risk ratings; those changes still require
+analyst-approved methods.
 
 See [docs/COVERAGE_MATRIX.md](docs/COVERAGE_MATRIX.md) and
 [docs/ITERATION_LOG.md](docs/ITERATION_LOG.md) for covered scenarios and measured
@@ -184,6 +186,28 @@ certified by the NVD.
 
 Use `tara-maintenance-nvd` to convert offline snapshots. Fetching, evaluation,
 and DeepSeek/Pi commands are documented in [experiments/README.md](experiments/README.md).
+
+### Existing-CVE snapshot updates
+
+`tara-maintenance-nvd-diff` compares one declared previous/current NVD snapshot
+pair and emits the current change with deterministic `cve_update` evidence:
+
+```bash
+.venv/bin/tara-maintenance-nvd-diff \
+  --previous experiments/datasets/nvd-updates/combined/previous.json \
+  --previous-manifest experiments/datasets/nvd-updates/manifest.json \
+  --current experiments/datasets/nvd-updates/combined/current.json \
+  --current-manifest experiments/datasets/nvd-updates/manifest.json \
+  --output output/nvd-update-changes.json
+```
+
+Pass that document to `tara-maintenance --changes` with the appropriate TARA and
+architecture. The comparator covers `lastModified`, status, all CVSS versions,
+four CISA fields, every language description, and complete configurations. Only
+a `lastModified` difference is metadata-only. The eight tracked update pairs are
+synthetic/derived regression data, not actual NVD history or an independent
+benchmark. See [ADR 0005](docs/decisions/0005-nvd-cve-update-detection.md) and
+the [update-detection specification](docs/specs/nvd-update-detection.md).
 Known limitations and planned OpenCTI integration are tracked in
 [ROADMAP.md](ROADMAP.md).
 
@@ -226,6 +250,12 @@ and `source_snapshot` provenance. This representation is exclusive with the
 legacy applicability fields. Configuration evaluation uses three-valued logic;
 `evidence.applicability_unknown` is true exactly for aggregate `UNKNOWN`.
 
+A diff-generated NVD change also carries `cve_update`: update class, canonical
+changed fields, complete field-level before/after values, review policies, and
+previous/current raw snapshot provenance. Baseline strictly revalidates this
+object before dispatch. It is invalid on legacy applicability changes,
+non-vulnerability changes, or sources other than exactly `NVD`.
+
 ### Component change
 
 ```json
@@ -250,10 +280,12 @@ field. Non-object differences use the field name `value`.
 | Input condition | Decision | Reason |
 | --- | --- | --- |
 | New CVE matches at least one known component | `review_required` | The item is affected and the TARA does not reference the CVE. |
-| Existing TARA CVE references the same matched component | `no_review` | The baseline suppresses only CVE coverage for the affected component. |
+| Existing on-target applicable CVE without a content-triggered update | `no_review` | No monitored content changed, or only `lastModified` changed. |
+| Existing on-target applicable CVE with status, CVSS, CISA, description, or configuration updates | `review_required` | Existing coverage must be reconsidered against complete before/after evidence. |
+| CVE transitions to `Rejected` with a reference anywhere in the TARA | `review_required` | The invalid/rejected reference needs reconciliation even if applicability is unknown. |
 | Same-product installed version is outside all supplied vulnerable ranges | `no_review` | A new CVE has positive version-exclusion evidence. |
 | Existing TARA CVE conflicts with same-product version exclusion | `review_required` | Current evidence and the attack reference need analyst reconciliation. |
-| Configuration evaluation is `UNKNOWN` (including open-inventory absence) | `unresolved` | Applicability evidence is incomplete or unsupported. |
+| Configuration evaluation is `UNKNOWN` (including open-inventory absence) | `unresolved` | Applicability evidence is incomplete or unsupported, except for the explicit Rejected-reference conflict above. |
 | New CVE is `NOT_APPLICABLE` (including validated closed-inventory absence) | `no_review` | Negative applicability is supported by the supplied inventory and configuration evidence. |
 | Existing TARA CVE is `NOT_APPLICABLE` | `review_required` | Current negative evidence conflicts with the attack reference. |
 | Known component has different before/after states | `review_required` | Existing and missing attack chains may need review. |
@@ -276,9 +308,9 @@ The report contains:
 Each recommendation includes `decision`, `rationale`, and `evidence`. Evidence
 can include the source, matched components/software, matched range rules,
 same-product exclusions, unresolved identifiers, related threat scenarios and
-attack steps, existing CVE references, and before/after component states.
-Output has no timestamp or random field, so identical inputs produce identical
-JSON.
+attack steps, existing CVE references, before/after component states, and a
+complete `cve_update` with ordered field differences and both snapshots. Output
+has no timestamp or random field, so identical inputs produce identical JSON.
 
 ## Python API
 
@@ -373,8 +405,10 @@ configuration, and ignored result location with each experiment.
   unless a supported conjunct is definitively false.
 - Closed inventory requires an explicit completeness declaration and concrete
   identities; the shared BBW architecture is not declared complete.
-- Existing-CVE suppression ignores new severity, exploitability, patch, and
-  description information unless a version-applicability conflict is detected.
+- Existing-CVE update detection requires an explicit previous/current raw NVD
+  pair. Without a previous snapshot it does not claim the CVE is unchanged;
+  references, weaknesses, tags, SSVC, and other unmonitored fields have no update
+  policy yet.
 - Any effective change to a known component is flagged; the baseline does not
   prove that risk changed.
 - New components and unmapped vulnerabilities remain unresolved until the
@@ -386,8 +420,9 @@ configuration, and ignored result location with each experiment.
 
 See [ADR 0001](docs/decisions/0001-deterministic-maintenance-baseline.md),
 [ADR 0002](docs/decisions/0002-pi-extension-for-maintenance-agent.md),
-[ADR 0003](docs/decisions/0003-nvd-version-aware-applicability.md), and
-[ADR 0004](docs/decisions/0004-nvd-configuration-semantics.md) for the
-baseline, agent interface, and NVD applicability rationale.
+[ADR 0003](docs/decisions/0003-nvd-version-aware-applicability.md),
+[ADR 0004](docs/decisions/0004-nvd-configuration-semantics.md), and
+[ADR 0005](docs/decisions/0005-nvd-cve-update-detection.md) for the baseline,
+agent interface, NVD applicability, and existing-CVE update rationale.
 
 See [ROADMAP.md](ROADMAP.md) for prioritized follow-up work.

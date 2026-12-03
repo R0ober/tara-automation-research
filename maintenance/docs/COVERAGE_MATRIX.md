@@ -43,5 +43,9 @@ real records do not cover.
 | Mixed UNKNOWN reasons and evidence ordering | Multi-entry, duplicate-criteria fixtures | Sorted reason selection and byte-identical reports | Covered |
 | Manifest provenance and multi-input conversion | Eight raw snapshots plus order/error fixtures | Raw hash verification and argument-order output | Covered |
 | Legacy update-attribute divergence | `update=rc1`, installed 5.9.0 | Configuration UNKNOWN; legacy behavior unchanged | Covered |
-| Existing CVE description/CVSS update | Snapshot pairs | Policy-based review | Roadmap, not covered |
+| Existing CVE status update | Synthetic snapshot pairs | Policy-based review; Rejected references require reconciliation | Covered |
+| Existing CVE description/CVSS update | Synthetic snapshot pairs including every CVSS version | Ordered before/after evidence and policy-based review | Covered |
+| Existing CVE CISA update | Synthetic addition/removal/partial-field pairs | Complete four-field evidence; removal is not proof of no exploitation | Covered |
+| Existing CVE configuration update | Source/equivalence-view fixtures | Content comparison preserves evidence and current applicability controls decisions | Covered |
+| Update evidence and output safety | Closed-validator, manifest, write-failure, overlay, and Pi fixtures | Strict rejection, deterministic reports, complete overlay evidence, compact model views | Covered |
 | OpenCTI relationship context | OpenCTI test instance | Provenance-preserving adapter evaluation | Roadmap, not covered |

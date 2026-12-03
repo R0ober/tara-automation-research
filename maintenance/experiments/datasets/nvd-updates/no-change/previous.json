@@ -1,0 +1,16 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2099-0001",
+        "sourceIdentifier": "first@example.test",
+        "published": "2026-01-01T00:00:00.000",
+        "lastModified": "2026-01-02T00:00:00.000",
+        "vulnStatus": "Analyzed",
+        "descriptions": [
+          {"lang": "en", "value": "Stable synthetic description."}
+        ]
+      }
+    }
+  ]
+}

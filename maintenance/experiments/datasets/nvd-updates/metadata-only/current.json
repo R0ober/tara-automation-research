@@ -1,0 +1,12 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2099-0001",
+        "lastModified": "2026-02-03T04:05:06.007",
+        "vulnStatus": "Analyzed",
+        "descriptions": [{"lang": "en", "value": "Metadata pair."}]
+      }
+    }
+  ]
+}

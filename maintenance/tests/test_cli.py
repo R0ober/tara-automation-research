@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import patch
+
+from tara_maintenance import cli
 
 MAINTENANCE_DIR = Path(__file__).resolve().parents[1]
 
@@ -81,6 +86,37 @@ class CommandLineTests(unittest.TestCase):
             check=False,
         )
 
+    def run_main(
+        self,
+        input_dir: Path,
+        output: Path,
+        tara_output: Path | None = None,
+    ) -> tuple[int, str]:
+        for name, document in (
+            ("tara", self.tara),
+            ("architecture", self.architecture),
+            ("changes", self.changes),
+        ):
+            (input_dir / f"{name}.json").write_text(
+                json.dumps(document), encoding="utf-8"
+            )
+        arguments = [
+            "--tara",
+            str(input_dir / "tara.json"),
+            "--architecture",
+            str(input_dir / "architecture.json"),
+            "--changes",
+            str(input_dir / "changes.json"),
+            "--output",
+            str(output),
+        ]
+        if tara_output is not None:
+            arguments.extend(("--tara-output", str(tara_output)))
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            status = cli.main(arguments)
+        return status, stderr.getvalue()
+
     def test_cli_writes_machine_readable_report(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             input_dir = Path(temporary_directory)
@@ -105,6 +141,32 @@ class CommandLineTests(unittest.TestCase):
             self.assertIn("invalid choice", completed.stderr)
             self.assertNotIn("Traceback", completed.stderr)
             self.assertEqual(completed.stdout, "")
+            self.assertFalse(output.exists())
+
+    def test_report_and_overlay_cannot_resolve_to_same_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            same_output = input_dir / "unused" / ".." / "report.json"
+
+            completed = self.run_cli(input_dir, output, tara_output=same_output)
+
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("must be different files", completed.stderr)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertFalse(output.exists())
+
+    def test_same_report_and_overlay_is_rejected_before_evaluation(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+
+            with patch.object(cli, "evaluate_changes") as evaluate:
+                status, stderr = self.run_main(input_dir, output, output)
+
+            self.assertEqual(status, 2)
+            self.assertIn("must be different files", stderr)
+            evaluate.assert_not_called()
             self.assertFalse(output.exists())
 
     def test_cli_refuses_to_overwrite_input_tara(self) -> None:
@@ -237,6 +299,84 @@ class CommandLineTests(unittest.TestCase):
             report = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["total"], 1)
             self.assertEqual(report["recommendations"][0]["change_id"], "VULN-CLI")
+
+    def test_report_write_failure_returns_error_without_overlay(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            tara_output = input_dir / "reviewed-tara.json"
+            original_write_text = Path.write_text
+
+            def fail_report_write(
+                path: Path, data: str, *args: object, **kwargs: object
+            ) -> int:
+                if path == output:
+                    raise OSError("induced report write failure")
+                return original_write_text(path, data, *args, **kwargs)
+
+            with patch.object(Path, "write_text", new=fail_report_write):
+                status, stderr = self.run_main(input_dir, output, tara_output)
+
+            self.assertEqual(status, 2)
+            self.assertIn("induced report write failure", stderr)
+            self.assertNotIn("success", stderr.lower())
+            self.assertFalse(tara_output.exists())
+
+    def test_overlay_write_failures_preserve_report_and_complete_target(self) -> None:
+        original_write_text = Path.write_text
+        for failure_kind in ("write", "replace"):
+            for target_exists in (False, True):
+                with self.subTest(failure_kind=failure_kind, target_exists=target_exists):
+                    with tempfile.TemporaryDirectory() as temporary_directory:
+                        input_dir = Path(temporary_directory)
+                        output = input_dir / "report.json"
+                        tara_output = input_dir / "reviewed-tara.json"
+                        previous_overlay = '{"previous": "complete overlay"}\n'
+                        if target_exists:
+                            tara_output.write_text(previous_overlay, encoding="utf-8")
+
+                        def fail_temporary_write(
+                            path: Path, data: str, *args: object, **kwargs: object
+                        ) -> int:
+                            if path.name.startswith(f".{tara_output.name}."):
+                                raise OSError("induced overlay temporary-write failure")
+                            if path == tara_output:
+                                raise AssertionError("overlay target written directly")
+                            return original_write_text(path, data, *args, **kwargs)
+
+                        if failure_kind == "write":
+                            with patch.object(
+                                Path, "write_text", new=fail_temporary_write
+                            ):
+                                status, stderr = self.run_main(
+                                    input_dir, output, tara_output
+                                )
+                        else:
+                            with patch.object(
+                                cli.os,
+                                "replace",
+                                side_effect=OSError("induced overlay replace failure"),
+                            ):
+                                status, stderr = self.run_main(
+                                    input_dir, output, tara_output
+                                )
+
+                        self.assertEqual(status, 2)
+                        self.assertIn("induced overlay", stderr)
+                        report = json.loads(output.read_text(encoding="utf-8"))
+                        self.assertEqual(report["summary"]["total"], 1)
+                        self.assertEqual(
+                            report["recommendations"][0]["change_id"], "VULN-CLI"
+                        )
+                        if target_exists:
+                            self.assertEqual(
+                                tara_output.read_text(encoding="utf-8"), previous_overlay
+                            )
+                        else:
+                            self.assertFalse(tara_output.exists())
+                        self.assertEqual(
+                            list(input_dir.glob(f".{tara_output.name}.*.tmp")), []
+                        )
 
 
 if __name__ == "__main__":

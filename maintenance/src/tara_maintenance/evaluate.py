@@ -72,7 +72,7 @@ def evaluate_dataset(
         expected = case["expected_decision"]
         actual = prediction["decision"]
         evidence_supported = _evidence_is_supported(
-            prediction, case.get("expected_components", [])
+            prediction, case.get("expected_components", []), case["change"]
         )
         results.append(
             {
@@ -123,7 +123,7 @@ def _ratio(numerator: int, denominator: int) -> float | None:
 
 
 def _evidence_is_supported(
-    prediction: dict[str, Any], expected_components: Any
+    prediction: dict[str, Any], expected_components: Any, change: dict[str, Any]
 ) -> bool:
     if not isinstance(expected_components, list):
         return False
@@ -143,7 +143,9 @@ def _evidence_is_supported(
         if matched != known_expected:
             return False
         if "configuration_evaluation" in evidence:
-            return _configuration_evidence_is_supported(prediction, evidence, matched)
+            return _configuration_evidence_is_supported(
+                prediction, evidence, matched, change
+            )
         if decision == "review_required":
             return bool(matched or evidence.get("excluded_software"))
         if decision == "no_review":
@@ -169,7 +171,10 @@ def _evidence_is_supported(
 
 
 def _configuration_evidence_is_supported(
-    prediction: dict[str, Any], evidence: dict[str, Any], matched: set[str]
+    prediction: dict[str, Any],
+    evidence: dict[str, Any],
+    matched: set[str],
+    change: dict[str, Any],
 ) -> bool:
     evaluation = evidence.get("configuration_evaluation")
     if not isinstance(evaluation, dict):
@@ -182,6 +187,10 @@ def _configuration_evidence_is_supported(
         return False
     if evidence.get("applicability_unknown") is not (applicability == "UNKNOWN"):
         return False
+    if "cve_update" in change or "cve_update" in evidence:
+        return _configuration_update_evidence_is_supported(
+            prediction, evidence, matched, change, configurations, applicability
+        )
 
     decision = prediction["decision"]
     if applicability == "UNKNOWN":
@@ -210,6 +219,118 @@ def _configuration_evidence_is_supported(
     if decision == "no_review":
         return True
     return decision == "review_required" and bool(existing_references)
+
+
+def _configuration_update_evidence_is_supported(
+    prediction: dict[str, Any],
+    evidence: dict[str, Any],
+    matched: set[str],
+    change: dict[str, Any],
+    configurations: list[Any],
+    applicability: str,
+) -> bool:
+    if "cve_update" not in change or evidence.get("cve_update") != change["cve_update"]:
+        return False
+    # Imported lazily to avoid the nvd_update/baseline import cycle.
+    from .nvd_update import validate_cve_update
+
+    try:
+        validate_cve_update(change)
+    except (InputError, KeyError, TypeError, ValueError):
+        return False
+
+    existing_references = evidence.get("existing_vulnerability_references") or []
+    if not isinstance(existing_references, list):
+        return False
+    on_target = any(
+        isinstance(reference, dict) and reference.get("target_component") in matched
+        for reference in existing_references
+    )
+    update = change["cve_update"]
+    status_difference = next(
+        (
+            item
+            for item in update["changes"]
+            if item["field"] == "vulnerability_status"
+        ),
+        None,
+    )
+    rejection_transition = bool(
+        status_difference
+        and status_difference["before"] != "Rejected"
+        and status_difference["after"] == "Rejected"
+    )
+
+    if applicability == "UNKNOWN":
+        if matched or (
+            configurations
+            and all(_configuration_is_negative(configuration) for configuration in configurations)
+        ):
+            return False
+    elif applicability == "APPLICABLE":
+        if not matched:
+            return False
+    elif (
+        matched
+        or not configurations
+        or not all(_configuration_is_negative(configuration) for configuration in configurations)
+    ):
+        return False
+
+    rationale = prediction.get("rationale")
+    if not isinstance(rationale, str) or not rationale.strip():
+        return False
+    normalized_rationale = rationale.lower()
+    if rejection_transition and existing_references:
+        expected_decision = "review_required"
+        rationale_supported = "reject" in normalized_rationale and (
+            "conflict" in normalized_rationale or "referenc" in normalized_rationale
+        )
+    elif applicability == "UNKNOWN":
+        expected_decision = "unresolved"
+        rationale_supported = "unknown" in normalized_rationale
+    elif applicability == "NOT_APPLICABLE" and existing_references:
+        expected_decision = "review_required"
+        rationale_supported = "conflict" in normalized_rationale and (
+            "not_applicable" in normalized_rationale
+            or "not applicable" in normalized_rationale
+            or "negative" in normalized_rationale
+        )
+    elif applicability == "APPLICABLE" and on_target:
+        if update["change_class"] == "content_updated":
+            expected_decision = "review_required"
+            category_names = {
+                "vulnerability_status": ("vulnerability status", "vulnerability_status"),
+                "cvss": ("cvss",),
+                "cisa": ("cisa",),
+                "descriptions": ("description",),
+                "configurations": ("configuration",),
+            }
+            rationale_supported = all(
+                any(name in normalized_rationale for name in category_names[field])
+                for field in update["changed_fields"]
+                if field != "last_modified"
+            )
+        else:
+            expected_decision = "no_review"
+            rationale_supported = (
+                "on-target" in normalized_rationale
+                and "no content-triggered review" in normalized_rationale
+            )
+    elif applicability == "APPLICABLE":
+        expected_decision = "review_required"
+        rationale_supported = (
+            "off-target" in normalized_rationale
+            if existing_references
+            else "new cve" in normalized_rationale
+        )
+    else:
+        expected_decision = "no_review"
+        rationale_supported = (
+            "not_applicable" in normalized_rationale
+            or "not applicable" in normalized_rationale
+        ) and "no tara reference" in normalized_rationale
+    return prediction["decision"] == expected_decision and rationale_supported
 
 
 def _configuration_is_negative(configuration: Any) -> bool:

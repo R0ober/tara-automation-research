@@ -1,0 +1,13 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2099-0001",
+        "lastModified": "2026-01-02T00:00:00.000",
+        "vulnStatus": "Analyzed",
+        "metrics": {"ssvcV203": {"exploitation": "none"}},
+        "descriptions": [{"lang": "en", "value": "CVSS pair."}]
+      }
+    }
+  ]
+}

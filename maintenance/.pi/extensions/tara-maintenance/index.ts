@@ -26,6 +26,7 @@ const PATH_FIELDS: Record<string, true> = {
 
 const RUNNING_REASON =
 	"This identical TARA analysis is already running. Wait for its tool result.";
+const OMITTED_UPDATE_DETAIL = "[omitted; see complete authoritative JSON report]";
 
 function invocationSignature(input: Record<string, unknown>, cwd: string): string {
 	const normalized = Object.entries(input)
@@ -52,40 +53,76 @@ function recommendationIndex(report: Record<string, unknown>): string {
 			: [];
 		const matchedBy = [...new Set(matched)].sort().join(",") || "none";
 		const subject = recommendation.vulnerability_id || recommendation.component_id || "";
-		return `- ${recommendation.change_id} | ${subject} | ${recommendation.decision} | matched_by: ${matchedBy}`;
+		const row =
+			`- ${recommendation.change_id} | ${subject} | ${recommendation.decision} | ` +
+			`matched_by: ${matchedBy}`;
+		const update = evidence.cve_update;
+		if (!update || typeof update !== "object" || Array.isArray(update)) return row;
+		const typedUpdate = update as Record<string, unknown>;
+		const previous = (typedUpdate.previous_source_snapshot || {}) as Record<string, unknown>;
+		const current = (typedUpdate.current_source_snapshot || {}) as Record<string, unknown>;
+		const changes = Array.isArray(typedUpdate.changes) ? typedUpdate.changes : [];
+		return [
+			row,
+			`  cve_update | change_class: ${typedUpdate.change_class} | ` +
+				`changed_fields: ${JSON.stringify(typedUpdate.changed_fields)} | ` +
+				`raw_snapshots_differ: ${typedUpdate.raw_snapshots_differ} | ` +
+				`before_after: ${OMITTED_UPDATE_DETAIL}`,
+			`  previous_source_snapshot | snapshot_id: ${previous.snapshot_id} | sha256: ${previous.sha256}`,
+			`  current_source_snapshot | snapshot_id: ${current.snapshot_id} | sha256: ${current.sha256}`,
+			...changes.map((rawChange) => {
+				const change = rawChange as Record<string, unknown>;
+				return (
+					`  change | field: ${change.field} | operation: ${change.operation} | ` +
+					`policy: ${change.policy}`
+				);
+			}),
+		].join("\n");
 	});
 	return `Complete recommendation index (${rows.length}):\n${rows.join("\n")}`;
 }
 
-function compactReport(report: Record<string, unknown>): string {
+export function compactReport(report: Record<string, unknown>): string {
 	const recommendations = Array.isArray(report.recommendations) ? report.recommendations : [];
 	const compacted = recommendations.map((raw) => {
 		const recommendation = raw as Record<string, unknown>;
 		const evidence = (recommendation.evidence || {}) as Record<string, unknown>;
 		const evaluation = evidence.configuration_evaluation;
-		if (!evaluation || typeof evaluation !== "object" || Array.isArray(evaluation)) {
-			return recommendation;
+		const update = evidence.cve_update;
+		const hasEvaluation =
+			!!evaluation && typeof evaluation === "object" && !Array.isArray(evaluation);
+		const hasUpdate = !!update && typeof update === "object" && !Array.isArray(update);
+		if (!hasEvaluation && !hasUpdate) return recommendation;
+
+		const compactedEvidence = { ...evidence };
+		if (hasEvaluation) {
+			const typedEvaluation = evaluation as Record<string, unknown>;
+			const configurations = Array.isArray(typedEvaluation.configurations)
+				? typedEvaluation.configurations.map((rawConfiguration) => {
+						const configuration = rawConfiguration as Record<string, unknown>;
+						const nodes = Array.isArray(configuration.nodes)
+							? configuration.nodes.map((rawNode) => {
+									const { rules: _rules, ...nodeSummary } = rawNode as Record<string, unknown>;
+									return nodeSummary;
+								})
+							: configuration.nodes;
+						return { ...configuration, nodes };
+					})
+				: typedEvaluation.configurations;
+			compactedEvidence.configuration_evaluation = { ...typedEvaluation, configurations };
 		}
-		const typedEvaluation = evaluation as Record<string, unknown>;
-		const configurations = Array.isArray(typedEvaluation.configurations)
-			? typedEvaluation.configurations.map((rawConfiguration) => {
-					const configuration = rawConfiguration as Record<string, unknown>;
-					const nodes = Array.isArray(configuration.nodes)
-						? configuration.nodes.map((rawNode) => {
-								const { rules: _rules, ...nodeSummary } = rawNode as Record<string, unknown>;
-								return nodeSummary;
-							})
-						: configuration.nodes;
-					return { ...configuration, nodes };
-				})
-			: typedEvaluation.configurations;
-		return {
-			...recommendation,
-			evidence: {
-				...evidence,
-				configuration_evaluation: { ...typedEvaluation, configurations },
-			},
-		};
+		if (hasUpdate) {
+			const typedUpdate = update as Record<string, unknown>;
+			const changes = Array.isArray(typedUpdate.changes)
+				? typedUpdate.changes.map((rawChange) => ({
+						...(rawChange as Record<string, unknown>),
+						before: OMITTED_UPDATE_DETAIL,
+						after: OMITTED_UPDATE_DETAIL,
+					}))
+				: typedUpdate.changes;
+			compactedEvidence.cve_update = { ...typedUpdate, changes };
+		}
+		return { ...recommendation, evidence: compactedEvidence };
 	});
 	return JSON.stringify({ ...report, recommendations: compacted }, null, 2);
 }
@@ -120,12 +157,15 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 		name: "tara_maintenance",
 		label: "TARA maintenance",
 		description:
-			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Evaluates NVD configuration AND/OR/negation, vulnerable products, required platforms, exact/wildcard CPEs, and numeric version ranges. Inventory mode defaults to open, so absent software is unknown rather than presumed absent; closed requires an explicit complete-inventory declaration. Does not fetch feeds or update risk ratings.",
+			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Evaluates NVD configuration AND/OR/negation, vulnerable products, required platforms, exact/wildcard CPEs, and numeric version ranges. Compared NVD CVEs include evidence.cve_update with update class, ordered field operations/policies, and previous/current snapshot provenance. Compacted output omits detailed configuration rules and update before/after values; the returned complete report path identifies the authoritative JSON. Inventory mode defaults to open, so absent software is unknown rather than presumed absent; closed requires an explicit complete-inventory declaration. Does not fetch feeds or update risk ratings.",
 		promptSnippet: "Triage TARA vulnerability and component changes with inspectable evidence",
 		promptGuidelines: [
 			"Use tara_maintenance when the user asks whether new vulnerabilities or component changes require review of an existing TARA.",
 			"Preserve tara_maintenance decisions verbatim; do not reclassify unresolved cases as no_review or invent missing applicability evidence.",
 			"When presenting tara_maintenance results, identify the matched components, existing attack steps, or missing mappings that support each recommendation.",
+			"For compared NVD CVEs, explain evidence.cve_update using its change_class, changed_fields, per-field operations/policies, and snapshot provenance; never infer an update from prose or a hash difference alone.",
+			"When detailed evidence is compacted, use the returned complete report path as the authoritative JSON source. Omitted before/after values do not mean unchanged; do not reconstruct or invent them.",
+			"Use a completed tool result to answer. Repeat the same call only when the user explicitly requests another run or the inputs change; do not rerun just to inspect compacted evidence.",
 			"Inventory mode defaults to open. Use closed only when the architecture explicitly declares a complete item software inventory with resolved product aliases; platform matches and missing software must not be presented as vulnerable-component matches.",
 		],
 		parameters: Type.Object(
@@ -197,8 +237,9 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 				: truncation.content;
 			if (truncation.truncated) {
 				text +=
-					`\n\n[Detailed rule and inventory-entry evidence was compacted. ` +
-					`Complete report: ${outputPath}]`;
+					`\n\n[Detailed rule, inventory-entry, and NVD update before/after evidence was compacted. ` +
+					`Complete report: ${outputPath}]\n` +
+					"Answer from this completed result now. Do not call tara_maintenance again for the same inputs unless the user explicitly requests another run or the inputs change.";
 			} else if (outputPath) {
 				text += `\n\n[Complete report: ${outputPath}]`;
 			}

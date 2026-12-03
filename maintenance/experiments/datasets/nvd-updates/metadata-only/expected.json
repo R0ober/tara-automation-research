@@ -1,0 +1,7 @@
+{
+  "fixture_origin": "synthetic; not actual NVD history",
+  "change_class": "metadata_only",
+  "changed_fields": ["last_modified"],
+  "policies": {"last_modified": "record_only"},
+  "final_decision": "no_review"
+}
