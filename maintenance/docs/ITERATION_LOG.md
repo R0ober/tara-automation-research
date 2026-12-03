@@ -164,9 +164,13 @@ safety coverage without changing the eight-record expected labels.
 
 ### Observed verification on 2026-12-03
 
-- Python: 215 tests passed. Node/Pi runner and extension: 13 tests passed.
-- All eight synthetic update pairs matched expected update classes and ordered
-  changed fields. The combined real-CLI smoke detected all six fields, produced
+- Python: 226 tests passed. Node/Pi runner and extension: 13 tests passed.
+- All eight synthetic update pairs matched expected update classes, ordered
+  changed fields, policies, and `final_decision` through public diff plus
+  `evaluate_changes`. All 16 raw files have verified hashes, IDs, modification
+  timestamps, and `published` fields. New-overlay permissions are 0644 and
+  existing target modes are preserved; non-finite JSON numbers are rejected.
+- The combined real-CLI smoke detected all six fields, produced
   Rejected-reference `review_required`, preserved complete update evidence, and
   reconstructed the original TARA exactly after removing the overlay.
 - Existing offline evaluations remained 12/12 synthetic decisions/evidence with

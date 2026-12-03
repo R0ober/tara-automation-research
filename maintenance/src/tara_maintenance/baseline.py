@@ -63,6 +63,98 @@ def load_json(path: str | Path) -> JsonObject:
     return value
 
 
+def _configuration_update_decision(
+    change: JsonObject,
+    applicability: str,
+    matched_component_ids: set[str],
+    existing_references: list[JsonObject],
+) -> tuple[str, str]:
+    """Return the canonical decision and rationale for a validated CVE update."""
+
+    update = change["cve_update"]
+    status_difference = next(
+        (
+            item
+            for item in update["changes"]
+            if item["field"] == "vulnerability_status"
+        ),
+        None,
+    )
+    rejection_transition = bool(
+        status_difference
+        and status_difference["before"] != "Rejected"
+        and status_difference["after"] == "Rejected"
+    )
+    on_target = any(
+        reference.get("target_component") in matched_component_ids
+        for reference in existing_references
+    )
+
+    if rejection_transition and existing_references:
+        decision = "review_required"
+        rationale = (
+            f"{change['cve_id']} transitioned to Rejected while it is still "
+            "referenced by the TARA; review the conflicting reference."
+        )
+    elif applicability == "UNKNOWN":
+        decision = "unresolved"
+        rationale = (
+            "Configuration evidence is incomplete or unsupported; current "
+            "applicability to the item remains UNKNOWN."
+        )
+    elif applicability == "NOT_APPLICABLE" and existing_references:
+        decision = "review_required"
+        rationale = (
+            f"{change['cve_id']} is referenced by the TARA, but current "
+            "configuration applicability is NOT_APPLICABLE; review the conflict."
+        )
+    elif applicability == "APPLICABLE" and on_target:
+        if update["change_class"] == "content_updated":
+            categories = {
+                "vulnerability_status": "vulnerability status",
+                "cvss": "CVSS",
+                "cisa": "CISA",
+                "descriptions": "descriptions",
+                "configurations": "configurations",
+            }
+            changed_categories = ", ".join(
+                categories[field]
+                for field in update["changed_fields"]
+                if field in categories
+            )
+            decision = "review_required"
+            rationale = (
+                f"NVD content update changed {changed_categories} for an "
+                "applicable CVE with an on-target TARA reference; analyst "
+                "review is required."
+            )
+        else:
+            decision = "no_review"
+            rationale = (
+                f"{change['cve_id']} has an on-target TARA reference and the "
+                "comparison contains no content-triggered review."
+            )
+    elif applicability == "APPLICABLE":
+        decision = "review_required"
+        if existing_references:
+            rationale = (
+                f"{change['cve_id']} is applicable, but its existing TARA "
+                "references are off-target for every positively matched component."
+            )
+        else:
+            rationale = (
+                f"{change['cve_id']} is an applicable new CVE with affirmative "
+                "vulnerable-product evidence and no on-target TARA reference."
+            )
+    else:
+        decision = "no_review"
+        rationale = (
+            "The current configuration expression is NOT_APPLICABLE for the "
+            "supplied architecture and inventory, and no TARA reference exists."
+        )
+    return decision, rationale
+
+
 def evaluate_changes(
     tara: JsonObject, architecture: JsonObject, changes: JsonObject, *, inventory_mode: str = "open"
 ) -> JsonObject:
@@ -255,7 +347,16 @@ class MaintenanceBaseline:
             # Imported lazily because nvd_update shares this module's InputError.
             from .nvd_update import validate_cve_update
 
-            validate_cve_update(change)
+            try:
+                validate_cve_update(change)
+            except InputError as error:
+                change_id = change.get("change_id")
+                context = (
+                    f"Change {change_id} at index {position}"
+                    if isinstance(change_id, str) and change_id.strip()
+                    else f"Change at index {position}"
+                )
+                raise InputError(f"{context}: {error}") from error
         for field in ("change_id", "type", "source"):
             if not isinstance(change.get(field), str) or not change[field].strip():
                 raise InputError(
@@ -466,96 +567,27 @@ class MaintenanceBaseline:
         evidence["related_threat_scenarios"] = self._related_scenarios(matched_mapping)
         evidence["related_attack_steps"] = self._related_attacks(matched_mapping)
 
-        existing_references = self._deduplicate_references(
-            self._cve_attacks.get(change["cve_id"], [])
-        )
+        existing_references = [
+            reference.as_dict()
+            for reference in self._deduplicate_references(
+                self._cve_attacks.get(change["cve_id"], [])
+            )
+        ]
         if existing_references:
-            evidence["existing_vulnerability_references"] = [
-                reference.as_dict() for reference in existing_references
-            ]
+            evidence["existing_vulnerability_references"] = existing_references
         applicable_references = [
             reference
             for reference in existing_references
-            if reference.target_component in matched_components
+            if reference.get("target_component") in matched_components
         ]
         if "cve_update" in change:
-            update = change["cve_update"]
-            evidence["cve_update"] = deepcopy(update)
-            status_difference = next(
-                (
-                    item
-                    for item in update["changes"]
-                    if item["field"] == "vulnerability_status"
-                ),
-                None,
+            evidence["cve_update"] = deepcopy(change["cve_update"])
+            decision, rationale = _configuration_update_decision(
+                change,
+                evaluation.applicability,
+                matched_components,
+                existing_references,
             )
-            rejection_transition = bool(
-                status_difference
-                and status_difference["before"] != "Rejected"
-                and status_difference["after"] == "Rejected"
-            )
-            if rejection_transition and existing_references:
-                decision = "review_required"
-                rationale = (
-                    f"{change['cve_id']} transitioned to Rejected while it is still "
-                    "referenced by the TARA; review the conflicting reference."
-                )
-            elif evaluation.applicability == "UNKNOWN":
-                decision = "unresolved"
-                rationale = (
-                    "Configuration evidence is incomplete or unsupported; current "
-                    "applicability to the item remains UNKNOWN."
-                )
-            elif evaluation.applicability == "NOT_APPLICABLE" and existing_references:
-                decision = "review_required"
-                rationale = (
-                    f"{change['cve_id']} is referenced by the TARA, but current "
-                    "configuration applicability is NOT_APPLICABLE; review the conflict."
-                )
-            elif evaluation.applicability == "APPLICABLE" and applicable_references:
-                if update["change_class"] == "content_updated":
-                    categories = {
-                        "vulnerability_status": "vulnerability status",
-                        "cvss": "CVSS",
-                        "cisa": "CISA",
-                        "descriptions": "descriptions",
-                        "configurations": "configurations",
-                    }
-                    changed_categories = ", ".join(
-                        categories[field]
-                        for field in update["changed_fields"]
-                        if field in categories
-                    )
-                    decision = "review_required"
-                    rationale = (
-                        f"NVD content update changed {changed_categories} for an "
-                        "applicable CVE with an on-target TARA reference; analyst "
-                        "review is required."
-                    )
-                else:
-                    decision = "no_review"
-                    rationale = (
-                        f"{change['cve_id']} has an on-target TARA reference and the "
-                        "comparison contains no content-triggered review."
-                    )
-            elif evaluation.applicability == "APPLICABLE":
-                decision = "review_required"
-                if existing_references:
-                    rationale = (
-                        f"{change['cve_id']} is applicable, but its existing TARA "
-                        "references are off-target for every positively matched component."
-                    )
-                else:
-                    rationale = (
-                        f"{change['cve_id']} is an applicable new CVE with affirmative "
-                        "vulnerable-product evidence and no on-target TARA reference."
-                    )
-            else:
-                decision = "no_review"
-                rationale = (
-                    "The current configuration expression is NOT_APPLICABLE for the "
-                    "supplied architecture and inventory, and no TARA reference exists."
-                )
         elif evaluation.applicability == "APPLICABLE":
             if applicable_references:
                 decision = "no_review"

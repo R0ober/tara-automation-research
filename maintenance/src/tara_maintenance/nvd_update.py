@@ -6,6 +6,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -84,6 +85,17 @@ ASCII_UPPER = str.maketrans(
 
 def _ascii_upper(value: str) -> str:
     return value.translate(ASCII_UPPER)
+
+
+def _validate_finite_json_numbers(value: object, label: str) -> None:
+    if isinstance(value, float) and not math.isfinite(value):
+        raise InputError(f"{label} contains a non-finite JSON number")
+    if isinstance(value, Mapping):
+        for item in value.values():
+            _validate_finite_json_numbers(item, label)
+    elif isinstance(value, list):
+        for item in value:
+            _validate_finite_json_numbers(item, label)
 
 
 def _single_cve(document: object, label: str) -> tuple[JsonObject, str]:
@@ -350,6 +362,9 @@ def diff_nvd_snapshots(
 ) -> JsonObject:
     """Return the current normalized change with deterministic update evidence."""
 
+    _validate_finite_json_numbers(previous_document, "Previous NVD document")
+    _validate_finite_json_numbers(current_document, "Current NVD document")
+
     previous_input, previous_snapshot = _input_provenance(previous_provenance, "Previous")
     current_input, current_snapshot = _input_provenance(current_provenance, "Current")
     previous = copy.deepcopy(previous_document)
@@ -369,9 +384,7 @@ def diff_nvd_snapshots(
     current_views["configurations"] = current_changes[0]["configurations"]
 
     change = current_changes[0]
-    if current_views["cisa"] is None:
-        change.pop("cisa", None)
-    else:
+    if current_views["cisa"] is not None:
         change["cisa"] = copy.deepcopy(current_views["cisa"])
 
     differences = []
@@ -695,11 +708,21 @@ def _load_verified_input(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tara-maintenance-nvd-diff")
-    parser.add_argument("--previous", required=True)
-    parser.add_argument("--previous-manifest", required=True)
-    parser.add_argument("--current", required=True)
-    parser.add_argument("--current-manifest", required=True)
-    parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--previous", required=True, help="Path to the previous NVD CVE JSON snapshot"
+    )
+    parser.add_argument(
+        "--previous-manifest", required=True, help="Manifest verifying the previous snapshot"
+    )
+    parser.add_argument(
+        "--current", required=True, help="Path to the current NVD CVE JSON snapshot"
+    )
+    parser.add_argument(
+        "--current-manifest", required=True, help="Manifest verifying the current snapshot"
+    )
+    parser.add_argument(
+        "--output", required=True, help="Path for the output change JSON document"
+    )
     args = parser.parse_args(argv)
     previous = Path(args.previous)
     previous_manifest = Path(args.previous_manifest)
@@ -726,7 +749,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             previous_provenance=previous_provenance,
             current_provenance=current_provenance,
         )
-        rendered = json.dumps({"changes": [change]}, indent=2, ensure_ascii=False) + "\n"
+        try:
+            rendered = json.dumps(
+                {"changes": [change]}, indent=2, ensure_ascii=False, allow_nan=False
+            ) + "\n"
+        except ValueError as exc:
+            raise InputError(f"Cannot render diff output as standard JSON: {exc}") from exc
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(rendered, encoding="utf-8")
     except (InputError, OSError, UnicodeError) as exc:

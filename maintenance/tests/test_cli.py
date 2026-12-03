@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -129,6 +130,31 @@ class CommandLineTests(unittest.TestCase):
             report = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(report["recommendations"][0]["decision"], "review_required")
             self.assertEqual(report["summary"]["review_required"], 1)
+
+    def test_new_report_and_overlay_have_matching_permissions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            tara_output = input_dir / "reviewed-tara.json"
+
+            status, stderr = self.run_main(input_dir, output, tara_output)
+
+            self.assertEqual(status, 0, stderr)
+            self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE(tara_output.stat().st_mode), 0o644)
+
+    def test_replacing_overlay_preserves_existing_permissions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            input_dir = Path(temporary_directory)
+            output = input_dir / "report.json"
+            tara_output = input_dir / "reviewed-tara.json"
+            tara_output.write_text('{"previous": true}\n', encoding="utf-8")
+            tara_output.chmod(0o640)
+
+            status, stderr = self.run_main(input_dir, output, tara_output)
+
+            self.assertEqual(status, 0, stderr)
+            self.assertEqual(stat.S_IMODE(tara_output.stat().st_mode), 0o640)
 
     def test_invalid_inventory_mode_is_an_argparse_error_without_output(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

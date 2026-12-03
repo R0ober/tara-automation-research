@@ -3,6 +3,7 @@
     {
       "cve": {
         "id": "CVE-2099-0001",
+        "published": "2026-01-01T00:00:00.000",
         "lastModified": "2026-01-02T00:00:00.000",
         "vulnStatus": "Analyzed",
         "descriptions": [{"lang": "en", "value": "Configuration pair."}],
@@ -14,7 +15,7 @@
                 "cpeMatch": [
                   {
                     "vulnerable": true,
-                    "criteria": "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+                    "criteria": "cpe:2.3:a:acme:widget:*:*:*:*:*:*:*:*",
                     "matchCriteriaId": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"
                   }
                 ]

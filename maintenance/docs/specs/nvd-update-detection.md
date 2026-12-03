@@ -817,11 +817,11 @@ The CLI is:
 
 ```bash
 tara-maintenance-nvd-diff \
-  --previous experiments/datasets/nvd-updates/previous.json \
-  --previous-manifest experiments/datasets/nvd-updates/previous-manifest.json \
-  --current experiments/datasets/nvd-updates/current.json \
-  --current-manifest experiments/datasets/nvd-updates/current-manifest.json \
-  --output data/changes.json
+  --previous experiments/datasets/nvd-updates/combined/previous.json \
+  --previous-manifest experiments/datasets/nvd-updates/manifest.json \
+  --current experiments/datasets/nvd-updates/combined/current.json \
+  --current-manifest experiments/datasets/nvd-updates/manifest.json \
+  --output output/nvd-update-changes.json
 ```
 
 It verifies both raw inputs against their manifests, calls the pure comparator,

@@ -13,7 +13,7 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
-from tara_maintenance import InputError, load_json
+from tara_maintenance import InputError, evaluate_changes, load_json
 from tara_maintenance.baseline import JsonObject
 from tara_maintenance.nvd_update import (
     diff_nvd_snapshots,
@@ -161,6 +161,46 @@ def fixture_change(name: str) -> JsonObject:
     )
 
 
+def evaluation_architecture() -> JsonObject:
+    return {
+        "item_definition": {"item_id": "ITEM-NVD-UPDATES"},
+        "components": [
+            {
+                "component_id": "COMP-APP",
+                "name": "Application",
+                "hosted_software": [
+                    {
+                        "name": "Widget",
+                        "version": "1.0",
+                        "cpe": "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*",
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def evaluation_tara() -> JsonObject:
+    return {
+        "tara_metadata": {
+            "document_id": "TARA-NVD-UPDATES",
+            "version": "1",
+            "item_id": "ITEM-NVD-UPDATES",
+        },
+        "threat_scenarios_and_attack_trees": [
+            {
+                "threat_scenario_id": "TS-NVD-UPDATES",
+                "attack_tree": {
+                    "node_id": "LEAF-NVD-UPDATES",
+                    "title": "Synthetic on-target vulnerability reference",
+                    "target_component": "COMP-APP",
+                    "vulnerability_reference": "CVE-2099-0001",
+                },
+            }
+        ],
+    }
+
+
 class NvdUpdateFixtureTests(unittest.TestCase):
     def test_all_synthetic_pairs_match_expected_public_changes(self) -> None:
         names = (
@@ -186,6 +226,13 @@ class NvdUpdateFixtureTests(unittest.TestCase):
                     expected["policies"],
                 )
                 self.assertIsNone(validate_cve_update(change))
+                report = evaluate_changes(
+                    evaluation_tara(), evaluation_architecture(), {"changes": [change]}
+                )
+                self.assertEqual(report["summary"]["total"], 1)
+                self.assertEqual(
+                    report["recommendations"][0]["decision"], expected["final_decision"]
+                )
                 self.assertEqual(change["source_snapshot"], update["current_source_snapshot"])
                 self.assertEqual(
                     set(update["previous_source_snapshot"]),
@@ -579,6 +626,19 @@ class NvdFieldDetectionTests(unittest.TestCase):
                 current["vulnerabilities"][0]["cve"]["descriptions"] = [{"lang": "en", "value": after}]
                 self.assertEqual(compare(previous, current)["cve_update"]["changed_fields"], ["descriptions"])
 
+    def test_description_language_only_change_is_detected(self) -> None:
+        previous = make_document()
+        current = copy.deepcopy(previous)
+        current["vulnerabilities"][0]["cve"]["descriptions"] = [
+            {"lang": "de", "value": "Synthetic description."}
+        ]
+        change = compare(previous, current)
+        self.assertEqual(change["cve_update"]["changed_fields"], ["descriptions"])
+        self.assertEqual(
+            change["cve_update"]["changes"][0]["after"],
+            [{"lang": "de", "value": "Synthetic description."}],
+        )
+
     def test_non_english_multilanguage_and_duplicate_descriptions(self) -> None:
         previous = fixture_change("descriptions")
         entry = previous["cve_update"]["changes"][0]
@@ -681,6 +741,34 @@ class NvdRawValidationTests(unittest.TestCase):
                 with self.assertRaises(InputError):
                     compare(previous, make_document())
 
+    def test_current_side_raw_validation_errors_are_rejected(self) -> None:
+        cases = (
+            (("lastModified",), DELETE),
+            (("metrics",), []),
+            (("cisaActionDue",), None),
+            (("descriptions",), DELETE),
+            (("configurations",), [None]),
+        )
+        for path, value in cases:
+            with self.subTest(path=path):
+                current = make_document()
+                alter(current, ("vulnerabilities", 0, "cve", *path), value)
+                with self.assertRaises(InputError):
+                    compare(make_document(), current)
+
+    def test_nonfinite_numbers_are_rejected_by_the_public_api(self) -> None:
+        for side in ("previous", "current"):
+            for value in (float("nan"), float("inf"), float("-inf"), float("1e400")):
+                with self.subTest(side=side, value=value):
+                    previous = make_document()
+                    current = make_document()
+                    document = previous if side == "previous" else current
+                    document["vulnerabilities"][0]["cve"]["metrics"] = {
+                        "cvssMetricV31": [{"cvssData": {"baseScore": value}}]
+                    }
+                    with self.assertRaisesRegex(InputError, "non-finite JSON number"):
+                        compare(previous, current)
+
     def test_configuration_errors_are_not_stringified_or_dropped(self) -> None:
         cases = (
             (("configurations",), None),
@@ -723,6 +811,18 @@ class NvdRawValidationTests(unittest.TestCase):
                 current_provenance=provenance("current", "A" * 64),
             )
 
+    def test_metadata_only_change_with_equal_hashes_is_rejected(self) -> None:
+        previous = make_document()
+        current = copy.deepcopy(previous)
+        current["vulnerabilities"][0]["cve"]["lastModified"] = "2026-02-01T00:00:00.000"
+        with self.assertRaisesRegex(InputError, "Equal snapshot SHA-256"):
+            diff_nvd_snapshots(
+                previous,
+                current,
+                previous_provenance=provenance("previous", "a" * 64),
+                current_provenance=provenance("current", "A" * 64),
+            )
+
 
 class ClosedCveUpdateValidationTests(unittest.TestCase):
     def valid_change(self, field: str = "vulnerability_status") -> JsonObject:
@@ -754,6 +854,14 @@ class ClosedCveUpdateValidationTests(unittest.TestCase):
                 invalid = copy.deepcopy(valid)
                 mutate(invalid)
                 self.assert_invalid(invalid)
+
+    def test_configurations_and_legacy_applicability_cannot_be_mixed(self) -> None:
+        invalid = self.valid_change("configurations")
+        self.assertIn("configurations", invalid)
+        invalid["affected_cpes"] = ["cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*"]
+        with self.assertRaisesRegex(InputError, "mixed with legacy"):
+            validate_cve_update(invalid)
+        self.assertIn("configurations", invalid)
 
     def test_closed_update_and_snapshot_keys_types_and_classes(self) -> None:
         valid = self.valid_change()
@@ -1044,21 +1152,25 @@ class NvdDiffCommandLineTests(unittest.TestCase):
         )
 
     def test_one_manifest_can_supply_both_records_regardless_of_record_order(self) -> None:
-        paths = {
-            "previous": UPDATE_DIR / "no-change" / "previous.json",
-            "current": UPDATE_DIR / "no-change" / "current.json",
-            "previous_manifest": UPDATE_DIR / "manifest.json",
-            "current_manifest": UPDATE_DIR / "manifest.json",
-            "output": self.directory / "shared-manifest-output.json",
+        paths = self.make_case("record-order")
+        previous_manifest = load_json(paths["previous_manifest"])
+        current_manifest = load_json(paths["current_manifest"])
+        manifest = {
+            "dataset_id": "shared-record-order",
+            "records": [previous_manifest["records"][0], current_manifest["records"][0]],
         }
-        status, error = self.run_main(paths)
-        self.assertEqual(status, 0, error)
-        change = load_json(paths["output"])["changes"][0]
-        self.assertEqual(change["cve_update"]["change_class"], "no_monitored_change")
-        self.assertEqual(
-            change["cve_update"]["previous_source_snapshot"]["snapshot_id"],
-            "nvd-updates-synthetic/no-change/previous.json",
-        )
+        paths["previous_manifest"].write_text(json.dumps(manifest), encoding="utf-8")
+        paths["current_manifest"] = paths["previous_manifest"]
+        first_status, first_error = self.run_main(paths)
+        self.assertEqual(first_status, 0, first_error)
+        first = paths["output"].read_bytes()
+
+        manifest["records"].reverse()
+        paths["previous_manifest"].write_text(json.dumps(manifest), encoding="utf-8")
+        reversed_output = self.directory / "reversed-record-order.json"
+        second_status, second_error = self.run_main(paths, reversed_output)
+        self.assertEqual(second_status, 0, second_error)
+        self.assertEqual(first, reversed_output.read_bytes())
 
     def test_unmatched_duplicate_ambiguous_and_invalid_manifests_create_no_output(self) -> None:
         for name in ("unmatched", "duplicate", "ambiguous"):
@@ -1107,6 +1219,16 @@ class NvdDiffCommandLineTests(unittest.TestCase):
                 self.assertEqual(status, 2)
                 self.assertFalse(paths["output"].exists())
 
+    def test_manifest_lowercase_cve_id_is_accepted(self) -> None:
+        paths = self.make_case("lowercase-manifest-cve")
+        for key in ("previous_manifest", "current_manifest"):
+            manifest = load_json(paths[key])
+            manifest["records"][0]["cve_id"] = "cve-2026-0001"
+            paths[key].write_text(json.dumps(manifest), encoding="utf-8")
+        status, error = self.run_main(paths)
+        self.assertEqual(status, 0, error)
+        self.assertEqual(load_json(paths["output"])["changes"][0]["cve_id"], "CVE-2026-0001")
+
     def test_manifest_cve_id_last_modified_and_raw_hash_mismatches(self) -> None:
         for field, value in (
             ("cve_id", "CVE-2026-9999"),
@@ -1132,6 +1254,39 @@ class NvdDiffCommandLineTests(unittest.TestCase):
                 self.assertIn("collides", error)
                 self.assertEqual(paths[target].read_bytes(), before)
                 self.assertFalse(paths["output"].exists())
+
+    def test_nonfinite_and_overflowing_raw_numbers_create_no_output(self) -> None:
+        for index, token in enumerate(("NaN", "Infinity", "-Infinity", "1e400", "-1e400")):
+            with self.subTest(token=token):
+                current = make_document()
+                current["vulnerabilities"][0]["cve"]["metrics"] = {
+                    "cvssMetricV31": [{"cvssData": {"baseScore": 0}}]
+                }
+                paths = self.make_case(f"nonfinite-{index}", current=current)
+                raw = paths["current"].read_text(encoding="utf-8")
+                paths["current"].write_text(
+                    raw.replace('"baseScore": 0', f'"baseScore": {token}'), encoding="utf-8"
+                )
+                manifest = load_json(paths["current_manifest"])
+                manifest["records"][0]["sha256"] = hashlib.sha256(
+                    paths["current"].read_bytes()
+                ).hexdigest()
+                paths["current_manifest"].write_text(json.dumps(manifest), encoding="utf-8")
+                status, error = self.run_main(paths)
+                self.assertEqual(status, 2)
+                self.assertIn("non-finite JSON number", error)
+                self.assertFalse(paths["output"].exists())
+
+    def test_nonfinite_serialization_failure_is_controlled(self) -> None:
+        paths = self.make_case("nonfinite-serialization")
+        with mock.patch(
+            "tara_maintenance.nvd_update.diff_nvd_snapshots",
+            return_value={"invalid": float("nan")},
+        ):
+            status, error = self.run_main(paths)
+        self.assertEqual(status, 2)
+        self.assertIn("standard JSON", error)
+        self.assertFalse(paths["output"].exists())
 
     def test_preoutput_validation_and_induced_write_failure_return_nonzero(self) -> None:
         paths = self.make_case("invalid-json")

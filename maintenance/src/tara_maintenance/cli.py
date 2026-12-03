@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -124,6 +125,10 @@ def _write_overlay(path: Path, rendered: str) -> None:
     """Write an overlay completely beside its target before replacing it."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        mode = stat.S_IMODE(path.stat().st_mode)
+    except FileNotFoundError:
+        mode = 0o644
     temporary_path: Path | None = None
     try:
         descriptor, temporary_name = tempfile.mkstemp(
@@ -132,6 +137,7 @@ def _write_overlay(path: Path, rendered: str) -> None:
         temporary_path = Path(temporary_name)
         os.close(descriptor)
         temporary_path.write_text(rendered, encoding="utf-8")
+        temporary_path.chmod(mode)
         os.replace(temporary_path, path)
     except (OSError, UnicodeError):
         if temporary_path is not None:

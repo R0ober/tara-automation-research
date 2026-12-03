@@ -345,6 +345,22 @@ class NvdUpdateBaselineTests(unittest.TestCase):
         restored.pop("maintenance_review")
         self.assertEqual(restored, original_tara)
 
+    def test_update_validation_error_includes_change_context_and_cause(self) -> None:
+        for include_change_id in (True, False):
+            change = make_change()
+            change["cve_update"]["schema_version"] = "2.0"
+            if not include_change_id:
+                change.pop("change_id")
+
+            with self.subTest(include_change_id=include_change_id):
+                with self.assertRaises(InputError) as caught:
+                    evaluate_changes(tara(), architecture(), {"changes": [change]})
+                message = str(caught.exception)
+                self.assertIn("index 0", message)
+                if include_change_id:
+                    self.assertIn("UPDATE-1", message)
+                self.assertIsInstance(caught.exception.__cause__, InputError)
+
     def test_wrong_update_context_is_rejected_before_dispatch(self) -> None:
         valid = make_change()
         wrong_source = copy.deepcopy(valid)

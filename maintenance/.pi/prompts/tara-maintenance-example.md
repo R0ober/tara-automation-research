@@ -12,10 +12,6 @@ Do not use `config/maintenance.json` or `data/changes.json` for this command.
 
 The explicit open inventory mode keeps absent software unknown; platform-only
 matches are not vulnerable-component matches.
-For compared NVD CVEs, preserve `evidence.cve_update` update classes, changed
-fields, operations/policies, and snapshot provenance. When detailed evidence is
-compacted, the returned complete report path identifies the authoritative JSON;
-omitted before/after values are not unchanged and must not be reconstructed.
 
 Do not replace the tool with a shell script or a second implementation of the
 rules. After the tool returns:
