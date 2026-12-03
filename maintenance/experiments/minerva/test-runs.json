@@ -1,0 +1,36 @@
+{
+  "image": {
+    "commit": "25f6650",
+    "path": "maintenance/experiments/minerva/maintenance-pi.sif",
+    "size_mb": 672,
+    "built": "2026-12-03"
+  },
+  "runs": [
+    {
+      "run_id": "2026-12-03-tests-1",
+      "slurm_job": "313922",
+      "node": "ganymede",
+      "state": "COMPLETED",
+      "elapsed": "00:00:05",
+      "environment": {"writable_root": false, "umask": "002"},
+      "python": {"tests": 231, "failures": 1},
+      "node": {"tests": 13, "pass": 8, "fail": 5},
+      "outcome": "failed",
+      "findings": [
+        "test_new_report_and_overlay_have_matching_permissions expects mode 0644 and observed 0664 because the container umask is 002.",
+        "Five Node tests create temporary directories under /app/maintenance and fail with EROFS because the image root is read-only."
+      ]
+    },
+    {
+      "run_id": "2026-12-03-tests-2",
+      "slurm_job": "313927",
+      "node": "ganymede",
+      "state": "COMPLETED",
+      "elapsed": "00:00:05",
+      "environment": {"writable_root": "overlay-tmpfs", "umask": "022"},
+      "python": {"tests": 231, "failures": 0},
+      "node": {"tests": 13, "pass": 13, "fail": 0},
+      "outcome": "passed"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "runs": [
+    {
+      "run_id": "2026-11-29-synthetic",
+      "date": "2026-11-29",
+      "scenario": "synthetic",
+      "model": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+      "context_size": null,
+      "outcome": "failed",
+      "failures": [
+        "Final response omitted the row for COMPONENT-001"
+      ],
+      "note": "Model dropped one recommendation row. Recorded context size is not recoverable from the run directory; this run predates the 16384 default.",
+      "run_directory": "run-2026-11-29_01-14-29-q0HywZVL"
+    },
+    {
+      "run_id": "2026-11-30-nvd-1",
+      "date": "2026-11-30",
+      "scenario": "nvd",
+      "model": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+      "context_size": 8192,
+      "outcome": "failed",
+      "failures": [
+        "No final assistant response was recorded",
+        "Final response omitted all eight rows"
+      ],
+      "note": "Prompt (7018 tokens) plus output exceeded the 8192 context window.",
+      "run_directory": "run-2026-11-30_14-09-48-f9DQMK1G"
+    },
+    {
+      "run_id": "2026-11-30-nvd-2",
+      "date": "2026-11-30",
+      "scenario": "nvd",
+      "model": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+      "context_size": 16384,
+      "slurm_job": "307572",
+      "state": "COMPLETED",
+      "elapsed": "00:00:40",
+      "outcome": "passed",
+      "summary": {
+        "total": 8,
+        "review_required": 5,
+        "no_review": 3,
+        "unresolved": 0
+      },
+      "note": "Rebuilt with the larger context window; all eight NVD records and their decisions matched the manual labels.",
+      "run_directory": "run-2026-11-30_14-17-18-CAkD1JzC"
+    }
+  ]
+}

@@ -187,3 +187,34 @@ safety coverage without changing the eight-record expected labels.
 - The update fixtures are not actual NVD history, independent analyst labels,
   or evidence of broad real-world accuracy. Incremental retrieval and automatic
   history discovery remain separate roadmap items.
+
+## Iteration 9: Minerva container test run
+
+### Delivered
+
+- Added a GPU-free container test job (`experiments/minerva/tests.yaml` and
+  `run-tests.sh`) that runs the Python and Node suites on a Minerva compute node
+  inside the same image the agent uses; `maintenance/tests` is now part of the
+  image.
+- Recorded the earlier Minerva agent runs in `experiments/minerva/demo-runs.json`,
+  including both failed attempts and their causes.
+- Recorded both container test runs in `experiments/minerva/test-runs.json`.
+
+### Observed verification on 2026-12-03
+
+- Image rebuilt from `25f6650` (672 MB) with the test suite included.
+- Job 313922 (node `ganymede`, 5 s) completed but did not pass: one Python test
+  expected file mode 0644 and observed 0664 under the container umask 002, and
+  five Node tests could not create temporary directories because the image root
+  is read-only.
+- The test job now runs with `--writable-tmpfs` and an explicit `umask 022`.
+- Job 313927 (same node, 5 s) passed: Python 231 tests and Node 13 tests, no
+  failures.
+
+### Open
+
+- The permission test and the Node temporary-directory tests still assume a
+  writable working directory and umask 022. The job supplies both conditions;
+  making the tests environment-independent is left open.
+- No Minerva run of the synthetic agent scenario has been recorded since the
+  2026-11-29 failure.

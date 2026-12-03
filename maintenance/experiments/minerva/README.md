@@ -48,3 +48,23 @@ ssh minerva 'cat /path/to/your/run/output/example-pi-report.json'
 ```
 
 If the server or Pi run fails, inspect `slurm-<jobid>.log` and `output/server.log` in the remote run directory.
+
+## Container test job
+
+`tests.yaml` runs the Python and Node suites on a Minerva compute node inside the
+same image that runs the agent. It needs no GPU and no model assets.
+
+```bash
+apptainer build --force maintenance/experiments/minerva/maintenance-pi.sif maintenance/experiments/minerva/maintenance-pi.def
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/tests.yaml
+```
+
+The job writes `output/python-tests.txt` and `output/node-tests.txt` into the run
+directory and prints the tails to the Slurm log.
+
+## Observed runs
+
+`demo-runs.json` records the agent runs executed on Minerva, including the two
+failed attempts and their causes; `test-runs.json` records the container test
+jobs and the environment assumptions they exposed. Rebuild the image from the recorded commit
+before comparing results.

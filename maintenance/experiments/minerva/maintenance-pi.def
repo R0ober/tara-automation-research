@@ -7,6 +7,7 @@ From: node:22-bookworm-slim
     maintenance/scripts /app/maintenance/scripts
     maintenance/config /app/maintenance/config
     maintenance/examples /app/maintenance/examples
+    maintenance/tests /app/maintenance/tests
     maintenance/experiments /app/maintenance/experiments
     maintenance/.pi /app/maintenance/.pi
     shared /app/shared
