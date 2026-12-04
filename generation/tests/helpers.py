@@ -79,3 +79,20 @@ def tool_call(name: str, call_id: str = "call", **args) -> AIMessage:
     """A model reply that calls one tool. Answers are tool calls too, named
     after the answer schema (for example ``FunctionCandidates``)."""
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
+
+
+def tree_node(node_id: str, node_type: str, parent: str | None = None, **fields) -> dict:
+    """An attack tree node as the model must send it: every field present, empty ones null."""
+    return {
+        "node_id": node_id,
+        "parent_node_id": parent,
+        "node_type": node_type,
+        "sequence_order": 0,
+        "description": f"Step {node_id}",
+        "component_id": None,
+        "entry_point": None,
+        "evidence": None,
+        "feasibility": None,
+        "assumptions": [],
+        **fields,
+    }

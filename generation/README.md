@@ -5,6 +5,8 @@ Generates the first steps of a TARA (ISO/SAE 21434) from an item definition:
 1. **Asset identification**: propose assets for each function, then merge them
    into one inventory.
 2. **Threat scenario identification**: propose threat scenarios for each asset.
+3. **Attack path analysis**: build an attack tree for each threat scenario, with
+   a feasibility rating on every attack step.
 
 You review the item in TARAV first. After approval, the jobs run on the
 Minerva GPU cluster, and the launcher downloads every result to a local run
@@ -49,6 +51,17 @@ To retry only the failed or unfinished assets, add
 `--resume-from <stage1-folder>/<stage2-folder>/scenarios.db`. Each run writes
 to a new `stage2-*` folder. In `threat-scenarios.json`, every asset lists its
 attempts and their outcomes.
+
+To run Stage 3 again for an existing Stage 2 folder:
+
+```bash
+python3 -m generation.launcher.rerun_attack_paths --stage2-dir <stage1-folder>/<stage2-folder>
+```
+
+If a Stage 3 job fails, the launcher keeps its partial database as
+`attack-paths.partial.db`. Add `--resume-from <stage2-folder>/attack-paths.partial.db`
+to retry only the threats without a completed tree. `scenarios.db` is replaced
+only when every tree has completed.
 
 ## Develop and test locally
 

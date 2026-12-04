@@ -28,6 +28,9 @@ ASSET_IDENTIFICATION_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_to
 THREAT_SCENARIO_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)
 
 
+ATTACK_PATH_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)
+
+
 def read_model_settings() -> tuple[str, str]:
     """Reads the model server URL and model name from the environment.
 

@@ -3,7 +3,7 @@
 # then runs one tara_generation module against it.
 #
 # The launcher (generation/launcher/) uploads this script with:
-#   input/operation   which job to run: inventory, consolidate or scenarios
+#   input/operation   which job to run: inventory, consolidate, scenarios or attack_paths
 #   input/...         the job's input files
 #   image.sif         the client image built from client.def
 # Results are written to output/. Keep the file names in sync with
@@ -44,6 +44,12 @@ case "$(cat input/operation)" in
         if [[ -f input/checkpoint.db ]]; then
             args+=(--resume-from /input/checkpoint.db)
         fi ;;
+    attack_paths)
+        module=tara_generation.attack_path.batch
+        context_tokens=65536
+        cp input/scenarios.db output/scenarios.db
+        args=(--item /input/item-definition.json --database /output/scenarios.db
+              --output /output/attack-trees.json) ;;
     *) echo "Unknown job operation" >&2; exit 1 ;;
 esac
 

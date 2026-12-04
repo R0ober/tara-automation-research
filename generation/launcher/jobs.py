@@ -38,3 +38,11 @@ SCENARIOS_JOB = JobSpec(
     outputs=("scenarios.db", "threat-scenarios.json"),
     slurm_options=("--gres=gpu:L40s:1", "--time=04:00:00", "--job-name=tara-scenarios"),
 )
+
+
+ATTACK_PATH_JOB = JobSpec(
+    operation="attack_paths",
+    outputs=("scenarios.db", "attack-trees.json"),
+    slurm_options=("--gres=gpu:L40s:1", "--time=04:00:00", "--job-name=tara-attack-paths"),
+    keep_partial_output=True,
+)

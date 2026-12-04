@@ -17,6 +17,7 @@ regenerate the golden file:
 import io
 import json
 import os
+import shutil
 import sqlite3
 from contextlib import closing, redirect_stderr
 from pathlib import Path
@@ -28,6 +29,7 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from tara_generation import config, files
 from tara_generation.asset_identification import candidates, consolidate, propose
+from tara_generation.attack_path import batch as attack_path_batch
 from tara_generation.threat_scenarios import batch
 
 import helpers
@@ -243,6 +245,52 @@ def scenarios_surface(folder: Path):
     return runs
 
 
+def attack_paths_surface(folder: Path, stage2_database: Path):
+    """A Stage 3 run that fails on an undeclared entry point, then retries the threat and completes."""
+    item = folder / "item-definition.json"
+    item.write_bytes((helpers.ARCHITECTURE / "ota-adas" / "item-definition.json").read_bytes())
+    database = folder / "scenarios.db"
+    shutil.copyfile(stage2_database, database)
+
+    def nodes(entry_point):
+        return [
+            helpers.tree_node("R", "ROOT", description="Forged deceleration request reaches the brakes."),
+            helpers.tree_node("G", "AND_GATE", "R", description="Reach and forge."),
+            helpers.tree_node(
+                "L",
+                "LEAF_EXPLOIT",
+                "G",
+                description="Inject a request on the ADAS link.",
+                component_id="COMP-CGW",
+                entry_point=entry_point,
+                evidence={"element_id": "COMP-CGW", "pointer": "/components/3/interfaces"},
+                feasibility={"feasibility_rating": "Medium", "rationale": "Needs physical bus access."},
+                assumptions=["The attacker can reach the ADAS request link."],
+            ),
+        ]
+
+    first = record(
+        [
+            helpers.tool_call("inspect_item_element", "inspect", element_id="COMP-CGW"),
+            helpers.tool_call("ReviewTree", "answer-1", nodes=nodes("INT-WIFI-AP")),
+        ]
+    )
+    second = record([helpers.tool_call("ReviewTree", "answer-2", nodes=nodes("INT-ADAS-REQUEST"))])
+    runs = []
+    for name, model in (("first", first), ("second", second)):
+        report = folder / f"{name}-attack-trees.json"
+        with redirect_stderr(io.StringIO()), patch("sys.stdout", io.StringIO()):
+            complete = attack_path_batch.run_batch(model, item, database, report)
+        runs.append(
+            {
+                "complete": complete,
+                "requests": model.requests,
+                "report": json.loads(report.read_text(encoding="utf-8")),
+            }
+        )
+    return runs
+
+
 def model_settings_surface():
     env = {"OPENAI_BASE_URL": "http://127.0.0.1:8080/v1", "OPENAI_MODEL": "demo-model", "OPENAI_API_KEY": ""}
     settings = {}
@@ -250,6 +298,7 @@ def model_settings_surface():
         for name, chat_settings in (
             ("proposal", config.ASSET_IDENTIFICATION_CHAT),
             ("scenarios", config.THREAT_SCENARIO_CHAT),
+            ("attack_paths", config.ATTACK_PATH_CHAT),
         ):
             model = config.create_chat_model(chat_settings)
             settings[name] = {
@@ -269,12 +318,15 @@ def build_surface():
         root = Path(folder)
         (root / "inventory").mkdir()
         (root / "scenarios").mkdir()
+        (root / "attack_paths").mkdir()
+        scenarios = scenarios_surface(root / "scenarios")
         return {
             "model_settings": model_settings_surface(),
             "propose": propose_surface(),
             "candidate_inventory": candidate_inventory_surface(root / "inventory"),
             "consolidate": consolidate_surface(),
-            "scenarios": scenarios_surface(root / "scenarios"),
+            "scenarios": scenarios,
+            "attack_paths": attack_paths_surface(root / "attack_paths", root / "scenarios" / "second" / "scenarios.db"),
         }
 
 

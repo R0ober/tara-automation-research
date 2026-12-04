@@ -43,3 +43,15 @@ THREAT_SCENARIOS_INSTRUCTIONS = (
 
 # Added to the asset context when the previous attempt cited a missing field.
 CITATION_CORRECTION_INSTRUCTION = "Inspect the record and cite a supported field or drop the claim."
+
+
+ATTACK_TREE_INSTRUCTIONS = (
+    "Build a TARA attack tree for the supplied threat scenario. Use AND_GATE and OR_GATE "
+    "to combine steps and LEAF_EXPLOIT for each concrete attack step. Inspect the item definition "
+    "with the tools before citing facts. Cite the item for concrete architecture claims. "
+    "Set entry_point to an interface_id that the node's component declares. "
+    "When a node depends on a condition the item does not confirm, such as a scenario "
+    "assumption, state it in that node's assumptions. Every LEAF_EXPLOIT needs a feasibility "
+    "rating and rationale, including steps that rest on assumptions: rate how hard the step "
+    "is if the assumption holds. Return nodes with one ROOT and valid parent IDs."
+)

@@ -23,7 +23,17 @@ consolidated-inventory.json             records input_sha256 and candidate_inven
    ▼
 scenarios.db                            the run database, also the checkpoint for resuming
 threat-scenarios.json                   readable export of scenarios.db
+   │
+   │  attack_paths job   attack_path/batch.py  (produce.py once per threat scenario)
+   ▼
+scenarios.db                            the same database, with attack_tree_* tables added
+attack-trees.json                       readable export of the trees, with each scenario's Stage 2 context
 ```
+
+Stage 3 does not get a database of its own. It adds its tables to the
+finished Stage 2 `scenarios.db`, so each tree sits next to the scenario,
+requirements and damage scenarios it was built from (see
+[decision 5](decisions/0005-attack-trees-in-the-stage-2-database.md)).
 
 The launcher on your laptop starts each job on Minerva, waits for it,
 downloads the output, and checks it before starting the next job.
@@ -35,6 +45,7 @@ generation/
 ├── launcher/                  Runs on your laptop. Standard library only.
 │   ├── review_and_submit.py   CLI: review in TARAV, then run all jobs
 │   ├── rerun_scenarios.py     CLI: run (or resume) only the scenarios job
+│   ├── rerun_attack_paths.py  CLI: run (or resume) only the attack_paths job
 │   ├── pipeline.py            The order of the jobs
 │   ├── jobs.py                What each job produces, and its Slurm options
 │   ├── minerva.py             SSH, scp, sbatch, sacct. Knows nothing about TARA.
@@ -42,7 +53,11 @@ generation/
 ├── src/tara_generation/       Runs inside the container on Minerva.
 │   ├── asset_identification/  Stage 1 (ISO/SAE 21434 clause 15.3)
 │   ├── threat_scenarios/      Stage 2 (clause 15.4)
-│   │   └── scenario_store.py  ALL SQL for scenarios.db
+│   │   └── scenario_store.py  ALL SQL for scenarios.db, Stage 3 tables included
+│   ├── attack_path/           Stage 3 (clause 15.6 attack path analysis, 15.7 feasibility)
+│   │   ├── tree.py            The tree format and its checks
+│   │   ├── produce.py         One agent pass for one threat scenario
+│   │   └── batch.py           Every threat scenario, saved one tree at a time
 │   ├── item/
 │   │   ├── lookup.py          Find elements and links in an item definition
 │   │   └── citations.py       The one citation rule
@@ -71,10 +86,12 @@ generation/
   ```python
   # Yes
   from tara_generation.llm import agent_tools
+
   tools = agent_tools.build_item_tools(architecture)
 
   # No: a reader cannot tell where build_item_tools lives
   from tara_generation.llm.agent_tools import build_item_tools
+
   tools = build_item_tools(architecture)
   ```
 
@@ -88,14 +105,19 @@ generation/
 - `asset_identification/` and `threat_scenarios/` never import from each
   other. Shared code goes in `item/`, `llm/`, `contracts.py`, `config.py`,
   `errors.py` or `files.py`.
+- `attack_path/` imports `threat_scenarios/scenario_store.py`, because Stage 3
+  reads and extends the Stage 2 database. Nothing imports `attack_path/`, and
+  `scenario_store.py` takes and returns plain dicts, so it does not depend on
+  the tree classes.
 - `launcher/` never imports `tara_generation`. It runs on your laptop without
   the package's dependencies.
 - Only `threat_scenarios/scenario_store.py` runs SQL against `scenarios.db`. The
-  launcher has two read-only queries in `launcher/checks.py` that mirror it.
+  launcher has read-only queries in `launcher/checks.py` and
+  `launcher/pipeline.py` that mirror it.
 
 ## How an agent works
 
-All three agents follow the same pattern (see `llm/structured.py`):
+All four agents follow the same pattern (see `llm/structured.py`):
 
 1. Build an agent with tools and an **answer schema**, a Pydantic class. The
    model submits its answer by "calling" a tool named after that class.
@@ -109,6 +131,7 @@ All three agents follow the same pattern (see `llm/structured.py`):
 | Propose assets for one function | `asset_identification/propose.py` | item lookup (architecture only) | `FunctionCandidates` | cited records were inspected; cited fields exist |
 | Group candidates into assets | `asset_identification/consolidate.py` | none | `Grouping` | every candidate used exactly once |
 | Threat scenarios for one asset | `threat_scenarios/asset_pass.py` | item lookup, MITRE lookup | `AssetScenarios` | requirements belong to the asset; cited fields exist; damage scenarios exist |
+| Attack tree for one threat scenario | `attack_path/produce.py` | item lookup | `ReviewTree` | one ROOT, every parent exists, no cycles; every leaf has a feasibility rating; components exist; each entry point is an interface its component declares; cited fields exist |
 
 ### What the model sees
 
@@ -133,7 +156,8 @@ evaluate the change on a real run, then regenerate the golden file.
   temporary folder and linked into place when complete.
 - **One failure does not stop a run.** A failed function or asset is recorded
   with its error, and the run continues. Stage 2 can resume from its database
-  and retry only the unfinished assets.
+  and retry only the unfinished assets. Stage 3 can resume from
+  `attack-paths.partial.db` and retry only the threats without a completed tree.
 
 ## Glossary
 
@@ -150,7 +174,11 @@ evaluate the change on a real run, then regenerate the golden file.
 | Threat scenario | How a security property of an asset could be lost, described at the functional level. ID: `<asset_id>:scenario:<n>`. |
 | Citation / evidence | An element ID plus a JSON Pointer to a field in that element's record. |
 | JSON Pointer | A path into a JSON document, for example `/components/3/hosted_software/1`. `~1` stands for `/` and `~0` for `~` inside a key. |
-| Pass | One run of an agent for one function (Stage 1) or one asset (Stage 2). |
+| Attack tree | How a threat scenario could be carried out. A single ROOT (the threat), AND_GATE and OR_GATE nodes for conditions, and LEAF_EXPLOIT nodes for concrete steps. One row per node in `attack_tree_nodes`. |
+| Entry point | The interface an attack step goes through: an `interface_id` that the step's component declares in the item. |
+| Feasibility rating | How hard a leaf step is to carry out: High, Medium, Low or Very low (ISO/SAE 21434 clause 15.7), with a rationale. |
+| Node assumption | A condition a tree node depends on that the item does not confirm, often taken from the scenario's Stage 2 assumptions. |
+| Pass | One run of an agent for one function (Stage 1), one asset (Stage 2) or one threat scenario (Stage 3). |
 | Attempt | One try at an asset's pass. A resumed run adds a new attempt for each unfinished asset. |
 | Checkpoint | A `scenarios.db` from an earlier run, used to resume. |
 

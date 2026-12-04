@@ -10,6 +10,7 @@ dependencies. The two SQL queries below mirror ScenarioStore
 """
 
 import hashlib
+import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -88,3 +89,26 @@ def snapshot_checkpoint(source: Path, destination: Path, item_sha256: str, inven
         with closing(sqlite3.connect(destination)) as copy:
             checkpoint.backup(copy)
     return True
+
+
+def verify_completed_run(item_path: Path, database: Path, inventory_sha256: str) -> Path:
+    """Checks a completed Stage 2 run without changing its database."""
+    item_bytes = item_path.read_bytes()
+    document = json.loads(item_bytes)
+    definition = document.get("item_definition") if isinstance(document, dict) else None
+    item_id = definition.get("item_id") if isinstance(definition, dict) else None
+    if not isinstance(item_id, str) or not item_id.strip():
+        raise ValueError("Expected a non-empty item_definition.item_id.")
+
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        connection.execute("BEGIN")
+        inputs = connection.execute(
+            "SELECT item_id, input_sha256, consolidated_inventory_sha256 FROM run_inputs"
+        ).fetchall()
+        if inputs != [(item_id, hashlib.sha256(item_bytes).hexdigest(), inventory_sha256)]:
+            raise ValueError("Stage 2 database does not match the reviewed item and inventory.")
+        if connection.execute("SELECT asset_id FROM assets EXCEPT SELECT asset_id FROM scenario_passes").fetchone():
+            raise ValueError("Stage 2 has unfinished assets.")
+        if not connection.execute("SELECT 1 FROM threat_scenarios LIMIT 1").fetchone():
+            raise ValueError("Stage 2 has no threat scenarios.")
+    return database

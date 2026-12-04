@@ -110,6 +110,41 @@ CREATE TABLE IF NOT EXISTS scenario_attempts (
 """
 
 
+# Stage 3 adds these to the finished Stage 2 database. One row per tree node;
+# the parent key is deferred because the model may list a child before its parent.
+ATTACK_TREE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS attack_tree_passes (
+    threat_id TEXT PRIMARY KEY REFERENCES threat_scenarios(threat_id),
+    status TEXT NOT NULL CHECK(status IN ('completed', 'failed')),
+    error TEXT
+);
+CREATE TABLE IF NOT EXISTS attack_tree_nodes (
+    threat_id TEXT NOT NULL REFERENCES attack_tree_passes(threat_id),
+    node_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    parent_node_id TEXT,
+    node_type TEXT NOT NULL CHECK(node_type IN ('ROOT', 'OR_GATE', 'AND_GATE', 'LEAF_EXPLOIT')),
+    sequence_order INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    component_id TEXT,
+    entry_point TEXT,
+    evidence_element_id TEXT,
+    evidence_pointer TEXT,
+    feasibility_rating TEXT CHECK(feasibility_rating IN ('High', 'Medium', 'Low', 'Very low')),
+    feasibility_rationale TEXT,
+    assumptions_json TEXT NOT NULL,
+    PRIMARY KEY (threat_id, node_id),
+    UNIQUE (threat_id, position),
+    FOREIGN KEY (threat_id, parent_node_id) REFERENCES attack_tree_nodes(threat_id, node_id)
+        DEFERRABLE INITIALLY DEFERRED,
+    CHECK ((node_type = 'ROOT') = (parent_node_id IS NULL)),
+    CHECK ((evidence_element_id IS NULL) = (evidence_pointer IS NULL)),
+    CHECK ((feasibility_rating IS NULL) = (feasibility_rationale IS NULL)),
+    CHECK (node_type != 'LEAF_EXPLOIT' OR feasibility_rating IS NOT NULL)
+);
+"""
+
+
 @dataclass(frozen=True)
 class RunInputs:
     """The input files a database was built from, identified by SHA-256."""
@@ -246,17 +281,6 @@ class ScenarioStore:
         inputs = self.db.execute("SELECT input_sha256 FROM run_inputs").fetchone()
         if not inputs or inputs["input_sha256"] != item_sha256:
             raise errors.InvalidInputError("Database does not match the supplied item.")
-
-    def describe_threat(self, threat_id: str) -> tuple[str, str, str]:
-        """Returns the asset ID, asset name, and description for a saved threat."""
-        row = self.db.execute(
-            "SELECT a.asset_id, a.name, t.description FROM threat_scenarios t "
-            "JOIN assets a ON a.asset_id = t.asset_id WHERE t.threat_id = ?",
-            (threat_id,),
-        ).fetchone()
-        if row is None:
-            raise errors.InvalidInputError(f"Unknown threat ID {threat_id!r} in the supplied database.")
-        return row["asset_id"], row["name"], row["description"]
 
     def start_new_run(self) -> None:
         """Gets the database ready for a new run.
@@ -412,6 +436,34 @@ class ScenarioStore:
         ]
         return asset
 
+    def review_context(self, threat_id: str) -> dict[str, Any]:
+        """Returns a saved scenario with its asset, claim evidence, and damage links."""
+        row = self.db.execute("SELECT * FROM threat_scenarios WHERE threat_id=?", (threat_id,)).fetchone()
+        if row is None:
+            raise errors.InvalidInputError(f"Unknown threat ID {threat_id!r}.")
+        context = self._scenario_report(row)
+        context["asset_name"] = self.db.execute(
+            "SELECT name FROM assets WHERE asset_id=?", (row["asset_id"],)
+        ).fetchone()[0]
+        for requirement in context["requirements"]:
+            claim = requirement["source_candidate_id"]
+            requirement["rationale"] = self.db.execute(
+                "SELECT rationale FROM asset_requirements WHERE source_candidate_id=?", (claim,)
+            ).fetchone()[0]
+            requirement["evidence"] = [
+                dict(entry)
+                for entry in self.db.execute(
+                    "SELECT element_id, pointer FROM requirement_evidence"
+                    " WHERE source_candidate_id=? ORDER BY position",
+                    (claim,),
+                )
+            ]
+        for damage in context["damage_links"]:
+            damage["description"] = self.db.execute(
+                "SELECT description FROM source_damage_scenarios WHERE pointer=?", (damage["pointer"],)
+            ).fetchone()[0]
+        return context
+
     def _scenario_report(self, row: sqlite3.Row) -> dict[str, Any]:
         scenario = dict(row)
         # Lists are stored as JSON text. Turn them back into lists for the report.
@@ -440,6 +492,110 @@ class ScenarioStore:
             )
         ]
         return scenario
+
+    # --- Attack tree run bookkeeping ------------------------------------------
+
+    def prepare_attack_trees(self) -> list[str]:
+        """Creates the tree tables and returns the saved threat IDs."""
+        self.db.executescript(ATTACK_TREE_SCHEMA)
+        return [row[0] for row in self.db.execute("SELECT threat_id FROM threat_scenarios ORDER BY threat_id")]
+
+    def attack_tree_completed(self, threat_id: str) -> bool:
+        row = self.db.execute("SELECT status FROM attack_tree_passes WHERE threat_id=?", (threat_id,)).fetchone()
+        return bool(row and row[0] == "completed")
+
+    def save_attack_tree(self, threat_id: str, nodes: list[dict[str, Any]]) -> None:
+        """Saves a complete validated tree in one transaction.
+
+        Args:
+            threat_id: The scenario the tree belongs to.
+            nodes: Every node, as ``TreeNode.model_dump()`` returns it, in the model's order.
+        """
+        rows = []
+        for position, node in enumerate(nodes):
+            evidence = node["evidence"] or {}
+            feasibility = node["feasibility"] or {}
+            rows.append(
+                (
+                    threat_id,
+                    node["node_id"],
+                    position,
+                    node["parent_node_id"],
+                    node["node_type"],
+                    node["sequence_order"],
+                    node["description"],
+                    node["component_id"],
+                    node["entry_point"],
+                    evidence.get("element_id"),
+                    evidence.get("pointer"),
+                    feasibility.get("feasibility_rating"),
+                    feasibility.get("rationale"),
+                    json.dumps(node["assumptions"]),
+                )
+            )
+        with self.db:
+            self.db.execute("DELETE FROM attack_tree_nodes WHERE threat_id=?", (threat_id,))
+            self.db.execute("INSERT OR REPLACE INTO attack_tree_passes VALUES (?, 'completed', NULL)", (threat_id,))
+            self.db.executemany(f"INSERT INTO attack_tree_nodes VALUES ({', '.join('?' * 14)})", rows)
+
+    def record_attack_tree_failure(self, threat_id: str, error: str) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO attack_tree_passes VALUES (?, 'failed', ?)", (threat_id, error))
+
+    def all_attack_trees_completed(self) -> bool:
+        return not self.db.execute("""
+            SELECT t.threat_id FROM threat_scenarios t
+            LEFT JOIN attack_tree_passes p USING(threat_id)
+            WHERE p.status IS NULL OR p.status != 'completed'
+        """).fetchone()
+
+    def load_attack_tree(self, threat_id: str) -> list[dict[str, Any]]:
+        """Returns the saved nodes in the shape ``TreeNode`` reads, in the order they were saved."""
+        nodes = []
+        for row in self.db.execute("SELECT * FROM attack_tree_nodes WHERE threat_id=? ORDER BY position", (threat_id,)):
+            evidence = None
+            if row["evidence_element_id"] is not None:
+                evidence = {"element_id": row["evidence_element_id"], "pointer": row["evidence_pointer"]}
+            feasibility = None
+            if row["feasibility_rating"] is not None:
+                feasibility = {
+                    "feasibility_rating": row["feasibility_rating"],
+                    "rationale": row["feasibility_rationale"],
+                }
+            nodes.append(
+                {
+                    "node_id": row["node_id"],
+                    "parent_node_id": row["parent_node_id"],
+                    "node_type": row["node_type"],
+                    "sequence_order": row["sequence_order"],
+                    "description": row["description"],
+                    "component_id": row["component_id"],
+                    "entry_point": row["entry_point"],
+                    "evidence": evidence,
+                    "feasibility": feasibility,
+                    "assumptions": json.loads(row["assumptions_json"]),
+                }
+            )
+        return nodes
+
+    def build_attack_tree_report(self) -> dict[str, Any]:
+        """Exports saved trees with the Stage 2 context that supports them."""
+        scenarios = []
+        for row in self.db.execute("SELECT threat_id FROM threat_scenarios ORDER BY threat_id"):
+            threat_id = row[0]
+            context = self.review_context(threat_id)
+            pass_row = self.db.execute(
+                "SELECT status, error FROM attack_tree_passes WHERE threat_id=?", (threat_id,)
+            ).fetchone()
+            context["tree_status"] = pass_row["status"] if pass_row else "pending"
+            context["tree_error"] = pass_row["error"] if pass_row else None
+            nodes = self.load_attack_tree(threat_id)
+            context["attack_tree"] = {"threat_id": threat_id, "nodes": nodes} if nodes else None
+            scenarios.append(context)
+        return {
+            "item_id": self.db.execute("SELECT item_id FROM run_inputs").fetchone()[0],
+            "threat_scenarios": scenarios,
+        }
 
 
 def _connect_read_only(path: Path) -> sqlite3.Connection:

@@ -4,16 +4,18 @@
       -> inventory job     -> asset-candidates.json
       -> consolidate job   -> consolidated-inventory.json
       -> scenarios job     -> stage2-*/scenarios.db and threat-scenarios.json
+      -> attack_paths job  -> attack trees added to stage2-*/scenarios.db, and attack-trees.json
 
 Everything is saved in a local run folder, ``<output_root>/stage1-*/``.
 """
 
 import json
+import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 from generation.launcher import checks, jobs, minerva
-from generation.src.tara_generation.threat_scenarios import handoff
 
 MITRE_CATALOG = minerva.GENERATION / "data/mitre_attack.db"
 
@@ -49,7 +51,8 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
     consolidated = run_json_job(jobs.CONSOLIDATE_JOB, candidates_path, consolidated_path, verbose)
     checks.check_consolidated_inventory(consolidated, item_sha256, checks.sha256_of_file(candidates_path))
 
-    run_scenarios(run_dir, verbose)
+    stage2 = run_scenarios(run_dir, verbose)
+    run_attack_paths(stage2, verbose)
     return run_dir
 
 
@@ -114,7 +117,7 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
             checkpoint = Path(folder) / "checkpoint.db"
             if not checks.snapshot_checkpoint(resume_from, checkpoint, item_sha256, inventory_sha256):
                 print(f"All assets already completed in {resume_from}", flush=True)
-                database = handoff.verify_completed_run(item, resume_from, inventory_sha256)
+                database = checks.verify_completed_run(item, resume_from, inventory_sha256)
                 print(f"Stage 3 input  {database}", flush=True)
                 return resume_from.parent
             inputs.append(checkpoint)
@@ -135,6 +138,59 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
     report = json.loads((output / "threat-scenarios.json").read_bytes())
     expected_asset_ids = [asset["asset_id"] for asset in json.loads(inventory.read_bytes())["assets"]]
     checks.check_scenario_report(report, output, item_sha256, inventory_sha256, expected_asset_ids)
-    database = handoff.verify_completed_run(item, output / "scenarios.db", inventory_sha256)
+    database = checks.verify_completed_run(item, output / "scenarios.db", inventory_sha256)
     print(f"Stage 3 input  {database}", flush=True)
     return output
+
+
+def run_attack_paths(stage2_dir: Path, verbose: bool = False, *, resume_from: Path | None = None) -> Path:
+    """Runs Stage 3 on a verified Stage 2 database and adds the attack trees to it.
+
+    Args:
+        stage2_dir: A ``stage2-*`` folder whose ``scenarios.db`` is complete.
+        verbose: Show every file transfer.
+        resume_from: The ``attack-paths.partial.db`` of an earlier failed run.
+            Trees already completed in it are kept and only the rest are retried.
+
+    Returns:
+        The downloaded ``attack-trees.json``.
+
+    Raises:
+        RuntimeError: If the job does not complete (the partial database is still downloaded).
+        ValueError: If an input does not belong to this run, or a tree is missing.
+    """
+    item = stage2_dir.parent / "item-definition.json"
+    database = stage2_dir / "scenarios.db"
+    inventory_sha256 = checks.sha256_of_file(stage2_dir.parent / "consolidated-inventory.json")
+    checks.verify_completed_run(item, database, inventory_sha256)
+    report = stage2_dir / "attack-trees.json"
+    checkpoint = stage2_dir / "attack-paths.partial.db"
+
+    # The job reads its database as input/scenarios.db, so a resumed run uploads a copy under that name.
+    with tempfile.TemporaryDirectory() as folder:
+        upload = database
+        if resume_from is not None:
+            checks.verify_completed_run(item, resume_from, inventory_sha256)
+            upload = Path(folder) / "scenarios.db"
+            with (
+                closing(sqlite3.connect(resume_from.resolve().as_uri() + "?mode=ro", uri=True)) as source,
+                closing(sqlite3.connect(upload)) as copy,
+            ):
+                source.backup(copy)
+        run = minerva.submit_job(jobs.ATTACK_PATH_JOB, [item, upload], verbose)
+
+    state = minerva.wait_for_job(run.job_id)
+    downloaded = minerva.scp_download(f"{run.output_path}/scenarios.db", checkpoint, check=state == "COMPLETED")
+    minerva.scp_download(f"{run.output_path}/attack-trees.json", report, check=state == "COMPLETED")
+    if state != "COMPLETED":
+        checkpoint_info = f"Resume from {checkpoint}." if downloaded else "No checkpoint downloaded."
+        raise RuntimeError(f"Stage 3 ended in {state}. See {run.log_path}. {checkpoint_info}")
+    with closing(sqlite3.connect(checkpoint.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        total = db.execute("SELECT count(*) FROM threat_scenarios").fetchone()[0]
+        complete = db.execute("SELECT count(*) FROM attack_tree_passes WHERE status='completed'").fetchone()[0]
+        trees = db.execute("SELECT count(DISTINCT threat_id) FROM attack_tree_nodes").fetchone()[0]
+    if total == 0 or complete != total or trees != total:
+        raise ValueError(f"Stage 3 completed {complete} of {total} trees in {checkpoint}.")
+    checkpoint.replace(database)
+    print(f"Attack trees  {report}", flush=True)
+    return report
