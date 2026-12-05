@@ -102,7 +102,7 @@ scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
 | Path | Content |
 |---|---|
 | `runs/<run_id>/` | reviewer run record (config, per-case request, response, findings, evidence, status; summary) |
-| `runtime.json` | model file, revision and SHA-256, image, GPU, server arguments, load time |
+| `runtime.json` | model file, revision and SHA-256, image, GPU, server arguments, the full `/props` answer (server defaults), load time |
 | `server.log` | llama-server log: check the per-slot context (`n_ctx_slot`) and GPU offload |
 | `server-props.json` | the server's `/props` answer |
 | `gpu.csv`, `gpu-usage.csv`, `gpu-apps.csv` | the allocated GPU only (nodes are shared): model, memory and utilisation every 10 s, processes after loading |

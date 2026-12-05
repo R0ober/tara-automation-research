@@ -130,6 +130,10 @@ gpus = [dict(zip(["index", "name", "memory_total", "driver_version", "uuid"],
 apps_text = open("output/gpu-apps.csv", encoding="utf-8", errors="replace").read()
 apps = [dict(zip(["gpu_uuid", "pid", "process_name", "used_memory"], [c.strip() for c in r]))
         for r in list(csv.reader(io.StringIO(apps_text)))[1:] if len(r) >= 4]
+try:
+    props = json.load(open("output/server-props.json", encoding="utf-8"))
+except (OSError, ValueError) as exc:
+    props = {"error": f"cannot read /props: {exc}"}
 e = os.environ
 json.dump({
     "model": {"file": e["model_file"], "repo": e["model_repo"],
@@ -141,6 +145,7 @@ json.dump({
                        "cuda_visible_devices": e.get("CUDA_VISIBLE_DEVICES")},
     "gpu_processes_after_load": apps,
     "server_args": sys.argv[1:],
+    "server_props": props,  # full /props answer: server defaults, n_ctx, slots, build
     "slurm": {"job_id": e.get("SLURM_JOB_ID"), "node": e.get("SLURMD_NODENAME"),
               "partition": e.get("SLURM_JOB_PARTITION")},
     "server_start": e["server_start"], "server_ready": e["server_ready"],
