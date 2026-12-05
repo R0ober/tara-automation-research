@@ -1,0 +1,134 @@
+# Run LLM reviewer A on Minerva
+
+These scripts run reviewer A with Gemma 3 27B on a Minerva GPU and bring the
+run records back for local evaluation. One Slurm job starts `llama-server`
+from the llama.cpp CUDA image, runs the reviewer against it with the host
+`python3` (standard library only), and stops the server.
+
+Labels never leave your laptop. The upload bundle holds the reviewer code, the
+dev split context and cases, the clean baseline and the model config. Scoring
+happens locally.
+
+Set up SSH and the launcher first: see
+[infrastructure/minerva/README.md](../../../infrastructure/minerva/README.md).
+All commands below run from the repository root.
+
+## 1. Prepare the model (once)
+
+```bash
+python3 infrastructure/minerva/submit.py \
+  --job-yaml verification/experiments/minerva/prepare-gemma/job.yaml
+```
+
+The job downloads `ggml-org/gemma-3-27b-it-GGUF` (`gemma-3-27b-it-Q4_K_M.gguf`,
+16,546,404,736 bytes) at revision `f94c25afed0072339c5fa3b705a7b4222afe5f62`
+into `~/tara-demo/model-inference/assets/`, checks its SHA-256
+(`edc9aff4d811a285b9157618130b08688b0768d94ee5355b02dc0cb713012e15`), and
+pulls the llama.cpp CUDA image at the same digest as the generation group's
+`prepare-assets` job. No Hugging Face token is needed. It skips files that
+already exist.
+
+## 2. Stage the upload bundle
+
+```bash
+python verification/experiments/minerva/stage.py \
+  --run-id gemma3-27b-smoke-1 --cases c-0b946d
+```
+
+| Option | Meaning |
+|---|---|
+| `--run-id` | run ID of the dev run (required) |
+| `--cases` | comma-separated dev case IDs; default all |
+| `--with-clean` | also review the canonical clean baseline |
+| `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
+
+The bundle is written to `verification/build/minerva-input/` (not committed):
+
+```
+src/tara_verification/      reviewer code
+data/dev/context/
+data/dev/cases/<case_id>/tara.json
+data/clean/tara.json        with --with-clean
+configs/minerva-gemma3-27b.json
+run.json                    run IDs, cases, clean run on/off, code commit
+```
+
+Only the dev split is staged. After writing, `stage.py` checks the bundle and
+deletes it if any path has a `labels` directory, a `manifest.json` or a
+`rejected.jsonl`, or if any JSON file has a top-level `defects` key.
+
+## 3. Submit
+
+```bash
+python3 infrastructure/minerva/submit.py \
+  --job-yaml verification/experiments/minerva/job.yaml \
+  --input-dir verification/build/minerva-input
+ssh minerva 'squeue --me'
+```
+
+Keep the remote run directory and job ID that the launcher prints.
+
+The job asks for one L40S (`--partition=long --gres=gpu:L40s:1`, 4 CPUs,
+32 GB RAM). Its time limit is `01:00:00`, which is enough for a few cases.
+For a full run, change `#SBATCH --time` in `job.sh` before you submit (keep
+50% headroom). The `short` partition stops jobs at 30 minutes, so use `long`.
+
+`llama-server` runs with these settings:
+
+| Argument | Why |
+|---|---|
+| `--ctx-size 32768` | one case is about 23,800 input tokens |
+| `--parallel 1` | the server splits the context across slots; one slot gets all of it |
+| `--repeat-penalty 1.0` | no penalty on the repeated tokens of JSON output |
+| `--jinja` | the model's own chat template (Gemma 3 merges the system message into the first user message) |
+| `--gpu-layers 99` | the whole model on the GPU |
+| `--temp 0` | greedy decoding; the request also sets temperature 0 and seed 295 |
+
+The model alias `gemma-3-27b-it` must equal `model` in
+`verification/configs/minerva-gemma3-27b.json`. The job picks a free port and
+passes it to the reviewer with `--base-url`.
+
+## 4. Fetch the results
+
+```bash
+run='minerva:/data/users/<cid>/tara-demo/run-...'   # printed by submit.py
+mkdir -p verification/runs/minerva/gemma3-27b-smoke-1
+scp -r "$run/output" verification/runs/minerva/gemma3-27b-smoke-1/
+scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
+```
+
+`output/` contains:
+
+| Path | Content |
+|---|---|
+| `runs/<run_id>/` | reviewer run record (config, per-case request, response, findings, evidence, status; summary) |
+| `runtime.json` | model file, revision and SHA-256, image, GPU, server arguments, load time |
+| `server.log` | llama-server log: check the per-slot context (`n_ctx_slot`) and GPU offload |
+| `server-props.json` | the server's `/props` answer |
+| `gpu.csv`, `gpu-usage.csv` | GPU model; memory and utilisation every 10 s |
+| `nvidia-smi-*.txt` | `nvidia-smi` before loading, after loading, at the end |
+| `assets.sha256` | SHA-256 of the weights and the image, computed in the job |
+| `timing.json` | job, server and reviewer start and end times |
+
+Each run's `config.json` holds `runtime.json` under `runtime`. Each case's
+`status.json` holds the server token counts per call, the local estimate, and
+`suspected_truncation` with its reasons. Stop and investigate any run with a
+suspected truncation or a `ContextExceededError`.
+
+## 5. Evaluate locally
+
+```bash
+python -m tara_verification.evaluation \
+  --labels verification/datasets/v0/labels \
+  --run verification/runs/minerva/<run_id>/output/runs/<run_id> \
+  --clean-run verification/runs/minerva/<run_id>/output/runs/<clean_run_id> \
+  --out verification/runs/minerva/<run_id>/eval
+```
+
+## Resume or rerun failed cases
+
+A run ID belongs to one set of fixed parameters. To retry failed cases, stage
+a bundle with only those cases under a run ID with a suffix (for example
+`-r1`) and submit it again. The job does not pass `--resume`. When resuming
+locally, the reviewer keeps cases with status `ok` and refuses a different
+model file, image, prompt, config or input.

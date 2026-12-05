@@ -1,0 +1,114 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from review_fixtures import make_split, tara
+
+STAGE_PY = Path(__file__).resolve().parents[1] / "experiments" / "minerva" / "stage.py"
+spec = importlib.util.spec_from_file_location("minerva_stage", STAGE_PY)
+stage_mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(stage_mod)
+
+
+@pytest.fixture
+def dataset(tmp_path):
+    root = tmp_path / "v0"
+    make_split(root, {"c-aaaaaa": tara(), "c-bbbbbb": tara("COMP-B")})
+    # Ground truth beside the split, as in a real dataset: it must never be staged.
+    (root / "labels").mkdir()
+    (root / "labels" / "c-aaaaaa.json").write_text('{"defects": []}', "utf-8")
+    (root / "manifest.json").write_text("{}", "utf-8")
+    (root / "rejected.jsonl").write_text("", "utf-8")
+    return root
+
+
+def run_stage(tmp_path, dataset, **kw):
+    args = dict(run_id="smoke-1", cases=None, with_clean=False, clean_run_id=None,
+                dataset=dataset, out=tmp_path / "bundle", config=stage_mod.DEFAULT_CONFIG,
+                system="bbw")
+    args.update(kw)
+    return stage_mod.stage(**args)
+
+
+def files(root):
+    return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+
+
+def test_stage_layout_and_run_json(tmp_path, dataset):
+    run = run_stage(tmp_path, dataset, cases=["c-bbbbbb"], with_clean=True,
+                    clean_text='{"clean": true}')
+    out = tmp_path / "bundle"
+    staged = files(out)
+    assert "data/dev/cases/c-bbbbbb/tara.json" in staged
+    assert not any("c-aaaaaa" in f for f in staged)  # only the selected case
+    assert "data/dev/context/item-definition.json" in staged
+    assert "data/clean/tara.json" in staged
+    assert "configs/minerva-gemma3-27b.json" in staged
+    assert "src/tara_verification/review/llm/prompts/reviewer_a.system.txt" in staged
+    assert "src/tara_verification/contract/label.schema.json" in staged  # needed, not a label
+    assert not any("__pycache__" in f for f in staged)
+    assert json.loads((out / "run.json").read_text()) == run
+    assert run["cases"] == ["c-bbbbbb"] and run["clean_run_id"] == "smoke-1-clean"
+    assert run["config"] == "configs/minerva-gemma3-27b.json"
+
+
+def test_stage_defaults_to_all_cases_without_clean(tmp_path, dataset):
+    run = run_stage(tmp_path, dataset)
+    assert run["cases"] == ["c-aaaaaa", "c-bbbbbb"]
+    assert run["with_clean"] is False and run["clean_run_id"] is None
+    assert not (tmp_path / "bundle/data/clean").exists()
+
+
+def test_stage_never_contains_ground_truth(tmp_path, dataset):
+    run_stage(tmp_path, dataset, with_clean=True, clean_text="{}")
+    out = tmp_path / "bundle"
+    assert stage_mod.bundle_problems(out) == []
+    for f in files(out):
+        assert "labels" not in Path(f).parts
+        assert Path(f).name not in ("manifest.json", "rejected.jsonl")
+
+
+@pytest.mark.parametrize("plant, message", [
+    ("data/labels/c-aaaaaa.json", "labels directory"),
+    ("data/manifest.json", "forbidden file"),
+    ("rejected.jsonl", "forbidden file"),
+    ("data/dev/cases/c-aaaaaa/label.json", "top-level 'defects'"),
+])
+def test_bundle_check_catches_leaks(tmp_path, plant, message):
+    path = tmp_path / plant
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"defects": []}', "utf-8")
+    problems = stage_mod.bundle_problems(tmp_path)
+    assert any(message in p for p in problems)
+
+
+def test_failed_check_removes_the_bundle(tmp_path, dataset, monkeypatch):
+    monkeypatch.setattr(stage_mod, "bundle_problems", lambda root: ["planted"])
+    with pytest.raises(stage_mod.StageError, match="label check"):
+        run_stage(tmp_path, dataset)
+    assert not (tmp_path / "bundle").exists()
+
+
+@pytest.mark.parametrize("kw, message", [
+    ({"cases": ["c-ffffff"]}, "unknown dev case"),
+    ({"cases": ["c-aaaaaa", "c-aaaaaa"]}, "duplicate"),
+    ({"run_id": "../escape"}, "bad run ID"),
+])
+def test_stage_rejects_bad_arguments(tmp_path, dataset, kw, message):
+    with pytest.raises(stage_mod.StageError, match=message):
+        run_stage(tmp_path, dataset, **kw)
+
+
+def test_minerva_config_matches_job_alias():
+    from tara_verification.review.llm.client import load_config
+    config, raw = load_config(stage_mod.DEFAULT_CONFIG, base_url="http://127.0.0.1:1/v1")
+    job = (STAGE_PY.parent / "job.sh").read_text()
+    assert f"model_alias={config.model} " in job
+    assert f"ctx_size={config.context_tokens}" in job
+    assert (config.temperature, config.seed, config.max_tokens) == (0, 295, 4096)
+    assert config.response_format == "json_schema" and raw["base_url"] is None
+    for arg in ("--parallel 1", "--repeat-penalty 1.0", "--jinja", "--gpu-layers 99"):
+        assert arg in job
+    assert "#SBATCH --partition=long" in job and "#SBATCH --gres=gpu:L40s:1" in job

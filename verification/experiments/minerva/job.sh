@@ -1,0 +1,174 @@
+#!/bin/bash
+#SBATCH --job-name=verification-reviewer-a
+#SBATCH --partition=long
+#SBATCH --gres=gpu:L40s:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --time=01:00:00
+#SBATCH --output=slurm.log
+
+# LLM reviewer A on Minerva: serve Gemma 3 27B with llama-server in this job,
+# run the reviewer (host python3, standard library only) against it, and write
+# everything to output/. The bundle in input/ comes from stage.py; it holds no
+# labels. See README.md in this directory.
+
+set -euo pipefail
+
+assets="${MINERVA_ASSETS_DIR:-$HOME/tara-demo/model-inference/assets}"
+image_file=llama-cli-b12648-cuda.sif
+image_source="docker://ghcr.io/ggml-org/llama.cpp@sha256:66444ea1e3ea17bff9338524b0e78004f2507de6e9cc39b2fb02897a1ccd9429"
+model_repo=ggml-org/gemma-3-27b-it-GGUF
+model_revision=f94c25afed0072339c5fa3b705a7b4222afe5f62
+model_name=gemma-3-27b-it-Q4_K_M.gguf
+model_sha256=edc9aff4d811a285b9157618130b08688b0768d94ee5355b02dc0cb713012e15
+model_file="$model_revision-$model_name"
+model_alias=gemma-3-27b-it  # must equal "model" in the config
+ctx_size=32768
+health_timeout_s=300
+
+stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+job_start=$(stamp)
+
+if [[ ! -s "$assets/$image_file" || ! -s "$assets/$model_file" ]]; then
+    echo "Missing model assets in $assets." >&2
+    echo "Run: python3 infrastructure/minerva/submit.py --job-yaml verification/experiments/minerva/prepare-gemma/job.yaml" >&2
+    exit 1
+fi
+if [[ ! -f input/run.json ]]; then
+    echo "Missing input/run.json; stage the bundle with stage.py and pass --input-dir." >&2
+    exit 1
+fi
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+    echo "Host python3 is older than 3.10: $(python3 --version 2>&1)" >&2
+    exit 1
+fi
+
+mkdir -p output
+cp input/run.json output/run.json
+
+# nvidia-smi may only exist inside the container (apptainer --nv binds it).
+smi() {
+    if command -v nvidia-smi > /dev/null; then
+        nvidia-smi "$@"
+    else
+        apptainer exec --nv "$assets/$image_file" nvidia-smi "$@"
+    fi
+}
+smi > output/nvidia-smi-before.txt 2>&1 || true
+smi --query-gpu=name,memory.total,driver_version --format=csv > output/gpu.csv 2>&1 || true
+
+# Hash the weights and the image while the model loads.
+( sha256sum "$assets/$model_file" "$assets/$image_file" > output/assets.sha256 ) &
+hash_pid=$!
+
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+endpoint="http://127.0.0.1:$port"
+server_args=(serve --model "/models/$model_file" --alias "$model_alias" --device CUDA0
+             --gpu-layers 99 --threads "${SLURM_CPUS_PER_TASK:-4}" --ctx-size "$ctx_size"
+             --parallel 1 --temp 0 --repeat-penalty 1.0 --jinja
+             --host 127.0.0.1 --port "$port")
+
+server_start=$(stamp)
+SECONDS=0
+apptainer exec --nv --env LD_LIBRARY_PATH=/app:/.singularity.d/libs:/usr/local/cuda/lib64 \
+    --bind "$assets:/models:ro" "$assets/$image_file" /app/llama "${server_args[@]}" \
+    > output/server.log 2>&1 &
+server_pid=$!
+smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu --format=csv -l 10 \
+    > output/gpu-usage.csv 2>&1 &
+monitor_pid=$!
+cleanup() {
+    kill "$monitor_pid" 2>/dev/null || true
+    kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+until curl --silent --fail --max-time 2 "$endpoint/health" > /dev/null; do
+    if ! kill -0 "$server_pid" 2>/dev/null || (( SECONDS >= health_timeout_s )); then
+        echo "Model server did not become ready within ${health_timeout_s}s. See output/server.log." >&2
+        exit 1
+    fi
+    sleep 2
+done
+server_ready=$(stamp)
+load_seconds=$SECONDS
+smi > output/nvidia-smi-loaded.txt 2>&1 || true
+curl --silent --max-time 5 "$endpoint/props" > output/server-props.json || true
+
+wait "$hash_pid"
+actual_sha=$(awk -v f="$assets/$model_file" '$2 == f {print $1}' output/assets.sha256)
+image_sha=$(awk -v f="$assets/$image_file" '$2 == f {print $1}' output/assets.sha256)
+if [[ "$actual_sha" != "$model_sha256" ]]; then
+    echo "Model SHA-256 $actual_sha does not match the pinned $model_sha256." >&2
+    exit 1
+fi
+
+# The serving environment, recorded in each run's config.json (--runtime-info).
+export model_file model_repo model_revision actual_sha image_file image_source image_sha
+export server_start server_ready load_seconds
+python3 - "${server_args[@]}" > output/runtime.json <<'PY'
+import csv, io, json, os, sys
+gpu_text = open("output/gpu.csv", encoding="utf-8", errors="replace").read()
+rows = list(csv.reader(io.StringIO(gpu_text)))
+gpus = [dict(zip(["name", "memory_total", "driver_version"], [c.strip() for c in r]))
+        for r in rows[1:] if len(r) >= 3]
+e = os.environ
+json.dump({
+    "model": {"file": e["model_file"], "repo": e["model_repo"],
+              "revision": e["model_revision"], "sha256": e["actual_sha"]},
+    "llama_image": {"file": e["image_file"], "source": e["image_source"],
+                    "sha256": e["image_sha"]},
+    "gpu": (gpus[0] if len(gpus) == 1 else gpus) or gpu_text.strip() or "unknown",
+    "server_args": sys.argv[1:],
+    "slurm": {"job_id": e.get("SLURM_JOB_ID"), "node": e.get("SLURMD_NODENAME"),
+              "partition": e.get("SLURM_JOB_PARTITION")},
+    "server_start": e["server_start"], "server_ready": e["server_ready"],
+    "server_load_s": int(e["load_seconds"]),
+}, sys.stdout, indent=2)
+print()
+PY
+
+read_run() { python3 -c 'import json, sys; v = json.load(open("input/run.json"))[sys.argv[1]]; print(",".join(v) if isinstance(v, list) else ("" if v is None else v))' "$1"; }
+run_id=$(read_run run_id)
+cases=$(read_run cases)
+config="input/$(read_run config)"
+with_clean=$(read_run with_clean)
+clean_run_id=$(read_run clean_run_id)
+
+review() {
+    PYTHONPATH=input/src python3 -m tara_verification.review.llm \
+        --split-dir input/data/dev --config "$config" --runs-dir output/runs \
+        --base-url "$endpoint/v1" --runtime-info output/runtime.json "$@"
+}
+
+rc=0
+dev_start=$(stamp)
+review --run-id "$run_id" --cases "$cases" || rc=$?
+dev_end=$(stamp)
+clean_start=""
+clean_end=""
+if [[ "$with_clean" == "True" ]]; then
+    clean_start=$(stamp)
+    clean_rc=0
+    review --run-id "$clean_run_id" --tara-file input/data/clean/tara.json || clean_rc=$?
+    rc=$(( rc > clean_rc ? rc : clean_rc ))
+    clean_end=$(stamp)
+fi
+
+smi > output/nvidia-smi-after.txt 2>&1 || true
+cat > output/timing.json <<EOF
+{
+  "job_start": "$job_start",
+  "server_start": "$server_start",
+  "server_ready": "$server_ready",
+  "server_load_s": $load_seconds,
+  "dev_start": "$dev_start",
+  "dev_end": "$dev_end",
+  "clean_start": "$clean_start",
+  "clean_end": "$clean_end",
+  "job_end": "$(stamp)",
+  "reviewer_exit_code": $rc
+}
+EOF
+exit "$rc"

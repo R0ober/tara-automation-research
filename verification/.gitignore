@@ -13,3 +13,6 @@ datasets/baseline/
 
 # Reviewer findings
 findings/
+
+# Minerva upload bundle (experiments/minerva/stage.py)
+build/
