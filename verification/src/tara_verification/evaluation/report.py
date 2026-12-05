@@ -40,7 +40,15 @@ def render(m: dict) -> str:
              f"- Run: `{m['run']['dir']}`",
              f"- Backend: `{m['run']['backend']}`, model: `{m['run']['model']}`",
              f"- Prompt SHA-256: `{m['run']['prompt_sha256']}`",
-             f"- Split: `{m['run']['split']}`; labels: `{m['labels_dir']}`", ""]
+             f"- Split: `{m['run']['split']}`; labels: `{m['labels_dir']}`"]
+    rt = m["run"].get("runtime")
+    if rt:
+        gpu = rt["gpu"]
+        gpu = gpu.get("name", gpu) if isinstance(gpu, dict) else gpu
+        lines += [f"- Model file: `{rt['model']['file']}` from `{rt['model']['repo']}` "
+                  f"@ `{rt['model']['revision']}`, SHA-256 `{rt['model']['sha256']}`",
+                  f"- llama.cpp image: `{rt['llama_image']['source']}`; GPU: `{gpu}`"]
+    lines.append("")
     if rv["usage"]["estimated"]:
         lines += ["Token counts are estimates (characters / 3.5), not server counts.", ""]
     for w in m["warnings"]:

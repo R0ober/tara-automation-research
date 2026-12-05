@@ -211,3 +211,27 @@ def test_report_has_no_truncation_section_when_clean(tmp_path):
     assert eval_main(["--labels", str(labels), "--run", str(runs / "r"), "--out", str(out),
                       "--issues", str(tmp_path / "ds/issues.json")]) == 0
     assert "## Suspected truncation" not in (out / "report.md").read_text()
+
+
+def test_report_shows_runtime(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    (tmp_path / "r.json").write_text("{}", "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "r.json"}), "utf-8")
+    runtime = {"model": {"file": "rev-m.gguf", "repo": "org/m", "revision": "rev",
+                         "sha256": "ee" * 32},
+               "llama_image": {"file": "i.sif", "source": "docker://img@sha256:1",
+                               "sha256": "ff" * 32},
+               "gpu": {"name": "NVIDIA L40S"}, "server_args": ["serve"]}
+    (tmp_path / "rt.json").write_text(json.dumps(runtime), "utf-8")
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--runs-dir",
+                        str(runs), "--run-id", "r", "--runtime-info",
+                        str(tmp_path / "rt.json")]) == 0
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    assert json.loads((out / "metrics.json").read_text())["run"]["runtime"] == runtime
+    report = (out / "report.md").read_text()
+    assert "`rev-m.gguf` from `org/m` @ `rev`" in report and "GPU: `NVIDIA L40S`" in report

@@ -278,6 +278,47 @@ def retry_message(error: str) -> dict:
         "instructions, and no other text.")}
 
 
+# ---------------------------------------------------------------- runtime
+
+# What the job that serves the model must record (written by the Minerva job).
+RUNTIME_KEYS = {
+    "model": ("file", "repo", "revision", "sha256"),
+    "llama_image": ("file", "source", "sha256"),
+    "gpu": (),          # e.g. {"name": ..., "memory_total": ...} or the nvidia-smi CSV text
+    "server_args": (),  # llama-server argument list
+}
+# Fields that must not change when a run is resumed by another job.
+RUNTIME_IDENTITY = (("model", "sha256"), ("llama_image", "sha256"))
+
+
+def load_runtime_info(path: Path) -> dict:
+    """Read the run environment JSON (model file, image, GPU, server arguments)."""
+    try:
+        data = json.loads(Path(path).read_text("utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ReviewerError(f"cannot read runtime info {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ReviewerError(f"{path}: runtime info must be a JSON object")
+    problems = []
+    for key, subkeys in RUNTIME_KEYS.items():
+        value = data.get(key)
+        if value in (None, "", [], {}):
+            problems.append(f"missing {key!r}")
+            continue
+        for sub in subkeys:
+            if not isinstance(value, dict) or not value.get(sub):
+                problems.append(f"missing {key}.{sub}")
+    if problems:
+        raise ReviewerError(f"{path}: incomplete runtime info: {', '.join(problems)}")
+    return data
+
+
+def _runtime_identity(runtime: dict | None) -> dict | None:
+    if not runtime:
+        return None
+    return {f"{a}.{b}": (runtime.get(a) or {}).get(b) for a, b in RUNTIME_IDENTITY}
+
+
 # ---------------------------------------------------------------- run
 
 def write_json(path: Path, data: Any) -> None:
@@ -427,11 +468,13 @@ def truncation_reasons(calls: list[dict], context_tokens: int) -> list[str]:
 
 def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
                config_path: Path, client: ModelClient, run_dir: Path,
-               resume: bool = False, overrides: dict | None = None, log=None) -> dict:
+               resume: bool = False, overrides: dict | None = None,
+               runtime: dict | None = None, log=None) -> dict:
     """Review every case of inputs into run_dir. Return summary.json.
 
     overrides records run-time config overrides (for example base_url) as
-    {field: {"value", "source"}}; model_config_resolved already includes them."""
+    {field: {"value", "source"}}; model_config_resolved already includes them.
+    runtime is the serving environment (see load_runtime_info), or None."""
     system_prompt = load_prompt()
     prompt_sha = sha256_text(system_prompt)
     config_bytes = Path(config_path).read_bytes()
@@ -451,6 +494,7 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         "input_hashes": inputs.hashes,
         "cases": list(inputs.cases),
         "code": code_state(),
+        "runtime": runtime,
     }
     if config.backend == "fake":
         record["fake_responses_sha256"] = hashlib.sha256(
@@ -465,8 +509,14 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
             if old.get(key) != record[key]:
                 raise ReviewerError(f"cannot resume {run_dir}: {key} differs from the "
                                     f"recorded run")
+        if _runtime_identity(old.get("runtime")) != _runtime_identity(runtime):
+            raise ReviewerError(f"cannot resume {run_dir}: the model file or llama.cpp image "
+                                f"differs from the recorded run")
         record["started_at"] = old["started_at"]
         record["resumed_at"] = old.get("resumed_at", []) + [utc_now()]
+        # The first job's environment stays in runtime; later jobs are appended.
+        record["runtime"] = old.get("runtime")
+        record["runtime_resumed"] = old.get("runtime_resumed", []) + [runtime]
     else:
         record["started_at"] = utc_now()
     run_dir.mkdir(parents=True, exist_ok=True)

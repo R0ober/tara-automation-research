@@ -377,3 +377,83 @@ def test_fake_run_has_no_suspected_truncation(tmp_path, split):
                         "--runs-dir", str(runs)]) == 0
     summary = json.loads((runs / "r/summary.json").read_text())
     assert summary["suspected_truncation_cases"] == []
+
+
+# ------------------------------------------------------------ runtime info
+
+RUNTIME = {
+    "model": {"file": "f94c25af-gemma-3-27b-it-Q4_K_M.gguf", "repo": "ggml-org/x",
+              "revision": "f94c25af", "sha256": "edc9" * 16},
+    "llama_image": {"file": "llama-cli-b12648-cuda.sif",
+                    "source": "docker://ghcr.io/ggml-org/llama.cpp@sha256:6644",
+                    "sha256": "ab" * 32},
+    "gpu": {"name": "NVIDIA L40S", "memory_total": "46068 MiB"},
+    "server_args": ["serve", "--ctx-size", "32768", "--parallel", "1", "--port", "41234"],
+}
+
+
+def runtime_file(tmp_path, data, name="runtime.json"):
+    path = tmp_path / name
+    path.write_text(json.dumps(data), "utf-8")
+    return path
+
+
+def test_runtime_info_is_recorded(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs),
+                        "--runtime-info", str(runtime_file(tmp_path, RUNTIME))]) == 0
+    assert json.loads((runs / "r/config.json").read_text())["runtime"] == RUNTIME
+
+
+def test_runtime_info_absent_is_null(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs)]) == 0
+    assert json.loads((runs / "r/config.json").read_text())["runtime"] is None
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda d: d.pop("gpu"), "missing 'gpu'"),
+    (lambda d: d["model"].pop("sha256"), "missing model.sha256"),
+    (lambda d: d["llama_image"].update(source=""), "missing llama_image.source"),
+    (lambda d: d.update(server_args=[]), "missing 'server_args'"),
+])
+def test_incomplete_runtime_info_is_refused(tmp_path, split, change, message):
+    data = json.loads(json.dumps(RUNTIME))
+    change(data)
+    with pytest.raises(ra.ReviewerError, match=message):
+        ra.load_runtime_info(runtime_file(tmp_path, data))
+    cfg = config_file(tmp_path, {})
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(tmp_path / "runs"),
+                        "--runtime-info", str(runtime_file(tmp_path, data))]) == 2
+    assert not (tmp_path / "runs/r").exists()
+
+
+def test_resume_keeps_first_runtime_and_appends_later_ones(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(runs)]
+    assert review_main(args + ["--runtime-info", str(runtime_file(tmp_path, RUNTIME))]) == 0
+    second = {**RUNTIME, "gpu": {"name": "NVIDIA L4"}, "server_args": ["--port", "50000"]}
+    assert review_main(args + ["--resume", "--runtime-info",
+                               str(runtime_file(tmp_path, second, "r2.json"))]) == 0
+    record = json.loads((runs / "r/config.json").read_text())
+    assert record["runtime"] == RUNTIME and record["runtime_resumed"] == [second]
+
+
+@pytest.mark.parametrize("key", ["model", "llama_image"])
+def test_resume_refuses_another_model_or_image(tmp_path, split, key):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(runs)]
+    assert review_main(args + ["--runtime-info", str(runtime_file(tmp_path, RUNTIME))]) == 0
+    other = json.loads(json.dumps(RUNTIME))
+    other[key]["sha256"] = "00" * 32
+    assert review_main(args + ["--resume", "--runtime-info",
+                               str(runtime_file(tmp_path, other, "r2.json"))]) == 2
