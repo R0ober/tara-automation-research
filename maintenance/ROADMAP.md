@@ -138,6 +138,15 @@ NVD cases, and 3/3 Pi sessions in each scenario. The eight real decisions remain
 - Define review policy for each changed field; do not automatically recalculate
   ISO/SAE 21434 risk from CVSS.
 - Keep source and before/after evidence for every review recommendation.
+Specification: [NVD existing-CVE update detection](docs/specs/nvd-update-detection.md)
+defines explicit snapshot pairing, monitored-field equivalence, field-level
+review policy, before/after evidence, decision precedence, and 28 acceptance
+tests. Status: implemented and verified with ADR 0005, strict change validation,
+eight synthetic snapshot pairs, output-safety tests, and Pi update compaction.
+Verification: 231 Python tests, 13 Node tests, 12/12 synthetic cases, 8/8 real
+NVD cases, 3/3 Pi sessions in each scenario, and an end-to-end
+diff-to-reviewed-TARA smoke. The update pairs are synthetic/derived, not
+independent or actual NVD history.
 
 ### Independent evaluation data
 

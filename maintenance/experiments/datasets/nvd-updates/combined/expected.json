@@ -1,0 +1,14 @@
+{
+  "fixture_origin": "synthetic; not actual NVD history",
+  "change_class": "content_updated",
+  "changed_fields": ["last_modified", "vulnerability_status", "cvss", "cisa", "descriptions", "configurations"],
+  "policies": {
+    "last_modified": "record_only",
+    "vulnerability_status": "analyst_review",
+    "cvss": "analyst_review",
+    "cisa": "analyst_review",
+    "descriptions": "analyst_review",
+    "configurations": "analyst_review"
+  },
+  "final_decision": "review_required"
+}

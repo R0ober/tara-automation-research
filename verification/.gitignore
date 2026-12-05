@@ -10,3 +10,6 @@ runs/
 
 # Canonical baseline TARA exported for clean runs
 datasets/baseline/
+
+# Reviewer findings
+findings/

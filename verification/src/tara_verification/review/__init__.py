@@ -1,1 +1,1 @@
-"""Reviewers that check a TARA for defects. They never read labels."""
+"""TARA reviewers. They never read labels and write findings in the contract format."""

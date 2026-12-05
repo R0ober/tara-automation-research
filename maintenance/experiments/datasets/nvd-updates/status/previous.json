@@ -1,0 +1,29 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2099-0001",
+        "published": "2026-01-01T00:00:00.000",
+        "lastModified": "2026-01-02T00:00:00.000",
+        "vulnStatus": "Awaiting Analysis",
+        "descriptions": [{"lang": "en", "value": "Status pair."}],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "11111111-1111-4111-8111-111111111111"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
