@@ -54,8 +54,19 @@ smi() {
         apptainer exec --nv "$assets/$image_file" nvidia-smi "$@"
     fi
 }
-smi > output/nvidia-smi-before.txt 2>&1 || true
-smi --query-gpu=name,memory.total,driver_version --format=csv > output/gpu.csv 2>&1 || true
+# Nodes are shared and nvidia-smi sees every GPU on the node; query only the
+# one Slurm allocated to this job (nvidia-smi indices are physical, as in
+# SLURM_JOB_GPUS).
+gpu_index="${SLURM_STEP_GPUS:-${SLURM_JOB_GPUS:-}}"
+gpu_sel=()
+if [[ -n "$gpu_index" ]]; then
+    gpu_sel=(-i "$gpu_index")
+else
+    echo "Warning: SLURM_JOB_GPUS is not set; GPU records cover every GPU on the node." >&2
+fi
+smi "${gpu_sel[@]}" > output/nvidia-smi-before.txt 2>&1 || true
+smi "${gpu_sel[@]}" --query-gpu=index,name,memory.total,driver_version,uuid --format=csv \
+    > output/gpu.csv 2>&1 || true
 
 # Hash the weights and the image while the model loads.
 ( sha256sum "$assets/$model_file" "$assets/$image_file" > output/assets.sha256 ) &
@@ -74,8 +85,8 @@ apptainer exec --nv --env LD_LIBRARY_PATH=/app:/.singularity.d/libs:/usr/local/c
     --bind "$assets:/models:ro" "$assets/$image_file" /app/llama "${server_args[@]}" \
     > output/server.log 2>&1 &
 server_pid=$!
-smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu --format=csv -l 10 \
-    > output/gpu-usage.csv 2>&1 &
+smi "${gpu_sel[@]}" --query-gpu=timestamp,index,memory.used,memory.total,utilization.gpu \
+    --format=csv -l 10 > output/gpu-usage.csv 2>&1 &
 monitor_pid=$!
 cleanup() {
     kill "$monitor_pid" 2>/dev/null || true
@@ -93,7 +104,10 @@ until curl --silent --fail --max-time 2 "$endpoint/health" > /dev/null; do
 done
 server_ready=$(stamp)
 load_seconds=$SECONDS
-smi > output/nvidia-smi-loaded.txt 2>&1 || true
+smi "${gpu_sel[@]}" > output/nvidia-smi-loaded.txt 2>&1 || true
+# Cross-check: the model server should be the process on the allocated GPU.
+smi "${gpu_sel[@]}" --query-compute-apps=gpu_uuid,pid,process_name,used_memory --format=csv \
+    > output/gpu-apps.csv 2>&1 || true
 curl --silent --max-time 5 "$endpoint/props" > output/server-props.json || true
 
 wait "$hash_pid"
@@ -106,13 +120,16 @@ fi
 
 # The serving environment, recorded in each run's config.json (--runtime-info).
 export model_file model_repo model_revision actual_sha image_file image_source image_sha
-export server_start server_ready load_seconds
+export server_start server_ready load_seconds gpu_index
 python3 - "${server_args[@]}" > output/runtime.json <<'PY'
 import csv, io, json, os, sys
 gpu_text = open("output/gpu.csv", encoding="utf-8", errors="replace").read()
 rows = list(csv.reader(io.StringIO(gpu_text)))
-gpus = [dict(zip(["name", "memory_total", "driver_version"], [c.strip() for c in r]))
-        for r in rows[1:] if len(r) >= 3]
+gpus = [dict(zip(["index", "name", "memory_total", "driver_version", "uuid"],
+                 [c.strip() for c in r])) for r in rows[1:] if len(r) >= 5]
+apps_text = open("output/gpu-apps.csv", encoding="utf-8", errors="replace").read()
+apps = [dict(zip(["gpu_uuid", "pid", "process_name", "used_memory"], [c.strip() for c in r]))
+        for r in list(csv.reader(io.StringIO(apps_text)))[1:] if len(r) >= 4]
 e = os.environ
 json.dump({
     "model": {"file": e["model_file"], "repo": e["model_repo"],
@@ -120,6 +137,9 @@ json.dump({
     "llama_image": {"file": e["image_file"], "source": e["image_source"],
                     "sha256": e["image_sha"]},
     "gpu": (gpus[0] if len(gpus) == 1 else gpus) or gpu_text.strip() or "unknown",
+    "gpu_allocation": {"slurm_job_gpus": e.get("gpu_index") or None,
+                       "cuda_visible_devices": e.get("CUDA_VISIBLE_DEVICES")},
+    "gpu_processes_after_load": apps,
     "server_args": sys.argv[1:],
     "slurm": {"job_id": e.get("SLURM_JOB_ID"), "node": e.get("SLURMD_NODENAME"),
               "partition": e.get("SLURM_JOB_PARTITION")},
@@ -156,7 +176,7 @@ if [[ "$with_clean" == "True" ]]; then
     clean_end=$(stamp)
 fi
 
-smi > output/nvidia-smi-after.txt 2>&1 || true
+smi "${gpu_sel[@]}" > output/nvidia-smi-after.txt 2>&1 || true
 cat > output/timing.json <<EOF
 {
   "job_start": "$job_start",

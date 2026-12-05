@@ -105,7 +105,7 @@ scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
 | `runtime.json` | model file, revision and SHA-256, image, GPU, server arguments, load time |
 | `server.log` | llama-server log: check the per-slot context (`n_ctx_slot`) and GPU offload |
 | `server-props.json` | the server's `/props` answer |
-| `gpu.csv`, `gpu-usage.csv` | GPU model; memory and utilisation every 10 s |
+| `gpu.csv`, `gpu-usage.csv`, `gpu-apps.csv` | the allocated GPU only (nodes are shared): model, memory and utilisation every 10 s, processes after loading |
 | `nvidia-smi-*.txt` | `nvidia-smi` before loading, after loading, at the end |
 | `assets.sha256` | SHA-256 of the weights and the image, computed in the job |
 | `timing.json` | job, server and reviewer start and end times |
