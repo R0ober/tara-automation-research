@@ -95,3 +95,72 @@ def test_tara_metadata_methodology_is_fp_with_real_table():
     m = match_case(label(defect()), [finding("tara_metadata", "methodology.risk_matrix",
                                              scenario_id="tara_metadata")], issues)
     assert outcomes(m) == ["fp"]
+
+
+# ------------------------------------------------------------ alternative views
+
+from tara_verification.evaluation.match import factor_field, finding_key  # noqa: E402
+
+
+def test_factor_field():
+    assert factor_field("attack_potential.elapsed_time.label") == "attack_potential.elapsed_time"
+    assert factor_field("attack_potential.elapsed_time.score") == "attack_potential.elapsed_time"
+    assert factor_field("attack_potential.total_score") == "attack_potential.total_score"
+    assert factor_field("target_component") == "target_component"
+    assert factor_field("score") == "score"  # nothing to strip to
+
+
+def test_field_level_view_requires_the_field():
+    lab = label(defect(field="attack_potential.elapsed_time.score",
+                       accepted=[("AT-1-B1", "attack_potential.total_score")]))
+    findings = [finding("AT-1-B1", "target_component"),                   # other field
+                finding("AT-1-B1", "attack_potential.elapsed_time.label"),  # same factor
+                finding("AT-1-B1", "attack_potential.total_score")]       # accepted field
+    assert outcomes(match_case(lab, findings, ISSUES)) == ["tp", "duplicate", "duplicate"]
+    m = match_case(lab, findings, ISSUES, field_level=True)
+    assert outcomes(m) == ["fp", "tp", "duplicate"]
+    assert (m.tp, m.fp, m.fn) == (1, 1, 0)
+
+
+def test_field_level_view_misses_a_defect_found_only_at_another_field():
+    lab = label(defect(field="target_component"))
+    m = match_case(lab, [finding("AT-1-B1", "attack_potential.elapsed_time.label")], ISSUES,
+                   field_level=True)
+    assert outcomes(m) == ["fp"] and m.fn == 1
+
+
+def test_field_level_view_keeps_known_issues():
+    m = match_case(label(defect()), [finding("AT-OLD", "anything")], ISSUES, field_level=True)
+    assert outcomes(m) == ["known_issue"]
+
+
+def test_differential_view_marks_baseline_persistent_findings():
+    lab = label(defect())
+    template = finding("AT-1-B1", "attack_potential.elapsed_time.label")
+    specific = finding("AT-1-B1", "target_component")
+    persistent = {finding_key(template)}
+    m = match_case(lab, [template], ISSUES, persistent=persistent)
+    assert outcomes(m) == ["baseline_persistent"]
+    assert (m.tp, m.fp, m.fn) == (0, 0, 1)  # neither tp nor fp; the defect is missed
+    # A finding that is not in the clean run still matches as in the main view.
+    m = match_case(lab, [template, specific], ISSUES, persistent=persistent)
+    assert outcomes(m) == ["baseline_persistent", "tp"] and m.fn == 0
+
+
+def test_differential_identity_uses_all_four_parts():
+    lab = label(defect())
+    f = finding("AT-1-B1", "attack_potential.elapsed_time.label")
+    for other in (finding("AT-1-B1", "attack_potential.elapsed_time.label",
+                          category="unsupported"),
+                  finding("AT-1-B1", "attack_potential.elapsed_time.score"),
+                  finding("AT-1-B1", "attack_potential.elapsed_time.label",
+                          scenario_id="TS-9")):
+        m = match_case(lab, [f], ISSUES, persistent={finding_key(other)})
+        assert outcomes(m) == ["tp"]
+
+
+def test_views_do_not_change_the_main_rule():
+    lab = label(defect())
+    findings = [finding("AT-1-B1", "attack_potential.elapsed_time.label")]
+    assert outcomes(match_case(lab, findings, ISSUES)) == ["tp"]
+    assert outcomes(match_case(lab, findings, ISSUES, persistent=set())) == ["tp"]

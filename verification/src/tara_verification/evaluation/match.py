@@ -13,6 +13,14 @@ Main matching, per case, findings in output order:
 
 Location-only matching repeats step 1 without the category condition and is
 reported separately.
+
+Two alternative views reuse the same steps; the main rule above is unchanged:
+- field level (field_level=True): step 1 also requires the field to equal the
+  field of the location or an accepted location. The ".label" and ".score" of
+  one attack-potential factor count as the same field.
+- differential (persistent=...): a finding whose (category, scenario_id,
+  object_id, field) also occurs in the clean-baseline run cannot be a true
+  positive; it is counted as baseline_persistent, neither tp nor fp.
 """
 
 from __future__ import annotations
@@ -22,7 +30,8 @@ from dataclasses import dataclass, field
 from ..contract import Defect, Label
 from .issues import BaselineIssues
 
-OUTCOMES = ("tp", "duplicate", "known_issue", "fp")
+OUTCOMES = ("tp", "duplicate", "known_issue", "baseline_persistent", "fp")
+FACTOR_SUFFIXES = ("label", "score")
 
 
 @dataclass
@@ -67,21 +76,44 @@ class CaseMatch:
         return {"tp": hit, "fn": len(self.detected_location_only) - hit, "fp": unmatched}
 
 
-def locations(defect: Defect) -> set[tuple[str, str]]:
-    return {(loc.scenario_id, loc.object_id)
-            for loc in (defect.location, *defect.accepted_locations)}
+def factor_field(field: str) -> str:
+    """Field with a trailing .label or .score removed, so that the label and the
+    score of one attack-potential factor compare equal."""
+    head, _, last = field.rpartition(".")
+    return head if head and last in FACTOR_SUFFIXES else field
+
+
+def locations(defect: Defect, *, field_level: bool = False) -> set[tuple[str, ...]]:
+    locs = (defect.location, *defect.accepted_locations)
+    if field_level:
+        return {(loc.scenario_id, loc.object_id, factor_field(loc.field)) for loc in locs}
+    return {(loc.scenario_id, loc.object_id) for loc in locs}
+
+
+def finding_key(f: dict) -> tuple[str, str, str, str]:
+    """(category, scenario_id, object_id, field): identity of a finding across runs."""
+    loc = f["location"]
+    return (f["category"], loc["scenario_id"], loc["object_id"], loc["field"])
 
 
 def match_case(label: Label, findings: list[dict],
-               issues: BaselineIssues | None) -> CaseMatch:
+               issues: BaselineIssues | None, *, field_level: bool = False,
+               persistent: set[tuple[str, str, str, str]] | None = None) -> CaseMatch:
     result = CaseMatch(label.case_id, label.case_type,
                        detected={d.defect_id: None for d in label.defects},
                        detected_location_only={d.defect_id: None for d in label.defects})
     for i, f in enumerate(findings):
         loc = f["location"]
-        key = (loc["scenario_id"], loc["object_id"])
+        key: tuple[str, ...] = (loc["scenario_id"], loc["object_id"])
+        if field_level:
+            key += (factor_field(loc["field"]),)
         r = FindingResult(i, f, "fp")
-        same_place = [d for d in label.defects if key in locations(d)]
+        if persistent is not None and finding_key(f) in persistent:
+            r.outcome = "baseline_persistent"
+            result.findings.append(r)
+            continue
+        same_place = [d for d in label.defects
+                      if key in locations(d, field_level=field_level)]
         for d in same_place:
             if r.location_only_defect is None:
                 r.location_only_defect = d.defect_id

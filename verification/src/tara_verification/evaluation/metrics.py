@@ -10,7 +10,7 @@ from typing import Any
 
 from ..contract import Base, Label, check_label
 from .issues import BaselineIssues, issues_for
-from .match import CaseMatch, match_case
+from .match import CaseMatch, finding_key, match_case
 
 Z95 = 1.959963984540054
 DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id")
@@ -220,6 +220,42 @@ def run_stats(run: dict) -> dict:
             if called else None}
 
 
+def view_metrics(run: dict, labels: dict[str, Label], table: dict[str, dict],
+                 main: list[CaseMatch], **match_args) -> dict:
+    """An alternative matching view (see match.py): totals, recall by operator,
+    and the main-view true positives that are not true positives here."""
+    matches = [match_case(labels[cid], case["findings"],
+                          issues_for(labels[cid].base.tara_sha256, table), **match_args)
+               for cid, case in run["cases"].items()]
+    tp, fp, fn = (sum(getattr(m, k) for m in matches) for k in ("tp", "fp", "fn"))
+    by_op: dict[str, dict] = defaultdict(lambda: {"defects": 0, "tp": 0})
+    for m in matches:
+        for d in labels[m.case_id].defects:
+            by_op[d.operator]["defects"] += 1
+            by_op[d.operator]["tp"] += int(m.detected[d.defect_id] is not None)
+    demoted = []
+    for m_main, m in zip(main, matches):
+        for r_main, r in zip(m_main.findings, m.findings):
+            if r_main.outcome == "tp" and r.outcome != "tp":
+                f = r.finding
+                demoted.append({"case_id": m.case_id, "index": r.index, "outcome": r.outcome,
+                                "category": f["category"], "location": f["location"],
+                                "claim": f["claim"]})
+    return {**prf(tp, fp, fn),
+            "duplicate": sum(m.count("duplicate") for m in matches),
+            "known_issue": sum(m.count("known_issue") for m in matches),
+            "baseline_persistent": sum(m.count("baseline_persistent") for m in matches),
+            "by_operator": {op: {**v, "recall": ratio(v["tp"], v["defects"]),
+                                 "recall_ci95": wilson(v["tp"], v["defects"])}
+                            for op, v in sorted(by_op.items())},
+            "main_tp_not_tp_here": demoted}
+
+
+def clean_finding_keys(clean_run_dir: Path) -> set[tuple[str, str, str, str]]:
+    run = load_run(clean_run_dir)
+    return {finding_key(f) for c in run["cases"].values() for f in c["findings"]}
+
+
 def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
              table: dict[str, dict]) -> dict:
     run = load_run(run_dir)
@@ -239,6 +275,7 @@ def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
                 "backend": run["config"]["model_config"].get("backend"),
                 "prompt_sha256": run["config"]["prompt"]["sha256"],
                 "split": run["config"]["dataset"]["split"],
+                "temperature": run["config"]["model_config"].get("temperature"),
                 "runtime": run["config"].get("runtime")},
         "labels_dir": str(labels_dir),
         "totals": {**prf(tp, fp, fn),
@@ -254,6 +291,12 @@ def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
         "cases": case_rows(run, labels, matches),
         "findings": findings,
         "warnings": info["warnings"],
+        "views": {
+            "field_level": view_metrics(run, labels, table, matches, field_level=True),
+            "differential": (view_metrics(run, labels, table, matches,
+                                          persistent=clean_finding_keys(clean_run_dir))
+                             if clean_run_dir is not None else None),
+        },
     }
     if clean_run_dir is not None:
         metrics["clean"] = evaluate_clean(labels_dir, clean_run_dir, table)

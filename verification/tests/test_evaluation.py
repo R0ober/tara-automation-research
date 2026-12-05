@@ -153,6 +153,13 @@ def test_end_to_end_fake_client(tmp_path):
                     "## Clean baseline"):
         assert heading in report
     assert "TS-1 / TS-1 / traceability_and_risk_summary.residual_risk" in report
+    views = m["views"]
+    # The hit cites target_component, the defect's own field: a TP in every view.
+    assert (views["field_level"]["tp"], views["field_level"]["fn"]) == (1, 1)
+    assert views["differential"]["baseline_persistent"] == 0
+    assert views["differential"]["tp"] == t["tp"]
+    assert "## Matching views" in report and "Recall by operator" in report
+    assert "intervals assume that cases are independent" in report
 
 
 def test_evaluation_refuses_swapped_runs(tmp_path):
@@ -244,3 +251,58 @@ def test_evidence_stats_counts_coarser_path():
             {"evidence_resolved": [True], "evidence_coarser_path": [True]},
             {"evidence_resolved": None, "evidence_coarser_path": None}]
     assert evidence_stats(rows)["evidence_resolved_on_coarser_path"] == 2
+
+
+def test_views_demote_template_findings(tmp_path):
+    """A finding repeated on the clean baseline is baseline_persistent in the
+    differential view; at another field than the defect it is an FP in the
+    field-level view. The main view counts both as TPs."""
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    clean_id = case_id_of(clean.read_text("utf-8"))
+    template = finding("AT-1-B1", "attack_potential.total_score")
+    responses = {"c-aaaaaa": {"findings": [template]}, "c-bbbbbb": {"findings": [template]},
+                 clean_id: {"findings": [template]}}
+    (tmp_path / "responses.json").write_text(json.dumps(responses), "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "responses.json", "temperature": 0}),
+                   "utf-8")
+    runs = tmp_path / "runs"
+    common = ["--split-dir", str(split), "--config", str(cfg), "--runs-dir", str(runs)]
+    assert review_main(common + ["--run-id", "r"]) == 0
+    assert review_main(common + ["--run-id", "r-clean", "--tara-file", str(clean)]) == 0
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"),
+                      "--clean-run", str(runs / "r-clean"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    m = json.loads((out / "metrics.json").read_text())
+    main, fl, diff = m["totals"], m["views"]["field_level"], m["views"]["differential"]
+    assert main["tp"] == 2
+    # c-aaaaaa's defect is at target_component (field-level FP); c-bbbbbb's is at
+    # total_score itself (still a TP at field level).
+    assert (fl["tp"], fl["fp"], fl["fn"]) == (1, 1, 1)
+    assert [d["case_id"] for d in fl["main_tp_not_tp_here"]] == ["c-aaaaaa"]
+    assert (diff["tp"], diff["fp"], diff["fn"], diff["baseline_persistent"]) == (0, 0, 2, 2)
+    assert diff["recall"] == 0.0 and diff["recall_ci95"] is not None
+    assert diff["precision"] is None  # no TP or FP left
+    assert [d["outcome"] for d in diff["main_tp_not_tp_here"]] == ["baseline_persistent"] * 2
+    report = (out / "report.md").read_text()
+    assert "Main-view TPs that are not TPs in the differential view" in report
+    assert "With temperature 0" in report
+
+
+def test_differential_view_needs_clean_run(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    (tmp_path / "r.json").write_text("{}", "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "r.json"}), "utf-8")
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--runs-dir",
+                        str(runs), "--run-id", "r"]) == 0
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    m = json.loads((out / "metrics.json").read_text())
+    assert m["views"]["differential"] is None and m["views"]["field_level"] is not None
+    assert "The differential view needs --clean-run." in (out / "report.md").read_text()

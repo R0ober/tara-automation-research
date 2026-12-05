@@ -87,6 +87,8 @@ def render(m: dict) -> str:
         ["Context exceeded errors (cases)", len(rv["context_exceeded"])],
     ])
     lines += _truncation(rv)
+    lines += ["", _independence_note(m)]
+    lines += _views(m)
 
     lines += ["", "## By group", "",
               "Recall counts injected defects by their label attributes. Precision is given "
@@ -150,6 +152,68 @@ def render(m: dict) -> str:
             lines += table(["Code", "Location", "Claim"],
                            [[f["known_issue"], loc(f["location"]), f["claim"]] for f in known])
     return "\n".join(lines) + "\n"
+
+
+def _independence_note(m: dict) -> str:
+    note = ("Note: the Wilson intervals assume that cases are independent. ")
+    if m["run"].get("temperature") == 0:
+        note += ("With temperature 0 and nearly identical inputs (one baseline with one "
+                 "edit per case), the outputs are strongly correlated across cases, so "
+                 "the intervals are too narrow.")
+    else:
+        note += ("Cases built from one baseline are correlated, so the intervals are "
+                 "likely too narrow.")
+    return note
+
+
+VIEW_TEXT = {
+    "main": "ADR 0001: category and (scenario_id, object_id); field is not a condition.",
+    "field_level": "Main rule plus field: the field must equal the field of the location or "
+                   "an accepted location (.label and .score of one factor are one field).",
+    "differential": "Main rule, but a finding (category, scenario_id, object_id, field) that "
+                    "also occurs in the clean-baseline run is baseline_persistent: neither TP "
+                    "nor FP.",
+}
+
+
+def _views(m: dict) -> list[str]:
+    t = m["totals"]
+    views = {"main": {**t, "baseline_persistent": 0, "by_operator": {
+        op: r for op, r in m["groups"]["operator"].items()}}}
+    for name in ("field_level", "differential"):
+        if m["views"].get(name) is not None:
+            views[name] = m["views"][name]
+    lines = ["", "## Matching views", "",
+             "The main view gives the headline metrics. The other two are reported next to "
+             "it and do not replace it.", ""]
+    lines += table(["View", "Rule"], [[k, VIEW_TEXT[k]] for k in views])
+    lines += [""]
+    lines += table(["View", "TP", "FP", "FN", "Baseline-persistent", "Known issues",
+                    "Precision (95% CI)", "Recall (95% CI)"],
+                   [[k, v["tp"], v["fp"], v["fn"], v["baseline_persistent"], v["known_issue"],
+                     f"{fmt(v['precision'])} {fmt(v['precision_ci95'])}",
+                     f"{fmt(v['recall'])} {fmt(v['recall_ci95'])}"] for k, v in views.items()])
+    if "differential" not in views:
+        lines += ["", "The differential view needs --clean-run."]
+    ops = sorted({op for v in views.values() for op in v["by_operator"]})
+    lines += ["", "Recall by operator:", ""]
+    lines += table(["Operator"] + list(views),
+                   [[op] + [_recall_cell(v["by_operator"].get(op)) for v in views.values()]
+                    for op in ops])
+    for name in ("field_level", "differential"):
+        demoted = views.get(name, {}).get("main_tp_not_tp_here")
+        if demoted:
+            lines += ["", f"Main-view TPs that are not TPs in the {name} view:", ""]
+            lines += table(["Case", "Outcome here", "Category", "Location", "Claim"],
+                           [[d["case_id"], d["outcome"], d["category"], loc(d["location"]),
+                             d["claim"]] for d in demoted])
+    return lines
+
+
+def _recall_cell(r: dict | None) -> str:
+    if not r:
+        return "–"
+    return f"{r['tp']}/{r['defects']} ({fmt(r['recall'])})"
 
 
 def _truncation(rv: dict) -> list[str]:
