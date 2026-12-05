@@ -247,3 +247,80 @@ def test_resume_allows_a_new_base_url(tmp_path, split):
     assert review_main(args + ["--base-url", "http://h:2/v1", "--resume"]) == 0
     record = json.loads((runs / "r/config.json").read_text())
     assert record["model_config_overrides"]["base_url"]["value"] == "http://h:2/v1"
+
+
+# ------------------------------------------------------------ token counts
+
+class UsageClient:
+    """Returns preset (content, usage, finish_reason) per call, like a real server."""
+
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+
+    def complete(self, messages, *, case_id=None, **params):
+        from tara_verification.review.llm.client import Completion
+        content, usage, finish = self.outcomes.pop(0)
+        body = {"choices": [{"message": {"content": content}, "finish_reason": finish}],
+                "usage": usage}
+        return Completion(content=content, raw=body, usage=usage, latency_s=1.5)
+
+
+def test_status_records_server_token_counts_per_call(tmp_path, split):
+    inputs = ra.load_split(split)
+    good = json.dumps({"findings": [finding()]})
+    client = UsageClient([
+        ("not json", {"prompt_tokens": 900, "completion_tokens": 5}, "stop"),
+        (good, {"prompt_tokens": 930, "completion_tokens": 120}, "stop"),
+    ])
+    s = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", CONFIG,
+                       client, tmp_path / "a")
+    assert s["usage"] == {"prompt_tokens": 1830, "completion_tokens": 125,
+                          "estimated": False}
+    first, second = s["calls"]
+    assert first["estimated_input_tokens"] == s["estimated_input_tokens"]
+    assert second["estimated_input_tokens"] > first["estimated_input_tokens"]  # retry is longer
+    assert (first["prompt_tokens"], first["completion_tokens"]) == (900, 5)
+    assert (second["prompt_tokens"], second["completion_tokens"]) == (930, 120)
+    assert first["finish_reason"] == "stop" and first["usage_estimated"] is False
+    assert json.loads((tmp_path / "a/status.json").read_text())["calls"] == s["calls"]
+
+
+def test_missing_usage_is_none_not_zero(tmp_path, split):
+    inputs = ra.load_split(split)
+    client = UsageClient([('{"findings": []}', None, "stop")])
+    s = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", CONFIG,
+                       client, tmp_path / "a")
+    assert s["calls"][0]["prompt_tokens"] is None
+    assert s["calls"][0]["completion_tokens"] is None
+
+
+def test_summary_aggregates_tokens(tmp_path, split):
+    inputs = ra.load_split(split)
+    run = tmp_path / "run"
+    client = UsageClient([
+        ('{"findings": []}', {"prompt_tokens": 1000, "completion_tokens": 50}, "stop"),
+        ('{"findings": []}', {"prompt_tokens": 1200, "completion_tokens": 70}, "stop"),
+    ])
+    for cid in inputs.cases:
+        ra.review_case(cid, inputs.cases[cid], inputs, "SYS", CONFIG, client,
+                       run / "cases" / cid)
+    tokens = ra.summarize(run, list(inputs.cases))["tokens"]
+    estimate = sum(json.loads((run / "cases" / c / "status.json").read_text())
+                   ["estimated_input_tokens"] for c in inputs.cases)
+    assert tokens["server_counted"] is True
+    assert (tokens["prompt_tokens"], tokens["completion_tokens"]) == (2200, 120)
+    assert tokens["estimated_input_tokens"] == estimate
+    assert tokens["prompt_to_estimate_ratio"] == round(2200 / estimate, 4)
+    assert tokens["mean_prompt_tokens_per_case"] == 1100.0
+    assert tokens["mean_completion_tokens_per_case"] == 60.0
+    assert (tokens["max_prompt_tokens"], tokens["max_completion_tokens"]) == (1200, 70)
+    assert (tokens["calls_with_usage"], tokens["calls_without_usage"]) == (2, 0)
+
+
+def test_summary_marks_fake_counts_as_not_server_counted(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs)]) == 0
+    tokens = json.loads((runs / "r/summary.json").read_text())["tokens"]
+    assert tokens["server_counted"] is False and tokens["calls_with_usage"] == 2

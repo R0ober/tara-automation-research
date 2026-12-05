@@ -343,6 +343,7 @@ def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt
         status["error"] = f"{type(exc).__name__}: {exc}"
     findings = parsed.findings if parsed.valid else []
     status.update(_usage(responses))
+    status["calls"] = call_records(requests, responses)
     status["n_findings"] = len(findings)
     status["n_dropped"] = len([d for d in parsed.dropped if d["index"] is not None])
 
@@ -373,6 +374,27 @@ def _usage(responses: list[dict]) -> dict:
             "latency_s": round(sum(r.get("latency_s") or 0.0 for r in responses), 3),
             "response_format_fallback": any(r.get("response_format_fallback")
                                             for r in responses)}
+
+
+def call_records(requests: list[dict], responses: list[dict]) -> list[dict]:
+    """Per model call: server token counts next to the local estimate.
+
+    prompt_tokens and completion_tokens are None when the response has no usage;
+    usage_estimated is true when the counts come from the fake backend."""
+    calls = []
+    for req, resp in zip(requests, responses):
+        usage = resp.get("usage") or {}
+        try:
+            finish_reason = resp["raw"]["choices"][0].get("finish_reason")
+        except (KeyError, IndexError, TypeError, AttributeError):
+            finish_reason = None
+        calls.append({"estimated_input_tokens": estimate_tokens(req["messages"]),
+                      "prompt_tokens": usage.get("prompt_tokens"),
+                      "completion_tokens": usage.get("completion_tokens"),
+                      "usage_estimated": bool(usage.get("estimated")),
+                      "finish_reason": finish_reason,
+                      "latency_s": round(resp.get("latency_s") or 0.0, 3)})
+    return calls
 
 
 def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
@@ -450,8 +472,10 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
 def summarize(run_dir: Path, case_ids: list[str]) -> dict:
     counts = dict.fromkeys(STATUSES, 0)
     findings = dropped = retried = calls = 0
+    statuses = []
     for cid in case_ids:
         s = json.loads((run_dir / "cases" / cid / "status.json").read_text("utf-8"))
+        statuses.append(s)
         counts[s["status"]] += 1
         findings += s["n_findings"]
         dropped += s["n_dropped"]
@@ -459,4 +483,32 @@ def summarize(run_dir: Path, case_ids: list[str]) -> dict:
         calls += s["model_calls"]
     return {"run_id": run_dir.name, "cases": len(case_ids), "status_counts": counts,
             "findings": findings, "dropped_findings": dropped, "retried_cases": retried,
-            "model_calls": calls}
+            "model_calls": calls, "tokens": token_summary(statuses)}
+
+
+def token_summary(statuses: list[dict]) -> dict:
+    """Server token counts summed over all model calls, next to the local estimate.
+
+    Only calls with a usage record count; calls_without_usage says how many had
+    none. server_counted is false if any count is an estimate (fake backend)."""
+    calls = [c for s in statuses for c in s.get("calls", [])]
+    counted = [c for c in calls if c["prompt_tokens"] is not None]
+    prompt = sum(c["prompt_tokens"] for c in counted)
+    completion = sum(c["completion_tokens"] or 0 for c in counted)
+    estimate = sum(c["estimated_input_tokens"] for c in counted)
+    cases = [s for s in statuses if any(c["prompt_tokens"] is not None
+                                        for c in s.get("calls", []))]
+    return {
+        "calls_with_usage": len(counted),
+        "calls_without_usage": len(calls) - len(counted),
+        "server_counted": bool(counted) and not any(c["usage_estimated"] for c in counted),
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "estimated_input_tokens": estimate,
+        "prompt_to_estimate_ratio": round(prompt / estimate, 4) if estimate else None,
+        "mean_prompt_tokens_per_case": round(prompt / len(cases), 1) if cases else None,
+        "mean_completion_tokens_per_case": round(completion / len(cases), 1) if cases else None,
+        "max_prompt_tokens": max((c["prompt_tokens"] for c in counted), default=None),
+        "max_completion_tokens": max((c["completion_tokens"] or 0 for c in counted),
+                                     default=None),
+    }
