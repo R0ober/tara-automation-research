@@ -97,6 +97,19 @@ scp -r "$run/output" verification/runs/minerva/gemma3-27b-smoke-1/
 scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
 ```
 
+Keep the job's layout; do not flatten it. The reviewer run records then sit
+one level down, next to the job artefacts that describe them:
+
+```
+verification/runs/minerva/<run_id>/
+  slurm.log
+  output/
+    runs/<run_id>/            dev run record (pass this to --run)
+    runs/<clean_run_id>/      clean run record, with --with-clean (pass to --clean-run)
+    runtime.json, server.log, ...
+  eval/                       written by the evaluation (step 5)
+```
+
 `output/` contains:
 
 | Path | Content |
@@ -124,6 +137,20 @@ python -m tara_verification.evaluation \
   --clean-run verification/runs/minerva/<run_id>/output/runs/<clean_run_id> \
   --out verification/runs/minerva/<run_id>/eval
 ```
+
+For example, for the first full run:
+
+```bash
+r=verification/runs/minerva/gemma3-27b-v0-dev-t0
+python -m tara_verification.evaluation \
+  --labels verification/datasets/v0/labels \
+  --run $r/output/runs/gemma3-27b-v0-dev-t0 \
+  --clean-run $r/output/runs/gemma3-27b-v0-clean-t0 \
+  --out $r/eval
+```
+
+The report gives the main metrics (ADR 0001) and, next to them, a field-level
+view and a differential view against the clean run (see `evaluation/match.py`).
 
 ## Resume or rerun failed cases
 
