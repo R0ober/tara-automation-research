@@ -377,8 +377,11 @@ def _usage(responses: list[dict]) -> dict:
 
 def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
                config_path: Path, client: ModelClient, run_dir: Path,
-               resume: bool = False, log=None) -> dict:
-    """Review every case of inputs into run_dir. Return summary.json."""
+               resume: bool = False, overrides: dict | None = None, log=None) -> dict:
+    """Review every case of inputs into run_dir. Return summary.json.
+
+    overrides records run-time config overrides (for example base_url) as
+    {field: {"value", "source"}}; model_config_resolved already includes them."""
     system_prompt = load_prompt()
     prompt_sha = sha256_text(system_prompt)
     config_bytes = Path(config_path).read_bytes()
@@ -388,6 +391,7 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         "package_version": __version__,
         "model_config": config_raw,
         "model_config_resolved": config.to_dict(),
+        "model_config_overrides": overrides or {},
         "model_config_path": str(config_path),
         "model_config_sha256": hashlib.sha256(config_bytes).hexdigest(),
         "prompt": {"path": f"prompt/{PROMPT_NAME}", "source": str(prompt_path()),

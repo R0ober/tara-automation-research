@@ -194,3 +194,56 @@ def test_resume_refuses_changed_config(tmp_path, split):
     assert review_main(args) == 0
     config_file(tmp_path, {}, temperature=0.5)
     assert review_main(args + ["--resume"]) == 2
+
+
+# ------------------------------------------------------------ run-time base_url
+
+def test_load_config_base_url_override(tmp_path):
+    from tara_verification.review.llm.client import ConfigError, load_config
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"backend": "openai", "model": "m", "context_tokens": 10}),
+                    "utf-8")
+    with pytest.raises(ConfigError, match="base_url"):
+        load_config(path)  # the openai backend needs one from somewhere
+    config, raw = load_config(path, base_url="http://127.0.0.1:4321/v1")
+    assert config.base_url == "http://127.0.0.1:4321/v1"
+    assert "base_url" not in raw  # the raw file content is recorded unchanged
+    with pytest.raises(ConfigError, match="empty"):
+        load_config(path, base_url=" ")
+
+
+@pytest.mark.parametrize("cli, env, expected, source", [
+    (["--base-url", "http://cli:1/v1"], "http://env:2/v1", "http://cli:1/v1", "--base-url"),
+    ([], "http://env:2/v1", "http://env:2/v1", "TARA_LLM_BASE_URL"),
+    ([], None, None, None),
+])
+def test_cli_base_url_override_is_recorded(tmp_path, split, monkeypatch, cli, env,
+                                           expected, source):
+    if env is None:
+        monkeypatch.delenv("TARA_LLM_BASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("TARA_LLM_BASE_URL", env)
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs), *cli]) == 0
+    record = json.loads((runs / "r/config.json").read_text())
+    assert record["model_config_resolved"]["base_url"] == expected
+    if source is None:
+        assert record["model_config_overrides"] == {}
+    else:
+        assert record["model_config_overrides"] == {
+            "base_url": {"value": expected, "source": source}}
+    assert "base_url" not in record["model_config"]
+
+
+def test_resume_allows_a_new_base_url(tmp_path, split):
+    # A resumed job gets a new llama-server port; that must not block --resume.
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(runs)]
+    assert review_main(args + ["--base-url", "http://h:1/v1"]) == 0
+    assert review_main(args + ["--base-url", "http://h:2/v1", "--resume"]) == 0
+    record = json.loads((runs / "r/config.json").read_text())
+    assert record["model_config_overrides"]["base_url"]["value"] == "http://h:2/v1"

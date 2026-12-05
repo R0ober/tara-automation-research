@@ -66,8 +66,11 @@ class ModelConfig:
         return {k: v for k, v in params.items() if v is not None}
 
 
-def load_config(path: Path) -> tuple[ModelConfig, dict]:
-    """Read and check a model config. Return the config and the raw JSON."""
+def load_config(path: Path, *, base_url: str | None = None) -> tuple[ModelConfig, dict]:
+    """Read and check a model config. Return the config and the raw JSON.
+
+    base_url, if given, replaces the file's base_url before the check (a
+    llama-server port is only known at run time). The raw JSON is unchanged."""
     try:
         raw = json.loads(Path(path).read_text("utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -84,6 +87,10 @@ def load_config(path: Path) -> tuple[ModelConfig, dict]:
             raise ConfigError(f"{path}: missing {required!r}")
     if values.get("responses_file") is not None:
         values["responses_file"] = str((Path(path).parent / values["responses_file"]).resolve())
+    if base_url is not None:
+        if not base_url.strip():
+            raise ConfigError("the base_url override is empty")
+        values["base_url"] = base_url.strip()
     config = ModelConfig(**values)
     _check(config, path)
     return config, raw

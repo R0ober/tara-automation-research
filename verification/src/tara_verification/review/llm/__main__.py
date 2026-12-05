@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from .client import ConfigError, load_config, make_client
 from .reviewer_a import ReviewerError, default_run_id, load_split, run_review
 
 DEFAULT_RUNS = Path(__file__).resolve().parents[4] / "runs"
+BASE_URL_ENV = "TARA_LLM_BASE_URL"
 
 
 def _csv(text: str) -> list[str]:
@@ -33,16 +35,23 @@ def main(argv: list[str] | None = None) -> int:
                         "is the content hash of the file")
     p.add_argument("--resume", action="store_true",
                    help="continue an existing run; cases with status ok are kept")
+    p.add_argument("--base-url",
+                   help=f"override the config's base_url (default: ${BASE_URL_ENV} if set)")
     args = p.parse_args(argv)
+    overrides = {}
+    if args.base_url is not None:
+        overrides["base_url"] = {"value": args.base_url, "source": "--base-url"}
+    elif os.environ.get(BASE_URL_ENV):
+        overrides["base_url"] = {"value": os.environ[BASE_URL_ENV], "source": BASE_URL_ENV}
     try:
-        config, raw = load_config(args.config)
+        config, raw = load_config(args.config, base_url=overrides.get("base_url", {}).get("value"))
         inputs = load_split(args.split_dir, tara_file=args.tara_file, case_ids=args.cases)
         client = make_client(config)
         run_id = args.run_id or default_run_id(args.config.read_bytes())
         run_dir = args.runs_dir / run_id
         summary = run_review(inputs=inputs, config=config, config_raw=raw,
                              config_path=args.config, client=client, run_dir=run_dir,
-                             resume=args.resume,
+                             resume=args.resume, overrides=overrides,
                              log=lambda m: print(m, file=sys.stderr))
     except (ConfigError, ReviewerError) as exc:
         print(f"error: {exc}", file=sys.stderr)
