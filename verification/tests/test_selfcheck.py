@@ -1,11 +1,11 @@
-"""Step 7 of the rule-based reviewer: the minimal self-check score."""
+"""The minimal self-check score of a reviewer on a labelled split."""
 
 import pytest
 
 from tara_verification.contract import Base, Defect, Effect, Evidence, Finding, Label, Location
 from tara_verification.injection.__main__ import main as inject
 from tara_verification.review.rules.__main__ import main as run_reviewer
-from tara_verification.review.score import main, matches, score
+from tara_verification.selfcheck import main, matches, score
 
 TS = "TS-BRK-01"
 

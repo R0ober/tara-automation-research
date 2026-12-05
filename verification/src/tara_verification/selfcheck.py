@@ -2,7 +2,8 @@
 
 This is not the evaluation of the project. It lets a reviewer author measure
 recall and false positives on dev while developing. It reads the labels, so
-it lives outside the reviewers, and no reviewer imports it.
+it lives outside review/, and no reviewer imports it. Remove this module
+once tara_verification.evaluation is merged, which does the same and more.
 
 Matching follows ADR 0001: a finding matches a defect when the category,
 scenario_id and object_id agree with the defect location or one of its
@@ -11,7 +12,7 @@ baseline violation (manifest.json, known_violations) is not a false
 positive.
 
 Command line:
-    python -m tara_verification.review.score --dataset DIR --split dev --findings DIR
+    python -m tara_verification.selfcheck --dataset DIR --split dev --findings DIR
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..contract import Defect, Finding, Label
+from .contract import Defect, Finding, Label
 
 
 @dataclass
@@ -123,7 +124,7 @@ def _pct(x: float | None) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="python -m tara_verification.review.score",
+        prog="python -m tara_verification.selfcheck",
         description="Score reviewer findings against the labels of one split "
                     "(ADR 0001 matching).")
     p.add_argument("--dataset", type=Path, required=True,

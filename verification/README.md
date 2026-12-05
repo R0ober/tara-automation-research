@@ -56,9 +56,10 @@ Pipeline (`src/tara_verification/injection/`):
   - Rationale: a justification for every rated impact, a `scoring_basis`
     for every scored attack step, and no residual risk or feasibility before
     a measure is verified.
-- `src/tara_verification/review/score.py` scores findings against the labels
-  of one split, with the matching rules of ADR 0001. It is a self-check for
-  reviewer development, not the project evaluation.
+- `src/tara_verification/selfcheck.py` scores findings against the labels of
+  one split, with the matching rules of ADR 0001. It is a self-check for
+  reviewer development, not the project evaluation. It is outside `review/`
+  because it reads labels.
 
 ## Setup
 
@@ -158,7 +159,7 @@ baseline issue B1, and OTA-ADAS gives none. The evidence is shortened here:
 Run from the repository root:
 
 ```bash
-python -m tara_verification.review.score --dataset verification/datasets/v0 \
+python -m tara_verification.selfcheck --dataset verification/datasets/v0 \
   --split dev --findings verification/findings/rules/v0-dev
 ```
 
@@ -211,3 +212,8 @@ network.
   leaf total and the aggregate of its root. These stay separate findings, and
   only the label's accepted locations keep them from counting as false
   positives.
+- The inputs are still read at `BASELINE_REV` (`5ed3ae1`), which has issue B1
+  on `AT-BRK-02-B2`. The fix in `shared/` does not reach the injector until
+  `BASELINE_REV` moves past it. Until then, do not inject defects into
+  `TS-BRK-02`: matching ignores the field, so the B1 finding would count as
+  detecting any `contradiction` defect on that node.
