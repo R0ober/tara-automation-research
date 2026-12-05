@@ -74,7 +74,10 @@ def render(m: dict) -> str:
          f"{rv['usage']['prompt_tokens']} / {rv['usage']['completion_tokens']}"],
         ["Mean latency per case (s)", rv["mean_latency_s"]],
         ["Cases with response_format fallback", rv["response_format_fallback_cases"]],
+        ["Suspected truncation (cases)", len(rv["suspected_truncation"])],
+        ["Context exceeded errors (cases)", len(rv["context_exceeded"])],
     ])
+    lines += _truncation(rv)
 
     lines += ["", "## By group", "",
               "Recall counts injected defects by their label attributes. Precision is given "
@@ -125,7 +128,12 @@ def render(m: dict) -> str:
                       str(c["reviewer"]["status_counts"][k])
                       for k in ("ok", "invalid_output", "error")),
                   f"- False positives: {c['fp']} (on known non-defects: {c['fp_non_defect']})",
-                  f"- Known-issue findings (not FP): {c['known_issue']}", ""]
+                  f"- Known-issue findings (not FP): {c['known_issue']}",
+                  f"- Suspected truncation: {len(c['reviewer']['suspected_truncation'])}; "
+                  f"context exceeded errors: {len(c['reviewer']['context_exceeded'])}", ""]
+        trunc = _truncation(c["reviewer"])
+        if trunc:
+            lines += trunc[1:] + [""]
         lines += _fp_table(c["findings"])
         known = [f for f in c["findings"] if f["outcome"] == "known_issue"]
         if known:
@@ -133,6 +141,20 @@ def render(m: dict) -> str:
             lines += table(["Code", "Location", "Claim"],
                            [[f["known_issue"], loc(f["location"]), f["claim"]] for f in known])
     return "\n".join(lines) + "\n"
+
+
+def _truncation(rv: dict) -> list[str]:
+    """Cases whose input may not have reached the model in full. Their findings
+    are scored as usual; this list says which results to distrust."""
+    if not rv["suspected_truncation"] and not rv["context_exceeded"]:
+        return []
+    lines = ["", "## Suspected truncation and context errors", ""]
+    lines += table(["Case", "Kind", "Detail"],
+                   [[t["case_id"], f"suspected_truncation ({t['status']})",
+                     "; ".join(t["reasons"])] for t in rv["suspected_truncation"]]
+                   + [[e["case_id"], "context_exceeded (error)", e["error"]]
+                      for e in rv["context_exceeded"]])
+    return lines
 
 
 def _fp_table(findings: list[dict]) -> list[str]:

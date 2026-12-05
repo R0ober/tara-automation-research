@@ -178,3 +178,47 @@ def test_openai_api_key_from_env(monkeypatch):
         return FakeResponse(json.dumps(OK_BODY).encode())
     OpenAIClient(config, opener=opener).complete(MSGS)
     assert headers == ["Bearer k"]
+
+
+@pytest.mark.parametrize("body", [
+    b'{"error": {"code": 400, "message": "the request exceeds the available context size, '
+    b'try increasing it", "type": "exceed_context_size_error", "n_prompt_tokens": 40000, '
+    b'"n_ctx": 32768}}',
+    b'{"error": {"message": "This model\'s maximum context length is 32768 tokens"}}',
+])
+def test_context_exceeded_is_a_named_error(body):
+    from tara_verification.review.llm.client import ContextExceededError
+    seen = []
+    client = OpenAIClient(CONFIG, sleep=lambda s: None,
+                          opener=scripted([http_error(400, body)], seen))
+    with pytest.raises(ContextExceededError, match="exceeds the model context"):
+        client.complete(MSGS, response_format={"type": "json_object"})
+    assert len(seen) == 1  # neither retried nor sent again without response_format
+
+
+def test_context_exceeded_after_response_format_fallback():
+    from tara_verification.review.llm.client import ContextExceededError
+    rejected = b'{"error": "response_format is not supported"}'
+    too_big = b'{"error": {"type": "exceed_context_size_error"}}'
+    client = OpenAIClient(CONFIG, sleep=lambda s: None,
+                          opener=scripted([http_error(400, rejected),
+                                           http_error(400, too_big)], []))
+    with pytest.raises(ContextExceededError):
+        client.complete(MSGS, response_format={"type": "json_object"})
+
+
+def test_context_exceeded_is_recorded_as_case_error(tmp_path):
+    from review_fixtures import make_split, tara
+    from tara_verification.review.llm import reviewer_a as ra
+    split = make_split(tmp_path / "ds", {"c-aaaaaa": tara()})
+    inputs = ra.load_split(split)
+    config = ModelConfig(backend="openai", model="m", context_tokens=100_000,
+                         base_url="http://host:1", response_format="none")
+    body = b'{"error": {"type": "exceed_context_size_error", "n_ctx": 32768}}'
+    client = OpenAIClient(config, sleep=lambda s: None,
+                          opener=scripted([http_error(400, body)], []))
+    status = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", config,
+                            client, tmp_path / "case")
+    assert status["status"] == "error"
+    assert status["error"].startswith("ContextExceededError: ")
+    assert "n_ctx" in status["error"]

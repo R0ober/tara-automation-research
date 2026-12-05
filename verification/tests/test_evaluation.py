@@ -165,3 +165,49 @@ def test_evaluation_refuses_swapped_runs(tmp_path):
                         str(runs), "--run-id", "c", "--tara-file", str(clean)]) == 0
     assert eval_main(["--labels", str(labels), "--run", str(runs / "c"),
                       "--out", str(tmp_path / "e")]) == 2
+
+
+def test_report_lists_suspected_truncation_separately(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    (tmp_path / "r.json").write_text("{}", "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "r.json"}), "utf-8")
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--runs-dir",
+                        str(runs), "--run-id", "r"]) == 0
+    # Mark one case as a real-server truncation and the other as a context error.
+    for cid, patch in (("c-aaaaaa", {"suspected_truncation": True, "truncation_reasons": [
+                            "call 1: prompt_tokens 100 < 80% of estimated 900"]}),
+                       ("c-bbbbbb", {"status": "error", "error":
+                            "ContextExceededError: the server rejected the request"})):
+        path = runs / "r/cases" / cid / "status.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), **patch}), "utf-8")
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    m = json.loads((out / "metrics.json").read_text())
+    assert [t["case_id"] for t in m["reviewer"]["suspected_truncation"]] == ["c-aaaaaa"]
+    assert [e["case_id"] for e in m["reviewer"]["context_exceeded"]] == ["c-bbbbbb"]
+    assert {c["case_id"]: c["suspected_truncation"] for c in m["cases"]} == \
+        {"c-aaaaaa": True, "c-bbbbbb": False}
+    report = (out / "report.md").read_text()
+    assert "## Suspected truncation and context errors" in report
+    assert "| Suspected truncation (cases) | 1 |" in report
+    assert "| Context exceeded errors (cases) | 1 |" in report
+    assert "prompt_tokens 100 < 80% of estimated 900" in report
+
+
+def test_report_has_no_truncation_section_when_clean(tmp_path):
+    split, labels, clean = make_dataset(tmp_path / "ds")
+    (tmp_path / "r.json").write_text("{}", "utf-8")
+    cfg = tmp_path / "fake.json"
+    cfg.write_text(json.dumps({"backend": "fake", "model": "fake", "context_tokens": 100000,
+                               "responses_file": "r.json"}), "utf-8")
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--runs-dir",
+                        str(runs), "--run-id", "r"]) == 0
+    out = tmp_path / "eval"
+    assert eval_main(["--labels", str(labels), "--run", str(runs / "r"), "--out", str(out),
+                      "--issues", str(tmp_path / "ds/issues.json")]) == 0
+    assert "## Suspected truncation" not in (out / "report.md").read_text()

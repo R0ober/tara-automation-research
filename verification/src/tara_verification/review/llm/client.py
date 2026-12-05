@@ -39,6 +39,10 @@ class ClientError(Exception):
     """The model call failed and will not be retried."""
 
 
+class ContextExceededError(ClientError):
+    """The server refused the request because it does not fit its context."""
+
+
 @dataclass(frozen=True)
 class ModelConfig:
     backend: str
@@ -170,6 +174,8 @@ class OpenAIClient:
         except _HTTPStatus as exc:
             # A server that rejects response_format gets the same request without it.
             # Any other HTTP 400 is an error.
+            if exceeds_context(exc.detail):
+                raise _context_error(exc) from exc
             if not (exc.status == 400 and "response_format" in payload
                     and rejects_response_format(exc.detail)):
                 raise ClientError(str(exc)) from exc
@@ -177,6 +183,8 @@ class OpenAIClient:
             try:
                 body, attempts = self._post(payload)
             except _HTTPStatus as exc2:
+                if exceeds_context(exc2.detail):
+                    raise _context_error(exc2) from exc2
                 raise ClientError(f"{exc2} (also failed without response_format)") from exc2
             fallback = True
         return Completion(content=content_of(body), raw=body, usage=body.get("usage"),
@@ -214,6 +222,23 @@ class _HTTPStatus(Exception):
         super().__init__(f"HTTP {status}: {detail}")
         self.status = status
         self.detail = detail
+
+
+CONTEXT_ERROR_MARKERS = ("exceed_context_size", "exceeds the available context",
+                         "context size", "context length", "context window",
+                         "maximum context", "n_ctx")
+
+
+def exceeds_context(detail: str) -> bool:
+    """True if an HTTP 4xx error body says the request does not fit the context."""
+    text = detail.lower()
+    return any(m in text for m in CONTEXT_ERROR_MARKERS)
+
+
+def _context_error(exc: _HTTPStatus) -> ContextExceededError:
+    return ContextExceededError(
+        f"the server rejected the request because it exceeds the model context "
+        f"(HTTP {exc.status}: {exc.detail})")
 
 
 def rejects_response_format(detail: str) -> bool:

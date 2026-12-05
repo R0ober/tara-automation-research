@@ -126,6 +126,7 @@ def case_rows(run: dict, labels: dict[str, Label], matches: list[CaseMatch]) -> 
             "invalid_output": int(st["status"] == "invalid_output"),
             "error": int(st["status"] == "error"),
             "dropped_findings": st.get("n_dropped", 0),
+            "suspected_truncation": bool(st.get("suspected_truncation")),
         })
     return rows
 
@@ -203,6 +204,14 @@ def run_stats(run: dict) -> dict:
             "response_format_fallback_cases":
                 sum(1 for x in statuses if x.get("response_format_fallback")),
             "usage": usage,
+            "suspected_truncation": [
+                {"case_id": cid, "status": c["status"]["status"],
+                 "reasons": c["status"].get("truncation_reasons", [])}
+                for cid, c in run["cases"].items() if c["status"].get("suspected_truncation")],
+            "context_exceeded": [
+                {"case_id": cid, "error": c["status"]["error"]}
+                for cid, c in run["cases"].items()
+                if (c["status"].get("error") or "").startswith("ContextExceededError")],
             "mean_latency_s": round(sum(x["latency_s"] for x in called) / len(called), 3)
             if called else None}
 

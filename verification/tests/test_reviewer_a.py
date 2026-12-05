@@ -324,3 +324,56 @@ def test_summary_marks_fake_counts_as_not_server_counted(tmp_path, split):
                         "--runs-dir", str(runs)]) == 0
     tokens = json.loads((runs / "r/summary.json").read_text())["tokens"]
     assert tokens["server_counted"] is False and tokens["calls_with_usage"] == 2
+
+
+# ------------------------------------------------------------ truncation
+
+def call(prompt, completion, estimate, estimated=False):
+    return {"estimated_input_tokens": estimate, "prompt_tokens": prompt,
+            "completion_tokens": completion, "usage_estimated": estimated,
+            "finish_reason": "stop", "latency_s": 0.0}
+
+
+@pytest.mark.parametrize("calls, flagged", [
+    ([call(23000, 800, 23700)], []),                        # close to the estimate
+    ([call(18960, 800, 23700)], []),                        # exactly 80 %: not below
+    ([call(18959, 800, 23700)], ["call 1: prompt_tokens 18959 < 80%"]),
+    ([call(30000, 2768, 30000)], ["call 1: prompt_tokens + completion_tokens = 32768 >= "]),
+    ([call(30000, 2767, 30000)], []),
+    ([call(100, 10, 23700, estimated=True)], []),           # fake counts are not checked
+    ([call(None, None, 23700)], []),                        # no usage: nothing to check
+    ([call(23000, 5, 23700), call(9000, 5, 24000)], ["call 2: "]),  # the retry call
+])
+def test_truncation_reasons(calls, flagged):
+    reasons = ra.truncation_reasons(calls, 32768)
+    assert len(reasons) == len(flagged)
+    for r, prefix in zip(reasons, flagged):
+        assert r.startswith(prefix)
+
+
+def test_case_and_summary_flag_suspected_truncation(tmp_path, split):
+    inputs = ra.load_split(split)
+    run = tmp_path / "run"
+    config = ModelConfig(backend="fake", model="fake", context_tokens=2000,
+                         responses_file="unused.json")
+    client = UsageClient([
+        ('{"findings": []}', {"prompt_tokens": 1, "completion_tokens": 5}, "stop"),
+        ('{"findings": []}', {"prompt_tokens": 1990, "completion_tokens": 10}, "length"),
+    ])
+    statuses = {cid: ra.review_case(cid, inputs.cases[cid], inputs, "SYS", config, client,
+                                    run / "cases" / cid) for cid in inputs.cases}
+    a, b = statuses["c-aaaaaa"], statuses["c-bbbbbb"]
+    assert a["suspected_truncation"] and "< 80%" in a["truncation_reasons"][0]
+    assert b["suspected_truncation"] and ">= context_tokens 2000" in b["truncation_reasons"][0]
+    assert a["status"] == "ok"  # the flag does not change the status
+    summary = ra.summarize(run, list(inputs.cases))
+    assert summary["suspected_truncation_cases"] == ["c-aaaaaa", "c-bbbbbb"]
+
+
+def test_fake_run_has_no_suspected_truncation(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs)]) == 0
+    summary = json.loads((runs / "r/summary.json").read_text())
+    assert summary["suspected_truncation_cases"] == []

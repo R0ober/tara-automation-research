@@ -26,6 +26,9 @@ from .client import ClientError, Completion, ModelClient, ModelConfig
 
 PROMPT_NAME = "reviewer_a.system.txt"
 CHARS_PER_TOKEN = 3.5
+# A server prompt count below this share of the local estimate suggests that the
+# server dropped part of the input.
+TRUNCATION_RATIO = 0.8
 ITEM_FILE = "context/item-definition.json"
 SPEC_FILE = "context/functional-specification.txt"
 SECTIONS = (
@@ -344,6 +347,9 @@ def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt
     findings = parsed.findings if parsed.valid else []
     status.update(_usage(responses))
     status["calls"] = call_records(requests, responses)
+    reasons = truncation_reasons(status["calls"], config.context_tokens)
+    status["suspected_truncation"] = bool(reasons)
+    status["truncation_reasons"] = reasons
     status["n_findings"] = len(findings)
     status["n_dropped"] = len([d for d in parsed.dropped if d["index"] is not None])
 
@@ -395,6 +401,28 @@ def call_records(requests: list[dict], responses: list[dict]) -> list[dict]:
                       "finish_reason": finish_reason,
                       "latency_s": round(resp.get("latency_s") or 0.0, 3)})
     return calls
+
+
+def truncation_reasons(calls: list[dict], context_tokens: int) -> list[str]:
+    """Signs that a call's input did not fully reach the model.
+
+    A call is suspect if the server counted fewer than TRUNCATION_RATIO of the
+    estimated input tokens, or if prompt plus completion tokens reached the
+    context size. Estimated (fake) counts are not checked."""
+    reasons = []
+    for i, c in enumerate(calls, 1):
+        prompt, completion = c["prompt_tokens"], c["completion_tokens"]
+        if c["usage_estimated"] or prompt is None:
+            continue
+        floor = TRUNCATION_RATIO * c["estimated_input_tokens"]
+        if prompt < floor:
+            reasons.append(f"call {i}: prompt_tokens {prompt} < {TRUNCATION_RATIO:.0%} of "
+                           f"estimated {c['estimated_input_tokens']}")
+        total = prompt + (completion or 0)
+        if total >= context_tokens:
+            reasons.append(f"call {i}: prompt_tokens + completion_tokens = {total} >= "
+                           f"context_tokens {context_tokens}")
+    return reasons
 
 
 def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
@@ -472,7 +500,7 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
 def summarize(run_dir: Path, case_ids: list[str]) -> dict:
     counts = dict.fromkeys(STATUSES, 0)
     findings = dropped = retried = calls = 0
-    statuses = []
+    statuses, truncated = [], []
     for cid in case_ids:
         s = json.loads((run_dir / "cases" / cid / "status.json").read_text("utf-8"))
         statuses.append(s)
@@ -481,9 +509,12 @@ def summarize(run_dir: Path, case_ids: list[str]) -> dict:
         dropped += s["n_dropped"]
         retried += int(s["retried"])
         calls += s["model_calls"]
+        if s.get("suspected_truncation"):
+            truncated.append(cid)
     return {"run_id": run_dir.name, "cases": len(case_ids), "status_counts": counts,
             "findings": findings, "dropped_findings": dropped, "retried_cases": retried,
-            "model_calls": calls, "tokens": token_summary(statuses)}
+            "model_calls": calls, "suspected_truncation_cases": truncated,
+            "tokens": token_summary(statuses)}
 
 
 def token_summary(statuses: list[dict]) -> dict:
