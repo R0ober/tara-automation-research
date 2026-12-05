@@ -139,7 +139,8 @@ def test_end_to_end_fake_client(tmp_path):
     assert (t["precision"], t["recall"]) == (1.0, 0.5)
     assert m["reviewer"]["status_counts"] == {"ok": 1, "invalid_output": 1, "error": 0}
     assert m["reviewer"]["model_calls"] == 3  # 1 + (1 + retry)
-    assert m["evidence"] == {"findings": 3, "all_evidence_unresolved": 1,
+    assert m["evidence"] == {"findings": 3, "evidence_resolved_on_coarser_path": 0,
+                             "all_evidence_unresolved": 1,
                              "all_evidence_unresolved_rate": 0.3333,
                              "any_evidence_unresolved": 1,
                              "any_evidence_unresolved_rate": 0.3333}
@@ -235,3 +236,11 @@ def test_report_shows_runtime(tmp_path):
     assert json.loads((out / "metrics.json").read_text())["run"]["runtime"] == runtime
     report = (out / "report.md").read_text()
     assert "`rev-m.gguf` from `org/m` @ `rev`" in report and "GPU: `NVIDIA L40S`" in report
+
+
+def test_evidence_stats_counts_coarser_path():
+    from tara_verification.evaluation.metrics import evidence_stats
+    rows = [{"evidence_resolved": [True, True], "evidence_coarser_path": [True, False]},
+            {"evidence_resolved": [True], "evidence_coarser_path": [True]},
+            {"evidence_resolved": None, "evidence_coarser_path": None}]
+    assert evidence_stats(rows)["evidence_resolved_on_coarser_path"] == 2

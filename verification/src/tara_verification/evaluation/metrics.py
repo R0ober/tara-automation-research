@@ -145,6 +145,8 @@ def finding_rows(run: dict, matches: list[CaseMatch]) -> list[dict]:
                 "claim": r.finding["claim"],
                 "evidence_resolved": [e["resolved"] for e in ev["evidence"]] if ev else None,
                 "evidence_reasons": [e["reason"] for e in ev["evidence"]] if ev else None,
+                "evidence_coarser_path": [bool(e.get("coarser_path")) for e in ev["evidence"]]
+                if ev else None,
             })
     return rows
 
@@ -182,7 +184,9 @@ def evidence_stats(findings: list[dict]) -> dict:
     n = len(findings)
     none_ok = sum(1 for f in findings if f["evidence_resolved"] and not any(f["evidence_resolved"]))
     some_bad = sum(1 for f in findings if f["evidence_resolved"] and not all(f["evidence_resolved"]))
+    coarse = sum(sum(f.get("evidence_coarser_path") or []) for f in findings)
     return {"findings": n,
+            "evidence_resolved_on_coarser_path": coarse,
             "all_evidence_unresolved": none_ok, "all_evidence_unresolved_rate": ratio(none_ok, n),
             "any_evidence_unresolved": some_bad, "any_evidence_unresolved_rate": ratio(some_bad, n)}
 

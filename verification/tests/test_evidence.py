@@ -96,3 +96,50 @@ def test_label_evidence_resolves_in_generated_dataset(tmp_path, repo):
                 assert r["resolved"], (label.case_id, r)
                 checked += 1
     assert checked > 23
+
+
+# ------------------------------------------------------------ coarser paths
+
+@pytest.mark.parametrize("args", [
+    # The quote is a key of the cited object (the smoke-test case: a label
+    # quoted against the methodology table that maps labels to scores).
+    ("tara", "tara_metadata", "methodology.feasibility_mapping", "14-19"),
+    ("tara", "tara_metadata", "methodology.risk_matrix", "Low"),              # nested key
+    ("tara", "tara_metadata", "methodology.risk_matrix", "4"),                # nested leaf
+    ("tara", "AT-1-B1", "attack_potential", "total_score"),                   # key
+    ("tara", "AT-1-B1", "attack_potential", "15"),                            # leaf
+    ("tara", "TS-1", "targeted_asset.associated_connections", "CONN-1"),      # list leaf
+    ("tara", "TS-1", "proposed_risk_treatment.cybersecurity_requirements", "CSR-1.2"),
+])
+def test_quote_under_container_field_is_resolved_on_coarser_path(args):
+    r = ev(*args)
+    assert r["resolved"], r["reason"]
+    assert r["coarser_path"] is True
+    assert "coarser path" in r["reason"]
+
+
+@pytest.mark.parametrize("args", [
+    ("tara", "AT-1-B1", "target_component", "COMP-A"),
+    ("tara", "AT-1-B1", "attack_potential.total_score", "15"),
+    ("tara", "tara_metadata", "methodology.feasibility_mapping.14-19", "Low"),
+    ("functional_specification", None, None, "It is disabled\nin production."),
+    ("item_definition", None, None, "COMP-Z", "absent"),
+])
+def test_exact_field_match_is_not_coarser(args):
+    r = ev(*args)
+    assert r["resolved"] and r["coarser_path"] is False
+
+
+@pytest.mark.parametrize("args", [
+    ("tara", "tara_metadata", "methodology.feasibility_mapping", "20-25"),
+    ("tara", "AT-1-B1", "attack_potential", "node_id"),       # a key outside the field
+    ("tara", "AT-1-B1", "target_component", "target"),        # a key name is not a leaf value
+])
+def test_coarser_search_stays_inside_the_field(args):
+    r = ev(*args)
+    assert not r["resolved"] and r["coarser_path"] is False
+
+
+def test_unresolved_has_coarser_path_false():
+    r = ev("tara", "AT-1-B1", "target_component", "COMP-B")
+    assert r["coarser_path"] is False

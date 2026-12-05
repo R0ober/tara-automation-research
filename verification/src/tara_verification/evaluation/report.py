@@ -78,6 +78,7 @@ def render(m: dict) -> str:
          f"{ev['all_evidence_unresolved']} ({fmt(ev['all_evidence_unresolved_rate'])})"],
         ["Findings with any evidence unresolved",
          f"{ev['any_evidence_unresolved']} ({fmt(ev['any_evidence_unresolved_rate'])})"],
+        ["Evidence items resolved on a coarser path", ev["evidence_resolved_on_coarser_path"]],
         ["Prompt / completion tokens",
          f"{rv['usage']['prompt_tokens']} / {rv['usage']['completion_tokens']}"],
         ["Mean latency per case (s)", rv["mean_latency_s"]],

@@ -15,6 +15,9 @@ Lookup (ADR 0001):
   full text; object_id and field are ignored.
 - relation "quote": the quote is a substring of the resolved value, after
   collapsing whitespace. Numbers and booleans compare as their JSON text.
+  If the field names an object or a list, the quote may be in any key or leaf
+  value below it (or in all leaves joined); such a match is recorded with
+  coarser_path true, because the cited field is less precise than the quote.
 - relation "absent": the quote (an ID) does not occur as a whole token
   anywhere in the document.
 """
@@ -69,9 +72,15 @@ def resolve_finding(finding: Finding, docs: Documents) -> dict:
             "none_resolved": not any(r["resolved"] for r in results)}
 
 
+COARSER = "coarser path"
+
+
 def resolve_evidence(e: Evidence, docs: Documents) -> dict:
+    """Resolution of one evidence item. coarser_path is true when the quote was
+    found below the cited field (the field is an object or a list), not at it."""
     resolved, reason = _resolve(e, docs)
-    return {**to_dict(e), "resolved": resolved, "reason": reason}
+    return {**to_dict(e), "resolved": resolved, "reason": reason,
+            "coarser_path": resolved and COARSER in reason}
 
 
 def _resolve(e: Evidence, docs: Documents) -> tuple[bool, str]:
@@ -101,8 +110,12 @@ def _resolve(e: Evidence, docs: Documents) -> tuple[bool, str]:
     if not values:
         return False, f"field {e.field!r} not found in {e.object_id!r}"
     for v in values:
-        if any(quote in normalize(t) for t in _texts(v)):
+        if not isinstance(v, (dict, list)) and any(quote in normalize(t) for t in _texts(v)):
             return True, "quote found in the field"
+    for v in values:
+        if isinstance(v, (dict, list)) and any(quote in normalize(t) for t in _texts(v)):
+            return True, (f"quote found in a key or leaf value under {e.field!r} "
+                          f"(verified on a {COARSER})")
     return False, "quote not found in the field value"
 
 
@@ -165,19 +178,21 @@ def _walk_path(node: Any, parts: list[str]) -> list[Any]:
 
 
 def _texts(value: Any) -> list[str]:
-    """Texts to search: each leaf, plus all leaves joined for list or object values."""
+    """Texts to search: each leaf; for list or object values also every object
+    key below, and all leaves joined."""
     if isinstance(value, str):
         return [value]
     if isinstance(value, (dict, list)):
-        leaves = []
+        leaves, keys = [], []
         stack = [value]
         while stack:
             x = stack.pop()
             if isinstance(x, dict):
+                keys.extend(str(k) for k in x)
                 stack.extend(reversed(list(x.values())))
             elif isinstance(x, list):
                 stack.extend(reversed(x))
             else:
                 leaves.append(x if isinstance(x, str) else json.dumps(x))
-        return leaves + [" ".join(leaves)]
+        return leaves + keys + [" ".join(leaves)]
     return [json.dumps(value)]
