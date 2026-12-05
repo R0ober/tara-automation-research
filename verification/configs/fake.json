@@ -1,0 +1,8 @@
+{
+  "comment": "No model is called. Responses come from responses_file (relative to this file), keyed by case ID; a missing case gets {\"findings\": []}.",
+  "backend": "fake",
+  "model": "fake",
+  "context_tokens": 65536,
+  "response_format": "json_schema",
+  "responses_file": "fake-responses.v0.json"
+}

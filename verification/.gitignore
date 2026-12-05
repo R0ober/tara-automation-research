@@ -5,5 +5,11 @@ __pycache__/
 # Generated datasets; v0 is not committed. v1 is decided later.
 datasets/v0/
 
+# Reviewer run records
+runs/
+
+# Canonical baseline TARA exported for clean runs
+datasets/baseline/
+
 # Reviewer findings
 findings/

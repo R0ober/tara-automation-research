@@ -1,0 +1,276 @@
+"""Metrics of a reviewer run against labels, and of a clean-baseline run."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from ..contract import Base, Label, check_label
+from .issues import BaselineIssues, issues_for
+from .match import CaseMatch, match_case
+
+Z95 = 1.959963984540054
+DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id")
+FINDING_GROUPS = ("category", "scenario_id")  # groups that also get precision
+
+
+class EvaluationError(Exception):
+    """The run or the labels cannot be evaluated."""
+
+
+def wilson(k: int, n: int, z: float = Z95) -> list[float] | None:
+    """Wilson score interval for k successes in n trials; None if n is 0."""
+    if n == 0:
+        return None
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return [round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4)]
+
+
+def ratio(k: int, n: int) -> float | None:
+    return round(k / n, 4) if n else None
+
+
+def prf(tp: int, fp: int, fn: int) -> dict:
+    p, r = ratio(tp, tp + fp), ratio(tp, tp + fn)
+    f1 = round(2 * p * r / (p + r), 4) if p is not None and r is not None and p + r else None
+    return {"tp": tp, "fp": fp, "fn": fn, "precision": p, "precision_ci95": wilson(tp, tp + fp),
+            "recall": r, "recall_ci95": wilson(tp, tp + fn), "f1": f1}
+
+
+# ---------------------------------------------------------------- loading
+
+def read_json(path: Path) -> Any:
+    try:
+        return json.loads(Path(path).read_text("utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EvaluationError(f"cannot read {path}: {exc}") from exc
+
+
+def load_run(run_dir: Path) -> dict:
+    """Config and per-case status, findings and evidence of a reviewer run."""
+    config = read_json(run_dir / "config.json")
+    cases = {}
+    for cid in config["cases"]:
+        d = run_dir / "cases" / cid
+        if not (d / "status.json").is_file():
+            raise EvaluationError(f"{run_dir}: case {cid} has no status.json; resume the run")
+        cases[cid] = {"status": read_json(d / "status.json"),
+                      "findings": read_json(d / "findings.json")["findings"],
+                      "evidence": read_json(d / "evidence.json")["findings"]}
+    return {"dir": str(run_dir), "config": config, "cases": cases}
+
+
+def load_labels(labels_dir: Path, case_ids: list[str]) -> dict[str, Label]:
+    labels = {}
+    for cid in case_ids:
+        label = Label.from_dict(read_json(labels_dir / f"{cid}.json"))
+        problems = check_label(label)
+        if problems:
+            raise EvaluationError(f"label {cid}: {problems}")
+        labels[cid] = label
+    return labels
+
+
+def common_base(labels_dir: Path) -> tuple[Base, str]:
+    """The single base and split shared by all labels of a dataset."""
+    bases = set()
+    for p in sorted(Path(labels_dir).glob("*.json")):
+        d = read_json(p)
+        bases.add((json.dumps(d["base"], sort_keys=True), d["split"]))
+    if len(bases) != 1:
+        raise EvaluationError(f"{labels_dir}: expected one common base, found {len(bases)}")
+    base, split = bases.pop()
+    return Base.from_dict(json.loads(base)), split
+
+
+# ---------------------------------------------------------------- evaluation
+
+def evaluate_run(run: dict, labels: dict[str, Label],
+                 table: dict[str, dict]) -> tuple[list[CaseMatch], dict]:
+    matches = []
+    warnings = []
+    for cid, case in run["cases"].items():
+        label = labels[cid]
+        issues = issues_for(label.base.tara_sha256, table)
+        if issues is None:
+            warnings.append(f"{cid}: no known-issue table for baseline "
+                            f"{label.base.tara_sha256[:12]}")
+        matches.append(match_case(label, case["findings"], issues))
+    return matches, {"warnings": warnings}
+
+
+def case_rows(run: dict, labels: dict[str, Label], matches: list[CaseMatch]) -> list[dict]:
+    rows = []
+    for m in matches:
+        case = run["cases"][m.case_id]
+        st = case["status"]
+        defects = labels[m.case_id].defects
+        rows.append({
+            "case_id": m.case_id, "case_type": m.case_type, "status": st["status"],
+            "defects": [{"defect_id": d.defect_id, "operator": d.operator,
+                         "category": d.category, "tier": d.tier, "origin": d.origin,
+                         "scenario_id": d.location.scenario_id,
+                         "object_id": d.location.object_id, "field": d.location.field,
+                         "detected": m.detected[d.defect_id] is not None,
+                         "detected_location_only":
+                             m.detected_location_only[d.defect_id] is not None}
+                        for d in defects],
+            "findings": len(m.findings), "tp": m.tp, "fp": m.fp, "fn": m.fn,
+            "duplicate": m.count("duplicate"), "known_issue": m.count("known_issue"),
+            "invalid_output": int(st["status"] == "invalid_output"),
+            "error": int(st["status"] == "error"),
+            "dropped_findings": st.get("n_dropped", 0),
+        })
+    return rows
+
+
+def finding_rows(run: dict, matches: list[CaseMatch]) -> list[dict]:
+    rows = []
+    for m in matches:
+        evidence = run["cases"][m.case_id]["evidence"]
+        for r in m.findings:
+            ev = evidence[r.index] if r.index < len(evidence) else None
+            rows.append({
+                "case_id": m.case_id, "index": r.index, "outcome": r.outcome,
+                "defect_id": r.defect_id, "known_issue": r.known_issue,
+                "non_defect": r.non_defect, "location_only_defect": r.location_only_defect,
+                "category": r.finding["category"], "location": r.finding["location"],
+                "claim": r.finding["claim"],
+                "evidence_resolved": [e["resolved"] for e in ev["evidence"]] if ev else None,
+                "evidence_reasons": [e["reason"] for e in ev["evidence"]] if ev else None,
+            })
+    return rows
+
+
+def grouped(labels: dict[str, Label], matches: list[CaseMatch]) -> dict:
+    out: dict[str, dict] = {}
+    for g in DEFECT_GROUPS:
+        acc: dict[str, dict] = defaultdict(lambda: {"defects": 0, "tp": 0, "fp": 0})
+        for m in matches:
+            for d in labels[m.case_id].defects:
+                value = d.location.scenario_id if g == "scenario_id" else getattr(d, g)
+                acc[value]["defects"] += 1
+                acc[value]["tp"] += int(m.detected[d.defect_id] is not None)
+            if g in FINDING_GROUPS:
+                for r in m.findings:
+                    if r.outcome == "fp":
+                        value = (r.finding["category"] if g == "category"
+                                 else r.finding["location"]["scenario_id"])
+                        acc[value]["fp"] += 1
+        table = {}
+        for value, a in sorted(acc.items()):
+            fn = a["defects"] - a["tp"]
+            row = {"defects": a["defects"], "tp": a["tp"], "fn": fn,
+                   "recall": ratio(a["tp"], a["defects"]),
+                   "recall_ci95": wilson(a["tp"], a["defects"])}
+            if g in FINDING_GROUPS:
+                row.update(fp=a["fp"], precision=ratio(a["tp"], a["tp"] + a["fp"]),
+                           precision_ci95=wilson(a["tp"], a["tp"] + a["fp"]))
+            table[value] = row
+        out[g] = table
+    return out
+
+
+def evidence_stats(findings: list[dict]) -> dict:
+    n = len(findings)
+    none_ok = sum(1 for f in findings if f["evidence_resolved"] and not any(f["evidence_resolved"]))
+    some_bad = sum(1 for f in findings if f["evidence_resolved"] and not all(f["evidence_resolved"]))
+    return {"findings": n,
+            "all_evidence_unresolved": none_ok, "all_evidence_unresolved_rate": ratio(none_ok, n),
+            "any_evidence_unresolved": some_bad, "any_evidence_unresolved_rate": ratio(some_bad, n)}
+
+
+def run_stats(run: dict) -> dict:
+    statuses = [c["status"] for c in run["cases"].values()]
+    n = len(statuses)
+    counts = {s: sum(1 for x in statuses if x["status"] == s)
+              for s in ("ok", "invalid_output", "error")}
+    called = [x for x in statuses if x.get("model_calls")]
+    usage = {"prompt_tokens": sum(x["usage"]["prompt_tokens"] for x in statuses),
+             "completion_tokens": sum(x["usage"]["completion_tokens"] for x in statuses),
+             "estimated": any(x["usage"].get("estimated") for x in statuses)}
+    return {"cases": n, "status_counts": counts,
+            "invalid_output_rate": ratio(counts["invalid_output"], n),
+            "retried_cases": sum(1 for x in statuses if x.get("retried")),
+            "model_calls": sum(x.get("model_calls", 0) for x in statuses),
+            "dropped_findings": sum(x.get("n_dropped", 0) for x in statuses),
+            "response_format_fallback_cases":
+                sum(1 for x in statuses if x.get("response_format_fallback")),
+            "usage": usage,
+            "mean_latency_s": round(sum(x["latency_s"] for x in called) / len(called), 3)
+            if called else None}
+
+
+def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
+             table: dict[str, dict]) -> dict:
+    run = load_run(run_dir)
+    if run["config"]["dataset"].get("tara_file"):
+        raise EvaluationError(f"{run_dir} is a clean-baseline run; pass it as --clean-run")
+    labels = load_labels(labels_dir, list(run["cases"]))
+    matches, info = evaluate_run(run, labels, table)
+    findings = finding_rows(run, matches)
+    tp = sum(m.tp for m in matches)
+    fp = sum(m.fp for m in matches)
+    fn = sum(m.fn for m in matches)
+    loc = [m.location_only for m in matches]
+    loc_tp, loc_fn, loc_fp = (sum(x[k] for x in loc) for k in ("tp", "fn", "fp"))
+    metrics = {
+        "run": {"dir": str(run_dir), "run_id": run["config"]["run_id"],
+                "model": run["config"]["model_config"].get("model"),
+                "backend": run["config"]["model_config"].get("backend"),
+                "prompt_sha256": run["config"]["prompt"]["sha256"],
+                "split": run["config"]["dataset"]["split"]},
+        "labels_dir": str(labels_dir),
+        "totals": {**prf(tp, fp, fn),
+                   "defects": tp + fn, "findings": len(findings),
+                   "duplicate": sum(m.count("duplicate") for m in matches),
+                   "known_issue": sum(m.count("known_issue") for m in matches),
+                   "fp_non_defect": sum(1 for f in findings
+                                        if f["outcome"] == "fp" and f["non_defect"])},
+        "location_only": prf(loc_tp, loc_fp, loc_fn),
+        "groups": grouped(labels, matches),
+        "evidence": evidence_stats(findings),
+        "reviewer": run_stats(run),
+        "cases": case_rows(run, labels, matches),
+        "findings": findings,
+        "warnings": info["warnings"],
+    }
+    if clean_run_dir is not None:
+        metrics["clean"] = evaluate_clean(labels_dir, clean_run_dir, table)
+    return metrics
+
+
+def evaluate_clean(labels_dir: Path, clean_run_dir: Path, table: dict[str, dict]) -> dict:
+    """Treat each case of a clean-baseline run as a label without defects."""
+    run = load_run(clean_run_dir)
+    if not run["config"]["dataset"].get("tara_file"):
+        raise EvaluationError(f"{clean_run_dir} is not a clean-baseline run (no --tara-file)")
+    base, split = common_base(labels_dir)
+    entry = table.get(base.tara_sha256)
+    issues = BaselineIssues.from_entry(base.tara_sha256, entry) if entry else None
+    tara_hashes = [v for k, v in run["config"]["input_hashes"].items()
+                   if k.startswith("tara_file:")]
+    labels = {cid: Label(cid, base, split, "clean", 0, ()) for cid in run["cases"]}
+    matches = [match_case(labels[cid], c["findings"], issues)
+               for cid, c in run["cases"].items()]
+    findings = finding_rows(run, matches)
+    return {
+        "run": {"dir": str(clean_run_dir), "run_id": run["config"]["run_id"],
+                "tara_file": run["config"]["dataset"]["tara_file"]},
+        "baseline_tara_sha256": base.tara_sha256,
+        "canonical_sha256_expected": entry["canonical_sha256"] if entry else None,
+        "canonical_sha256_reviewed": tara_hashes,
+        "baseline_verified": bool(entry) and tara_hashes == [entry["canonical_sha256"]],
+        "fp": sum(m.fp for m in matches),
+        "known_issue": sum(m.count("known_issue") for m in matches),
+        "fp_non_defect": sum(1 for f in findings if f["outcome"] == "fp" and f["non_defect"]),
+        "evidence": evidence_stats(findings),
+        "reviewer": run_stats(run),
+        "findings": findings,
+    }

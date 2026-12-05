@@ -1,0 +1,196 @@
+import json
+
+import pytest
+
+from review_fixtures import finding, make_split, tara
+from tara_verification.review.llm import reviewer_a as ra
+from tara_verification.review.llm.__main__ import main as review_main
+from tara_verification.review.llm.client import ClientError, FakeClient, ModelConfig
+
+CONFIG = ModelConfig(backend="fake", model="fake", context_tokens=100_000,
+                     responses_file="unused.json")
+
+
+@pytest.fixture
+def split(tmp_path):
+    return make_split(tmp_path / "ds", {"c-aaaaaa": tara(), "c-bbbbbb": tara("COMP-B")})
+
+
+def config_file(tmp_path, responses, **extra):
+    (tmp_path / "responses.json").write_text(json.dumps(responses), "utf-8")
+    data = {"backend": "fake", "model": "fake", "context_tokens": 100_000,
+            "responses_file": "responses.json", **extra}
+    path = tmp_path / "fake.json"
+    path.write_text(json.dumps(data), "utf-8")
+    return path
+
+
+# ------------------------------------------------------------ input guard
+
+def test_reviewer_refuses_labels(tmp_path, split):
+    labels = tmp_path / "ds" / "labels"
+    labels.mkdir()
+    with pytest.raises(ra.ReviewerError, match="labels"):
+        ra.load_split(labels)
+    (tmp_path / "ds" / "manifest.json").write_text("{}", "utf-8")
+    with pytest.raises(ra.ReviewerError, match="manifest"):
+        ra.load_split(tmp_path / "ds")
+    with pytest.raises(ra.ReviewerError, match="labels"):
+        ra.load_split(split, tara_file=labels / "c-aaaaaa.json")
+    inputs = ra.load_split(split)  # the split itself is fine
+    assert list(inputs.cases) == ["c-aaaaaa", "c-bbbbbb"]
+    assert set(inputs.hashes) == {"context/item-definition.json",
+                                  "context/functional-specification.txt",
+                                  "cases/c-aaaaaa/tara.json", "cases/c-bbbbbb/tara.json"}
+
+
+def test_tara_file_case_id_matches_dataset_writer(tmp_path, split):
+    from tara_verification.injection.write import case_id_of
+    path = tmp_path / "clean.json"
+    path.write_text(json.dumps(tara()), "utf-8")
+    inputs = ra.load_split(split, tara_file=path)
+    assert list(inputs.cases) == [case_id_of(path.read_text("utf-8"))]
+
+
+def test_unknown_case_ids(split):
+    with pytest.raises(ra.ReviewerError, match="unknown case"):
+        ra.load_split(split, case_ids=["c-ffffff"])
+
+
+# ------------------------------------------------------------ request
+
+def test_messages_have_sections():
+    messages = ra.build_messages("SYS", '{"a": 1}', "spec", '{"t": 1}')
+    assert messages[0] == {"role": "system", "content": "SYS"}
+    user = messages[1]["content"]
+    assert user.index("=== ITEM DEFINITION (item_definition) ===") < \
+        user.index("=== FUNCTIONAL SPECIFICATION (functional_specification) ===") < \
+        user.index("=== TARA UNDER REVIEW (tara) ===")
+
+
+def test_context_limit(tmp_path, split):
+    big = "x" * 7000  # 2000 tokens
+    messages = ra.build_messages("", big, "", "")
+    small = ModelConfig(backend="fake", model="f", context_tokens=2100, max_tokens=500,
+                        responses_file="r")
+    with pytest.raises(ra.ContextLimitError, match="not truncated"):
+        ra.check_context(messages, small)
+    # In a run: no request is sent, the case is an error, the documents are intact.
+    client = FakeClient({})
+    inputs = ra.load_split(split)
+    status = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS",
+                            ModelConfig(backend="fake", model="f", context_tokens=10,
+                                        responses_file="r"),
+                            client, tmp_path / "case")
+    assert status["status"] == "error" and "ContextLimitError" in status["error"]
+    assert client.calls == []
+
+
+def test_findings_schema_is_self_contained():
+    schema = ra.findings_schema()
+    assert "$ref" not in json.dumps(schema)
+    item = schema["properties"]["findings"]["items"]
+    assert item["required"] == ["category", "location", "claim", "evidence"]
+    assert item["properties"]["evidence"]["minItems"] == 1
+    assert ra.request_params(CONFIG)["response_format"]["type"] == "json_schema"
+
+
+# ------------------------------------------------------------ parsing
+
+def test_parse_valid():
+    r = ra.parse_output(json.dumps({"findings": [finding(), finding("AT-1-ROOT")]}))
+    assert r.valid and len(r.findings) == 2 and r.dropped == []
+    assert ra.parse_output('{"findings": []}').findings == []
+
+
+@pytest.mark.parametrize("text", [None, "", "I found nothing.", "[]", '{"result": []}',
+                                  '{"findings": {}}', '{"findings": [{"category": "x"}]}'])
+def test_parse_invalid(text):
+    r = ra.parse_output(text)
+    assert not r.valid and r.findings == []
+
+
+def test_parse_partial():
+    bad_category = finding(category="wrong")
+    no_evidence = {**finding(), "evidence": []}
+    extra_key = {**finding(), "severity": "high"}
+    r = ra.parse_output(json.dumps({"findings": [bad_category, finding(), no_evidence,
+                                                 extra_key]}))
+    assert r.valid and len(r.findings) == 1
+    assert [d["index"] for d in r.dropped] == [0, 2, 3]
+    assert "unknown category 'wrong'" in r.dropped[0]["problems"]
+
+
+def test_parse_fenced():
+    body = json.dumps({"findings": [finding()]})
+    for text in (f"```json\n{body}\n```", f"```\n{body}\n```", f"  ```json {body}```  "):
+        r = ra.parse_output(text)
+        assert r.valid and len(r.findings) == 1, text
+
+
+# ------------------------------------------------------------ retry and records
+
+def test_retry_once(tmp_path, split):
+    inputs = ra.load_split(split)
+    good = json.dumps({"findings": [finding()]})
+    client = FakeClient({"c-aaaaaa": ["not json", good], "c-bbbbbb": ["nope", "still no"]})
+    s1 = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", CONFIG,
+                        client, tmp_path / "a")
+    s2 = ra.review_case("c-bbbbbb", inputs.cases["c-bbbbbb"], inputs, "SYS", CONFIG,
+                        client, tmp_path / "b")
+    assert (s1["status"], s1["model_calls"], s1["retried"]) == ("ok", 2, True)
+    assert (s2["status"], s2["model_calls"]) == ("invalid_output", 2)
+    retry = client.calls[1]["messages"]
+    assert [m["role"] for m in retry] == ["system", "user", "assistant", "user"]
+    assert "could not be used" in retry[-1]["content"]
+    assert len(json.loads((tmp_path / "a/request.json").read_text())["requests"]) == 2
+    assert len(json.loads((tmp_path / "a/response.json").read_text())["responses"]) == 2
+    invalid = json.loads((tmp_path / "b/findings.json").read_text())
+    assert invalid["findings"] == [] and invalid["invalid_output"]
+
+
+def test_client_error_is_recorded(tmp_path, split):
+    class Broken:
+        def complete(self, messages, *, case_id=None, **params):
+            raise ClientError("HTTP 401: denied")
+    inputs = ra.load_split(split)
+    s = ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", CONFIG,
+                       Broken(), tmp_path / "a")
+    assert s["status"] == "error" and "401" in s["error"]
+
+
+def test_cli_run_and_resume(tmp_path, split):
+    cfg = config_file(tmp_path, {"c-aaaaaa": {"findings": [finding()]},
+                                 "c-bbbbbb": "garbage"})
+    runs = tmp_path / "runs"
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r1",
+            "--runs-dir", str(runs)]
+    assert review_main(args) == 0
+    run = runs / "r1"
+    for f in ("config.json", "summary.json", "prompt/reviewer_a.system.txt"):
+        assert (run / f).is_file()
+    for f in ("request.json", "response.json", "findings.json", "evidence.json",
+              "status.json"):
+        assert (run / "cases/c-aaaaaa" / f).is_file()
+    config = json.loads((run / "config.json").read_text())
+    assert config["prompt"]["sha256"] == ra.sha256_text(ra.load_prompt())
+    assert config["input_hashes"]["cases/c-aaaaaa/tara.json"]
+    assert config["code"]["commit"]
+    summary = json.loads((run / "summary.json").read_text())
+    assert summary["status_counts"] == {"ok": 1, "invalid_output": 1, "error": 0}
+
+    assert review_main(args) == 2  # existing run without --resume
+    kept = (run / "cases/c-aaaaaa/status.json").stat().st_mtime_ns
+    assert review_main(args + ["--resume"]) == 0
+    assert (run / "cases/c-aaaaaa/status.json").stat().st_mtime_ns == kept
+    assert len(json.loads((run / "config.json").read_text())["resumed_at"]) == 1
+
+
+def test_resume_refuses_changed_config(tmp_path, split):
+    runs = tmp_path / "runs"
+    cfg = config_file(tmp_path, {})
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(runs)]
+    assert review_main(args) == 0
+    config_file(tmp_path, {}, temperature=0.5)
+    assert review_main(args + ["--resume"]) == 2
