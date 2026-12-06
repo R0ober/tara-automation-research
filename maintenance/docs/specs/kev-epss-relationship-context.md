@@ -118,8 +118,14 @@ exploitation against this item.
 
 ### 6.1 KEV snapshots
 
-- A snapshot MUST be a complete official catalogue export. A filtered subset is
-  an `InputError`; partial snapshots would fabricate additions and removals.
+- A current snapshot MUST be a complete official catalogue export and MUST have
+  a sibling manifest declaring `complete: true`. An undeclared filtered current
+  snapshot is an `InputError`.
+- A previous snapshot MAY be a documented synthetic reconstruction when its
+  manifest declares `synthetic: true`, `derived_from`, and `rule`. CISA does not
+  publish historical catalogues, so this is the only reproducible way to
+  construct an `absent -> present` transition; an undeclared filtered subset is
+  still an `InputError`.
 - The loader MUST parse with a CSV reader that handles UTF-8 BOM, CRLF, quoted
   fields containing commas and newlines. Hand-written splitting is prohibited.
 - Columns MUST be mapped by header name. Unknown columns MUST be ignored.
@@ -132,9 +138,11 @@ exploitation against this item.
   trimming; any other value is an `InputError`.
 - An empty `cwes` cell is valid. Non-empty `cwes` MUST split on `,` or `;`, and
   each token MUST match `CWE-\d+`.
-- A snapshot pair MUST be validated: both complete, same required columns,
-  `current.retrieved_at >= previous.retrieved_at`. A reversed pair is an
-  `InputError`. Identical hashes are valid and yield no transition.
+- A snapshot pair MUST be validated: both manifests present, same required
+  columns, `current.retrieved_at >= previous.retrieved_at`. A reversed pair is
+  an `InputError`. Identical hashes are valid and yield no transition.
+- A dataset `manifest.json` MUST be usable to verify every supplied artifact's
+  raw SHA-256; a mismatch is an `InputError`.
 
 ### 6.2 EPSS snapshots
 
@@ -156,7 +164,10 @@ exploitation against this item.
 - Duplicate technique identifiers are an `InputError`.
 - Objects marked `revoked` or `x_mitre_deprecated` MUST be excluded and counted.
 - The bundle version (`x_mitre_version` of the collection) and the bundle hash
-  MUST be recorded.
+  MUST be recorded; a bundle without the collection version is an `InputError`.
+- Live `capec` external references are used when present; otherwise the derived
+  `capec -> attack` table supplies the final hop. The symmetric difference is
+  reported as `bundle_only` and `table_only`.
 
 ### 6.4 CWE and CAPEC mapping tables
 
@@ -164,13 +175,16 @@ exploitation against this item.
   `Related_Attack_Patterns/Related_Attack_Pattern/@CAPEC_ID`.
 - The `capec -> attack` table is derived from CAPEC
   `Taxonomy_Mappings/Taxonomy_Mapping`, filtered to the ATT&CK taxonomy.
-- Each table MUST record the source artifact, raw-artifact hash, derived-table
-  hash, generation command, and `retrieved_at`.
-- CWE `Nature` values MUST be recorded; this specification does not yet restrict
-  which natures are used, and the ablation reports the effect.
-- The ATT&CK bundle itself carries CAPEC external references. Where the derived
-  `capec -> attack` table and the bundle disagree, the bundle is authoritative
-  for the final hop and the difference MUST be reported, not silently resolved.
+- Each table MUST record the source artifact, source version, raw-artifact hash,
+  derived-table hash, generation command, and `retrieved_at`.
+- The current CWE catalogue's `Related_Attack_Pattern` entries carry only
+  `CAPEC_ID`; the derived table records an optional `Nature` attribute when a
+  source provides one and reports `unspecified` otherwise. The ablation reports
+  the resulting `counts.natures`.
+- Where a live ATT&CK bundle mapping exists it is authoritative for the final
+  hop; otherwise the derived `capec -> attack` table is used. The symmetric
+  difference is reported as `bundle_only` and `table_only`, not silently
+  resolved.
 
 ### 6.5 CVE to CWE
 
@@ -234,11 +248,14 @@ Precedence is extended, not replaced:
 Precedence selects the reported rationale class and MUST NOT override rows 1
 and 2, which are safety guards.
 
-Reports MUST carry a machine-readable `rationale_class` in
+Reports produced with enrichment inputs MUST carry a machine-readable
+`rationale_class` in
 `{kev_added, rejected_reference, unknown_applicability, negative_conflict,
 content_update, new_cve, existing_reference, negative_applicability,
-component_change, component_unchanged}`. The
-free-text rationale remains an explanation and MUST NOT be used for comparison.
+component_change, component_unknown, component_unchanged}`. The free-text
+rationale remains an explanation and MUST NOT be used for comparison. Reports
+without enrichment inputs remain byte-identical and do not add the field
+(Section 10).
 
 ## 8. Evidence contract
 
@@ -266,7 +283,12 @@ Enrichment evidence MUST live under a single `evidence.enrichment` namespace.
     "relationship": {
       "cwe_sources": {"nvd": ["CWE-306"], "kev": ["CWE-306"]},
       "paths": [{"cwe": "CWE-306", "capec": "CAPEC-115", "attack": ["T1078"]}],
-      "counts": {"cwes": 1, "capecs": 1, "techniques": 1, "paths": 1, "unresolved_edges": 0, "cves_without_cwe": 0}
+      "counts": {
+        "cwes": 1, "capecs": 1, "techniques": 1, "paths": 1,
+        "unresolved_edges": 0, "bundle_missing": 0, "bundle_only": 0,
+        "table_only": 0, "natures": {"unspecified": 1},
+        "cves_without_cwe": 0, "truncated_paths": 0
+      }
     }
   }
 }
@@ -278,7 +300,10 @@ Enrichment evidence MUST live under a single `evidence.enrichment` namespace.
   the previous row.
 - `evidence.cisa` from the NVD record remains the NVD-sourced statement and
   MAY lag the KEV catalogue. Both MUST be retained; neither MAY silently
-  overwrite the other, and a disagreement MUST be reported.
+  overwrite the other. A disagreement MUST be reported as
+  `kev.cisa_disagreement` with `nvd_cisa_present` and `differences`; a removal
+  is reported as `kev_removed` and a missing NVD statement as
+  `nvd_cisa_missing`.
 - `paths` MUST be de-duplicated and sorted. `unresolved_edges` counts unique
   edges, not path multiplicity. `cves_without_cwe` is reported separately as a
   coverage gap.
@@ -290,31 +315,43 @@ Enrichment evidence MUST live under a single `evidence.enrichment` namespace.
 The existing invariant that `recommendations` preserve input order MUST NOT
 change. Instead:
 
-- The report MUST gain `priority_order`: an ordered list of `change_id` values.
+- A report produced with enrichment inputs MUST gain `priority_order`: an
+  ordered list of `change_id` values. A report without enrichment inputs remains
+  byte-identical and does not add the field.
 - The sort key, in order: KEV status `added` or `present` first; EPSS
   percentile descending with missing EPSS last; `review_required` before
-  `no_review`; `change_id` ascending in lexicographic order.
+  `unresolved` before `no_review`; `change_id` ascending in lexicographic order.
 - KEV status `removed` and absent listings sort after `present`.
 - The ordering MUST be deterministic for identical input.
 
 ## 10. Implementation interface
 
 - Python: `load_kev_snapshot`, `load_epss_snapshot`, `load_attack_index`,
-  `load_mapping_tables`, `enrich_recommendations`, and an optional
-  `enrichment` parameter on `evaluate_changes`.
+  `load_mapping_table`/`load_mapping_tables`, `enrich_recommendations` (the
+  public name for `apply`), and an optional `enrichment` parameter on
+  `evaluate_changes` and `evaluate_dataset`.
 - CLI: `--kev-previous`, `--kev`, `--epss`, `--attack-bundle`, `--cwe-capec`,
-  `--capec-attack`, or a single `--enrichment-config`. Precedence follows the
-  existing CLI-over-config rule.
-- Configuration: `config.py` currently enforces a closed key set. It MUST gain
-  either individual enrichment path keys or one nested `enrichment` object;
-  otherwise configuring enrichment raises `InputError`.
+  `--capec-attack`, `--enrichment-manifest`, `--enrichment-retrieved-at`, and
+  `--kev-previous-retrieved-at`. Precedence follows the existing CLI-over-config
+  rule.
+- Configuration: `config.py` currently enforces a closed key set. It gains
+  individual enrichment path keys plus `enrichment_manifest_path`,
+  `enrichment_retrieved_at`, and `kev_previous_retrieved_at`; otherwise
+  configuring enrichment raises `InputError`.
 - Opt-in: with no enrichment input, the report MUST be byte-identical to the
   current behaviour. Mapping tables are REQUIRED only when relationship context
-  is requested.
+  is requested. `rationale_class` and `priority_order` are emitted only when
+  enrichment inputs are supplied.
+- KEV snapshots require sibling manifests in the CLI/`load_enrichment` path;
+  `load_kev_snapshot` enforces the completeness or synthetic declaration when a
+  manifest is supplied. The dataset manifest verifies raw hashes when supplied.
+  `experiments/enrichment_fetch.py` regenerates raw artifacts and
+  `experiments/build_enrichment_tables.py` regenerates the tables.
 - Both the legacy change path and the NVD configuration path MUST support
   enrichment.
-- The Pi tool schema, `evaluate_dataset`, and `_base_evidence` MUST have a
-  single enrichment boundary.
+- The Pi tool schema and `evaluate_dataset` MUST pass the same enrichment
+  inputs to `evaluate_changes`; `MaintenanceBaseline.evaluate` is the single
+  enrichment boundary.
 - `schema_version` MUST remain `"1.0"`; all changes are additive.
 
 ## 11. Ablation
@@ -334,6 +371,12 @@ Reported: decision changes between A and B (expected none), between B and B+
 would-change count; rationale-class changes; `priority_order` changes; and
 enrichment coverage metrics.
 
+The shadow counterfactual is deliberately broad: every `no_review`
+recommendation with at least one relationship path would become
+`review_required`. It is computed for the report and is never applied. Coverage
+reports relationship path counts for each configuration; B and B+ must carry
+zero, and C carries the paths.
+
 The hypothesis H0 is that C does not change any decision and that the shadow
 counterfactual does not change any decision either. If H0 holds, the report MUST
 state that relationship context did not change any decision **on this eight-record
@@ -344,7 +387,8 @@ Any decision that does change MUST be listed and reviewed by hand.
 
 ## 12. Acceptance tests
 
-1. A KEV snapshot that is not a complete catalogue export is rejected.
+1. A current KEV snapshot without a complete manifest, or an undeclared filtered
+   subset, is rejected; a documented synthetic previous snapshot is accepted.
 2. A KEV pair with `current.retrieved_at` earlier than the previous is an
    `InputError`.
 3. A reversed or equal-hash pair yields no transition.
@@ -374,14 +418,18 @@ Any decision that does change MUST be listed and reviewed by hand.
 19. A duplicate technique identifier is an `InputError`.
 20. A complete `CWE -> CAPEC -> ATT&CK` path is reported once, de-duplicated and
     sorted.
-21. An unresolvable hop increments `unresolved_edges` and is never guessed.
+21. An unresolvable hop, including one individual technique missing from the
+    bundle, increments `unresolved_edges` and is never guessed.
 22. A CVE with no CWE increments `cves_without_cwe`.
-23. A disagreement between the CAPEC table and the ATT&CK bundle is reported.
-24. `evidence.cisa` and `evidence.kev` are both retained when they disagree.
+23. A disagreement between the CAPEC table and the ATT&CK bundle is reported as
+    `bundle_only` and `table_only`.
+24. `evidence.cisa` and `evidence.kev` are both retained, and
+    `kev.cisa_disagreement` reports the difference.
 25. With no enrichment input the report is byte-identical to current behaviour.
 26. `recommendations` order is unchanged; `priority_order` is present and
     deterministic.
-27. `rationale_class` is present and machine-readable for every recommendation.
+27. With enrichment inputs, `rationale_class` is present and machine-readable
+    for every recommendation, including `component_unknown`.
 28. Configuration with enrichment paths does not raise `InputError`.
 29. Pi compaction retains KEV status, EPSS score and percentile, path counts,
     unresolved edges, and the complete-report path.
@@ -392,6 +440,11 @@ Any decision that does change MUST be listed and reviewed by hand.
 32. Loading the KEV CSV, EPSS archive, and ATT&CK bundle completes within 60
     seconds on a laptop-class machine.
 33. The pipeline runs offline; no network call is attempted.
+34. A KEV manifest hash or completeness mismatch is an `InputError`.
+35. A dataset manifest hash mismatch is an `InputError`.
+36. A missing EPSS score sorts after a present zero percentile.
+37. A component change receives no `evidence.enrichment` block.
+38. `counts.natures` reports `unspecified` when the CWE source has no `Nature`.
 
 ## 13. Milestones
 
@@ -399,10 +452,10 @@ Any decision that does change MUST be listed and reviewed by hand.
 | --- | --- | --- |
 | M0 | `weaknesses` in the normalized change, with tests | 0.5 day |
 | M1 | KEV loader, manifest, pair validation, annotation, Section 7.2 trigger, tests 1-12 | 2 days |
-| M2 | EPSS loader and priority view, tests 13-15, 26 | 1 day |
+| M2 | EPSS loader and priority view, tests 13-15, 26, 36 | 1 day |
 | M3 | ATT&CK index, mapping tables, path builder, tests 17-23 | 2-3 days |
 | M4 | Ablation harness, shadow counterfactual, report, tests 25, 33 | 1.5 days |
-| M5 | Config, CLI, Pi schema, compaction, overlay round-trip, ADR 0006, tests 27-31 | 2 days |
+| M5 | Config, CLI, Pi schema, compaction, overlay round-trip, ADR 0006, tests 27-31, 34-35, 37-38 | 2 days |
 | M6 | README, `experiments/README.md`, CHANGELOG, COVERAGE_MATRIX, ITERATION_LOG, attribution | 1 day |
 
 Total is 7-10 working days for two people. The earlier 5-6 day estimate omitted
@@ -441,3 +494,10 @@ Each milestone MUST satisfy:
   README.
 - Eight records cannot support a general claim about whether enrichment changes
   decisions.
+
+- The current CWE XML exposes no `Nature` on `Related_Attack_Pattern`; the table
+  therefore reports `unspecified` and must not imply a nature filter.
+- The previous KEV snapshot is a documented synthetic reconstruction, not a
+  captured historical catalogue.
+- Raw-hash verification requires the dataset manifest; KEV completeness is
+  enforced by the sibling manifest.

@@ -217,13 +217,13 @@ authoritative.
 ## Enrichment datasets
 
 `datasets/enrichment/` holds the frozen sources used by the opt-in enrichment
-layer, with `manifest.json` recording artifact, source, `retrieved_at`, size, and
-`sha256`:
+layer, with `manifest.json` recording artifact, source, `retrieved_at`, size,
+`sha256`, and the source version or score date where applicable:
 
 | Artifact | Path | Tracked |
 | --- | --- | --- |
 | CISA KEV (current) | `kev.csv` | yes |
-| CISA KEV (reconstructed previous) | `kev.previous.csv` | yes |
+| CISA KEV (documented synthetic previous) | `kev.previous.csv` | yes |
 | EPSS scores | `raw/epss_scores-current.csv.gz` | no; regenerate and verify by hash |
 | ATT&CK enterprise STIX | `raw/enterprise-attack.json` | no; regenerate and verify by hash |
 | CWE catalogue | `raw/cwec_latest.xml.zip` | no; regenerate and verify by hash |
@@ -231,8 +231,19 @@ layer, with `manifest.json` recording artifact, source, `retrieved_at`, size, an
 | CWE to CAPEC table | `tables/cwe_capec.json` | yes, derived |
 | CAPEC to ATT&CK table | `tables/capec_attack.json` | yes, derived |
 
-`kev.manifest.json` declares the catalogue complete; the loader refuses a
-snapshot that declares otherwise. `kev.previous.csv` is derived with:
+`kev.manifest.json` declares the current catalogue complete;
+`kev.previous.manifest.json` declares the previous catalogue a synthetic
+reconstruction. The loader refuses an undeclared filtered snapshot. Regenerate
+the raw downloads and both manifests with:
+
+```bash
+.venv/bin/python experiments/enrichment_fetch.py \
+  --output-directory experiments/datasets/enrichment
+.venv/bin/python experiments/enrichment_fetch.py --check \
+  --output-directory experiments/datasets/enrichment
+```
+
+The previous KEV snapshot is derived with:
 
 ```bash
 python3 - <<'PY'
@@ -247,12 +258,24 @@ with open("experiments/datasets/enrichment/kev.previous.csv", "w", encoding="utf
 PY
 ```
 
-Tables are rebuilt from the raw catalogues with `tara_maintenance.relationships`
-builders; the generated-table command is recorded in each table's `generated_by`.
+Tables are rebuilt from the raw catalogues with the recorded command:
 
-Attribution: KEV is published by CISA; EPSS by FIRST; ATT&CK, CWE, and CAPEC by
-MITRE. NVD notice: this product uses data from the NVD API but is not endorsed
-or certified by the NVD.
+```bash
+.venv/bin/python experiments/build_enrichment_tables.py \
+  --cwe experiments/datasets/enrichment/raw/cwec_latest.xml.zip \
+  --capec experiments/datasets/enrichment/raw/capec_latest.xml \
+  --output-directory experiments/datasets/enrichment/tables \
+  --manifest experiments/datasets/enrichment/manifest.json
+```
+
+The current CWE catalogue exposes no `Nature` on `Related_Attack_Pattern`; the
+table records `unspecified` and the ablation reports that count. Record
+`git rev-parse HEAD` with copied results.
+
+Attribution and terms: KEV is published by CISA as a U.S. Government work;
+ATT&CK is Apache-2.0; CWE and CAPEC use MITRE's terms; EPSS terms are in the
+source archive. NVD notice: this product uses data from the NVD API but is not
+endorsed or certified by the NVD.
 
 ### Ablation
 
@@ -262,8 +285,10 @@ or certified by the NVD.
   --output output/enrichment-ablation.json
 ```
 
-The report compares A (baseline), B (annotations without the KEV trigger),
-B+ (with the trigger), and C (with relationship context), and records a shadow
-counterfactual. On the eight reference records no decision changes; the shadow
-would have produced two reviews for version-excluded CVEs, which is why
-relationship context is not treated as a decision signal.
+The report compares A (baseline), B (KEV/EPSS annotations without the KEV
+trigger), B+ (with the trigger), and C (with relationship context), and records a
+shadow counterfactual. `coverage.relationship_paths` is `0` for A, B, and B+ and
+`24` for C, which proves the ablation actually isolates relationship context. On
+the eight reference records no decision changes; the shadow would have produced
+two reviews for version-excluded CVEs, which is why relationship context is not
+treated as a decision signal.

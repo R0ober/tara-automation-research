@@ -207,13 +207,18 @@ safety coverage without changing the eight-record expected labels.
 
 - Real catalogues: 336 CWE-to-CAPEC rows, 177 CAPEC-to-ATT&CK rows, 706 ATT&CK
   techniques indexed (161 revoked or deprecated excluded), KEV 1814 rows.
-- Python: 268 tests; Node: 14 tests. Offline evaluations remain 8/8 real NVD and
+- Python: 293 tests; Node: 14 tests. Offline evaluations remain 8/8 real NVD and
   12/12 synthetic with unchanged decisions.
 - Ablation on the eight records: one KEV transition (CVE-2022-0847 added) that
   is applicable but not referenced, so the trigger does not fire; no decision
-  changes across A, B, B+, and C; 24 relationship paths; the shadow
-  counterfactual would have flipped two version-excluded `no_review` cases to
-  `review_required`.
+  changes across A, B, B+, and C; B/B+ carry zero relationship paths and C
+  carries 24; the shadow counterfactual would have flipped two version-excluded
+  `no_review` cases to `review_required`.
+- Review corrections: separated B/B+ from C, wired KEV and dataset manifests
+  into the pipeline, split raw and derived-table hashes in evidence, stopped
+  KEV additions from overriding rejection transitions, corrected rationale
+  classes for new CVEs/content updates/legacy conflicts/component unknowns,
+  counted individual missing technique edges, and added the fetch/build scripts.
 
 ### Open
 

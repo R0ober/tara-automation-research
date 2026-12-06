@@ -24,7 +24,7 @@ CWE_XML = """<?xml version="1.0" encoding="UTF-8"?>
   <Weaknesses>
     <Weakness ID="306" Name="Missing Authentication">
       <Related_Attack_Patterns>
-        <Related_Attack_Pattern CAPEC_ID="115"/>
+        <Related_Attack_Pattern CAPEC_ID="115" Nature="Implements"/>
       </Related_Attack_Patterns>
     </Weakness>
     <Weakness ID="79" Name="XSS">
@@ -133,6 +133,8 @@ class MappingTableTests(unittest.TestCase):
         self.assertEqual(cwe.rows["CWE-306"], ("CAPEC-115",))
         self.assertEqual(capec.rows["CAPEC-115"], ("T1078",))
         self.assertEqual(capec.rows["CAPEC-63"], ("T1059.007",))
+        self.assertEqual(cwe.natures["CWE-306"]["CAPEC-115"], ("Implements",))
+        self.assertEqual(cwe.source_version, "4.0")
 
     def test_round_trip_and_validation(self) -> None:
         cwe = build_cwe_capec_table(self.cwe_xml, retrieved_at="2026-12-06",
@@ -141,6 +143,8 @@ class MappingTableTests(unittest.TestCase):
         write_mapping_table(cwe, path)
         loaded = load_mapping_table(path, expected_name="cwe_capec")
         self.assertEqual(loaded.rows, cwe.rows)
+        self.assertEqual(loaded.natures, cwe.natures)
+        self.assertEqual(loaded.source_version, "4.0")
 
     def test_wrong_table_name_is_input_error(self) -> None:
         cwe = build_cwe_capec_table(self.cwe_xml, retrieved_at="2026-12-06",
@@ -151,7 +155,8 @@ class MappingTableTests(unittest.TestCase):
             load_mapping_table(path, expected_name="capec_attack")
 
     def test_invalid_row_value_is_input_error(self) -> None:
-        payload = {"table": "cwe_capec", "source_sha256": "a" * 64,
+        payload = {"table": "cwe_capec", "source_artifact": "cwe",
+                   "source_sha256": "a" * 64,
                    "generated_by": "test", "retrieved_at": "2026-12-06",
                    "rows": [{"key": "CWE-306", "values": ["NOT-A-CAPEC"]}]}
         path = self.fixture.directory / "bad.json"
@@ -177,6 +182,7 @@ class PathTests(unittest.TestCase):
         self.assertEqual(context.paths,
                          [{"cwe": "CWE-306", "capec": "CAPEC-115", "attack": ["T1078"]}])
         self.assertEqual(context.counts["paths"], 1)
+        self.assertEqual(context.counts["natures"], {"Implements": 1})
 
     def test_unresolved_hop_is_counted_not_guessed(self) -> None:
         context = build_paths(["CWE-999"], self.cwe, self.capec, self.attack)
@@ -192,7 +198,53 @@ class PathTests(unittest.TestCase):
                                          generated_by="test")
         context = build_paths(["CWE-306"], self.cwe, capec, self.attack)
         self.assertEqual(context.counts["bundle_missing"], 1)
+        self.assertEqual(context.counts["unresolved_edges"], 1)
         self.assertEqual(context.paths, [])
+
+    def test_partial_missing_technique_edge_is_still_counted(self) -> None:
+        capec_path = self.fixture.write(
+            "capec-mixed.xml",
+            CAPEC_XML.replace(
+                "<Entry_ID>1078</Entry_ID>",
+                "<Entry_ID>1078</Entry_ID><Entry_ID>5555</Entry_ID>",
+            ),
+        )
+        capec = build_capec_attack_table(capec_path, retrieved_at="2026-12-06",
+                                         generated_by="test")
+        context = build_paths(["CWE-306"], self.cwe, capec, self.attack)
+        self.assertEqual(context.counts["bundle_missing"], 1)
+        self.assertEqual(context.counts["unresolved_edges"], 1)
+        self.assertEqual(len(context.paths), 1)
+
+    def test_bundle_mapping_replaces_the_table_and_reports_differences(self) -> None:
+        bundle = json.loads(json.dumps(ATTACK_BUNDLE))
+        bundle["objects"].append({
+            "type": "attack-pattern",
+            "name": "Bundle-only technique",
+            "external_references": [
+                {"source_name": "mitre-attack", "external_id": "T1079"},
+                {"source_name": "capec", "external_id": "CAPEC-115"},
+            ],
+        })
+        path = self.fixture.directory / "bundle-capec.json"
+        path.write_text(json.dumps(bundle), encoding="utf-8")
+        attack = load_attack_index(path, retrieved_at="2026-12-06")
+        context = build_paths(["CWE-306"], self.cwe, self.capec, attack)
+        self.assertEqual(
+            context.paths,
+            [{"cwe": "CWE-306", "capec": "CAPEC-115", "attack": ["T1079"]}],
+        )
+        self.assertEqual(context.counts["bundle_only"], 1)
+        self.assertEqual(context.counts["table_only"], 1)
+
+    def test_missing_nature_is_reported_as_unspecified(self) -> None:
+        cwe_path = self.fixture.write(
+            "cwe-no-nature.xml", CWE_XML.replace(' Nature="Implements"', "")
+        )
+        cwe = build_cwe_capec_table(cwe_path, retrieved_at="2026-12-06",
+                                    generated_by="test")
+        context = build_paths(["CWE-306"], cwe, self.capec, self.attack)
+        self.assertEqual(context.counts["natures"], {"unspecified": 1})
 
     def test_path_cap_is_reported(self) -> None:
         context = build_paths(["CWE-79"], self.cwe, self.capec, self.attack, max_paths=1)

@@ -2,7 +2,8 @@
   "table": "capec_attack",
   "source_artifact": "capec",
   "source_sha256": "70279a2dff0cb0ad79e546adb07828335a704ad5210e047e09e986172fc9e34d",
-  "generated_by": "build_capec_attack_table",
+  "generated_by": "python3 experiments/build_enrichment_tables.py --cwe experiments/datasets/enrichment/raw/cwec_latest.xml.zip --capec experiments/datasets/enrichment/raw/capec_latest.xml --output-directory experiments/datasets/enrichment/tables",
+  "source_version": "3.9",
   "retrieved_at": "2026-12-06",
   "rows": [
     {

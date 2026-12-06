@@ -19,6 +19,7 @@ export interface BaselinePaths {
 	capecAttackPath?: string;
 	enrichmentRetrievedAt?: string;
 	kevPreviousRetrievedAt?: string;
+	enrichmentManifestPath?: string;
 }
 
 export interface BaselineResult {
@@ -106,6 +107,9 @@ export async function runBaseline(
 	}
 	if (paths.kevPreviousRetrievedAt) {
 		args.push("--kev-previous-retrieved-at", paths.kevPreviousRetrievedAt);
+	}
+	if (paths.enrichmentManifestPath) {
+		args.push("--enrichment-manifest", absolutePath(paths.enrichmentManifestPath, cwd));
 	}
 	const outputPath = paths.outputPath
 		? resolveOutputPath(paths.outputPath, cwd)

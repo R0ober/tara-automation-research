@@ -2,7 +2,8 @@
   "table": "cwe_capec",
   "source_artifact": "cwe",
   "source_sha256": "bcda44c9abf61ff977f50c3c6649eea5a97a7b0626b0396c2c3ec4bfb973a3dc",
-  "generated_by": "build_cwe_capec_table",
+  "generated_by": "python3 experiments/build_enrichment_tables.py --cwe experiments/datasets/enrichment/raw/cwec_latest.xml.zip --capec experiments/datasets/enrichment/raw/capec_latest.xml --output-directory experiments/datasets/enrichment/tables",
+  "source_version": "5.0",
   "retrieved_at": "2026-12-06",
   "rows": [
     {

@@ -11,7 +11,8 @@ import json
 import re
 import xml.etree.ElementTree as ElementTree
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -38,6 +39,7 @@ class AttackIndex:
     version: str
     techniques: Mapping[str, AttackTechnique]
     excluded_deprecated: int
+    capec_techniques: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,8 @@ class MappingTable:
     source_sha256: str
     generated_by: str
     rows: Mapping[str, tuple[str, ...]]
+    source_version: str = ""
+    natures: Mapping[str, Mapping[str, tuple[str, ...]]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,10 @@ class RelationshipContext:
 def _require_date(value: str, label: str) -> str:
     if not isinstance(value, str) or not re.match(r"\d{4}-\d{2}-\d{2}", value):
         raise InputError(f"{label} must start with YYYY-MM-DD")
+    try:
+        date.fromisoformat(value[:10])
+    except ValueError as error:
+        raise InputError(f"{label} is not a valid calendar date") from error
     return value
 
 
@@ -104,6 +112,7 @@ def build_cwe_capec_table(
     _require_date(retrieved_at, "CWE retrieved_at")
     root = _read_xml(xml_path)
     rows: dict[str, set[str]] = {}
+    natures: dict[str, dict[str, set[str]]] = {}
     for weakness in _iter_local(root, "Weakness"):
         identifier = weakness.get("ID")
         if not identifier:
@@ -119,6 +128,9 @@ def build_cwe_capec_table(
             if not CAPEC_PATTERN.fullmatch(capec):
                 continue
             rows.setdefault(cwe, set()).add(capec)
+            nature = (mapping.get("Nature") or "").strip()
+            if nature:
+                natures.setdefault(cwe, {}).setdefault(capec, set()).add(nature)
     if not rows:
         raise InputError("CWE catalogue produced no CWE to CAPEC mappings")
     return MappingTable(
@@ -133,6 +145,11 @@ def build_cwe_capec_table(
         source_sha256=file_sha256(xml_path),
         generated_by=generated_by,
         rows={key: tuple(sorted(value)) for key, value in sorted(rows.items())},
+        source_version=str(root.get("Version") or ""),
+        natures={
+            key: {capec: tuple(sorted(values)) for capec, values in sorted(value.items())}
+            for key, value in sorted(natures.items())
+        },
     )
 
 
@@ -173,19 +190,28 @@ def build_capec_attack_table(
         source_sha256=file_sha256(xml_path),
         generated_by=generated_by,
         rows={key: tuple(sorted(value)) for key, value in sorted(rows.items())},
+        source_version=str(root.get("Version") or ""),
     )
 
 
 def write_mapping_table(table: MappingTable, path: str | Path) -> None:
+    rows = []
+    for key, values in table.rows.items():
+        row: JsonObject = {"key": key, "values": list(values)}
+        if key in table.natures:
+            row["natures"] = {
+                capec: list(natures)
+                for capec, natures in sorted(table.natures[key].items())
+            }
+        rows.append(row)
     payload = {
         "table": table.name,
         "source_artifact": table.source_artifact,
         "source_sha256": table.source_sha256,
         "generated_by": table.generated_by,
+        "source_version": table.source_version,
         "retrieved_at": table.meta.retrieved_at,
-        "rows": [
-            {"key": key, "values": list(values)} for key, values in table.rows.items()
-        ],
+        "rows": rows,
     }
     Path(path).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
@@ -196,6 +222,7 @@ def load_mapping_table(path: str | Path, *, expected_name: str) -> MappingTable:
     source = Path(path)
     try:
         payload = json.loads(source.read_text(encoding="utf-8"))
+        digest = file_sha256(source)
     except (OSError, UnicodeError, ValueError) as error:
         raise InputError(f"Cannot read mapping table {source}: {error}") from error
     if not isinstance(payload, dict):
@@ -207,7 +234,14 @@ def load_mapping_table(path: str | Path, *, expected_name: str) -> MappingTable:
         raise InputError("Mapping table requires a non-empty 'rows' array")
     pattern = CWE_PATTERN if expected_name == "cwe_capec" else CAPEC_PATTERN
     value_pattern = CAPEC_PATTERN if expected_name == "cwe_capec" else TECHNIQUE_PATTERN
+    expected_source = "cwe" if expected_name == "cwe_capec" else "capec"
+    source_artifact = payload.get("source_artifact")
+    if source_artifact != expected_source:
+        raise InputError(
+            f"A {expected_name!r} table must declare source_artifact {expected_source!r}"
+        )
     rows: dict[str, tuple[str, ...]] = {}
+    natures: dict[str, dict[str, tuple[str, ...]]] = {}
     for row in rows_payload:
         if not isinstance(row, dict):
             raise InputError("Mapping table rows must be objects")
@@ -223,24 +257,59 @@ def load_mapping_table(path: str | Path, *, expected_name: str) -> MappingTable:
         if key in rows:
             raise InputError(f"Duplicate mapping table key {key}")
         rows[key] = tuple(sorted(set(values)))
+        nature_payload = row.get("natures", {})
+        if not isinstance(nature_payload, dict):
+            raise InputError(f"Mapping table row {key} natures must be an object")
+        parsed_natures: dict[str, tuple[str, ...]] = {}
+        for capec, nature_values in nature_payload.items():
+            if capec not in values:
+                raise InputError(f"Mapping table nature target {capec!r} is not in {key}")
+            if not isinstance(nature_values, list) or not nature_values:
+                raise InputError(f"Mapping table nature for {key}/{capec} requires values")
+            if any(
+                not isinstance(value, str) or not value.strip()
+                for value in nature_values
+            ):
+                raise InputError(f"Mapping table nature for {key}/{capec} is invalid")
+            parsed_natures[capec] = tuple(sorted(set(nature_values)))
+        if parsed_natures:
+            natures[key] = parsed_natures
     source_sha256 = payload.get("source_sha256")
-    if not isinstance(source_sha256, str) or len(source_sha256) != 64:
-        raise InputError("Mapping table requires the source_sha256")
+    if not isinstance(source_sha256, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{64}", source_sha256
+    ):
+        raise InputError("Mapping table requires a hexadecimal source_sha256")
     generated_by = payload.get("generated_by")
     if not isinstance(generated_by, str) or not generated_by:
         raise InputError("Mapping table requires generated_by")
+    source_version = payload.get("source_version", "")
+    if not isinstance(source_version, str):
+        raise InputError("Mapping table source_version must be a string")
     return MappingTable(
         name=expected_name,
         meta=SnapshotMeta(
             artifact=f"{expected_name}-table",
-            sha256=file_sha256(source),
+            sha256=digest,
             retrieved_at=_require_date(payload.get("retrieved_at"), "Table retrieved_at"),
             source_path=str(source),
         ),
-        source_artifact=str(payload.get("source_artifact") or ""),
+        source_artifact=source_artifact,
         source_sha256=source_sha256,
         generated_by=generated_by,
         rows=rows,
+        source_version=source_version,
+        natures=natures,
+    )
+
+
+def load_mapping_tables(
+    cwe_capec_path: str | Path, capec_attack_path: str | Path
+) -> tuple[MappingTable, MappingTable]:
+    """Load both derived tables through the same validation path."""
+
+    return (
+        load_mapping_table(cwe_capec_path, expected_name="cwe_capec"),
+        load_mapping_table(capec_attack_path, expected_name="capec_attack"),
     )
 
 
@@ -251,6 +320,7 @@ def load_attack_index(path: str | Path, *, retrieved_at: str) -> AttackIndex:
     _require_date(retrieved_at, "ATT&CK retrieved_at")
     try:
         payload = json.loads(source.read_text(encoding="utf-8"))
+        digest = file_sha256(source)
     except (OSError, UnicodeError, ValueError) as error:
         raise InputError(f"Cannot read ATT&CK bundle {source}: {error}") from error
     objects = payload.get("objects") if isinstance(payload, dict) else None
@@ -258,6 +328,7 @@ def load_attack_index(path: str | Path, *, retrieved_at: str) -> AttackIndex:
         raise InputError("ATT&CK bundle requires an 'objects' array")
 
     techniques: dict[str, AttackTechnique] = {}
+    capec_techniques: dict[str, set[str]] = {}
     excluded = 0
     version = ""
     for item in objects:
@@ -289,19 +360,32 @@ def load_attack_index(path: str | Path, *, retrieved_at: str) -> AttackIndex:
         techniques[identifier] = AttackTechnique(
             technique_id=identifier, name=str(item.get("name") or "")
         )
+        for reference in item.get("external_references") or []:
+            if not isinstance(reference, dict):
+                continue
+            if reference.get("source_name") != "capec":
+                continue
+            capec = reference.get("external_id")
+            if isinstance(capec, str) and CAPEC_PATTERN.fullmatch(capec):
+                capec_techniques.setdefault(capec, set()).add(identifier)
     if not techniques:
         raise InputError("ATT&CK bundle produced no technique index")
+    if not version:
+        raise InputError("ATT&CK bundle is missing the collection version")
 
     return AttackIndex(
         meta=SnapshotMeta(
             artifact="attack-stix",
-            sha256=file_sha256(source),
+            sha256=digest,
             retrieved_at=retrieved_at,
             source_path=str(source),
         ),
         version=version,
         techniques={key: techniques[key] for key in sorted(techniques)},
         excluded_deprecated=excluded,
+        capec_techniques={
+            key: tuple(sorted(value)) for key, value in sorted(capec_techniques.items())
+        },
     )
 
 
@@ -321,7 +405,12 @@ def build_paths(
     resolved_capecs: set[str] = set()
     resolved_techniques: set[str] = set()
     unresolved_edges = 0
+    missing_cwe_edges: set[str] = set()
+    missing_attack_edges: set[tuple[str, str | None]] = set()
     bundle_missing: set[str] = set()
+    bundle_only: set[tuple[str, str]] = set()
+    table_only: set[tuple[str, str]] = set()
+    nature_counts: dict[str, int] = {}
     paths: list[JsonObject] = []
     seen: set[tuple[str, str, str]] = set()
     truncated = 0
@@ -329,20 +418,40 @@ def build_paths(
     for cwe in sorted({cwe.upper() for cwe in cwes if cwe}):
         capecs = cwe_capec.rows.get(cwe)
         if not capecs:
-            unresolved_edges += 1
+            if cwe not in missing_cwe_edges:
+                missing_cwe_edges.add(cwe)
+                unresolved_edges += 1
             continue
         any_capec = False
         for capec in capecs:
-            techniques = capec_attack.rows.get(capec)
+            table_techniques = set(capec_attack.rows.get(capec) or ())
+            bundle_techniques = set(attack.capec_techniques.get(capec) or ())
+            if bundle_techniques:
+                techniques = bundle_techniques
+                table_only.update((capec, t) for t in table_techniques - bundle_techniques)
+            else:
+                techniques = table_techniques
+            bundle_only.update((capec, t) for t in bundle_techniques - table_techniques)
             if not techniques:
-                unresolved_edges += 1
+                key = (capec, None)
+                if key not in missing_attack_edges:
+                    missing_attack_edges.add(key)
+                    unresolved_edges += 1
                 continue
-            known = [t for t in techniques if t in attack.techniques]
-            bundle_missing.update(t for t in techniques if t not in attack.techniques)
+            known = [t for t in sorted(techniques) if t in attack.techniques]
+            missing = [t for t in sorted(techniques) if t not in attack.techniques]
+            for technique in missing:
+                key = (capec, technique)
+                if key not in missing_attack_edges:
+                    missing_attack_edges.add(key)
+                    unresolved_edges += 1
+            bundle_missing.update(missing)
             if not known:
-                unresolved_edges += 1
                 continue
             any_capec = True
+            natures = cwe_capec.natures.get(cwe, {}).get(capec) or ("unspecified",)
+            for nature in natures:
+                nature_counts[nature] = nature_counts.get(nature, 0) + 1
             for technique in known:
                 key = (cwe, capec, technique)
                 if key in seen:
@@ -367,6 +476,9 @@ def build_paths(
             "paths": len(paths),
             "unresolved_edges": unresolved_edges,
             "bundle_missing": len(bundle_missing),
+            "bundle_only": len(bundle_only),
+            "table_only": len(table_only),
+            "natures": dict(sorted(nature_counts.items())),
         },
         truncated=truncated,
     )

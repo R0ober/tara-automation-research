@@ -230,6 +230,7 @@ reference changes a decision.
   --attack-bundle experiments/datasets/enrichment/raw/enterprise-attack.json \
   --cwe-capec experiments/datasets/enrichment/tables/cwe_capec.json \
   --capec-attack experiments/datasets/enrichment/tables/capec_attack.json \
+  --enrichment-manifest experiments/datasets/enrichment/manifest.json \
   --enrichment-retrieved-at 2026-12-06 \
   --kev-previous-retrieved-at 2022-04-01 \
   --stdout
@@ -237,15 +238,21 @@ reference changes a decision.
 
 With enrichment the report adds `priority_order`, `rationale_class`, and
 `evidence.enrichment`; recommendations keep their input order. Without
-enrichment inputs the report is unchanged.
+enrichment inputs the report is byte-identical to the baseline and adds none of
+those fields. `evidence.enrichment.sources` records the raw artifact hashes and,
+for the derived tables, separate `table_sha256` values. A disagreement between
+NVD `evidence.cisa` and the KEV row is reported as `kev.cisa_disagreement`.
 
 Boundaries:
 
 - Enrichment annotates changes that the change set already contains; it does not
   discover CVEs that no snapshot supplies.
 - CISA does not publish historical KEV snapshots. `kev.previous.csv` is a
-  reconstruction that filters the current catalogue on `dateAdded`, and the
-  ablation records it as such.
+  documented synthetic reconstruction with its own manifest; it is not a
+  captured historical catalogue.
+- KEV snapshots require sibling `kev.manifest.json` /
+  `kev.previous.manifest.json` files. `--enrichment-manifest` verifies the hash of every
+  supplied artifact; a missing or mismatched record is an input error.
 - ATT&CK has no direct CVE relationship; technique context is reached through
   `CWE -> CAPEC -> ATT&CK`, and unresolvable hops are counted, not guessed.
 - OpenCTI is out of scope; see ADR 0006 for the resource reasoning.

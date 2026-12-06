@@ -48,15 +48,20 @@ report.
 - `weaknesses` is added to the normalized change; the tracked NVD change set is
   regenerated.
 - Reports gain `rationale_class` and `priority_order` only when enrichment
-  inputs are supplied; without them the report is unchanged.
+  inputs are supplied; without them the report is unchanged. Evidence separates
+  raw artifact hashes from derived `table_sha256` values and reports NVD/KEV
+  disagreement instead of overwriting either statement.
 - The four-configuration ablation includes a shadow counterfactual so the
   question "does relationship context change a decision" can be answered with
   data. On the eight reference records it changes no decision, while the shadow
   would have produced two reviews for version-excluded CVEs; relationship
   context is therefore not a decision signal on this data.
 - CISA does not publish historical KEV snapshots. The previous snapshot in the
-  ablation is reconstructed by filtering the current catalogue on `dateAdded`
-  and is labelled as such.
+  ablation is reconstructed by filtering the current catalogue on `dateAdded`,
+  is declared `synthetic: true` in its manifest, and is labelled as such. The
+  current snapshot must declare `complete: true`.
+- The current CWE catalogue exposes no `Nature` on `Related_Attack_Pattern`; the
+  table reports `unspecified` rather than inventing a nature filter.
 - Enrichment annotates changes that a snapshot already supplies; it does not
   discover CVEs absent from the change set.
 - OpenCTI remains out of scope; an adapter would need its own ADR covering the

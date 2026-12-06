@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--kev-previous-retrieved-at",
         help="Retrieval date (YYYY-MM-DD) recorded for the previous KEV snapshot",
     )
+    enrichment.add_argument(
+        "--enrichment-manifest",
+        help="Dataset manifest used to verify enrichment artifact hashes",
+    )
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", help="Write the report to this file; overrides the config")
     output.add_argument(
@@ -122,8 +126,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
         enrichment = load_enrichment(
             enrichment_paths,
-            retrieved_at=args.enrichment_retrieved_at or "",
-            previous_retrieved_at=args.kev_previous_retrieved_at,
+            retrieved_at=(
+                args.enrichment_retrieved_at
+                or config.get("enrichment_retrieved_at")
+                or ""
+            ),
+            previous_retrieved_at=(
+                args.kev_previous_retrieved_at
+                or config.get("kev_previous_retrieved_at")
+            ),
+            manifest_path=_resolve_setting(
+                args.enrichment_manifest,
+                config.get("enrichment_manifest_path"),
+            ),
         )
 
         tara = load_json(tara_path)

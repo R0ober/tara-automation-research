@@ -432,6 +432,49 @@ class NvdUpdateEvaluationTests(unittest.TestCase):
                 self.assertTrue(result["cases"][0]["evidence_supported"])
                 self.assertEqual(result["summary"]["evidence_support_rate"], 1.0)
 
+    def test_kev_added_trigger_is_supported_as_update_rationale(self) -> None:
+        from pathlib import Path
+        import tempfile
+
+        from tara_maintenance.enrichment import Enrichment, load_kev_snapshot
+
+        directory = Path(tempfile.mkdtemp())
+        header = (
+            "cveID,dateAdded,dueDate,knownRansomwareCampaignUse\n"
+        )
+        previous_path = directory / "previous.csv"
+        current_path = directory / "current.csv"
+        previous_path.write_text(header, encoding="utf-8")
+        current_path.write_text(
+            header + f"{CVE_ID},2026-11-15,2026-12-01,Unknown\n",
+            encoding="utf-8",
+        )
+        enrichment = Enrichment(
+            kev_previous=load_kev_snapshot(
+                previous_path, retrieved_at="2026-11-01"
+            ),
+            kev_current=load_kev_snapshot(current_path, retrieved_at="2026-12-01"),
+        )
+        change = make_change([content_differences()["cvss"]])
+        dataset = {
+            "cases": [
+                {
+                    "change_id": "UPDATE-1",
+                    "expected_decision": "review_required",
+                    "expected_components": ["COMP-APP"],
+                }
+            ]
+        }
+        result = evaluate_dataset(
+            tara(),
+            architecture(),
+            dataset,
+            {"changes": [change]},
+            enrichment=enrichment,
+        )
+        self.assertEqual(result["cases"][0]["actual_decision"], "review_required")
+        self.assertTrue(result["cases"][0]["evidence_supported"])
+
     def test_closed_matrix_and_after_current_violations_are_rejected(self) -> None:
         two_differences = [status_difference(), content_differences()["cvss"]]
         mutations: list[tuple[str, dict, object]] = []

@@ -19,9 +19,17 @@ ENRICHMENT_PATH_FIELDS = (
     "attack_bundle_path",
     "cwe_capec_path",
     "capec_attack_path",
+    "enrichment_manifest_path",
 )
 CONFIG_KEYS = frozenset(
-    ("schema_version", *PATH_FIELDS, *ENRICHMENT_PATH_FIELDS, "inventory_mode")
+    (
+        "schema_version",
+        *PATH_FIELDS,
+        *ENRICHMENT_PATH_FIELDS,
+        "inventory_mode",
+        "enrichment_retrieved_at",
+        "kev_previous_retrieved_at",
+    )
 )
 
 
@@ -46,6 +54,10 @@ def load_config(path: Path) -> dict[str, Any]:
     if unknown_keys:
         raise InputError(f"Config {path}: unknown keys: {', '.join(unknown_keys)}")
     for field in (*PATH_FIELDS, *ENRICHMENT_PATH_FIELDS):
+        value = config.get(field)
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise InputError(f"Config {path}: {field} must be a non-empty string or null")
+    for field in ("enrichment_retrieved_at", "kev_previous_retrieved_at"):
         value = config.get(field)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise InputError(f"Config {path}: {field} must be a non-empty string or null")

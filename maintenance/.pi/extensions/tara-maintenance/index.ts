@@ -28,6 +28,7 @@ const PATH_FIELDS: Record<string, true> = {
 	attack_bundle_path: true,
 	cwe_capec_path: true,
 	capec_attack_path: true,
+	enrichment_manifest_path: true,
 };
 
 const RUNNING_REASON =
@@ -180,7 +181,7 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 		name: "tara_maintenance",
 		label: "TARA maintenance",
 		description:
-			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Evaluates NVD configuration AND/OR/negation, vulnerable products, required platforms, exact/wildcard CPEs, and numeric version ranges. Compared NVD CVEs include evidence.cve_update with change_class, ordered field operations/policies, and previous/current snapshot provenance. Compacted output omits detailed configuration rules and update before/after values; the returned complete report path identifies the authoritative JSON. Inventory mode defaults to open, so absent software is unknown rather than presumed absent; closed requires an explicit complete-inventory declaration. Does not fetch feeds or update risk ratings.",
+			"Evaluate vulnerability and component-change JSON against an existing TARA and item architecture. Returns deterministic review_required, no_review, or unresolved decisions with evidence. Evaluates NVD configuration AND/OR/negation, vulnerable products, required platforms, exact/wildcard CPEs, and numeric version ranges. Compared NVD CVEs include evidence.cve_update with change_class, ordered field operations/policies, and previous/current snapshot provenance. Compacted output omits detailed configuration rules and update before/after values; the returned complete report path identifies the authoritative JSON. Inventory mode defaults to open, so absent software is unknown rather than presumed absent; closed requires an explicit complete-inventory declaration. Optional KEV/EPSS/ATT&CK enrichment adds evidence.enrichment, rationale_class, and priority_order when inputs are supplied; without them the report is unchanged. Does not fetch feeds or update risk ratings.",
 		promptSnippet: "Triage TARA vulnerability and component changes with inspectable evidence",
 		promptGuidelines: [
 			"Use tara_maintenance when the user asks whether new vulnerabilities or component changes require review of an existing TARA.",
@@ -233,6 +234,9 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 				kev_previous_retrieved_at: Type.Optional(
 					Type.String({ description: "Retrieval date recorded for the previous KEV snapshot" }),
 				),
+				enrichment_manifest: Type.Optional(
+					Type.String({ description: "Dataset manifest used to verify enrichment artifact hashes" }),
+				),
 			},
 			{ additionalProperties: false },
 		),
@@ -262,6 +266,7 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 					capecAttackPath: params.capec_attack,
 					enrichmentRetrievedAt: params.enrichment_retrieved_at,
 					kevPreviousRetrievedAt: params.kev_previous_retrieved_at,
+					enrichmentManifestPath: params.enrichment_manifest,
 				};
 				const run = () => runBaseline(paths, ctx.cwd, signal);
 				const result = absoluteOutputPath

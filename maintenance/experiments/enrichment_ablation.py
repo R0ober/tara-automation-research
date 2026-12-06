@@ -16,14 +16,8 @@ from typing import Any, Sequence
 from tara_maintenance.baseline import InputError, evaluate_changes, load_json
 from tara_maintenance.enrichment import (
     Enrichment,
-    annotations_only,
-    load_epss_snapshot,
-    load_kev_snapshot,
-)
-from tara_maintenance.relationships import (
-    build_paths,
-    load_attack_index,
-    load_mapping_table,
+    kev_epss_only,
+    load_enrichment as load_enrichment_inputs,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,24 +35,24 @@ def load_enrichment(
     attack_bundle: Path | None = None,
     cwe_capec: Path | None = None,
     capec_attack: Path | None = None,
+    manifest: Path | None = None,
 ) -> Enrichment:
-    attack = None
-    cwe_table = None
-    capec_table = None
-    if attack_bundle and cwe_capec and capec_attack:
-        attack = load_attack_index(attack_bundle, retrieved_at=KEV_RETRIEVED)
-        cwe_table = load_mapping_table(cwe_capec, expected_name="cwe_capec")
-        capec_table = load_mapping_table(capec_attack, expected_name="capec_attack")
-    return Enrichment(
-        kev_previous=load_kev_snapshot(
-            kev_previous, retrieved_at=KEV_PREVIOUS_RETRIEVED
-        ),
-        kev_current=load_kev_snapshot(kev, retrieved_at=KEV_RETRIEVED),
-        epss=load_epss_snapshot(epss, retrieved_at=KEV_RETRIEVED) if epss else None,
-        attack=attack,
-        cwe_capec=cwe_table,
-        capec_attack=capec_table,
+    enrichment = load_enrichment_inputs(
+        {
+            "kev_previous": kev_previous,
+            "kev": kev,
+            "epss": epss,
+            "attack_bundle": attack_bundle,
+            "cwe_capec": cwe_capec,
+            "capec_attack": capec_attack,
+        },
+        retrieved_at=KEV_RETRIEVED,
+        previous_retrieved_at=KEV_PREVIOUS_RETRIEVED,
+        manifest_path=manifest,
     )
+    if enrichment is None:
+        raise InputError("The ablation requires at least the KEV snapshots")
+    return enrichment
 
 
 def _decisions(report: dict[str, Any]) -> dict[str, str]:
@@ -85,17 +79,40 @@ def _delta(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
     class_changes = {
         key: {"from": left_classes.get(key), "to": right_classes.get(key)}
         for key in left_classes
-        if left_classes.get(key) != right_classes.get(key)
+        if left_classes.get(key) is not None
+        and left_classes.get(key) != right_classes.get(key)
     }
     return {
         "decision_changes": decision_changes,
         "rationale_class_changes": class_changes,
+        "rationale_classes_added": sum(
+            right_classes.get(key) is not None and left_classes.get(key) is None
+            for key in right_classes
+        ),
         "priority_changed": left.get("priority_order") != right.get("priority_order"),
     }
 
 
-def _coverage(changes: list[dict[str, Any]], enrichment: Enrichment,
-              report: dict[str, Any]) -> dict[str, Any]:
+def _path_count(report: dict[str, Any]) -> int:
+    return sum(
+        len(
+            (
+                (item.get("evidence") or {})
+                .get("enrichment", {})
+                .get("relationship", {})
+                or {}
+            ).get("paths")
+            or []
+        )
+        for item in report["recommendations"]
+    )
+
+
+def _coverage(
+    changes: list[dict[str, Any]],
+    enrichment: Enrichment,
+    configurations: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
     transitions: dict[str, str] = {}
     if enrichment.kev_previous and enrichment.kev_current:
         for change in changes:
@@ -111,20 +128,21 @@ def _coverage(changes: list[dict[str, Any]], enrichment: Enrichment,
             elif before and not after:
                 transitions[cve_id] = "removed"
 
-    paths = 0
     without_cwe = 0
-    for item in report["recommendations"]:
+    for item in configurations["C"]["recommendations"]:
         relationship = (
             (item.get("evidence") or {}).get("enrichment", {}).get("relationship")
         )
         if not relationship:
             continue
-        paths += len(relationship.get("paths") or [])
         without_cwe += int(relationship.get("counts", {}).get("cves_without_cwe", 0))
 
     return {
         "kev_transitions": transitions,
-        "relationship_paths": paths,
+        "relationship_paths": {
+            name: _path_count(report)
+            for name, report in configurations.items()
+        },
         "cves_without_cwe": without_cwe,
     }
 
@@ -160,15 +178,26 @@ def run_ablation(
     changes = changes_document["changes"]
     configuration_a = evaluate_changes(tara, architecture, changes_document)
     configuration_b = evaluate_changes(
-        tara, architecture, changes_document,
-        enrichment=annotations_only(enrichment),
+        tara,
+        architecture,
+        changes_document,
+        enrichment=kev_epss_only(enrichment, trigger=False),
     )
     configuration_b_plus = evaluate_changes(
-        tara, architecture, changes_document, enrichment=enrichment
+        tara,
+        architecture,
+        changes_document,
+        enrichment=kev_epss_only(enrichment, trigger=True),
     )
     configuration_c = evaluate_changes(
         tara, architecture, changes_document, enrichment=enrichment
     )
+    configurations = {
+        "A": configuration_a,
+        "B": configuration_b,
+        "B+": configuration_b_plus,
+        "C": configuration_c,
+    }
 
     return {
         "schema_version": "1.0",
@@ -177,25 +206,38 @@ def run_ablation(
             if enrichment.kev_previous else None,
             "kev_current": enrichment.kev_current.meta.as_dict()
             if enrichment.kev_current else None,
-            "epss": enrichment.epss.meta.as_dict() if enrichment.epss else None,
-            "attack": enrichment.attack.meta.as_dict() if enrichment.attack else None,
+            "epss": {
+                **enrichment.epss.meta.as_dict(),
+                "score_date": enrichment.epss.score_date,
+                "model_version": enrichment.epss.model_version,
+            } if enrichment.epss else None,
+            "attack": {
+                **enrichment.attack.meta.as_dict(),
+                "version": enrichment.attack.version,
+            } if enrichment.attack else None,
+            "cwe_capec": {
+                **enrichment.cwe_capec.meta.as_dict(),
+                "source_sha256": enrichment.cwe_capec.source_sha256,
+                "version": enrichment.cwe_capec.source_version,
+                "generated_by": enrichment.cwe_capec.generated_by,
+            } if enrichment.cwe_capec else None,
+            "capec_attack": {
+                **enrichment.capec_attack.meta.as_dict(),
+                "source_sha256": enrichment.capec_attack.source_sha256,
+                "version": enrichment.capec_attack.source_version,
+                "generated_by": enrichment.capec_attack.generated_by,
+            } if enrichment.capec_attack else None,
         },
         "configurations": {
-            "A": {"decisions": _decisions(configuration_a),
-                  "summary": configuration_a["summary"]},
-            "B": {"decisions": _decisions(configuration_b),
-                  "summary": configuration_b["summary"]},
-            "B+": {"decisions": _decisions(configuration_b_plus),
-                   "summary": configuration_b_plus["summary"]},
-            "C": {"decisions": _decisions(configuration_c),
-                  "summary": configuration_c["summary"]},
+            name: {"decisions": _decisions(report), "summary": report["summary"]}
+            for name, report in configurations.items()
         },
         "deltas": {
             "A_to_B": _delta(configuration_a, configuration_b),
             "B_to_Bplus": _delta(configuration_b, configuration_b_plus),
             "Bplus_to_C": _delta(configuration_b_plus, configuration_c),
         },
-        "coverage": _coverage(changes, enrichment, configuration_c),
+        "coverage": _coverage(changes, enrichment, configurations),
         "shadow": _shadow(configuration_c),
         "hypothesis": {
             "h0": "Bplus_to_C and shadow produce no decision change",
@@ -214,10 +256,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--changes", default=str(DATASET / "changes.json"))
     parser.add_argument("--kev-previous", default=str(ENRICHMENT / "kev.previous.csv"))
     parser.add_argument("--kev", default=str(ENRICHMENT / "kev.csv"))
-    parser.add_argument("--epss", default=str(ENRICHMENT / "raw" / "epss_scores-current.csv.gz"))
+    parser.add_argument(
+        "--epss", default=str(ENRICHMENT / "raw" / "epss_scores-current.csv.gz")
+    )
     parser.add_argument("--attack-bundle", default=str(ENRICHMENT / "raw" / "enterprise-attack.json"))
     parser.add_argument("--cwe-capec", default=str(ENRICHMENT / "tables" / "cwe_capec.json"))
     parser.add_argument("--capec-attack", default=str(ENRICHMENT / "tables" / "capec_attack.json"))
+    parser.add_argument("--enrichment-manifest", default=str(ENRICHMENT / "manifest.json"))
     parser.add_argument("--output")
     args = parser.parse_args(argv)
 
@@ -232,6 +277,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         attack_bundle=Path(args.attack_bundle),
         cwe_capec=Path(args.cwe_capec),
         capec_attack=Path(args.capec_attack),
+        manifest=Path(args.enrichment_manifest),
     )
     report = run_ablation(tara, architecture, changes, enrichment)
     text = json.dumps(report, indent=2) + "\n"

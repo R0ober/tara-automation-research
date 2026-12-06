@@ -1,0 +1,9 @@
+{
+  "artifact": "kev",
+  "synthetic": true,
+  "derived_from": "kev.csv",
+  "rule": "dateAdded <= 2022-04-01",
+  "sha256": "7d4fb6f66d0974d2a661d564a640ecf040c2013d0ff1a8e1772a2428f762ccd4",
+  "source": "derived from kev.csv by filtering dateAdded <= 2022-04-01",
+  "retrieved_at": "2026-12-06"
+}
