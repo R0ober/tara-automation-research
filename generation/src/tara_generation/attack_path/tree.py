@@ -62,7 +62,6 @@ class ReviewTree(BaseModel):
 
         if len(roots) != 1:
             raise ValueError(f"Expected one ROOT, found {len(roots)}.")
-
         connected = set(roots)
         for node_id in parents:
             chain = set()
@@ -76,6 +75,15 @@ class ReviewTree(BaseModel):
                     raise ValueError(f"Node {current!r} references unknown parent {parent!r}.")
                 current = parent
             connected.update(chain)
+
+        # One gate under ROOT says whether its branches are alternatives or all
+        # required, so the tree's overall feasibility is defined.
+        root_children = [node for node in self.nodes if node.parent_node_id == roots[0]]
+        if len(root_children) != 1 or root_children[0].node_type not in ("AND_GATE", "OR_GATE"):
+            raise ValueError(
+                f"ROOT {roots[0]!r} needs exactly one child, an AND_GATE or OR_GATE. "
+                f"Found: {[node.node_id for node in root_children]}."
+            )
         return self
 
 

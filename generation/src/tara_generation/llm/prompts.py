@@ -53,5 +53,8 @@ ATTACK_TREE_INSTRUCTIONS = (
     "When a node depends on a condition the item does not confirm, such as a scenario "
     "assumption, state it in that node's assumptions. Every LEAF_EXPLOIT needs a feasibility "
     "rating and rationale, including steps that rest on assumptions: rate how hard the step "
-    "is if the assumption holds. Return nodes with one ROOT and valid parent IDs."
+    "is if the assumption holds. Give the ROOT exactly one child: an OR_GATE if its branches "
+    "are alternatives, an AND_GATE if all are required. Return nodes with valid parent IDs. "
+    "Submit only the complete tree for this scenario: the first valid ReviewTree is saved as "
+    "your final answer, so never submit a test or partial tree."
 )

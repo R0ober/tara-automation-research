@@ -7,6 +7,7 @@ from tara_generation.attack_path import tree
 import helpers
 
 node = helpers.tree_node
+RATED = {"feasibility_rating": "Low", "rationale": "Example"}
 
 
 def test_reads_and_preserves_a_complete_tree():
@@ -33,6 +34,9 @@ def test_reads_and_preserves_a_complete_tree():
         ([node("R", "ROOT", "R")], "has a parent"),
         ([node("G", "AND_GATE")], "needs a parent"),
         ([node("R", "ROOT"), node("L", "LEAF_EXPLOIT", "R")], "Missing on: \\['L'\\]"),
+        ([node("R", "ROOT"), node("G", "OR_GATE", "R"), node("H", "AND_GATE", "R")], "exactly one child"),
+        ([node("R", "ROOT"), node("L", "LEAF_EXPLOIT", "R", feasibility=RATED)], "exactly one child"),
+        ([node("R", "ROOT")], "exactly one child"),
     ],
 )
 def test_rejects_malformed_trees(nodes, error):

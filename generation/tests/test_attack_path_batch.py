@@ -33,10 +33,11 @@ def test_stage3_uses_stage2_context_and_saves_a_tree(tmp_path):
         {
             "nodes": [
                 helpers.tree_node("R", "ROOT"),
+                helpers.tree_node("G", "OR_GATE", "R"),
                 helpers.tree_node(
                     "L",
                     "LEAF_EXPLOIT",
-                    "R",
+                    "G",
                     evidence={"element_id": "F", "pointer": "/item_definition/functions/0"},
                     feasibility={"feasibility_rating": "Low", "rationale": "Example"},
                 ),
@@ -56,7 +57,7 @@ def test_stage3_uses_stage2_context_and_saves_a_tree(tmp_path):
     assert captured["damage_links"][0]["rationale"] == "Can cause crash"
     assert captured["assumptions"] == ["Unverified condition"]
     result = json.loads((tmp_path / "attack-trees.json").read_text())
-    assert result["threat_scenarios"][0]["attack_tree"]["nodes"][1]["feasibility"]["feasibility_rating"] == "Low"
+    assert result["threat_scenarios"][0]["attack_tree"]["nodes"][2]["feasibility"]["feasibility_rating"] == "Low"
     with scenario_store.ScenarioStore.open(database) as store:
         assert store.db.execute("SELECT status FROM attack_tree_passes").fetchone()[0] == "completed"
 
@@ -80,11 +81,12 @@ def test_saved_tree_round_trips_through_columns_with_child_before_parent(tmp_pat
                 helpers.tree_node(
                     "L",
                     "LEAF_EXPLOIT",
-                    "R",
+                    "G",
                     evidence={"element_id": "F", "pointer": "/item_definition/functions/0"},
                     feasibility={"feasibility_rating": "Very low", "rationale": "Hard"},
                     assumptions=["The bus is reachable."],
                 ),
+                helpers.tree_node("G", "AND_GATE", "R"),
                 helpers.tree_node("R", "ROOT"),
             ]
         }

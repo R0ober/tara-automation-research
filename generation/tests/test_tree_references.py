@@ -6,12 +6,13 @@ import helpers
 
 def leaf(node_id, **fields):
     feasibility = {"feasibility_rating": "Low", "rationale": "Example"}
-    return helpers.tree_node(node_id, "LEAF_EXPLOIT", "R", feasibility=feasibility, **fields)
+    return helpers.tree_node(node_id, "LEAF_EXPLOIT", "G", feasibility=feasibility, **fields)
 
 
 def build(*leaves):
     root = helpers.tree_node("R", "ROOT")
-    return tree_format.ReviewTree.model_validate({"nodes": [root, *leaves]})
+    gate = helpers.tree_node("G", "OR_GATE", "R")
+    return tree_format.ReviewTree.model_validate({"nodes": [root, gate, *leaves]})
 
 
 def test_accepts_component_instance_entry_point_and_parent_record_citation():
