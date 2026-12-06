@@ -3,8 +3,12 @@
 Main matching, per case, findings in output order:
 1. A finding matches a defect if the category is equal and (scenario_id,
    object_id) equals the defect's location or one of its accepted_locations.
-   field is reported but is not a condition. The first match of a defect is a
-   true positive (tp); later matches of the same defect are duplicates.
+   field is reported but is not a condition. Findings and defects are paired
+   one to one by a maximum matching (see pair), so a finding that could
+   match two defects never takes the only defect another finding matches.
+   The detected defects do not depend on the order of the findings. A paired
+   finding is a true positive (tp); a finding that matches only defects
+   paired with other findings is a duplicate.
 2. A finding that matches no defect and whose object_id belongs to a known
    baseline defect is a known_issue. Known defects on tara_metadata also
    require the field to start with the entry's field prefix.
@@ -19,8 +23,9 @@ Two alternative views reuse the same steps; the main rule above is unchanged:
   field of the location or an accepted location. The ".label" and ".score" of
   one attack-potential factor count as the same field.
 - differential (persistent=...): a finding whose (category, scenario_id,
-  object_id, field) also occurs in the clean-baseline run cannot be a true
-  positive; it is counted as baseline_persistent, neither tp nor fp.
+  object_id, field) also occurs on the clean case of the same baseline (or in
+  a separate clean-baseline run) cannot be a true positive; it is counted as
+  baseline_persistent, neither tp nor fp.
 """
 
 from __future__ import annotations
@@ -102,6 +107,7 @@ def match_case(label: Label, findings: list[dict],
     result = CaseMatch(label.case_id, label.case_type,
                        detected={d.defect_id: None for d in label.defects},
                        detected_location_only={d.defect_id: None for d in label.defects})
+    candidates: list[list[str]] = []  # per finding: matching defect IDs, in label order
     for i, f in enumerate(findings):
         loc = f["location"]
         key: tuple[str, ...] = (loc["scenario_id"], loc["object_id"])
@@ -111,6 +117,7 @@ def match_case(label: Label, findings: list[dict],
         if persistent is not None and finding_key(f) in persistent:
             r.outcome = "baseline_persistent"
             result.findings.append(r)
+            candidates.append([])
             continue
         same_place = [d for d in label.defects
                       if key in locations(d, field_level=field_level)]
@@ -120,16 +127,49 @@ def match_case(label: Label, findings: list[dict],
             if result.detected_location_only[d.defect_id] is None:
                 result.detected_location_only[d.defect_id] = i
                 r.location_only_defect = d.defect_id
-        matches = [d for d in same_place if d.category == f["category"]]
-        fresh = [d for d in matches if result.detected[d.defect_id] is None]
-        if fresh:
-            r.outcome, r.defect_id = "tp", fresh[0].defect_id
-            result.detected[fresh[0].defect_id] = i
-        elif matches:
-            r.outcome, r.defect_id = "duplicate", matches[0].defect_id
+        matches = [d.defect_id for d in same_place if d.category == f["category"]]
+        candidates.append(matches)
+        if matches:
+            r.outcome, r.defect_id = "duplicate", matches[0]
         elif issues and (code := issues.known_defect(loc["object_id"], loc["field"])):
             r.outcome, r.known_issue = "known_issue", code
         elif issues:
             r.non_defect = issues.non_defect(loc["object_id"], loc["field"])
         result.findings.append(r)
+    for defect_id, i in pair(candidates, [d.defect_id for d in label.defects]).items():
+        result.detected[defect_id] = i
+        result.findings[i].outcome, result.findings[i].defect_id = "tp", defect_id
     return result
+
+
+def pair(candidates: list[list[str]], defect_ids: list[str]) -> dict[str, int]:
+    """Maximum matching of findings to defects: defect_id -> finding index.
+
+    candidates[i] lists the defects finding i matches. Defects are paired in
+    label order, each with the earliest free finding that matches it; when
+    none is free, an augmenting path (Kuhn) moves other findings to other
+    defects they also match. A paired defect stays paired, so the set of
+    detected defects is the first maximum set in label order and does not
+    depend on the order of the findings. Only which finding of several
+    counts as the TP does."""
+    by_defect = {d: [i for i, c in enumerate(candidates) if d in c] for d in defect_ids}
+    owner: dict[int, str] = {}  # finding index -> defect_id
+
+    def augment(d: str, seen: set[int]) -> bool:
+        for i in by_defect[d]:
+            if i not in owner and i not in seen:
+                seen.add(i)
+                owner[i] = d
+                return True
+        for i in by_defect[d]:
+            if i in seen:
+                continue
+            seen.add(i)
+            if augment(owner[i], seen):
+                owner[i] = d
+                return True
+        return False
+
+    for d in defect_ids:
+        augment(d, set())
+    return {d: i for i, d in owner.items()}

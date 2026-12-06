@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from ...contract import Evidence, Finding, Location, check_finding, to_dict
 
@@ -53,6 +52,3 @@ def to_jsonl(findings: list[Finding]) -> str:
     """One JSON object per line, in a fixed order. Empty input gives ''."""
     return "".join(json.dumps(to_dict(f), ensure_ascii=False) + "\n" for f in findings)
 
-
-def write_jsonl(path: Path, findings: list[Finding]) -> None:
-    path.write_text(to_jsonl(findings), "utf-8")

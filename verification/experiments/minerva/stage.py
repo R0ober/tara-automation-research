@@ -7,8 +7,10 @@ Writes verification/build/minerva-input/:
 
     src/tara_verification/      reviewer code (the package; no data)
     data/dev/context/           item definition and functional specification
-    data/dev/cases/<id>/        the selected cases (tara.json only)
-    data/clean/tara.json        canonical baseline TARA (with --with-clean)
+    data/dev/cases/<id>/        the selected cases: tara.json and, if the case
+                                has them, its own context files
+    data/clean/tara.json        canonical baseline TARA (with --with-clean, only
+                                for older datasets without a clean case)
     configs/<config>.json       model config
     run.json                    run IDs, case selection, clean run on/off, code commit
 
@@ -39,6 +41,18 @@ SPLIT = "dev"  # the only split this project may run (hard constraint 2)
 FORBIDDEN_DIRS = {"labels"}
 FORBIDDEN_FILES = {"manifest.json", "rejected.jsonl"}
 CASE_ID_RE = re.compile(r"^c-[0-9a-f]{6}$")
+# A case directory: the TARA and, optionally, its own context (review/layout.py).
+CASE_FILES = ("tara.json", "item-definition.json", "functional-specification.txt")
+
+
+def _clean_cases(dataset: Path) -> list:
+    """clean_cases of the dataset manifest. Read here, on the laptop; the
+    manifest itself never enters the bundle."""
+    try:
+        return json.loads((dataset / "manifest.json").read_text("utf-8")).get(
+            "clean_cases") or []
+    except (OSError, ValueError, AttributeError):
+        return []
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
@@ -103,17 +117,24 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
         raise StageError("case IDs must look like c-xxxxxx")
     if not config.is_file():
         raise StageError(f"{config} does not exist")
+    if with_clean and _clean_cases(dataset):
+        raise StageError("the dataset already holds a clean case, which the dev run "
+                         "reviews; drop --with-clean")
 
     if out.exists():
         shutil.rmtree(out)
     try:
         shutil.copytree(PACKAGE, out / "src" / "tara_verification",
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        shutil.copytree(split / "context", out / "data" / SPLIT / "context")
+        if (split / "context").is_dir():
+            shutil.copytree(split / "context", out / "data" / SPLIT / "context")
         for cid in selected:
             dst = out / "data" / SPLIT / "cases" / cid
             dst.mkdir(parents=True)
-            shutil.copy2(case_root / cid / "tara.json", dst / "tara.json")
+            # tara.json plus the case's own context, if any (review/layout.py).
+            for name in CASE_FILES:
+                if (case_root / cid / name).is_file():
+                    shutil.copy2(case_root / cid / name, dst / name)
         clean_sha = None
         if with_clean:
             text = clean_text if clean_text is not None else export_clean(system)

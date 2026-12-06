@@ -12,7 +12,7 @@ baseline violation (manifest.json, known_violations) is not a false
 positive.
 
 Command line:
-    python -m tara_verification.selfcheck --dataset DIR --split dev --findings DIR
+    python -m tara_verification.selfcheck --dataset DIR --split dev --run RUN_DIR
 """
 
 from __future__ import annotations
@@ -92,11 +92,11 @@ def load_labels(dataset: Path, split: str) -> list[Label]:
     return labels
 
 
-def load_findings(directory: Path) -> dict[str, list[Finding]]:
-    """<case_id>.jsonl files, one finding per line."""
-    return {path.stem: [Finding.from_dict(json.loads(line))
-                        for line in path.read_text("utf-8").splitlines() if line.strip()]
-            for path in sorted(directory.glob("*.jsonl"))}
+def load_findings(run_dir: Path) -> dict[str, list[Finding]]:
+    """cases/<case_id>/findings.json of a run directory."""
+    return {path.parent.name: [Finding.from_dict(f) for f in
+                               json.loads(path.read_text("utf-8"))["findings"]]
+            for path in sorted(run_dir.glob("cases/*/findings.json"))}
 
 
 def load_known(dataset: Path) -> set[tuple[str, str]]:
@@ -108,7 +108,8 @@ def load_known(dataset: Path) -> set[tuple[str, str]]:
 def format_table(scores: dict[str, OperatorScore]) -> str:
     rows = [("operator", "cases", "detected", "recall", "false positives")]
     for op, s in scores.items():
-        rows.append((op, str(s.cases), str(s.detected), _pct(s.recall),
+        recall = "-" if op == "clean" else _pct(s.recall)  # a clean case has no defect
+        rows.append((op, str(s.cases), str(s.detected), recall,
                      str(s.false_positives)))
     width = [max(len(r[i]) for r in rows) for i in range(5)]
     lines = ["  ".join(c.ljust(w) for c, w in zip(r, width)).rstrip() for r in rows]
@@ -130,12 +131,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dataset", type=Path, required=True,
                    help="dataset directory with manifest.json and labels/")
     p.add_argument("--split", default="dev", help="split to score (default: dev)")
-    p.add_argument("--findings", type=Path, required=True,
-                   help="directory with one <case_id>.jsonl per case")
+    p.add_argument("--run", type=Path, required=True,
+                   help="reviewer run directory with cases/<case_id>/findings.json")
     args = p.parse_args(argv)
     try:
         labels = load_labels(args.dataset, args.split)
-        findings = load_findings(args.findings)
+        findings = load_findings(args.run)
         known = load_known(args.dataset)
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -145,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     missing = sorted({lb.case_id for lb in labels} - set(findings))
     if missing:
-        print(f"error: no findings file for {len(missing)} cases, e.g. {missing[0]}",
+        print(f"error: no findings.json for {len(missing)} cases, e.g. {missing[0]}",
               file=sys.stderr)
         return 2
     sys.stdout.write(format_table(score(labels, findings, known)))

@@ -106,22 +106,23 @@ def reviewed(tmp_path_factory, repo):
 
 def test_rule_reviewer_finds_every_dev_defect(reviewed, capsys):
     dataset, found = reviewed
-    assert main(["--dataset", str(dataset), "--findings", str(found)]) == 0
+    assert main(["--dataset", str(dataset), "--run", str(found)]) == 0
     rows = capsys.readouterr().out.splitlines()
     assert rows[0].split() == ["operator", "cases", "detected", "recall", "false", "positives"]
-    for row in rows[1:]:
+    for row in rows[1:-1]:
         op, cases, detected, recall, fp = row.split()
         assert cases == detected and recall == "100%" and fp == "0", row
-    assert [r.split()[0] for r in rows[1:]] == ["C1a", "C1b", "C3", "C4"]
+    assert rows[-1].split() == ["clean", "1", "0", "-", "0"]  # the baseline, no FP
+    assert [r.split()[0] for r in rows[1:]] == ["C1a", "C1b", "C3", "C4", "clean"]
 
 
 def test_missing_findings_file_is_an_error(reviewed, tmp_path, capsys):
     dataset, _ = reviewed
-    assert main(["--dataset", str(dataset), "--findings", str(tmp_path)]) == 2
-    assert "no findings file" in capsys.readouterr().err
+    assert main(["--dataset", str(dataset), "--run", str(tmp_path)]) == 2
+    assert "no findings.json" in capsys.readouterr().err
 
 
 def test_unknown_split_is_an_error(reviewed, capsys):
     dataset, found = reviewed
-    assert main(["--dataset", str(dataset), "--split", "test", "--findings", str(found)]) == 2
+    assert main(["--dataset", str(dataset), "--split", "test", "--run", str(found)]) == 2
     assert "no labels" in capsys.readouterr().err

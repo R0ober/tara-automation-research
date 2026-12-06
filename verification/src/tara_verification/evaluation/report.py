@@ -38,9 +38,11 @@ def render(m: dict) -> str:
     t, lo, rv, ev = m["totals"], m["location_only"], m["reviewer"], m["evidence"]
     lines = [f"# Reviewer evaluation: {m['run']['run_id']}", "",
              f"- Run: `{m['run']['dir']}`",
-             f"- Backend: `{m['run']['backend']}`, model: `{m['run']['model']}`",
-             f"- Prompt SHA-256: `{m['run']['prompt_sha256']}`",
-             f"- Split: `{m['run']['split']}`; labels: `{m['labels_dir']}`"]
+             f"- Reviewer: `{m['run'].get('reviewer')}`"]
+    if m["run"]["backend"] is not None:
+        lines += [f"- Backend: `{m['run']['backend']}`, model: `{m['run']['model']}`",
+                  f"- Prompt SHA-256: `{m['run']['prompt_sha256']}`"]
+    lines += [f"- Split: `{m['run']['split']}`; labels: `{m['labels_dir']}`"]
     rt = m["run"].get("runtime")
     if rt:
         gpu = rt["gpu"]
@@ -128,6 +130,20 @@ def render(m: dict) -> str:
                        [[f["case_id"], f["known_issue"], loc(f["location"]), f["claim"]]
                         for f in known])
 
+    if m.get("clean_cases"):
+        lines += ["", "## Clean cases", "",
+                  "Each clean case is the unchanged baseline of one system. Its findings "
+                  "count in the metrics above and are the baseline findings of the "
+                  "differential view.", ""]
+        lines += [f"Precision without the clean cases: "
+                  f"{fmt(t.get('precision_without_clean_cases'))}. Runs scored before clean "
+                  f"cases existed had no clean-case FP in the main metrics, so compare "
+                  f"with this value.", ""]
+        lines += table(["Case", "System", "Canonical baseline", "Status", "FP",
+                        "FP on known non-defects", "Known issues"],
+                       [[c["case_id"], c["system"],
+                         "yes" if c["baseline_verified"] else "NO", c["status"], c["fp"],
+                         c["fp_non_defect"], c["known_issue"]] for c in m["clean_cases"]])
     if "clean" in m:
         c = m["clean"]
         lines += ["", "## Clean baseline", "",
@@ -171,8 +187,8 @@ VIEW_TEXT = {
     "field_level": "Main rule plus field: the field must equal the field of the location or "
                    "an accepted location (.label and .score of one factor are one field).",
     "differential": "Main rule, but a finding (category, scenario_id, object_id, field) that "
-                    "also occurs in the clean-baseline run is baseline_persistent: neither TP "
-                    "nor FP.",
+                    "also occurs on the clean case of the same baseline (or in the "
+                    "clean-baseline run) is baseline_persistent: neither TP nor FP.",
 }
 
 
@@ -194,7 +210,7 @@ def _views(m: dict) -> list[str]:
                      f"{fmt(v['precision'])} {fmt(v['precision_ci95'])}",
                      f"{fmt(v['recall'])} {fmt(v['recall_ci95'])}"] for k, v in views.items()])
     if "differential" not in views:
-        lines += ["", "The differential view needs --clean-run."]
+        lines += ["", "The differential view needs clean cases in the run (or --clean-run)."]
     ops = sorted({op for v in views.values() for op in v["by_operator"]})
     lines += ["", "Recall by operator:", ""]
     lines += table(["Operator"] + list(views),

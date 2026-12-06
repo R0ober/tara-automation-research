@@ -1,5 +1,7 @@
+import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -320,4 +322,129 @@ def test_differential_view_needs_clean_run(tmp_path):
                       "--issues", str(tmp_path / "ds/issues.json")]) == 0
     m = json.loads((out / "metrics.json").read_text())
     assert m["views"]["differential"] is None and m["views"]["field_level"] is not None
-    assert "The differential view needs --clean-run." in (out / "report.md").read_text()
+    assert "The differential view needs clean cases in the run (or --clean-run)." in (out / "report.md").read_text()
+
+
+def test_evaluation_scores_a_rule_reviewer_run(tmp_path, repo):
+    """The rule reviewer writes a run directory that evaluation reads, for the
+    dataset and for the clean baseline, with the packaged known-issue table."""
+    from tara_verification.evaluation.baseline import canonical_baseline
+    from tara_verification.injection.__main__ import main as inject
+    from tara_verification.review.rules.__main__ import main as rules_main
+    dataset = tmp_path / "v0"
+    assert inject(["--repo", str(repo), "--system", "bbw", "--scenarios", "TS-BRK-01",
+                   "--operators", "C1a,C1b,C3,C4", "--seed", "295",
+                   "--out", str(dataset)]) == 0
+    split = dataset / "dev"
+    assert rules_main(["--split", str(split), "--out", str(tmp_path / "run")]) == 0
+    assert eval_main(["--labels", str(dataset / "labels"), "--run", str(tmp_path / "run"),
+                      "--out", str(tmp_path / "eval")]) == 0
+    m = json.loads((tmp_path / "eval" / "metrics.json").read_text("utf-8"))
+    assert m["run"]["reviewer"] == "rules" and m["run"]["model"] is None
+    assert (m["totals"]["recall"], m["totals"]["fp"]) == (1.0, 0)
+    assert m["evidence"]["any_evidence_unresolved"] == 0
+    (c,) = m["clean_cases"]
+    assert c["system"] == "bbw" and c["baseline_verified"] and c["fp"] == 0
+    assert c["canonical_sha256_reviewed"] == hashlib.sha256(
+        canonical_baseline(repo, "bbw")[0].encode()).hexdigest()
+    assert m["views"]["differential"]["recall"] == 1.0
+    assert m["warnings"] == []
+    report = (tmp_path / "eval" / "report.md").read_text("utf-8")
+    assert "- Reviewer: `rules`" in report and "Prompt SHA-256" not in report
+    assert "## Clean cases" in report
+    # The old separate clean run is refused next to clean cases.
+    clean = tmp_path / "bbw.tara.json"
+    clean.write_text(canonical_baseline(repo, "bbw")[0], "utf-8")
+    assert rules_main(["--split", str(split), "--tara-file", str(clean),
+                       "--out", str(tmp_path / "clean")]) == 0
+    assert eval_main(["--labels", str(dataset / "labels"), "--run", str(tmp_path / "run"),
+                      "--clean-run", str(tmp_path / "clean"),
+                      "--out", str(tmp_path / "eval2")]) == 2
+
+
+def test_mixed_system_split_end_to_end(tmp_path, repo):
+    """One split with cases of two systems: each case holds its own context,
+    each system has its own clean case, and evaluation keeps them apart."""
+    import shutil
+    from tara_verification.injection.__main__ import main as inject
+    from tara_verification.review.llm import reviewer_a as ra
+    from tara_verification.review.rules.__main__ import main as rules_main
+    mixed = tmp_path / "mixed"
+    (mixed / "labels").mkdir(parents=True)
+    for system, scenario in (("bbw", "TS-BRK-01"), ("ota-adas", "TS-OTA-02")):
+        src = tmp_path / system
+        assert inject(["--repo", str(repo), "--system", system, "--scenarios", scenario,
+                       "--operators", "C1a,C3,C4", "--seed", "295", "--out", str(src)]) == 0
+        for case in (src / "dev" / "cases").iterdir():
+            dst = mixed / "dev" / "cases" / case.name
+            shutil.copytree(case, dst)
+            for f in (src / "dev" / "context").iterdir():
+                shutil.copy2(f, dst / f.name)
+        for f in (src / "labels").iterdir():
+            shutil.copy2(f, mixed / "labels" / f.name)
+    assert not (mixed / "dev" / "context").exists()  # per-case context only
+    assert ra.load_split(mixed / "dev").cases  # the LLM reviewer reads it too
+    assert rules_main(["--split", str(mixed / "dev"), "--out", str(tmp_path / "run")]) == 0
+    assert eval_main(["--labels", str(mixed / "labels"), "--run", str(tmp_path / "run"),
+                      "--out", str(tmp_path / "eval")]) == 0
+    m = json.loads((tmp_path / "eval" / "metrics.json").read_text("utf-8"))
+    assert sorted(c["system"] for c in m["clean_cases"]) == ["bbw", "ota-adas"]
+    assert all(c["baseline_verified"] and c["fp"] == 0 for c in m["clean_cases"])
+    assert (m["totals"]["recall"], m["totals"]["fp"]) == (1.0, 0)
+    assert m["views"]["differential"]["recall"] == 1.0
+    assert m["warnings"] == []
+    # Without the ota-adas clean case, its cases leave the differential view.
+    ota = next(c["case_id"] for c in m["clean_cases"] if c["system"] == "ota-adas")
+    config = json.loads((tmp_path / "run" / "config.json").read_text("utf-8"))
+    (tmp_path / "run" / "config.json").write_text(json.dumps(
+        {**config, "cases": [c for c in config["cases"] if c != ota]}), "utf-8")
+    assert eval_main(["--labels", str(mixed / "labels"), "--run", str(tmp_path / "run"),
+                      "--out", str(tmp_path / "eval2")]) == 0
+    m2 = json.loads((tmp_path / "eval2" / "metrics.json").read_text("utf-8"))
+    ota_cases = sum(1 for p in (mixed / "labels").iterdir()
+                    if json.loads(p.read_text("utf-8"))["base"]["system"] == "ota-adas") - 1
+    assert m2["views"]["differential"]["cases_left_out"] == ota_cases
+    assert any("leaves their cases out" in w for w in m2["warnings"])
+
+
+def _rules_dataset(tmp_path, repo, name="v0", split="dev"):
+    from tara_verification.injection.__main__ import run
+    out = tmp_path / name
+    m = run(repo=repo, system="bbw", scenarios=["TS-BRK-01"], operators=["C1a", "C3"],
+            seed=295, out=out, split=split)
+    return out, m["clean_cases"][0]["case_id"]
+
+
+def test_clean_case_id_differs_between_splits(tmp_path, repo):
+    _, dev = _rules_dataset(tmp_path, repo, "d", "dev")
+    _, test = _rules_dataset(tmp_path, repo, "t", "test")
+    assert dev != test
+
+
+def test_warnings_for_a_missing_or_failed_clean_case(tmp_path, repo):
+    from tara_verification.review.rules.__main__ import main as rules_main
+    dataset, clean_id = _rules_dataset(tmp_path, repo)
+    run = tmp_path / "run"
+    assert rules_main(["--split", str(dataset / "dev"), "--out", str(run)]) == 0
+    config = json.loads((run / "config.json").read_text("utf-8"))
+
+    # The run leaves the clean case out, as a --cases subset would.
+    sub = tmp_path / "sub"
+    shutil.copytree(run, sub)
+    (sub / "config.json").write_text(json.dumps(
+        {**config, "cases": [c for c in config["cases"] if c != clean_id]}), "utf-8")
+    assert eval_main(["--labels", str(dataset / "labels"), "--run", str(sub),
+                      "--out", str(tmp_path / "e1")]) == 0
+    m = json.loads((tmp_path / "e1" / "metrics.json").read_text("utf-8"))
+    assert m["views"]["differential"] is None
+    assert any("left it out" in w for w in m["warnings"])
+
+    # The clean case failed.
+    status = run / "cases" / clean_id / "status.json"
+    status.write_text(json.dumps({**json.loads(status.read_text("utf-8")),
+                                  "status": "error"}), "utf-8")
+    assert eval_main(["--labels", str(dataset / "labels"), "--run", str(run),
+                      "--out", str(tmp_path / "e2")]) == 0
+    m = json.loads((tmp_path / "e2" / "metrics.json").read_text("utf-8"))
+    assert any(f"clean case {clean_id} has status error" in w for w in m["warnings"])
+    assert m["totals"]["precision_without_clean_cases"] == 1.0

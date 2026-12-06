@@ -1,4 +1,11 @@
-"""Metrics of a reviewer run against labels, and of a clean-baseline run."""
+"""Metrics of a reviewer run against labels.
+
+Clean cases (case_type "clean", the unchanged baseline of a system) are part
+of the run. Their findings count in the main metrics like any case, give the
+clean-case section, and give the baseline findings of the differential view
+for every case of the same base. A separate clean-baseline run (--clean-run)
+is the older way for a split of one system; it is still accepted, but not
+together with clean cases."""
 
 from __future__ import annotations
 
@@ -221,12 +228,23 @@ def run_stats(run: dict) -> dict:
 
 
 def view_metrics(run: dict, labels: dict[str, Label], table: dict[str, dict],
-                 main: list[CaseMatch], **match_args) -> dict:
+                 main: list[CaseMatch], *, field_level: bool = False,
+                 persistent: dict[str, set] | None = None) -> dict:
     """An alternative matching view (see match.py): totals, recall by operator,
-    and the main-view true positives that are not true positives here."""
-    matches = [match_case(labels[cid], case["findings"],
-                          issues_for(labels[cid].base.tara_sha256, table), **match_args)
-               for cid, case in run["cases"].items()]
+    and the main-view true positives that are not true positives here.
+    persistent maps a base TARA hash to the finding keys of its baseline. A
+    case whose base is not in persistent is left out of the view, so the view
+    never mixes cases with and without baseline findings."""
+    keep = [i for i, cid in enumerate(run["cases"])
+            if persistent is None or labels[cid].base.tara_sha256 in persistent]
+    ids = list(run["cases"])
+    main = [main[i] for i in keep]
+    matches = [match_case(labels[ids[i]], run["cases"][ids[i]]["findings"],
+                          issues_for(labels[ids[i]].base.tara_sha256, table),
+                          field_level=field_level,
+                          persistent=(None if persistent is None else
+                                      persistent[labels[ids[i]].base.tara_sha256]))
+               for i in keep]
     tp, fp, fn = (sum(getattr(m, k) for m in matches) for k in ("tp", "fp", "fn"))
     by_op: dict[str, dict] = defaultdict(lambda: {"defects": 0, "tp": 0})
     for m in matches:
@@ -242,6 +260,7 @@ def view_metrics(run: dict, labels: dict[str, Label], table: dict[str, dict],
                                 "category": f["category"], "location": f["location"],
                                 "claim": f["claim"]})
     return {**prf(tp, fp, fn),
+            "cases": len(matches), "cases_left_out": len(ids) - len(matches),
             "duplicate": sum(m.count("duplicate") for m in matches),
             "known_issue": sum(m.count("known_issue") for m in matches),
             "baseline_persistent": sum(m.count("baseline_persistent") for m in matches),
@@ -256,29 +275,107 @@ def clean_finding_keys(clean_run_dir: Path) -> set[tuple[str, str, str, str]]:
     return {finding_key(f) for c in run["cases"].values() for f in c["findings"]}
 
 
+def clean_case_keys(run: dict, labels: dict[str, Label]) -> dict[str, set]:
+    """Base TARA hash -> finding keys of the clean cases of that base."""
+    out: dict[str, set] = {}
+    for cid, case in run["cases"].items():
+        if labels[cid].case_type == "clean":
+            out.setdefault(labels[cid].base.tara_sha256, set()).update(
+                finding_key(f) for f in case["findings"])
+    return out
+
+
+def clean_label_bases(labels_dir: Path) -> set[str]:
+    """Base TARA hashes that have a clean label in labels_dir."""
+    return {d["base"]["tara_sha256"] for p in sorted(Path(labels_dir).glob("*.json"))
+            if (d := read_json(p)).get("case_type") == "clean"}
+
+
+def clean_case_rows(run: dict, labels: dict[str, Label], table: dict[str, dict],
+                    matches: list[CaseMatch], findings: list[dict]) -> list[dict]:
+    """One row per clean case: its false positives and known issues, and
+    whether the reviewed TARA is the canonical baseline of its base."""
+    rows = []
+    for m in matches:
+        label = labels[m.case_id]
+        if label.case_type != "clean":
+            continue
+        entry = table.get(label.base.tara_sha256)
+        reviewed = run["config"].get("input_hashes", {}).get(f"cases/{m.case_id}/tara.json")
+        own = [f for f in findings if f["case_id"] == m.case_id]
+        rows.append({
+            "case_id": m.case_id, "system": label.base.system,
+            "baseline_tara_sha256": label.base.tara_sha256,
+            "canonical_sha256_expected": entry["canonical_sha256"] if entry else None,
+            "canonical_sha256_reviewed": reviewed,
+            "baseline_verified": bool(entry) and reviewed == entry["canonical_sha256"],
+            "status": run["cases"][m.case_id]["status"]["status"],
+            "fp": m.fp, "known_issue": m.count("known_issue"),
+            "fp_non_defect": sum(1 for f in own if f["outcome"] == "fp" and f["non_defect"]),
+            "findings": own,
+        })
+    return rows
+
+
 def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
              table: dict[str, dict]) -> dict:
     run = load_run(run_dir)
     if run["config"]["dataset"].get("tara_file"):
         raise EvaluationError(f"{run_dir} is a clean-baseline run; pass it as --clean-run")
     labels = load_labels(labels_dir, list(run["cases"]))
+    in_run_clean = clean_case_keys(run, labels)
+    if in_run_clean and clean_run_dir is not None:
+        raise EvaluationError(f"{run_dir} has clean cases; do not pass --clean-run as well")
     matches, info = evaluate_run(run, labels, table)
+    bases = {lb.base.tara_sha256 for lb in labels.values()}
+    if in_run_clean:
+        missing = sorted(b[:12] for b in bases - set(in_run_clean))
+        if missing:
+            info["warnings"].append(f"no clean case in the run for baseline(s) {missing}; "
+                                    f"the differential view leaves their cases out")
+    elif clean_run_dir is None:
+        skipped = sorted(b[:12] for b in bases & clean_label_bases(labels_dir))
+        if skipped:
+            info["warnings"].append(f"the labels have a clean case for baseline(s) {skipped}, "
+                                    f"but the run left it out; there is no differential view "
+                                    f"and no clean-case section")
+    for cid, case in run["cases"].items():
+        st = case["status"]
+        if labels[cid].case_type == "clean" and (st["status"] != "ok"
+                                                 or st.get("suspected_truncation")):
+            info["warnings"].append(f"clean case {cid} has status {st['status']}"
+                                    + (" and a suspected truncation"
+                                       if st.get("suspected_truncation") else "")
+                                    + "; its baseline findings may be incomplete")
     findings = finding_rows(run, matches)
     tp = sum(m.tp for m in matches)
     fp = sum(m.fp for m in matches)
     fn = sum(m.fn for m in matches)
+    if in_run_clean:
+        differential = view_metrics(run, labels, table, matches, persistent=in_run_clean)
+    elif clean_run_dir is not None:
+        keys = clean_finding_keys(clean_run_dir)
+        differential = view_metrics(run, labels, table, matches, persistent={
+            lb.base.tara_sha256: keys for lb in labels.values()})
+    else:
+        differential = None
     loc = [m.location_only for m in matches]
     loc_tp, loc_fn, loc_fp = (sum(x[k] for x in loc) for k in ("tp", "fn", "fp"))
+    cfg = run["config"]
+    model = cfg.get("model_config") or {}  # absent in a rule-reviewer run
     metrics = {
-        "run": {"dir": str(run_dir), "run_id": run["config"]["run_id"],
-                "model": run["config"]["model_config"].get("model"),
-                "backend": run["config"]["model_config"].get("backend"),
-                "prompt_sha256": run["config"]["prompt"]["sha256"],
-                "split": run["config"]["dataset"]["split"],
-                "temperature": run["config"]["model_config"].get("temperature"),
-                "runtime": run["config"].get("runtime")},
+        "run": {"dir": str(run_dir), "run_id": cfg["run_id"],
+                "reviewer": cfg.get("reviewer"),
+                "model": model.get("model"),
+                "backend": model.get("backend"),
+                "prompt_sha256": (cfg.get("prompt") or {}).get("sha256"),
+                "split": cfg["dataset"]["split"],
+                "temperature": model.get("temperature"),
+                "runtime": cfg.get("runtime")},
         "labels_dir": str(labels_dir),
         "totals": {**prf(tp, fp, fn),
+                   "precision_without_clean_cases": ratio(
+                       tp, tp + sum(m.fp for m in matches if m.case_type != "clean")),
                    "defects": tp + fn, "findings": len(findings),
                    "duplicate": sum(m.count("duplicate") for m in matches),
                    "known_issue": sum(m.count("known_issue") for m in matches),
@@ -293,10 +390,9 @@ def evaluate(labels_dir: Path, run_dir: Path, clean_run_dir: Path | None,
         "warnings": info["warnings"],
         "views": {
             "field_level": view_metrics(run, labels, table, matches, field_level=True),
-            "differential": (view_metrics(run, labels, table, matches,
-                                          persistent=clean_finding_keys(clean_run_dir))
-                             if clean_run_dir is not None else None),
+            "differential": differential,
         },
+        "clean_cases": clean_case_rows(run, labels, table, matches, findings),
     }
     if clean_run_dir is not None:
         metrics["clean"] = evaluate_clean(labels_dir, clean_run_dir, table)

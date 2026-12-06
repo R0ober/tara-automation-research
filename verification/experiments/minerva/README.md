@@ -6,8 +6,8 @@ from the llama.cpp CUDA image, runs the reviewer against it with the host
 `python3` (standard library only), and stops the server.
 
 Labels never leave your laptop. The upload bundle holds the reviewer code, the
-dev split context and cases, the clean baseline and the model config. Scoring
-happens locally.
+dev split context and cases (the clean case among them) and the model config.
+Scoring happens locally.
 
 Set up SSH and the launcher first: see
 [infrastructure/minerva/README.md](../../../infrastructure/minerva/README.md).
@@ -39,7 +39,7 @@ python verification/experiments/minerva/stage.py \
 |---|---|
 | `--run-id` | run ID of the dev run (required) |
 | `--cases` | comma-separated dev case IDs; default all |
-| `--with-clean` | also review the canonical clean baseline |
+| `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
 
 The bundle is written to `verification/build/minerva-input/` (not committed):
@@ -47,7 +47,7 @@ The bundle is written to `verification/build/minerva-input/` (not committed):
 ```
 src/tara_verification/      reviewer code
 data/dev/context/
-data/dev/cases/<case_id>/tara.json
+data/dev/cases/<case_id>/   tara.json, and the case's own context files if it has them
 data/clean/tara.json        with --with-clean
 configs/minerva-gemma3-27b.json
 run.json                    run IDs, cases, clean run on/off, code commit
@@ -134,11 +134,13 @@ suspected truncation or a `ContextExceededError`.
 python -m tara_verification.evaluation \
   --labels verification/datasets/v0/labels \
   --run verification/runs/minerva/<run_id>/output/runs/<run_id> \
-  --clean-run verification/runs/minerva/<run_id>/output/runs/<clean_run_id> \
   --out verification/runs/minerva/<run_id>/eval
 ```
 
-For example, for the first full run:
+For an older dataset without a clean case, staged with `--with-clean`, add
+`--clean-run verification/runs/minerva/<run_id>/output/runs/<clean_run_id>`.
+
+For example, for the first full run, on the older v0 dataset:
 
 ```bash
 r=verification/runs/minerva/gemma3-27b-v0-dev-t0
@@ -151,6 +153,10 @@ python -m tara_verification.evaluation \
 
 The report gives the main metrics (ADR 0001) and, next to them, a field-level
 view and a differential view against the clean run (see `evaluation/match.py`).
+
+A dataset that already holds a clean case (every dataset the injector writes
+now) needs neither `--with-clean` nor `--clean-run`: the dev run reviews the
+clean case, and evaluation refuses a separate clean run next to it.
 
 ## Resume or rerun failed cases
 

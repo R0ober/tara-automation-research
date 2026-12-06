@@ -44,6 +44,33 @@ def test_reviewer_refuses_labels(tmp_path, split):
                                   "cases/c-aaaaaa/tara.json", "cases/c-bbbbbb/tara.json"}
 
 
+def test_case_context_overrides_split_context(tmp_path, split):
+    own = split / "cases" / "c-aaaaaa"
+    (own / "item-definition.json").write_text('{"own": true}', "utf-8")
+    (own / "functional-specification.txt").write_text("own spec", "utf-8")
+    inputs = ra.load_split(split)
+    assert inputs.contexts["c-aaaaaa"] == ra.CaseContext('{"own": true}', "own spec")
+    assert inputs.contexts["c-bbbbbb"].spec_text != "own spec"
+    assert {"cases/c-aaaaaa/item-definition.json", "context/item-definition.json"} \
+        <= set(inputs.hashes)
+    client = FakeClient({"c-aaaaaa": '{"findings": []}'})
+    ra.review_case("c-aaaaaa", inputs.cases["c-aaaaaa"], inputs, "SYS", CONFIG, client,
+                   tmp_path / "case")
+    sent = json.dumps(client.calls[0])
+    assert "own spec" in sent and '\\"own\\": true' in sent
+
+
+def test_split_context_is_optional_when_every_case_has_its_own(tmp_path, split):
+    for cid in ("c-aaaaaa", "c-bbbbbb"):
+        for name in ("item-definition.json", "functional-specification.txt"):
+            (split / "cases" / cid / name).write_bytes((split / "context" / name).read_bytes())
+    for p in (split / "context").iterdir():
+        p.unlink()
+    (split / "context").rmdir()
+    inputs = ra.load_split(split)
+    assert not any(k.startswith("context/") for k in inputs.hashes)
+
+
 def test_tara_file_case_id_matches_dataset_writer(tmp_path, split):
     from tara_verification.injection.write import case_id_of
     path = tmp_path / "clean.json"
