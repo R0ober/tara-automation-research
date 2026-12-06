@@ -19,7 +19,11 @@ policy only. The injector calls no model. The same seed gives byte-identical
 output. Stage A6a adds operators `C2` (a critical path or treatment decision
 names an object of another scenario), `C5` (a summary value or the critical
 path disagrees with the detailed section) and `C6` (an impact rating differs
-from `expected_sfop_impact`), on every system and scenario.
+from `expected_sfop_impact`), on every system and scenario. Stage A6b adds
+`U1` (an impact justification or a `scoring_basis` is emptied), `U6` (a
+residual feasibility or risk is stated without a verified measure, in the
+treatment and the summary row together) and `I1` (an attack step's target
+interface does not belong to its target component).
 
 The rule-based reviewer is implemented. It finds every defect in the current
 dev split and gives no false positives there. It calls no model, so the same

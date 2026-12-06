@@ -81,7 +81,7 @@ every label before it is written.
     | C4 inner-node band (`aggregated_attack_feasibility` below the root) | true | false |
     | C4 root band, `risk_determination` band | true | matrix value for the new band differs from the stated risk |
     | C4 risk value and level | false | true |
-    | C2, C5 summary impact or risk, C5 critical path, C6 | false | false |
+    | C2, C5 summary impact or risk, C5 critical path, C6, U1, U6, I1 | false | false |
     | C5 summary feasibility | true | false (the summary is not an input of the risk lookup) |
 - Each operator writes its expected new violations by hand, per site. It
   never calls `validate.violations()`, because the validator would then check
@@ -109,6 +109,11 @@ every label before it is written.
     | C5 on `summary.inherent_impact`, `summary.inherent_feasibility` (the band) or `summary.inherent_risk` | `R-SUMMARY` on the edited summary field |
     | C5 on `critical_attack_path` (another root-to-leaf path that does not take a lowest-scored child at every OR node, or any path of a tree with no scored step) | `R-PATH (ROOT, critical_attack_path)` |
     | C6 on `associated_damage_scenario.impact_ratings.<dimension>.rating` (the highest of the four stays the same) | `R-SFOP (TS, associated_damage_scenario.impact_ratings.<dimension>.rating)` |
+    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""`) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
+    | U1 on `scoring_basis` of a scored attack step (set to `""`) | `R-RATIONALE (node, scoring_basis)` |
+    | U6 residual feasibility: `proposed_risk_treatment.target_residual_feasibility` and `summary.residual_feasibility` set to the same band | `R-RESIDUAL` on both fields |
+    | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
+    | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
 
   C1b does not apply to asset, damage or connection fields. Baseline
   violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They
