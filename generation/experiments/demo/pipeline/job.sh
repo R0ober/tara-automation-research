@@ -46,7 +46,8 @@ case "$(cat input/operation)" in
         fi ;;
     attack_paths)
         module=tara_generation.attack_path.batch
-        context_tokens=65536
+        # Room for a ~25k-token prompt plus a 64k-token reply (config.ATTACK_PATH_CHAT).
+        context_tokens=98304
         cp input/scenarios.db output/scenarios.db
         args=(--item /input/item-definition.json --database /output/scenarios.db
               --output /output/attack-trees.json) ;;

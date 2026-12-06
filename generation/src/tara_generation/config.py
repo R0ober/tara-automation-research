@@ -27,8 +27,9 @@ ASSET_IDENTIFICATION_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_to
 # Threat scenarios: slightly more varied answers, and more room for long replies.
 THREAT_SCENARIO_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)
 
-
-ATTACK_PATH_CHAT = ChatSettings(temperature=0.1, timeout_s=1440, max_tokens=32768)
+# Attack trees: replies can reach 64k tokens (~30 min at ~35 tokens/s), so the
+# timeout is doubled. job.sh sizes the server context to fit them.
+ATTACK_PATH_CHAT = ChatSettings(temperature=0.1, timeout_s=2880, max_tokens=65536)
 
 
 def read_model_settings() -> tuple[str, str]:

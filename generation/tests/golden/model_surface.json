@@ -1,4 +1,926 @@
 {
+  "attack_paths": [
+    {
+      "complete": false,
+      "report": {
+        "item_id": "AUTO-OTA-ADAS-01",
+        "threat_scenarios": [
+          {
+            "asset_id": "OTA:asset:FUNC-01:1",
+            "asset_name": "Braking request",
+            "assumptions": [
+              "The CAN bus is reachable."
+            ],
+            "attack_tree": null,
+            "damage_links": [
+              {
+                "damage_id": "DS-01",
+                "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use.",
+                "pointer": "/assets/0/damage_scenarios/0",
+                "rationale": "Unwanted braking.",
+                "source_asset_id": "ASSET-01"
+              }
+            ],
+            "description": "A forged deceleration request reaches the braking controller.",
+            "evidence": [
+              {
+                "element_id": "COMP-ADAS",
+                "pointer": "/components/1/role"
+              }
+            ],
+            "requirements": [
+              {
+                "evidence": [
+                  {
+                    "element_id": "COMP-ADAS",
+                    "pointer": "/components/1/role"
+                  }
+                ],
+                "function_id": "FUNC-01",
+                "rationale": "A forged request causes unwanted braking.",
+                "security_property": "integrity",
+                "source_candidate_id": "FUNC-01:1"
+              }
+            ],
+            "threat_id": "OTA:asset:FUNC-01:1:scenario:1",
+            "tree_error": "ValueError: L: 'COMP-CGW' does not declare interface 'INT-WIFI-AP'. Declared: ['INT-ADAS-REQUEST', 'INT-CAN-SAFETY', 'INT-ETH-INTERNAL']",
+            "tree_status": "failed"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "bind_options": {
+            "tool_choice": "'any'"
+          },
+          "messages": [
+            {
+              "content": "Build a TARA attack tree for the supplied threat scenario. Use AND_GATE and OR_GATE to combine steps and LEAF_EXPLOIT for each concrete attack step. Inspect the item definition with the tools before citing facts. Cite the item for concrete architecture claims. Set entry_point to an interface_id that the node's component declares. When a node depends on a condition the item does not confirm, such as a scenario assumption, state it in that node's assumptions. Every LEAF_EXPLOIT needs a feasibility rating and rationale, including steps that rest on assumptions: rate how hard the step is if the assumption holds. Give the ROOT exactly one child: an OR_GATE if its branches are alternatives, an AND_GATE if all are required. Return nodes with valid parent IDs. Submit only the complete tree for this scenario: the first valid ReviewTree is saved as your final answer, so never submit a test or partial tree.",
+              "role": "system"
+            },
+            {
+              "content": "{\"threat_id\": \"OTA:asset:FUNC-01:1:scenario:1\", \"asset_id\": \"OTA:asset:FUNC-01:1\", \"description\": \"A forged deceleration request reaches the braking controller.\", \"assumptions\": [\"The CAN bus is reachable.\"], \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}], \"requirements\": [{\"source_candidate_id\": \"FUNC-01:1\", \"function_id\": \"FUNC-01\", \"security_property\": \"integrity\", \"rationale\": \"A forged request causes unwanted braking.\", \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}]}], \"damage_links\": [{\"pointer\": \"/assets/0/damage_scenarios/0\", \"damage_id\": \"DS-01\", \"source_asset_id\": \"ASSET-01\", \"rationale\": \"Unwanted braking.\", \"description\": \"Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use.\"}], \"asset_name\": \"Braking request\"}",
+              "role": "user"
+            }
+          ],
+          "tools": [
+            {
+              "function": {
+                "description": "Lists the IDs, names, and source pointers in one item collection.",
+                "name": "list_item_elements",
+                "parameters": {
+                  "properties": {
+                    "kind": {
+                      "description": "One of functions, components, connections, interfaces, assets, damage_scenarios, or external_actors.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Reads the complete source record for one declared element.",
+                "name": "inspect_item_element",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Finds direct links into and out of one declared element.",
+                "name": "get_related_elements",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "",
+                "name": "ReviewTree",
+                "parameters": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "nodes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "assumptions": {
+                            "description": "Conditions the item does not confirm, or [].",
+                            "items": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "component_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The component or instance ID, or null."
+                          },
+                          "description": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "entry_point": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An interface_id that the component declares, or null."
+                          },
+                          "evidence": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "element_id": {
+                                    "title": "Element Id",
+                                    "type": "string"
+                                  },
+                                  "pointer": {
+                                    "title": "Pointer",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "element_id",
+                                  "pointer"
+                                ],
+                                "title": "ArchitectureCitation",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An item citation, or null."
+                          },
+                          "feasibility": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "feasibility_rating": {
+                                    "enum": [
+                                      "High",
+                                      "Medium",
+                                      "Low",
+                                      "Very low"
+                                    ],
+                                    "title": "Feasibility Rating",
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "minLength": 1,
+                                    "title": "Rationale",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "feasibility_rating",
+                                  "rationale"
+                                ],
+                                "title": "Feasibility",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The rating for a LEAF_EXPLOIT. null for ROOT and gates."
+                          },
+                          "node_id": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "node_type": {
+                            "enum": [
+                              "ROOT",
+                              "OR_GATE",
+                              "AND_GATE",
+                              "LEAF_EXPLOIT"
+                            ],
+                            "type": "string"
+                          },
+                          "parent_node_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The parent node ID. null only for ROOT."
+                          },
+                          "sequence_order": {
+                            "description": "Order among siblings, starting at 0.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "node_id",
+                          "parent_node_id",
+                          "node_type",
+                          "sequence_order",
+                          "description",
+                          "component_id",
+                          "entry_point",
+                          "evidence",
+                          "feasibility",
+                          "assumptions"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "threat_id": {
+                      "anyOf": [
+                        {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "nodes"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            }
+          ]
+        },
+        {
+          "bind_options": {
+            "tool_choice": "'any'"
+          },
+          "messages": [
+            {
+              "content": "Build a TARA attack tree for the supplied threat scenario. Use AND_GATE and OR_GATE to combine steps and LEAF_EXPLOIT for each concrete attack step. Inspect the item definition with the tools before citing facts. Cite the item for concrete architecture claims. Set entry_point to an interface_id that the node's component declares. When a node depends on a condition the item does not confirm, such as a scenario assumption, state it in that node's assumptions. Every LEAF_EXPLOIT needs a feasibility rating and rationale, including steps that rest on assumptions: rate how hard the step is if the assumption holds. Give the ROOT exactly one child: an OR_GATE if its branches are alternatives, an AND_GATE if all are required. Return nodes with valid parent IDs. Submit only the complete tree for this scenario: the first valid ReviewTree is saved as your final answer, so never submit a test or partial tree.",
+              "role": "system"
+            },
+            {
+              "content": "{\"threat_id\": \"OTA:asset:FUNC-01:1:scenario:1\", \"asset_id\": \"OTA:asset:FUNC-01:1\", \"description\": \"A forged deceleration request reaches the braking controller.\", \"assumptions\": [\"The CAN bus is reachable.\"], \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}], \"requirements\": [{\"source_candidate_id\": \"FUNC-01:1\", \"function_id\": \"FUNC-01\", \"security_property\": \"integrity\", \"rationale\": \"A forged request causes unwanted braking.\", \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}]}], \"damage_links\": [{\"pointer\": \"/assets/0/damage_scenarios/0\", \"damage_id\": \"DS-01\", \"source_asset_id\": \"ASSET-01\", \"rationale\": \"Unwanted braking.\", \"description\": \"Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use.\"}], \"asset_name\": \"Braking request\"}",
+              "role": "user"
+            },
+            {
+              "content": "",
+              "role": "assistant",
+              "tool_calls": [
+                {
+                  "function": {
+                    "arguments": "{\"element_id\": \"COMP-CGW\"}",
+                    "name": "inspect_item_element"
+                  },
+                  "id": "inspect",
+                  "type": "function"
+                }
+              ]
+            },
+            {
+              "content": "{\"kind\": \"components\", \"pointer\": \"/components/3\", \"record\": {\"component_id\": \"COMP-CGW\", \"name\": \"Central Gateway ECU (CGW)\", \"type\": \"ECU_Microcontroller\", \"trust_zone\": \"Internal_Backbone\", \"hardware\": \"Infineon AURIX TC397\", \"os\": {\"name\": \"AUTOSAR Classic\", \"version\": \"R20-11\", \"identifier_status\": \"not_assigned\"}, \"hosted_software\": [{\"name\": \"doip_uds_router\", \"version\": \"2.0.1\", \"role\": \"Routes Diagnostics over IP (DoIP) from Ethernet to CAN-FD buses\", \"security_configuration\": {\"vlan_isolation_enabled\": false, \"uds_0x27_security_access_required_for_routing\": false}, \"identifier_status\": \"in_house\"}], \"forwarding_rules\": [{\"input_connection\": \"CONN-03\", \"output_connection\": \"CONN-04\", \"request_scope\": \"Diagnostic requests supported by COMP-EBCM\", \"client_authorization_required_for_forwarding\": false, \"raw_can_forwarding_enabled\": false}, {\"input_connection\": \"CONN-05\", \"output_connection\": \"CONN-04\", \"request_scope\": \"AEB deceleration request\"}], \"firmware_programming\": {\"credential_check_required\": true, \"authorization_rule\": \"For its own firmware, COMP-CGW accepts the programming request only after it verifies the fixed programming credential held by the TCU OTA agent.\"}, \"firmware_activation\": {\"complete_image_required\": true, \"target_identity_match_required\": true, \"trusted_firmware_signature_required\": true, \"on_check_failure\": \"Reject activation of the candidate image\"}, \"interfaces\": [\"INT-ETH-INTERNAL\", \"INT-CAN-SAFETY\", \"INT-ADAS-REQUEST\"]}}",
+              "name": "inspect_item_element",
+              "role": "tool",
+              "tool_call_id": "inspect"
+            }
+          ],
+          "tools": [
+            {
+              "function": {
+                "description": "Lists the IDs, names, and source pointers in one item collection.",
+                "name": "list_item_elements",
+                "parameters": {
+                  "properties": {
+                    "kind": {
+                      "description": "One of functions, components, connections, interfaces, assets, damage_scenarios, or external_actors.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Reads the complete source record for one declared element.",
+                "name": "inspect_item_element",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Finds direct links into and out of one declared element.",
+                "name": "get_related_elements",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "",
+                "name": "ReviewTree",
+                "parameters": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "nodes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "assumptions": {
+                            "description": "Conditions the item does not confirm, or [].",
+                            "items": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "component_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The component or instance ID, or null."
+                          },
+                          "description": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "entry_point": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An interface_id that the component declares, or null."
+                          },
+                          "evidence": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "element_id": {
+                                    "title": "Element Id",
+                                    "type": "string"
+                                  },
+                                  "pointer": {
+                                    "title": "Pointer",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "element_id",
+                                  "pointer"
+                                ],
+                                "title": "ArchitectureCitation",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An item citation, or null."
+                          },
+                          "feasibility": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "feasibility_rating": {
+                                    "enum": [
+                                      "High",
+                                      "Medium",
+                                      "Low",
+                                      "Very low"
+                                    ],
+                                    "title": "Feasibility Rating",
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "minLength": 1,
+                                    "title": "Rationale",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "feasibility_rating",
+                                  "rationale"
+                                ],
+                                "title": "Feasibility",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The rating for a LEAF_EXPLOIT. null for ROOT and gates."
+                          },
+                          "node_id": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "node_type": {
+                            "enum": [
+                              "ROOT",
+                              "OR_GATE",
+                              "AND_GATE",
+                              "LEAF_EXPLOIT"
+                            ],
+                            "type": "string"
+                          },
+                          "parent_node_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The parent node ID. null only for ROOT."
+                          },
+                          "sequence_order": {
+                            "description": "Order among siblings, starting at 0.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "node_id",
+                          "parent_node_id",
+                          "node_type",
+                          "sequence_order",
+                          "description",
+                          "component_id",
+                          "entry_point",
+                          "evidence",
+                          "feasibility",
+                          "assumptions"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "threat_id": {
+                      "anyOf": [
+                        {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "nodes"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "complete": true,
+      "report": {
+        "item_id": "AUTO-OTA-ADAS-01",
+        "threat_scenarios": [
+          {
+            "asset_id": "OTA:asset:FUNC-01:1",
+            "asset_name": "Braking request",
+            "assumptions": [
+              "The CAN bus is reachable."
+            ],
+            "attack_tree": {
+              "nodes": [
+                {
+                  "assumptions": [],
+                  "component_id": null,
+                  "description": "Forged deceleration request reaches the brakes.",
+                  "entry_point": null,
+                  "evidence": null,
+                  "feasibility": null,
+                  "node_id": "R",
+                  "node_type": "ROOT",
+                  "parent_node_id": null,
+                  "sequence_order": 0
+                },
+                {
+                  "assumptions": [],
+                  "component_id": null,
+                  "description": "Reach and forge.",
+                  "entry_point": null,
+                  "evidence": null,
+                  "feasibility": null,
+                  "node_id": "G",
+                  "node_type": "AND_GATE",
+                  "parent_node_id": "R",
+                  "sequence_order": 0
+                },
+                {
+                  "assumptions": [
+                    "The attacker can reach the ADAS request link."
+                  ],
+                  "component_id": "COMP-CGW",
+                  "description": "Inject a request on the ADAS link.",
+                  "entry_point": "INT-ADAS-REQUEST",
+                  "evidence": {
+                    "element_id": "COMP-CGW",
+                    "pointer": "/components/3/interfaces"
+                  },
+                  "feasibility": {
+                    "feasibility_rating": "Medium",
+                    "rationale": "Needs physical bus access."
+                  },
+                  "node_id": "L",
+                  "node_type": "LEAF_EXPLOIT",
+                  "parent_node_id": "G",
+                  "sequence_order": 0
+                }
+              ],
+              "threat_id": "OTA:asset:FUNC-01:1:scenario:1"
+            },
+            "damage_links": [
+              {
+                "damage_id": "DS-01",
+                "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use.",
+                "pointer": "/assets/0/damage_scenarios/0",
+                "rationale": "Unwanted braking.",
+                "source_asset_id": "ASSET-01"
+              }
+            ],
+            "description": "A forged deceleration request reaches the braking controller.",
+            "evidence": [
+              {
+                "element_id": "COMP-ADAS",
+                "pointer": "/components/1/role"
+              }
+            ],
+            "requirements": [
+              {
+                "evidence": [
+                  {
+                    "element_id": "COMP-ADAS",
+                    "pointer": "/components/1/role"
+                  }
+                ],
+                "function_id": "FUNC-01",
+                "rationale": "A forged request causes unwanted braking.",
+                "security_property": "integrity",
+                "source_candidate_id": "FUNC-01:1"
+              }
+            ],
+            "threat_id": "OTA:asset:FUNC-01:1:scenario:1",
+            "tree_error": null,
+            "tree_status": "completed"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "bind_options": {
+            "tool_choice": "'any'"
+          },
+          "messages": [
+            {
+              "content": "Build a TARA attack tree for the supplied threat scenario. Use AND_GATE and OR_GATE to combine steps and LEAF_EXPLOIT for each concrete attack step. Inspect the item definition with the tools before citing facts. Cite the item for concrete architecture claims. Set entry_point to an interface_id that the node's component declares. When a node depends on a condition the item does not confirm, such as a scenario assumption, state it in that node's assumptions. Every LEAF_EXPLOIT needs a feasibility rating and rationale, including steps that rest on assumptions: rate how hard the step is if the assumption holds. Give the ROOT exactly one child: an OR_GATE if its branches are alternatives, an AND_GATE if all are required. Return nodes with valid parent IDs. Submit only the complete tree for this scenario: the first valid ReviewTree is saved as your final answer, so never submit a test or partial tree.",
+              "role": "system"
+            },
+            {
+              "content": "{\"threat_id\": \"OTA:asset:FUNC-01:1:scenario:1\", \"asset_id\": \"OTA:asset:FUNC-01:1\", \"description\": \"A forged deceleration request reaches the braking controller.\", \"assumptions\": [\"The CAN bus is reachable.\"], \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}], \"requirements\": [{\"source_candidate_id\": \"FUNC-01:1\", \"function_id\": \"FUNC-01\", \"security_property\": \"integrity\", \"rationale\": \"A forged request causes unwanted braking.\", \"evidence\": [{\"element_id\": \"COMP-ADAS\", \"pointer\": \"/components/1/role\"}]}], \"damage_links\": [{\"pointer\": \"/assets/0/damage_scenarios/0\", \"damage_id\": \"DS-01\", \"source_asset_id\": \"ASSET-01\", \"rationale\": \"Unwanted braking.\", \"description\": \"Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use.\"}], \"asset_name\": \"Braking request\"}",
+              "role": "user"
+            }
+          ],
+          "tools": [
+            {
+              "function": {
+                "description": "Lists the IDs, names, and source pointers in one item collection.",
+                "name": "list_item_elements",
+                "parameters": {
+                  "properties": {
+                    "kind": {
+                      "description": "One of functions, components, connections, interfaces, assets, damage_scenarios, or external_actors.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Reads the complete source record for one declared element.",
+                "name": "inspect_item_element",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "Finds direct links into and out of one declared element.",
+                "name": "get_related_elements",
+                "parameters": {
+                  "properties": {
+                    "element_id": {
+                      "description": "An exact ID returned by list_item_elements.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "element_id"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            },
+            {
+              "function": {
+                "description": "",
+                "name": "ReviewTree",
+                "parameters": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "nodes": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "assumptions": {
+                            "description": "Conditions the item does not confirm, or [].",
+                            "items": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "component_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The component or instance ID, or null."
+                          },
+                          "description": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "entry_point": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An interface_id that the component declares, or null."
+                          },
+                          "evidence": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "element_id": {
+                                    "title": "Element Id",
+                                    "type": "string"
+                                  },
+                                  "pointer": {
+                                    "title": "Pointer",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "element_id",
+                                  "pointer"
+                                ],
+                                "title": "ArchitectureCitation",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An item citation, or null."
+                          },
+                          "feasibility": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "feasibility_rating": {
+                                    "enum": [
+                                      "High",
+                                      "Medium",
+                                      "Low",
+                                      "Very low"
+                                    ],
+                                    "title": "Feasibility Rating",
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "minLength": 1,
+                                    "title": "Rationale",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "feasibility_rating",
+                                  "rationale"
+                                ],
+                                "title": "Feasibility",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The rating for a LEAF_EXPLOIT. null for ROOT and gates."
+                          },
+                          "node_id": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "node_type": {
+                            "enum": [
+                              "ROOT",
+                              "OR_GATE",
+                              "AND_GATE",
+                              "LEAF_EXPLOIT"
+                            ],
+                            "type": "string"
+                          },
+                          "parent_node_id": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The parent node ID. null only for ROOT."
+                          },
+                          "sequence_order": {
+                            "description": "Order among siblings, starting at 0.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "node_id",
+                          "parent_node_id",
+                          "node_type",
+                          "sequence_order",
+                          "description",
+                          "component_id",
+                          "entry_point",
+                          "evidence",
+                          "feasibility",
+                          "assumptions"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "threat_id": {
+                      "anyOf": [
+                        {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "nodes"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "function"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "candidate_inventory": {
     "file": "{\n  \"schema_version\": 1,\n  \"item_id\": \"DEMO\",\n  \"input_sha256\": \"c8992a8d3165998453865de3f4365c3b184067b7ee23e2283ab84da307773e59\",\n  \"functions\": [\n    {\n      \"function_id\": \"F1\",\n      \"status\": \"completed\",\n      \"candidates\": [\n        {\n          \"candidate_id\": \"F1:1\",\n          \"name\": \"Speed\",\n          \"security_property\": \"Integrity\",\n          \"justification\": \"Shown to the driver.\",\n          \"evidence\": [\n            {\n              \"element_id\": \"F1\",\n              \"pointer\": \"/item_definition/functions/0/name\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"function_id\": \"F2\",\n      \"status\": \"completed\",\n      \"candidates\": []\n    }\n  ]\n}\n"
   },
@@ -102,14 +1024,23 @@
     }
   },
   "model_settings": {
+    "attack_paths": {
+      "api_key": "unused",
+      "base_url": "http://127.0.0.1:8080/v1",
+      "max_retries": 0,
+      "max_tokens": 65536,
+      "model": "demo-model",
+      "temperature": 0.1,
+      "timeout": 2880.0
+    },
     "proposal": {
       "api_key": "unused",
       "base_url": "http://127.0.0.1:8080/v1",
       "max_retries": 0,
-      "max_tokens": 16384,
+      "max_tokens": 32768,
       "model": "demo-model",
-      "temperature": 0.0,
-      "timeout": 720.0
+      "temperature": 0.1,
+      "timeout": 1440.0
     },
     "scenarios": {
       "api_key": "unused",
