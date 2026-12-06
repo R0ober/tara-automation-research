@@ -63,6 +63,31 @@ If a Stage 3 job fails, the launcher keeps its partial database as
 to retry only the threats without a completed tree. `scenarios.db` is replaced
 only when every tree has completed.
 
+## Repeat runs for evaluation
+
+The evaluation metrics need many runs with the same inputs. `repeat_runs`
+saves them in `generation/evaluation/runs/<experiment>/`, which is kept in git
+so everyone can see each other's runs.
+
+```bash
+# The whole pipeline, 10 times (scenario coverage, vulnerability detection):
+python3 -m generation.launcher.repeat_runs full --experiment ota-adas \
+    --item shared/architecture/ota-adas/item-definition.json --runs 10
+
+# Only Stage 3, 10 times on one frozen Stage 2 result (consistency, validity,
+# hallucination rate). Pass --stage2-dir <stage1-folder>/<stage2-folder> instead
+# of --item to reuse an existing Stage 2 result without attack trees.
+python3 -m generation.launcher.repeat_runs stage3 --experiment ota-adas \
+    --item shared/architecture/ota-adas/item-definition.json --runs 10
+```
+
+Run the same command again to add more runs. It refuses if the client image,
+job script, model, chat settings or inputs changed, because the runs would no
+longer be comparable; use a new `--experiment` name then. Every run folder has
+a `status.json` that says whether it completed, which stage failed, and how
+many trees finished. See the docstring of `launcher/repeat_runs.py` for the
+folder layout.
+
 ## Develop and test locally
 
 ```bash

@@ -38,6 +38,17 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
     run_dir = Path(tempfile.mkdtemp(prefix="stage1-", dir=output_root)).resolve()
     print(f"Local run  {run_dir}", flush=True)
 
+    run_stage1(item, run_dir, verbose)
+    stage2 = run_scenarios(run_dir, verbose)
+    run_attack_paths(stage2, verbose)
+    return run_dir
+
+
+def run_stage1(item: bytes, run_dir: Path, verbose: bool = False) -> None:
+    """Runs the inventory and consolidate jobs, and saves their results in ``run_dir``.
+
+    Writes item-definition.json, asset-candidates.json and consolidated-inventory.json.
+    """
     item_path = run_dir / "item-definition.json"
     item_path.write_bytes(item)
     item_sha256 = checks.sha256_of_file(item_path)
@@ -50,10 +61,6 @@ def run_pipeline(item: bytes, output_root: Path, verbose: bool = False) -> Path:
     consolidated_path = run_dir / "consolidated-inventory.json"
     consolidated = run_json_job(jobs.CONSOLIDATE_JOB, candidates_path, consolidated_path, verbose)
     checks.check_consolidated_inventory(consolidated, item_sha256, checks.sha256_of_file(candidates_path))
-
-    stage2 = run_scenarios(run_dir, verbose)
-    run_attack_paths(stage2, verbose)
-    return run_dir
 
 
 def run_json_job(job: jobs.JobSpec, source: Path, destination: Path, verbose: bool) -> dict:
@@ -83,7 +90,9 @@ def run_json_job(job: jobs.JobSpec, source: Path, destination: Path, verbose: bo
     return json.loads(destination.read_text(encoding="utf-8"))
 
 
-def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | None = None) -> Path:
+def run_scenarios(
+    run_dir: Path, verbose: bool = False, *, resume_from: Path | None = None, output: Path | None = None
+) -> Path:
     """Runs the scenarios job for a finished Stage 1 run folder.
 
     Args:
@@ -92,9 +101,11 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
         verbose: Show every file transfer.
         resume_from: An earlier ``stage2-*/scenarios.db`` to continue from.
             Only its unfinished assets run again.
+        output: The folder for the results. By default, a new ``stage2-*``
+            folder inside ``run_dir``.
 
     Returns:
-        The new local ``stage2-*`` folder, or ``resume_from``'s folder if it
+        The Stage 2 folder, or ``resume_from``'s folder if it
         had nothing left to do.
 
     Raises:
@@ -121,7 +132,10 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
                 print(f"Stage 3 input  {database}", flush=True)
                 return resume_from.parent
             inputs.append(checkpoint)
-        output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
+        if output is None:
+            output = Path(tempfile.mkdtemp(prefix="stage2-", dir=run_dir))
+        else:
+            output.mkdir(parents=True, exist_ok=True)
         print(f"Local Stage 2 output: {output}", flush=True)
         run = minerva.submit_job(jobs.SCENARIOS_JOB, inputs, verbose)
 
@@ -143,7 +157,9 @@ def run_scenarios(run_dir: Path, verbose: bool = False, *, resume_from: Path | N
     return output
 
 
-def run_attack_paths(stage2_dir: Path, verbose: bool = False, *, resume_from: Path | None = None) -> Path:
+def run_attack_paths(
+    stage2_dir: Path, verbose: bool = False, *, resume_from: Path | None = None, stage1_dir: Path | None = None
+) -> Path:
     """Runs Stage 3 on a verified Stage 2 database and adds the attack trees to it.
 
     Args:
@@ -151,6 +167,8 @@ def run_attack_paths(stage2_dir: Path, verbose: bool = False, *, resume_from: Pa
         verbose: Show every file transfer.
         resume_from: The ``attack-paths.partial.db`` of an earlier failed run.
             Trees already completed in it are kept and only the rest are retried.
+        stage1_dir: The folder with item-definition.json and
+            consolidated-inventory.json. By default, the parent of ``stage2_dir``.
 
     Returns:
         The downloaded ``attack-trees.json``.
@@ -159,9 +177,10 @@ def run_attack_paths(stage2_dir: Path, verbose: bool = False, *, resume_from: Pa
         RuntimeError: If the job does not complete (the partial database is still downloaded).
         ValueError: If an input does not belong to this run, or a tree is missing.
     """
-    item = stage2_dir.parent / "item-definition.json"
+    stage1_dir = stage2_dir.parent if stage1_dir is None else stage1_dir
+    item = stage1_dir / "item-definition.json"
     database = stage2_dir / "scenarios.db"
-    inventory_sha256 = checks.sha256_of_file(stage2_dir.parent / "consolidated-inventory.json")
+    inventory_sha256 = checks.sha256_of_file(stage1_dir / "consolidated-inventory.json")
     checks.verify_completed_run(item, database, inventory_sha256)
     report = stage2_dir / "attack-trees.json"
     checkpoint = stage2_dir / "attack-paths.partial.db"

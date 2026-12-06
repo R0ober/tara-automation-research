@@ -46,6 +46,7 @@ generation/
 │   ├── review_and_submit.py   CLI: review in TARAV, then run all jobs
 │   ├── rerun_scenarios.py     CLI: run (or resume) only the scenarios job
 │   ├── rerun_attack_paths.py  CLI: run (or resume) only the attack_paths job
+│   ├── repeat_runs.py         CLI: repeat runs for evaluation, kept in evaluation/runs/
 │   ├── pipeline.py            The order of the jobs
 │   ├── jobs.py                What each job produces, and its Slurm options
 │   ├── minerva.py             SSH, scp, sbatch, sacct. Knows nothing about TARA.
@@ -71,6 +72,7 @@ generation/
 │   ├── config.py              Chat model settings
 │   ├── errors.py              Error classes
 │   └── files.py               Hashing and atomic JSON writes
+├── evaluation/runs/           Repeated runs for the evaluation metrics (kept in git)
 ├── experiments/demo/pipeline/ job.sh (runs on Minerva) and client.def (the image)
 ├── scripts/                   Rebuild the reference databases in data/
 ├── data/                      Reference data (see data/README.md)

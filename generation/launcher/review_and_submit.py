@@ -36,6 +36,27 @@ def review_in_tarav(item: Path) -> subprocess.CompletedProcess:
     )
 
 
+def approve_item(item: Path) -> bytes:
+    """Reviews the item in TARAV and returns the exact bytes that were approved.
+
+    Raises:
+        ValueError: If TARAV is not built, the item is not approved, or the
+            file changed after approval.
+    """
+    if not TARAV.is_file():
+        raise ValueError("Build tarav first: (cd generation/tarav && go build -o bin/tarav ./cmd/tarav)")
+    review = review_in_tarav(item)
+    if review.returncode != 0:
+        raise ValueError("The item was not approved. No job submitted.")
+    record = json.loads(review.stdout)
+    item_bytes = item.read_bytes()
+    if not isinstance(record, dict) or record.get("approved") is not True:
+        raise ValueError("Missing approval record. Submission stopped.")
+    if hashlib.sha256(item_bytes).hexdigest() != record.get("sha256"):
+        raise ValueError("The item changed after approval. Review it again.")
+    return item_bytes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Review an item definition before submitting a Minerva job.")
     parser.add_argument("--item", required=True, type=Path, help="Item definition to review.")
@@ -53,20 +74,10 @@ def main() -> int:
         parser.error(f"Expected an item definition at {args.item}")
     if args.job_yaml and not args.job_yaml.is_file():
         parser.error(f"Expected a job file at {args.job_yaml}")
-    if not TARAV.is_file():
-        parser.error("Build tarav first: (cd generation/tarav && go build -o bin/tarav ./cmd/tarav)")
-
-    review = review_in_tarav(args.item)
-    if review.returncode != 0:
-        print("No job submitted.", file=sys.stderr)
-        return review.returncode
-
-    record = json.loads(review.stdout)
-    item_bytes = args.item.read_bytes()
-    if not isinstance(record, dict) or record.get("approved") is not True:
-        parser.exit(1, "Missing approval record. Submission stopped.\n")
-    if hashlib.sha256(item_bytes).hexdigest() != record.get("sha256"):
-        parser.exit(1, "The item changed after approval. Review it again.\n")
+    try:
+        item_bytes = approve_item(args.item)
+    except ValueError as error:
+        parser.exit(1, f"{error}\n")
 
     if args.job_yaml is None:
         pipeline.run_pipeline(item_bytes, args.output_root, args.verbose)

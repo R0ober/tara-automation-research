@@ -1,0 +1,4 @@
+# Unfinished downloads and writes, and Stage 3 bases that failed to build.
+*.part
+.*.tmp
+.base-*/
