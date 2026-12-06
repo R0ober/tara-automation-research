@@ -153,6 +153,28 @@ def test_treatment_decision_from_another_scenario(bbw):
     assert _new(bbw, edit) == {("contradiction", "TS-BRK-01", "TS-BRK-01", field)}
 
 
+@pytest.mark.parametrize("decision, quoted", [
+    ("Accept (CG-OTA-03)", "Accept (CG-OTA-03)"),  # short: quoted whole
+    ("Reduce: apply CG-OTA-03 and its requirements", "CG-OTA-03"),  # prose: the ID
+])
+def test_treatment_decision_evidence_resolves(baseline, decision, quoted):
+    """ADR 0001: part of a short value does not resolve, so a short decision
+    is quoted whole."""
+    from tara_verification.injection.load import canonical
+    from tara_verification.review.evidence import Documents, resolve_evidence
+    ota = baseline["ota-adas"]
+
+    def edit(t):
+        _summary(t, "TS-OTA-02")["treatment_decision"] = decision
+    case = _case(ota, edit)
+    (f,) = [f for f in review(case)
+            if "not a goal or requirement" in f.claim]
+    (e,) = f.evidence
+    assert e.quote == quoted
+    docs = Documents.from_texts(canonical(case.tara), canonical(ota.item), ota.spec_text)
+    assert resolve_evidence(e, docs)["resolved"]
+
+
 # Structure (I1)
 
 

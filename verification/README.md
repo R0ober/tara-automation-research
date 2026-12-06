@@ -64,6 +64,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 The reviewer reads only the split directory. It refuses a path with a
 `labels` component and a directory that contains `manifest.json`. It does not
 import `evaluation/` or `injection/`.
+
 - The label and finding contract is in `src/tara_verification/contract/`.
   See [ADR 0001](docs/decisions/0001-label-and-finding-contract.md).
 - The expected new violations of each operator are listed in
@@ -86,9 +87,9 @@ import `evaluation/` or `injection/`.
   context of a case. Both reviewers use it, so they always read the same
   files.
 - `src/tara_verification/selfcheck.py` scores a reviewer run against the
-  labels of one split, with the matching rules of ADR 0001. It is a self-check for
-  reviewer development, not the project evaluation. It is outside `review/`
-  because it reads labels.
+  labels of one split, with the matching rules of ADR 0001. It is a
+  self-check for reviewer development, not the project evaluation. It is
+  outside `review/` because it reads labels.
 
 ## Setup
 
@@ -145,9 +146,8 @@ python -m tara_verification.injection \
 - The same configuration gives byte-identical output, apart from `code` in
   the manifest. The dataset is written to a new directory beside `--out` and
   moved into place at the end, so a failed run leaves an old dataset as it
-  was. `--config` cannot be
-  combined with `--system`, `--scenarios`, `--operators`, `--seed`, `--rev`,
-  `--split` or `--expect-sha256`.
+  was. `--config` cannot be combined with `--system`, `--scenarios`,
+  `--operators`, `--seed`, `--rev`, `--split` or `--expect-sha256`.
 
 To generate one split of one system, run from the repository root:
 
@@ -185,8 +185,9 @@ Give only `dev/` to a reviewer.
 One of the cases is the clean case: the canonical baseline TARA, unchanged,
 with a label of `case_type` `clean` and no defects. `manifest.json` lists it
 under `clean_cases`. Its ID hashes the split as well as the content, so the
-clean cases of dev and test never share an ID or a label file. Its findings count in the metrics like any case: a
-finding on it is a false positive unless it is a known baseline issue.
+clean cases of dev and test never share an ID or a label file. Its findings
+count in the metrics like any case: a finding on it is a false positive
+unless it is a known baseline issue.
 Evaluation also uses them as the baseline findings of the differential view.
 
 A case directory may also hold its own `item-definition.json` and
@@ -386,7 +387,7 @@ python -m tara_verification.review.llm \
 
 ### Run record
 
-```
+```text
 runs/<run_id>/
   config.json        model config and its SHA-256, prompt SHA-256, split, input
                      file hashes, code commit, start, end and resume times
@@ -468,9 +469,9 @@ cd verification
 .venv/bin/python -m pytest -q
 ```
 
-The tests read the inputs with `git show <rev>:<path>` at both pinned baselines. A CI checkout must
-therefore include the full history (`fetch-depth: 0`). The tests do not use the
-network.
+The tests read the inputs with `git show <rev>:<path>` at both pinned
+baselines. A CI checkout must therefore include the full history
+(`fetch-depth: 0`). The tests do not use the network.
 
 CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
 `main` or `verification/injector` changes `verification/` or `shared/`. See
@@ -501,13 +502,14 @@ Reviewer A and evaluation:
 
 Injector:
 
-- Only one scenario (`TS-BRK-01`) and the `local` policy. `TS-BRK-01` has one
-  attack step, so aggregation errors are not injected.
+- Only the `local` policy: values computed from the edited ones are not
+  recomputed. The `propagated` policy needs recomputation, which does not
+  exist yet.
 - C1b applies only to component and interface fields, as in the malformed
   references of the old TARA. Asset, damage and connection fields are not
   C1b sites.
-- C1 covers only fields that hold item-definition IDs. TARA-internal
-  references, such as `critical_attack_path`, come later with C2 and C5.
+- C1 covers only fields that hold item-definition IDs. C2 covers
+  references into another scenario, and C5 the critical attack path.
 - IDs inside free text are not edited or checked.
 - Validation checks M-tier rules only. It cannot detect a case that also
   contains an unintended L-tier defect.
