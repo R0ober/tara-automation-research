@@ -252,3 +252,21 @@ def test_skips_are_explained(bbw):
 def test_v1_uses_a6b_operators_everywhere():
     for plan in load_config(V1).plans:
         assert {"U1", "U6", "I1"} <= set(plan.operators)
+
+
+def test_every_label_evidence_resolves_under_the_review_rules(baseline):
+    """Label evidence follows the ADR 0001 lookup that review/evidence.py
+    implements: a short string is quoted whole, null is quoted as "null"."""
+    from tara_verification.injection.load import canonical
+    from tara_verification.injection.sites import OPERATORS
+    from tara_verification.review.evidence import Documents, resolve_evidence
+    for system, i in baseline.items():
+        ctx = make_context(i.tara, i.item)
+        for site in enumerate_sites(i.tara, all_scenarios(i), list(OPERATORS)):
+            r = apply(ctx, site, SEED)
+            if isinstance(r, Skip):
+                continue
+            docs = Documents.from_texts(canonical(r.mutant), canonical(i.item), i.spec_text)
+            for e in r.defect.evidence:
+                res = resolve_evidence(e, docs)
+                assert res["resolved"], (system, site, e, res["reason"])

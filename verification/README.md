@@ -13,17 +13,14 @@ This subproject checks TARA content for defects:
 
 ## Current status
 
-Milestone 1 of the defect injector is implemented. It covers system `bbw`,
-scenario `TS-BRK-01`, operators `C1a`, `C1b`, `C3` and `C4`, and the `local`
-policy only. The injector calls no model. The same seed gives byte-identical
-output. Stage A6a adds operators `C2` (a critical path or treatment decision
-names an object of another scenario), `C5` (a summary value or the critical
-path disagrees with the detailed section) and `C6` (an impact rating differs
-from `expected_sfop_impact`), on every system and scenario. Stage A6b adds
-`U1` (an impact justification or a `scoring_basis` is emptied), `U6` (a
-residual feasibility or risk is stated without a verified measure, in the
-treatment and the summary row together) and `I1` (an attack step's target
-interface does not belong to its target component).
+The defect injector is implemented for systems `bbw` and `ota-adas`, every
+scenario, and the `local` policy. Its operators are `C1a`, `C1b` (bad
+references), `C2` (a reference into another scenario), `C3`, `C4` (scores,
+bands and risk), `C5` (summary row or critical path), `C6` (impact versus
+`expected_sfop_impact`), `U1` (missing rationale), `U6` (residual values
+without a verified measure) and `I1` (an interface of another component).
+ADR 0001 lists the expected violations of each. The injector calls no model.
+The same seed gives byte-identical output.
 
 The rule-based reviewer is implemented. It finds every defect in the current
 dev split and gives no false positives there. It calls no model, so the same

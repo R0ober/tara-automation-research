@@ -87,8 +87,10 @@ def _decision(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
     new = _pick(rng, m.group(0), others)
     if new is None:
         return Skip(site, f"no {kind} of another scenario")
-    mutant, edits = mutate(ctx.tara, [(site.pointer, text[:m.start()] + new + text[m.end():])])
+    decision = text[:m.start()] + new + text[m.end():]
+    mutant, edits = mutate(ctx.tara, [(site.pointer, decision)])
+    # The whole decision: ADR 0001 lets a quote be part of a string only in prose.
     d = defect(site, operator="C2", origin="synthetic", edits=edits, effect=NO_EFFECT,
-               evidence=[Evidence("tara", site.scenario_id, DECISION, new),
+               evidence=[Evidence("tara", site.scenario_id, DECISION, decision),
                          Evidence("tara", new, key[1], new)])
     return Candidate(site, mutant, d, expected_violations(site))

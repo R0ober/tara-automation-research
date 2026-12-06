@@ -29,12 +29,10 @@ def apply(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
         return Skip(site, f"every interface belongs to {comp}")
     new = rng.choice(choices)
     mutant, edits = mutate(ctx.tara, [(site.pointer, new)])
-    ends = owners[new]
+    evidence = [Evidence("tara", site.object_id, "target_interface", new),
+                Evidence("tara", site.object_id, "target_component", comp)]
+    evidence += [Evidence("item_definition", new, "endpoints", e) for e in owners[new][:1]]
     d = defect(site, operator="I1", origin="synthetic", edits=edits, category="infeasible",
-               effect=Effect(band_changed=False, risk_changed=False),
-               evidence=[Evidence("tara", site.object_id, "target_interface", new),
-                         Evidence("tara", site.object_id, "target_component", comp),
-                         Evidence("item_definition", new, "endpoints",
-                                  ends[0] if ends else None)])
+               effect=Effect(band_changed=False, risk_changed=False), evidence=evidence)
     return Candidate(site, mutant, d,
                      frozenset({Violation("R-ENDPOINT", site.object_id, "target_interface")}))

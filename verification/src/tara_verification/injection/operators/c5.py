@@ -101,7 +101,9 @@ def _path(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
         evidence.append(Evidence("tara", low, "attack_potential.total_score",
                                  str(_node(tree, low)["attack_potential"]["total_score"])))
     else:
-        evidence.append(Evidence("tara", site.object_id, "aggregated_attack_potential_score", None))
+        # No step is scored: the root aggregate is null (ADR 0001 quotes null as "null").
+        evidence.append(Evidence("tara", site.object_id, "aggregated_attack_potential_score",
+                                 "null"))
     d = defect(site, operator="C5", origin="synthetic", edits=edits, evidence=evidence,
                effect=Effect(band_changed=False, risk_changed=False))
     return Candidate(site, mutant, d,

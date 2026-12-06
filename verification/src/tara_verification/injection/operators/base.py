@@ -86,8 +86,8 @@ def defect(site: Site, *, operator: str, origin: str, edits: tuple[Edit, ...],
            evidence: list[Evidence], effect: Effect,
            accepted: list[Location] = (), category: str = "contradiction",
            tier: str = "M", policy: str = "local") -> Defect:
-    """The label defect of a site. category, tier and policy default to the
-    milestone 1 values; later operators pass their own."""
+    """The label defect of a site. category, tier and policy default to
+    contradiction, M and local; other operators pass their own."""
     return Defect(
         defect_id="d1", category=category, operator=operator, tier=tier,
         origin=origin, policy=policy,
