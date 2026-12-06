@@ -104,9 +104,10 @@ every label before it is written.
     | C4 risk value and level, edited together | `R-RISK (TS, risk_determination.inherent_risk_value)`, `R-SUMMARY (TS, summary.inherent_risk)` |
 
   C1b does not apply to asset, damage or connection fields. Baseline
-  violations, such as B1, cancel out in the subtraction. They are listed in
-  `known_violations` in `manifest.json`, so that evaluation does not count a
-  finding on them as a false positive.
+  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They
+  are listed in `known_violations` in `manifest.json` (per system under
+  `inputs.<system>` for a dataset configuration), so that evaluation does not
+  count a finding on them as a false positive.
 - A finding has `category`, `location`, `claim` and `evidence`. It uses the
   same location and evidence types as a label.
 - Dataset layout (`review/layout.py`). A split directory holds
@@ -116,7 +117,9 @@ every label before it is written.
   holds them, else `context/item-definition.json` and
   `context/functional-specification.txt` of the split. A case directory with
   only one of the two files is an error. With per-case context one split can
-  mix systems; a split of one system can keep a single `context/`.
+  mix systems; a split of one system can keep a single `context/`. The
+  injector writes per-case context for every case of a dataset configuration
+  (`--config`), and a single `context/` for one system and one split.
 - Every split holds one clean case per system: the canonical baseline TARA,
   unchanged, with `case_type` `clean` and no defects. Evaluation counts its
   findings like those of any case, reports per clean case whether the

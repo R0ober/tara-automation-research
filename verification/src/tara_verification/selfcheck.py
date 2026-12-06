@@ -49,12 +49,12 @@ def matches(f: Finding, d: Defect) -> bool:
                for loc in (d.location, *d.accepted_locations))
 
 
-def is_known(f: Finding, known: set[tuple[str, str]]) -> bool:
-    return (f.location.object_id, f.location.field) in known
+def is_known(f: Finding, known: set[tuple[str, str, str]], system: str) -> bool:
+    return (system, f.location.object_id, f.location.field) in known
 
 
 def score(labels: Iterable[Label], findings: dict[str, list[Finding]],
-          known: set[tuple[str, str]]) -> dict[str, OperatorScore]:
+          known: set[tuple[str, str, str]]) -> dict[str, OperatorScore]:
     """Recall and false positives per operator.
 
     A defect is detected when at least one finding matches it. A finding is a
@@ -66,7 +66,7 @@ def score(labels: Iterable[Label], findings: dict[str, list[Finding]],
     for label in labels:
         found = findings.get(label.case_id, [])
         fp = sum(1 for f in found
-                 if not is_known(f, known) and not any(matches(f, d) for d in label.defects))
+                 if not is_known(f, known, label.base.system) and not any(matches(f, d) for d in label.defects))
         operators = [d.operator for d in label.defects] or ["clean"]
         for d in label.defects:
             s = out.setdefault(d.operator, OperatorScore())
@@ -99,14 +99,25 @@ def load_findings(run_dir: Path) -> dict[str, list[Finding]]:
             for path in sorted(run_dir.glob("cases/*/findings.json"))}
 
 
-def load_known(dataset: Path) -> set[tuple[str, str]]:
-    """(object_id, field) of each known violation in manifest.json."""
+def load_known(dataset: Path) -> set[tuple[str, str, str]]:
+    """(system, object_id, field) of each known violation in manifest.json: the
+    top-level list of a one-system dataset, or the lists of every system of a
+    dataset configuration (manifest inputs.<system>)."""
     manifest = json.loads((dataset / "manifest.json").read_text("utf-8"))
-    if "known_violations" in manifest and manifest["known_violations"] is None:
-        print("warning: the dataset inputs match no pinned baseline, so no baseline "
-              "violation is known; every finding on one counts as a false positive",
-              file=sys.stderr)
-    return {(v[1], v[2]) for v in manifest.get("known_violations") or []}
+    if "config" in manifest:
+        lists = {s: r.get("known_violations") for s, r in manifest["inputs"].items()}
+    elif "known_violations" in manifest:
+        lists = {manifest.get("inputs", {}).get("system", "?"): manifest["known_violations"]}
+    else:  # written before known violations were recorded
+        lists = {}
+    out: set[tuple[str, str, str]] = set()
+    for system, known in lists.items():
+        if known is None:
+            print(f"warning: the {system} inputs match no pinned baseline, so no baseline "
+                  "violation is known; every finding on one counts as a false positive",
+                  file=sys.stderr)
+        out |= {(system, v[1], v[2]) for v in known or []}
+    return out
 
 
 def format_table(scores: dict[str, OperatorScore]) -> str:

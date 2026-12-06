@@ -1,0 +1,18 @@
+{
+  "_comment": "Dataset v1: the dev/test split of ADR 0002 (Proposed), on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Operators grow with stage A6; the quota sampling of A8 comes later.",
+  "name": "v1",
+  "seed": 295,
+  "operators": ["C1a", "C1b", "C3", "C4"],
+  "systems": {
+    "bbw": {"rev": "05c511e414b21e4301158a4bbce77aea34245794"},
+    "ota-adas": {"rev": "05c511e414b21e4301158a4bbce77aea34245794"}
+  },
+  "splits": {
+    "dev": {
+      "scenarios": {"bbw": ["TS-BRK-01", "TS-BRK-04"], "ota-adas": ["TS-OTA-02"]}
+    },
+    "test": {
+      "scenarios": {"bbw": ["TS-BRK-02", "TS-BRK-03"], "ota-adas": ["TS-OTA-01", "TS-OTA-03"]}
+    }
+  }
+}

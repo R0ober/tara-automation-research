@@ -98,7 +98,33 @@ python3 -m venv .venv
 
 ## Generate a defect dataset
 
-Run from the repository root:
+To generate every split of several systems at once, pass a dataset
+configuration. `configs/dataset-v1.json` holds the dev/test split of ADR 0002
+on the development baseline. Run from the repository root (or pass
+`--repo`):
+
+```bash
+python -m tara_verification.injection \
+  --config verification/configs/dataset-v1.json --out verification/datasets/v1
+```
+
+- The configuration names each system's input revision as a full commit ID,
+  the scenarios of each split, the operators and the seed. A split may
+  override the operators and the seed. A scenario may be in one split only.
+- Every case holds its own `item-definition.json` and
+  `functional-specification.txt`, so one split can mix systems. Labels of all
+  splits go to `labels/`. `rejected.jsonl` rows also name the split and the
+  system.
+- The manifest records the configuration and its SHA-256, the inputs and
+  known issues of each system, and the counts of each split and system.
+- The same configuration gives byte-identical output, apart from `code` in
+  the manifest. The dataset is written to a new directory beside `--out` and
+  moved into place at the end, so a failed run leaves an old dataset as it
+  was. `--config` cannot be
+  combined with `--system`, `--scenarios`, `--operators`, `--seed`, `--rev`,
+  `--split` or `--expect-sha256`.
+
+To generate one split of one system, run from the repository root:
 
 ```bash
 python -m tara_verification.injection \

@@ -68,14 +68,14 @@ def test_recall_and_false_positives_per_operator():
 def test_known_violation_is_not_a_false_positive():
     labels = [_label("c1", _defect("A"))]
     findings = {"c1": [_finding("A"), _finding("AT-BRK-02-B2", field="target_interface")]}
-    s = score(labels, findings, known={("AT-BRK-02-B2", "target_interface")})
+    s = score(labels, findings, known={("bbw", "AT-BRK-02-B2", "target_interface")})
     assert s["C3"].false_positives == 0
 
 
 def test_known_violation_needs_the_same_field():
     labels = [_label("c1", _defect("A"))]
     findings = {"c1": [_finding("AT-BRK-02-B2", field="target_component")]}
-    s = score(labels, findings, known={("AT-BRK-02-B2", "target_interface")})
+    s = score(labels, findings, known={("bbw", "AT-BRK-02-B2", "target_interface")})
     assert s["C3"].false_positives == 1
 
 

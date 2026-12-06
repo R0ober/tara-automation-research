@@ -1,0 +1,162 @@
+"""Dataset configuration: every system and split of one dataset in one file.
+
+    {
+      "name": "v1",
+      "seed": 295,
+      "operators": ["C1a", "C1b", "C3", "C4"],
+      "systems": {"bbw": {"rev": "<full commit ID>"}, ...},
+      "splits": {
+        "dev": {"scenarios": {"bbw": ["TS-BRK-01"], "ota-adas": ["TS-OTA-02"]}},
+        "test": {"scenarios": {...}, "operators": [...]}
+      }
+    }
+
+The top-level "seed" and "operators" are required; a split may override
+them. Every system names its input
+revision explicitly, so the same file gives the same dataset after the
+default baseline moves. Keys starting with "_" are comments.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from .sites import OPERATORS
+
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+SYSTEM_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+class ConfigError(ValueError):
+    """The dataset configuration is invalid."""
+
+
+@dataclass(frozen=True)
+class SplitPlan:
+    split: str
+    system: str
+    scenarios: tuple[str, ...]
+    operators: tuple[str, ...]
+    seed: int
+
+
+@dataclass(frozen=True)
+class DatasetConfig:
+    name: str
+    file_name: str
+    sha256: str  # of the config file bytes
+    content: dict  # the parsed file, recorded in the manifest
+    revs: dict[str, str]  # system -> rev
+    plans: tuple[SplitPlan, ...]  # in file order: split, then system
+
+
+def _keys(d: dict) -> list[str]:
+    return [k for k in d if not k.startswith("_")]
+
+
+def _str_list(value, where: str) -> list[str]:
+    if (not isinstance(value, list) or not value
+            or not all(isinstance(v, str) and v for v in value)):
+        raise ConfigError(f"{where} must be a non-empty list of strings")
+    if len(set(value)) != len(value):
+        raise ConfigError(f"{where} has duplicates")
+    return value
+
+
+def _seed(value, where: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ConfigError(f"{where} must be an integer")
+    return value
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    """json object hook: a repeated key would silently drop a split or system."""
+    out: dict = {}
+    for key, value in pairs:
+        if key in out:
+            raise ConfigError(f"duplicate key {key!r}")
+        out[key] = value
+    return out
+
+
+def load_config(path: Path) -> DatasetConfig:
+    """Read and check a dataset configuration file."""
+    path = Path(path)
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ConfigError(f"cannot read {path}: {exc}") from exc
+    except ConfigError as exc:
+        raise ConfigError(f"{path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path}: the top level must be an object")
+    unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits"}
+    if unknown:
+        raise ConfigError(f"unknown keys: {sorted(unknown)}")
+
+    name = data.get("name")
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        raise ConfigError("name must match [a-z0-9][a-z0-9-]*")
+    seed = _seed(data.get("seed"), "seed")
+    operators = _str_list(data.get("operators"), "operators")
+    bad = [op for op in operators if op not in OPERATORS]
+    if bad:
+        raise ConfigError(f"unknown operators {bad}")
+
+    systems = data.get("systems")
+    if not isinstance(systems, dict) or not _keys(systems):
+        raise ConfigError("systems must be a non-empty object")
+    revs: dict[str, str] = {}
+    for system in _keys(systems):
+        spec = systems[system]
+        if not SYSTEM_RE.match(system):
+            raise ConfigError(f"bad system name {system!r}")
+        if not isinstance(spec, dict) or set(_keys(spec)) != {"rev"}:
+            raise ConfigError(f"systems.{system} must be {{\"rev\": ...}}")
+        rev = spec["rev"]
+        if not isinstance(rev, str) or not re.fullmatch(r"[0-9a-f]{40}", rev):
+            raise ConfigError(f"systems.{system}.rev must be a full 40-digit commit ID")
+        revs[system] = rev
+
+    splits = data.get("splits")
+    if not isinstance(splits, dict) or not _keys(splits):
+        raise ConfigError("splits must be a non-empty object")
+    plans: list[SplitPlan] = []
+    seen: dict[tuple[str, str], str] = {}  # (system, scenario) -> split
+    for split in _keys(splits):
+        spec = splits[split]
+        if not NAME_RE.match(split) or split in ("labels", "context", "cases"):
+            raise ConfigError(f"bad split name {split!r}")
+        if not isinstance(spec, dict):
+            raise ConfigError(f"splits.{split} must be an object")
+        unknown = set(_keys(spec)) - {"scenarios", "operators", "seed"}
+        if unknown:
+            raise ConfigError(f"splits.{split}: unknown keys {sorted(unknown)}")
+        split_ops = _str_list(spec.get("operators", operators), f"splits.{split}.operators")
+        bad = [op for op in split_ops if op not in OPERATORS]
+        if bad:
+            raise ConfigError(f"splits.{split}: unknown operators {bad}")
+        split_seed = _seed(spec.get("seed", seed), f"splits.{split}.seed")
+        scenarios = spec.get("scenarios")
+        if not isinstance(scenarios, dict) or not _keys(scenarios):
+            raise ConfigError(f"splits.{split}.scenarios must be a non-empty object")
+        for system in _keys(scenarios):
+            if system not in revs:
+                raise ConfigError(f"splits.{split}: system {system!r} is not in systems")
+            ids = _str_list(scenarios[system], f"splits.{split}.scenarios.{system}")
+            for ts in ids:
+                if (system, ts) in seen:
+                    raise ConfigError(f"{system} {ts} is in both {seen[(system, ts)]} "
+                                      f"and {split}")
+                seen[(system, ts)] = split
+            plans.append(SplitPlan(split, system, tuple(ids), tuple(split_ops), split_seed))
+    unused = sorted(set(revs) - {p.system for p in plans})
+    if unused:
+        raise ConfigError(f"systems not used by any split: {unused}")
+    return DatasetConfig(name, path.name, hashlib.sha256(raw).hexdigest(), data, revs,
+                         tuple(plans))
