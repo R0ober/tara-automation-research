@@ -164,3 +164,36 @@ def test_views_do_not_change_the_main_rule():
     findings = [finding("AT-1-B1", "attack_potential.elapsed_time.label")]
     assert outcomes(match_case(lab, findings, ISSUES)) == ["tp"]
     assert outcomes(match_case(lab, findings, ISSUES, persistent=set())) == ["tp"]
+
+
+def test_matching_is_maximum_not_greedy():
+    # The first finding matches d1 and d2; the second matches only d1. Greedy
+    # pairing gives the first finding d1 and loses d2; a maximum matching
+    # pairs both.
+    lab = label(defect("d1", "AT-1-B1"), defect("d2", "AT-1-B2", accepted=[("AT-1-B1", "x")]),
+                case_type="triple")
+    m = match_case(lab, [finding("AT-1-B1"), finding("AT-1-B1")], ISSUES)
+    assert outcomes(m) == ["tp", "tp"]
+    assert (m.tp, m.fn) == (2, 0)
+    assert {f.defect_id for f in m.findings} == {"d1", "d2"}
+
+
+def test_matching_keeps_greedy_choice_when_a_defect_is_free():
+    lab = label(defect("d1", "AT-1-B1"), defect("d2", "AT-1-B2", accepted=[("AT-1-B1", "x")]),
+                case_type="triple")
+    m = match_case(lab, [finding("AT-1-B1"), finding("AT-1-B2"), finding("AT-1-B1")], ISSUES)
+    assert outcomes(m) == ["tp", "tp", "duplicate"]
+    assert [f.defect_id for f in m.findings] == ["d1", "d2", "d1"]
+
+
+def test_detected_defects_do_not_depend_on_finding_order():
+    # Finding A matches d0, d1 and d2; finding B matches d0 and d2. Either order
+    # detects the first maximum set in label order: d0 and d1.
+    lab = label(defect("d0", "AT-1-B0", accepted=[("AT-1-A", "x"), ("AT-1-B", "x")]),
+                defect("d1", "AT-1-B1", accepted=[("AT-1-A", "x")]),
+                defect("d2", "AT-1-B2", accepted=[("AT-1-A", "x"), ("AT-1-B", "x")]),
+                case_type="triple")
+    a, b = finding("AT-1-A"), finding("AT-1-B")
+    for order in ([a, b], [b, a]):
+        m = match_case(lab, order, ISSUES)
+        assert {k for k, v in m.detected.items() if v is not None} == {"d0", "d1"}

@@ -50,7 +50,12 @@ def test_labels_only_in_labels_dir(dataset):
     assert sorted(p.stem for p in label_files) == sorted(p.name for p in cases)
     for p in label_files:
         label = json.loads(p.read_text("utf-8"))
+        if label["case_type"] == "clean":
+            assert label["defects"] == []
+            continue
         assert set(LABEL_KEYS) - {"expected", "seed"} <= set(keys(label["defects"]))
+    assert sum(json.loads(p.read_text("utf-8"))["case_type"] == "clean"
+               for p in label_files) == 1
 
 
 def test_layout_does_not_reveal_edits(dataset, bbw):

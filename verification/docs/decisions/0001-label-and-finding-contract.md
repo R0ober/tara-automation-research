@@ -55,6 +55,12 @@ every label before it is written.
     structure; `object_id` and `field` are null and the quote is searched in
     the full text. A quote of a number or boolean is its JSON text, for
     example `"15"`. A list on the field path is searched element by element.
+  - A quote of a number, a boolean or a string of fewer than four words must
+    be the whole value: `"1"` does not quote `15`, and `"Low"` does not quote
+    `"Very Low"`. A part of a longer string, or of the functional
+    specification, must start and end on token boundaries, so `"AT-1"` does
+    not quote `"AT-1-B1"`. Otherwise a quote would "resolve" against a value
+    that says something else.
 - `base` records `system`, `tag`, `tara_sha256` and `item_sha256`. During
   development `tag` can be a commit. Dataset v1 must use a tag.
 - `effect` records `band_changed` and `risk_changed`. The injector computes
@@ -101,11 +107,38 @@ every label before it is written.
   finding on them as a false positive.
 - A finding has `category`, `location`, `claim` and `evidence`. It uses the
   same location and evidence types as a label.
+- Dataset layout (`review/layout.py`). A split directory holds
+  `cases/<case_id>/tara.json` for every case. The item definition and the
+  functional specification of a case are `cases/<case_id>/item-definition.json`
+  and `cases/<case_id>/functional-specification.txt` if the case directory
+  holds them, else `context/item-definition.json` and
+  `context/functional-specification.txt` of the split. A case directory with
+  only one of the two files is an error. With per-case context one split can
+  mix systems; a split of one system can keep a single `context/`.
+- Every split holds one clean case per system: the canonical baseline TARA,
+  unchanged, with `case_type` `clean` and no defects. Evaluation counts its
+  findings like those of any case, reports per clean case whether the
+  reviewed TARA is the canonical baseline, and uses its findings as the
+  baseline findings of the differential view for every case with the same
+  `base.tara_sha256`. A separate clean-baseline run (`--tara-file`,
+  `--clean-run`) is kept only for older datasets of one system without a
+  clean case. Labels and
+  `manifest.json` are outside the split directory. Both reviewers resolve the
+  context with the same function.
+- Reviewer output is a run directory: `config.json` (with `reviewer`,
+  `dataset`, `input_hashes` and `cases`), `summary.json`, and per case
+  `cases/<case_id>/status.json`, `findings.json` and `evidence.json`. The LLM
+  reviewer adds its prompt, requests and responses. Evaluation reads only this
+  format.
 
 ## Consequences
 
 - Evaluation matches on category plus `scenario_id` and `object_id`. `field`
-  is reported but is not a match condition. This makes the scenario-ID
+  is reported but is not a match condition. Findings and defects of a case are
+  paired one to one by a maximum matching. Defects are paired in label
+  order, so the set of detected defects does not depend on the order of the
+  findings; only which of several matching findings is the true positive
+  does. This makes the scenario-ID
   convention for summary rows coarse: any finding on another scenario-level
   field of the same scenario matches. `accepted_locations` must list the
   other objects that also show the defect, for example the root node for a

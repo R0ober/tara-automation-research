@@ -200,21 +200,38 @@ class OpenAIClient:
         while True:
             attempt += 1
             req = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
+            wait = self.config.backoff_s * 2 ** (attempt - 1)
             try:
                 with self._open(req, timeout=self.config.timeout_s) as resp:
                     return json.loads(resp.read().decode("utf-8")), attempt
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:2000] if exc.fp else ""
-                if exc.code < 500:
+                if exc.code < 500 and exc.code not in RETRY_STATUSES:
                     raise _HTTPStatus(exc.code, detail) from exc
                 error = f"HTTP {exc.code}: {detail}"
+                wait = max(wait, retry_after(exc.headers))
             except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
                 error = f"network error: {exc}"
             except json.JSONDecodeError as exc:
                 raise ClientError(f"response is not JSON: {exc}") from exc
             if attempt > self.config.max_retries:
                 raise ClientError(f"giving up after {attempt} attempts; last error: {error}")
-            self._sleep(self.config.backoff_s * 2 ** (attempt - 1))
+            self._sleep(wait)
+
+
+# Client errors that a later attempt can fix: request timeout and rate limit.
+RETRY_STATUSES = (408, 429)
+MAX_RETRY_AFTER_S = 120.0
+
+
+def retry_after(headers: Any) -> float:
+    """Seconds from a Retry-After header in seconds, capped at MAX_RETRY_AFTER_S;
+    0 if the header is missing or is an HTTP date."""
+    try:
+        value = float(headers.get("Retry-After")) if headers is not None else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+    return min(max(value, 0.0), MAX_RETRY_AFTER_S)
 
 
 class _HTTPStatus(Exception):

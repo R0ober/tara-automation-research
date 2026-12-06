@@ -78,8 +78,11 @@ import `evaluation/` or `injection/`.
   - Rationale: a justification for every rated impact, a `scoring_basis`
     for every scored attack step, and no residual risk or feasibility before
     a measure is verified.
-- `src/tara_verification/selfcheck.py` scores findings against the labels of
-  one split, with the matching rules of ADR 0001. It is a self-check for
+- `src/tara_verification/review/layout.py` says where a reviewer finds the
+  context of a case. Both reviewers use it, so they always read the same
+  files.
+- `src/tara_verification/selfcheck.py` scores a reviewer run against the
+  labels of one split, with the matching rules of ADR 0001. It is a self-check for
   reviewer development, not the project evaluation. It is outside `review/`
   because it reads labels.
 
@@ -124,6 +127,19 @@ datasets/v0/
 
 Give only `dev/` to a reviewer.
 
+One of the cases is the clean case: the canonical baseline TARA, unchanged,
+with a label of `case_type` `clean` and no defects. `manifest.json` lists it
+under `clean_cases`. Its ID hashes the split as well as the content, so the
+clean cases of dev and test never share an ID or a label file. Its findings count in the metrics like any case: a
+finding on it is a false positive unless it is a known baseline issue.
+Evaluation also uses them as the baseline findings of the differential view.
+
+A case directory may also hold its own `item-definition.json` and
+`functional-specification.txt`. A reviewer then uses these files instead of
+`dev/context/`, so one split can hold cases of several systems. A case with
+only one of the two files is an error. See
+[ADR 0001](docs/decisions/0001-label-and-finding-contract.md).
+
 ## Run the rule-based reviewer
 
 Before you run the reviewer:
@@ -136,12 +152,25 @@ Run from the repository root:
 
 ```bash
 python -m tara_verification.review.rules \
-  --split verification/datasets/v0/dev --out verification/findings/rules/v0-dev
+  --split verification/datasets/v0/dev --out verification/runs/rules-v0-dev
 ```
 
-The reviewer writes one `<case_id>.jsonl` per case, with one finding per line.
-A case without findings gives an empty file. The format is the finding format
-of [ADR 0001](docs/decisions/0001-label-and-finding-contract.md).
+The reviewer writes a run directory in the format of an LLM reviewer run (see
+[Run record](#run-record)), so [evaluation](#evaluation) reads both:
+
+```text
+runs/rules-v0-dev/
+  config.json        reviewer "rules", split, input file hashes, code commit, times
+  cases/<case_id>/
+    findings.json    {"case_id", "findings": [...]}, in the format of ADR 0001
+    evidence.json    per evidence item: resolved true/false and the reason
+    status.json      always "ok", with zero model calls and tokens
+  summary.json       cases and findings
+```
+
+There is no prompt, request or response, because the reviewer calls no
+model. `findings.json`, `evidence.json` and `status.json` are byte-identical
+for the same input; `config.json` records the time of the run.
 
 - The reviewer merges findings with the same category, `scenario_id` and
   `object_id`, because evaluation cannot tell them apart. For example, a wrong
@@ -153,12 +182,24 @@ of [ADR 0001](docs/decisions/0001-label-and-finding-contract.md).
   cites the stated value and the values its claim rests on, such as the
   methodology table entry for a band or a risk value.
 
-If the output directory is not empty, the reviewer stops. Pass `--overwrite`
-to replace the `.jsonl` files. The reviewer does not delete a directory that
-holds other files.
+If the run directory is not empty, the reviewer stops. Pass `--overwrite` to
+replace it. The reviewer replaces only a rule-reviewer run that holds nothing
+but its own files.
 
-Do not write findings inside the dataset directory. The injector's
-`--overwrite` deletes that whole directory.
+Do not write runs inside the dataset directory. The injector's `--overwrite`
+deletes that whole directory.
+
+A dataset of the injector already holds a clean case, so a separate clean
+run is not needed. For an older dataset without one, export the canonical
+baseline TARA as described in [Clean baseline](#clean-baseline) and pass it
+with `--tara-file`:
+
+```bash
+python -m tara_verification.review.rules \
+  --split verification/datasets/v0/dev \
+  --tara-file verification/datasets/baseline/bbw-5ed3ae1.tara.json \
+  --out verification/runs/rules-clean
+```
 
 To review one TARA, pass the TARA and its item definition. The findings go to
 standard output:
@@ -182,7 +223,7 @@ Run from the repository root:
 
 ```bash
 python -m tara_verification.selfcheck --dataset verification/datasets/v0 \
-  --split dev --findings verification/findings/rules/v0-dev
+  --split dev --run verification/runs/rules-v0-dev
 ```
 
 The command prints recall and false positives per operator:
@@ -193,13 +234,19 @@ C1a       9      9         100%    0
 C1b       4      4         100%    0
 C3        6      6         100%    0
 C4        4      4         100%    0
+clean     1      0         -       0
 ```
+
+The `clean` row is the clean case. It has no defect, so it has no recall.
 
 - A finding detects a defect when its category, `scenario_id` and `object_id`
   match the label location or one of its accepted locations.
 - A finding that matches no defect is a false positive. A finding on a known
   baseline violation, listed in `manifest.json`, is not.
-- The command stops with an error if a case of the split has no findings file.
+- The command stops with an error if a case of the split has no
+  `findings.json`.
+- [Evaluation](#evaluation) reads the same run and reports more. This command
+  will be removed.
 
 ## LLM reviewer A
 
@@ -261,6 +308,10 @@ findings. Invalid findings next to valid ones are dropped and listed in
 
 ### Clean baseline
 
+A dataset of the injector holds a clean case, which the normal run reviews;
+evaluation refuses a separate clean run next to it. The steps below are for
+an older dataset without a clean case, of one system only.
+
 Export the baseline TARA in the same canonical layout as the cases, then
 review it with `--tara-file`. The case ID is the content hash of the file
 (`c-717308` for the `bbw` baseline at `5ed3ae1`).
@@ -292,27 +343,36 @@ runs/<run_id>/
 
 Evidence resolution never changes or drops a finding. It feeds the
 "unresolved evidence" metric, which is unrelated to the category
-`unsupported`.
+`unsupported`. A quote of a number or of a short value must be the whole
+value: `"1"` does not resolve against `15`, and `"Low"` does not resolve
+against `"Very Low"`. A part of a value resolves only in prose of at least
+four words, on token boundaries.
 
 ## Evaluation
 
 ```bash
 python -m tara_verification.evaluation \
   --labels verification/datasets/v0/labels \
-  --run verification/runs/demo-fake --clean-run verification/runs/demo-fake-clean \
-  --out verification/runs/demo-fake/eval
+  --run verification/runs/rules-v0-dev --out verification/runs/rules-v0-dev/eval
 ```
+
+An LLM run is evaluated the same way. For an older dataset without a clean
+case, add `--clean-run` with the run on the exported baseline.
 
 It writes `metrics.json` and `report.md`: a summary table, tables by
 `category`, `tier`, `origin`, `operator` and `scenario_id`, one row per
 case, every false positive with its location, claim and evidence result,
-and the clean-baseline section.
+and one row per clean case: its false positives and known issues, and
+whether the reviewed TARA is the canonical baseline of its system.
 
 Matching (ADR 0001), per case, findings in output order:
 
 1. Same category and `(scenario_id, object_id)` equal to the defect location
-   or an accepted location: the first such finding is a TP, later ones are
-   duplicates (not FP). `field` is not a condition.
+   or an accepted location: the finding matches the defect. `field` is not a
+   condition. Findings and defects are paired one to one by a maximum
+   matching, so a finding that matches two defects does not take the only
+   defect another finding matches. A paired finding is a TP; a matching
+   finding that is not paired is a duplicate (not FP).
 2. A remaining finding whose `object_id` belongs to a known baseline defect
    (B1 `AT-BRK-02-B2`, B2 `CSR-BRK-02.1` and `CSR-BRK-03.1`, B3
    `INT-ETH-TSN-BRAKE`, B9 `tara_metadata`) is a `known_issue` (not FP).
@@ -326,8 +386,12 @@ Matching (ADR 0001), per case, findings in output order:
    is null on purpose) is a non-defect of the `ota-adas` baseline.
 
 Location-only matching drops the category condition and is reported
-separately. A clean-baseline run counts as cases without defects; the report
-checks that the reviewed file is the canonical baseline.
+separately. The differential view takes the baseline findings of each case
+from the clean case of the same baseline (`base.tara_sha256`), so one split
+can hold several systems. A case without a clean case of its baseline gets a
+warning and is left out of that view. The report also gives precision
+without the clean cases, which compares with runs scored before clean cases
+existed.
 
 The known-issue table `evaluation/baseline_issues.json` is keyed by the
 SHA-256 of the raw baseline TARA (the label field `base.tara_sha256`), so a

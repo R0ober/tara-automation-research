@@ -13,11 +13,19 @@ Lookup (ADR 0001):
   as object_id resolves <x> in that scenario's summary row.
 - "functional_specification" has no structure: the quote must occur in the
   full text; object_id and field are ignored.
-- relation "quote": the quote is a substring of the resolved value, after
-  collapsing whitespace. Numbers and booleans compare as their JSON text.
-  If the field names an object or a list, the quote may be in any key or leaf
-  value below it (or in all leaves joined); such a match is recorded with
+- relation "quote": the quote matches the resolved value, after collapsing
+  whitespace on both sides:
+  - A number, boolean or null matches only its whole JSON text, so "1" does
+    not match 15.
+  - A string matches when the quote is the whole value. A part of a string
+    matches only in prose (a value of at least PROSE_WORDS words) and only on
+    token boundaries, so "Low" does not match "Very Low" and "AT-1" does not
+    match "AT-1-B1".
+  If the field names an object or a list, the quote may match any key or leaf
+  value below it under the same rules, or, for a quote of at least
+  PROSE_WORDS words, all leaves joined; such a match is recorded with
   coarser_path true, because the cited field is less precise than the quote.
+- functional_specification: the quote must occur on token boundaries.
 - relation "absent": the quote (an ID) does not occur as a whole token
   anywhere in the document.
 """
@@ -61,8 +69,26 @@ def _load(text: str) -> Any:
         return None
 
 
+PROSE_WORDS = 4
+
+
 def normalize(text: str) -> str:
     return " ".join(text.split())
+
+
+def occurs(quote: str, text: str) -> bool:
+    """quote occurs in text, not as part of a longer token or ID."""
+    return id_occurs(quote, text)
+
+
+def leaf_matches(quote: str, value: Any) -> bool:
+    """quote (normalized) matches one leaf value; see the module docstring."""
+    if not isinstance(value, str):
+        return quote == json.dumps(value)
+    text = normalize(value)
+    if quote == text:
+        return True
+    return len(text.split()) >= PROSE_WORDS and occurs(quote, text)
 
 
 def resolve_finding(finding: Finding, docs: Documents) -> dict:
@@ -96,7 +122,7 @@ def _resolve(e: Evidence, docs: Documents) -> tuple[bool, str]:
         return False, f"unknown relation {e.relation!r}"
     quote = normalize(e.quote)
     if e.document == "functional_specification":
-        if quote in normalize(docs.spec_text):
+        if occurs(quote, normalize(docs.spec_text)):
             return True, "quote found in the functional specification"
         return False, "quote not found in the functional specification"
     doc = docs.json(e.document)
@@ -110,12 +136,18 @@ def _resolve(e: Evidence, docs: Documents) -> tuple[bool, str]:
     if not values:
         return False, f"field {e.field!r} not found in {e.object_id!r}"
     for v in values:
-        if not isinstance(v, (dict, list)) and any(quote in normalize(t) for t in _texts(v)):
+        if not isinstance(v, (dict, list)) and leaf_matches(quote, v):
             return True, "quote found in the field"
     for v in values:
-        if isinstance(v, (dict, list)) and any(quote in normalize(t) for t in _texts(v)):
+        if isinstance(v, (dict, list)) and _matches_below(quote, v):
             return True, (f"quote found in a key or leaf value under {e.field!r} "
                           f"(verified on a {COARSER})")
+    partial = [v for v in values if _partial(quote, v)]
+    if partial:
+        if all(_is_prose(v) for v in partial):
+            return False, "quote is in the field, but not on token boundaries"
+        return False, ("quote is only part of a short value or a number; quote the "
+                       "whole value")
     return False, "quote not found in the field value"
 
 
@@ -177,22 +209,40 @@ def _walk_path(node: Any, parts: list[str]) -> list[Any]:
     return []
 
 
-def _texts(value: Any) -> list[str]:
-    """Texts to search: each leaf; for list or object values also every object
-    key below, and all leaves joined."""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, (dict, list)):
-        leaves, keys = [], []
-        stack = [value]
-        while stack:
-            x = stack.pop()
-            if isinstance(x, dict):
-                keys.extend(str(k) for k in x)
-                stack.extend(reversed(list(x.values())))
-            elif isinstance(x, list):
-                stack.extend(reversed(x))
-            else:
-                leaves.append(x if isinstance(x, str) else json.dumps(x))
-        return leaves + keys + [" ".join(leaves)]
-    return [json.dumps(value)]
+def _leaves_and_keys(value: Any) -> tuple[list[Any], list[str]]:
+    """Leaf values and object keys below a list or object, in document order."""
+    leaves: list[Any] = []
+    keys: list[str] = []
+    stack = [value]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, dict):
+            keys.extend(str(k) for k in x)
+            stack.extend(reversed(list(x.values())))
+        elif isinstance(x, list):
+            stack.extend(reversed(x))
+        else:
+            leaves.append(x)
+    return leaves, keys
+
+
+def _matches_below(quote: str, value: Any) -> bool:
+    """quote matches a leaf or a key below value, or, as prose, the leaves joined."""
+    leaves, keys = _leaves_and_keys(value)
+    if any(leaf_matches(quote, v) for v in leaves) or quote in (normalize(k) for k in keys):
+        return True
+    if len(quote.split()) < PROSE_WORDS:
+        return False
+    joined = normalize(" ".join(v if isinstance(v, str) else json.dumps(v) for v in leaves))
+    return occurs(quote, joined)
+
+
+def _is_prose(value: Any) -> bool:
+    return isinstance(value, str) and len(normalize(value).split()) >= PROSE_WORDS
+
+
+def _partial(quote: str, value: Any) -> bool:
+    """quote is a plain substring of a leaf that leaf_matches rejected."""
+    leaves = _leaves_and_keys(value)[0] if isinstance(value, (dict, list)) else [value]
+    return any(quote in normalize(v if isinstance(v, str) else json.dumps(v))
+               for v in leaves)

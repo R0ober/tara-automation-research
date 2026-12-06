@@ -64,8 +64,8 @@ class FakeResponse(io.BytesIO):
         return False
 
 
-def http_error(code, body=b"{}"):
-    return urllib.error.HTTPError("http://x", code, "err", {}, io.BytesIO(body))
+def http_error(code, body=b"{}", headers=None):
+    return urllib.error.HTTPError("http://x", code, "err", headers or {}, io.BytesIO(body))
 
 
 def scripted(outcomes, seen):
@@ -105,6 +105,33 @@ def test_openai_gives_up_after_max_retries():
     client = OpenAIClient(CONFIG, sleep=lambda s: None,
                           opener=scripted([http_error(500)] * 3, []))
     with pytest.raises(ClientError, match="3 attempts"):
+        client.complete(MSGS)
+
+
+@pytest.mark.parametrize("code", [408, 429])
+def test_openai_retries_timeout_and_rate_limit(code):
+    seen, sleeps = [], []
+    client = OpenAIClient(CONFIG, sleep=sleeps.append,
+                          opener=scripted([http_error(code), OK_BODY], seen))
+    assert client.complete(MSGS).attempts == 2
+    assert sleeps == [1.0]
+
+
+@pytest.mark.parametrize("value, wait", [("7", 7.0), ("0.5", 1.0), ("9999", 120.0),
+                                         ("Wed, 21 Oct 2026 07:28:00 GMT", 1.0)])
+def test_openai_honours_retry_after(value, wait):
+    sleeps = []
+    client = OpenAIClient(CONFIG, sleep=sleeps.append,
+                          opener=scripted([http_error(429, headers={"Retry-After": value}),
+                                           OK_BODY], []))
+    client.complete(MSGS)
+    assert sleeps == [wait]
+
+
+def test_openai_gives_up_on_persistent_rate_limit():
+    client = OpenAIClient(CONFIG, sleep=lambda s: None,
+                          opener=scripted([http_error(429)] * 3, []))
+    with pytest.raises(ClientError, match="3 attempts.*HTTP 429"):
         client.complete(MSGS)
 
 

@@ -23,7 +23,7 @@ def ev(document, object_id, field, quote, relation="quote"):
     ("tara", "TS-1", "traceability_and_risk_summary.inherent_risk", "4 / 5"),
     ("tara", "CSR-1.2", "target_component", "COMP-A"),
     ("item_definition", "COMP-A", "name", "Alpha unit"),                 # whitespace
-    ("item_definition", "INT-X", "name", "Debug"),                       # partial quote
+    ("item_definition", "INT-X", "name", "Debug header"),                # whole value
     ("item_definition", "item_definition", "item_id", "ITEM-1"),
     ("functional_specification", None, None, "It is disabled\nin production."),
 ])
@@ -45,6 +45,37 @@ def test_quote_resolved(args):
 def test_quote_unresolved(args, reason):
     r = ev(*args)
     assert not r["resolved"] and reason in r["reason"]
+
+
+@pytest.mark.parametrize("args", [
+    ("tara", "AT-1-B1", "attack_potential.total_score", "1"),     # part of the number 15
+    ("tara", "AT-1-B1", "attack_potential.total_score", "5"),
+    ("item_definition", "INT-X", "name", "Debug"),                # part of a short value
+    ("tara", "AT-1-B1", "attack_potential", "1"),                 # coarser path, same rule
+])
+def test_partial_quote_of_a_number_or_short_value_is_unresolved(args):
+    r = ev(*args)
+    assert not r["resolved"] and "quote the whole value" in r["reason"]
+
+
+def test_partial_quote_of_a_band_label_is_unresolved():
+    docs = Documents.from_texts(json.dumps({"tara_metadata": {"band": "Very Low"}}), "{}", "")
+    r = resolve_evidence(Evidence("tara", "tara_metadata", "band", "Low", "quote"), docs)
+    assert not r["resolved"]
+    r = resolve_evidence(Evidence("tara", "tara_metadata", "band", "Very Low", "quote"), docs)
+    assert r["resolved"]
+
+
+def test_partial_quote_of_prose_resolves_on_token_boundaries():
+    text = "The gateway forwards CAN frames to the brake ECU without filtering."
+    docs = Documents.from_texts(json.dumps({"tara_metadata": {"note": text}}), "{}", text)
+    for quote, ok in (("brake ECU without filtering", True), ("CAN frames", True),
+                      ("rake ECU", False), ("filter", False)):
+        r = resolve_evidence(Evidence("tara", "tara_metadata", "note", quote, "quote"), docs)
+        assert r["resolved"] is ok, quote
+        r = resolve_evidence(Evidence("functional_specification", None, None, quote, "quote"),
+                             docs)
+        assert r["resolved"] is ok, quote
 
 
 def test_quote_in_wrong_field_is_unresolved():

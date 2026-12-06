@@ -1,7 +1,8 @@
 """LLM reviewer A: one request per case, parse, retry once, record everything.
 
-The reviewer reads only one split directory (context/ and cases/) or, for the
-clean baseline, the split context plus one TARA file. It never reads labels,
+The reviewer reads only one split directory (context/ and cases/, see
+review/layout.py) or, for the clean baseline, the split context plus one TARA
+file. It never reads labels,
 manifests or evaluation code.
 """
 
@@ -12,7 +13,6 @@ import json
 import math
 import re
 import shutil
-import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from importlib import resources
@@ -22,6 +22,9 @@ from typing import Any
 from ... import __version__
 from ...contract import Finding, check_finding, to_dict
 from ..evidence import Documents, resolve_finding
+from ..layout import ITEM_FILE, SPEC_FILE, TARA_FILE, case_id_of, context_dir
+from ..layout import case_ids as split_case_ids
+from ..run_record import code_state, utc_now, write_json
 from .client import ClientError, Completion, ModelClient, ModelConfig
 
 PROMPT_NAME = "reviewer_a.system.txt"
@@ -29,8 +32,6 @@ CHARS_PER_TOKEN = 3.5
 # A server prompt count below this share of the local estimate suggests that the
 # server dropped part of the input.
 TRUNCATION_RATIO = 0.8
-ITEM_FILE = "context/item-definition.json"
-SPEC_FILE = "context/functional-specification.txt"
 SECTIONS = (
     ("ITEM DEFINITION", "item_definition"),
     ("FUNCTIONAL SPECIFICATION", "functional_specification"),
@@ -64,24 +65,26 @@ def check_reviewer_path(path: Path) -> None:
 
 
 @dataclass(frozen=True)
-class SplitInputs:
-    split_dir: Path
+class CaseContext:
     item_text: str
     spec_text: str
+
+
+@dataclass(frozen=True)
+class SplitInputs:
+    split_dir: Path
     cases: dict[str, str]  # case_id -> TARA text
-    hashes: dict[str, str]  # file -> SHA-256 of its bytes
+    contexts: dict[str, CaseContext]  # case_id -> its item definition and specification
+    hashes: dict[str, str]  # file, relative to the split -> SHA-256 of its bytes
     tara_file: Path | None = None
-
-
-def case_id_of(text: str) -> str:
-    """Content-hash case ID; the same convention as the dataset writer."""
-    return "c-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:6]
 
 
 def load_split(split_dir: Path, *, tara_file: Path | None = None,
                case_ids: list[str] | None = None) -> SplitInputs:
-    """Read context/ and cases/ of one split, or context/ plus tara_file."""
+    """Read the cases of one split and their context (review/layout.py), or the
+    split context plus tara_file."""
     split_dir = Path(split_dir)
+    wanted = case_ids
     check_reviewer_path(split_dir)
     if tara_file is not None:
         check_reviewer_path(tara_file)
@@ -96,26 +99,39 @@ def load_split(split_dir: Path, *, tara_file: Path | None = None,
         hashes[key] = hashlib.sha256(data).hexdigest()
         return data.decode("utf-8")
 
-    item_text = read(split_dir / ITEM_FILE, ITEM_FILE)
-    spec_text = read(split_dir / SPEC_FILE, SPEC_FILE)
+    loaded: dict[Path, CaseContext] = {}
+
+    def context(case_id: str | None) -> CaseContext:
+        d = context_dir(split_dir, case_id)
+        if d not in loaded:
+            rel = d.relative_to(split_dir).as_posix()
+            loaded[d] = CaseContext(read(d / ITEM_FILE, f"{rel}/{ITEM_FILE}"),
+                                    read(d / SPEC_FILE, f"{rel}/{SPEC_FILE}"))
+        return loaded[d]
+
     cases: dict[str, str] = {}
+    contexts: dict[str, CaseContext] = {}
     if tara_file is not None:
+        ctx = context(None)
         text = read(Path(tara_file), f"tara_file:{Path(tara_file).name}")
         cases[case_id_of(text)] = text
+        contexts[case_id_of(text)] = ctx
     else:
-        case_root = split_dir / "cases"
-        if not case_root.is_dir():
+        if not (split_dir / "cases").is_dir():
             raise ReviewerError(f"{split_dir} has no cases/ directory")
-        for d in sorted(p for p in case_root.iterdir() if p.is_dir()):
-            cases[d.name] = read(d / "tara.json", f"cases/{d.name}/tara.json")
-    if case_ids:
-        missing = sorted(set(case_ids) - set(cases))
-        if missing:
-            raise ReviewerError(f"unknown case IDs: {missing}")
-        cases = {cid: cases[cid] for cid in case_ids}
+        ids = split_case_ids(split_dir)
+        if wanted:
+            missing = sorted(set(wanted) - set(ids))
+            if missing:
+                raise ReviewerError(f"unknown case IDs: {missing}")
+            ids = list(wanted)
+        for cid in ids:
+            cases[cid] = read(split_dir / "cases" / cid / TARA_FILE,
+                              f"cases/{cid}/{TARA_FILE}")
+            contexts[cid] = context(cid)
     if not cases:
         raise ReviewerError(f"no cases found in {split_dir}")
-    return SplitInputs(split_dir, item_text, spec_text, cases, hashes,
+    return SplitInputs(split_dir, cases, contexts, hashes,
                        Path(tara_file) if tara_file else None)
 
 
@@ -321,17 +337,8 @@ def _runtime_identity(runtime: dict | None) -> dict | None:
 
 # ---------------------------------------------------------------- run
 
-def write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", "utf-8")
-
-
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def default_run_id(config_bytes: bytes) -> str:
@@ -339,27 +346,12 @@ def default_run_id(config_bytes: bytes) -> str:
     return f"{stamp}-{hashlib.sha256(config_bytes).hexdigest()[:6]}"
 
 
-def code_state() -> dict:
-    here = Path(__file__).resolve().parent
-
-    def git(*args: str) -> str | None:
-        try:
-            r = subprocess.run(["git", "-C", str(here), *args], capture_output=True,
-                               text=True, check=False)
-        except OSError:
-            return None
-        return r.stdout.strip() if r.returncode == 0 else None
-
-    status = git("status", "--porcelain", "--", str(here.parents[2]))
-    return {"commit": git("rev-parse", "HEAD"),
-            "dirty": bool(status) if status is not None else None}
-
-
 def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt: str,
                 config: ModelConfig, client: ModelClient, case_dir: Path) -> dict:
     """Review one case, write its five record files, return its status."""
     case_dir.mkdir(parents=True, exist_ok=True)
-    messages = build_messages(system_prompt, inputs.item_text, inputs.spec_text, tara_text)
+    ctx = inputs.contexts[case_id]
+    messages = build_messages(system_prompt, ctx.item_text, ctx.spec_text, tara_text)
     params = request_params(config)
     requests: list[dict] = []
     responses: list[dict] = []
@@ -400,7 +392,7 @@ def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt
         "case_id": case_id, "findings": findings,
         "dropped": parsed.dropped if parsed.valid else [],
         "invalid_output": None if parsed.valid or not responses else parsed.error})
-    docs = Documents.from_texts(tara_text, inputs.item_text, inputs.spec_text)
+    docs = Documents.from_texts(tara_text, ctx.item_text, ctx.spec_text)
     write_json(case_dir / "evidence.json", {
         "case_id": case_id,
         "findings": [resolve_finding(Finding.from_dict(f), docs) for f in findings]})

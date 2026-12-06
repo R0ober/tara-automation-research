@@ -54,6 +54,27 @@ def test_stage_layout_and_run_json(tmp_path, dataset):
     assert run["config"] == "configs/minerva-gemma3-27b.json"
 
 
+def test_stage_copies_per_case_context(tmp_path, dataset):
+    case = dataset / "dev" / "cases" / "c-aaaaaa"
+    (case / "item-definition.json").write_text("{}", "utf-8")
+    (case / "functional-specification.txt").write_text("own", "utf-8")
+    (case / "notes.txt").write_text("not staged", "utf-8")
+    run_stage(tmp_path, dataset)
+    staged = files(tmp_path / "bundle")
+    assert "data/dev/cases/c-aaaaaa/item-definition.json" in staged
+    assert "data/dev/cases/c-aaaaaa/functional-specification.txt" in staged
+    assert "data/dev/cases/c-aaaaaa/notes.txt" not in staged
+    assert "data/dev/cases/c-bbbbbb/item-definition.json" not in staged
+
+
+def test_stage_refuses_with_clean_when_the_dataset_has_a_clean_case(tmp_path, dataset):
+    (dataset / "manifest.json").write_text(
+        json.dumps({"clean_cases": [{"case_id": "c-aaaaaa"}]}), "utf-8")
+    with pytest.raises(stage_mod.StageError, match="drop --with-clean"):
+        run_stage(tmp_path, dataset, with_clean=True, clean_text="{}")
+    assert run_stage(tmp_path, dataset)["cases"] == ["c-aaaaaa", "c-bbbbbb"]
+
+
 def test_stage_defaults_to_all_cases_without_clean(tmp_path, dataset):
     run = run_stage(tmp_path, dataset)
     assert run["cases"] == ["c-aaaaaa", "c-bbbbbb"]

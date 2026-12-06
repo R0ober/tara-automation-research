@@ -6,6 +6,7 @@ itself never imports the injector (see test_reviewer_does_not_import_injection).
 
 import ast
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,7 +15,9 @@ import pytest
 
 from tara_verification.contract import Evidence, Finding, check_finding
 from tara_verification.injection.__main__ import main as inject
-from tara_verification.review.rules import CaseError, load_case, load_files, load_split, review
+from tara_verification.review.layout import case_id_of
+from tara_verification.review.rules import (CaseError, load_case, load_files, load_split,
+                                             load_split_context, review)
 from tara_verification.review.rules.case import Case
 from tara_verification.review.rules.__main__ import main
 from tara_verification.review.rules.finding import absent, finding, quote, to_jsonl
@@ -160,23 +163,46 @@ def test_jsonl_round_trip():
 # Command line
 
 
-def test_cli_writes_one_file_per_case(tmp_path, dataset):
-    out = tmp_path / "findings"
-    assert main(["--split", str(dataset / "dev"), "--out", str(out)]) == 0
-    written = sorted(p.stem for p in out.iterdir())
-    assert written == sorted(p.name for p in (dataset / "dev" / "cases").iterdir())
+def test_cli_writes_a_run_directory(tmp_path, dataset):
+    run = tmp_path / "run"
+    assert main(["--split", str(dataset / "dev"), "--out", str(run)]) == 0
+    cases = sorted(p.name for p in (dataset / "dev" / "cases").iterdir())
+    config = json.loads((run / "config.json").read_text("utf-8"))
+    assert config["reviewer"] == "rules" and config["cases"] == cases
+    assert config["dataset"] == {"split_dir": str(dataset / "dev"), "split": "dev",
+                                 "tara_file": None}
+    assert set(config["input_hashes"]) == {
+        "context/item-definition.json", "context/functional-specification.txt",
+        *(f"cases/{c}/tara.json" for c in cases)}
+    assert sorted(p.name for p in (run / "cases").iterdir()) == cases
+    for c in cases:
+        names = sorted(p.name for p in (run / "cases" / c).iterdir())
+        assert names == ["evidence.json", "findings.json", "status.json"]
+        status = json.loads((run / "cases" / c / "status.json").read_text("utf-8"))
+        findings = json.loads((run / "cases" / c / "findings.json").read_text("utf-8"))
+        assert status["status"] == "ok" and status["n_findings"] == len(findings["findings"])
 
 
-def test_cli_output_is_deterministic(tmp_path, dataset):
+def test_cli_evidence_of_every_finding_resolves(tmp_path, dataset):
+    run = tmp_path / "run"
+    assert main(["--split", str(dataset / "dev"), "--out", str(run)]) == 0
+    unresolved = [(p.parent.name, e)
+                  for p in run.glob("cases/*/evidence.json")
+                  for f in json.loads(p.read_text("utf-8"))["findings"]
+                  for e in f["evidence"] if not e["resolved"]]
+    assert unresolved == []
+
+
+def test_cli_records_are_deterministic(tmp_path, dataset):
     a, b = tmp_path / "a", tmp_path / "b"
     assert main(["--split", str(dataset / "dev"), "--out", str(a)]) == 0
     assert main(["--split", str(dataset / "dev"), "--out", str(b)]) == 0
-    assert {p.name: p.read_bytes() for p in a.iterdir()} == \
-           {p.name: p.read_bytes() for p in b.iterdir()}
+    assert {p.relative_to(a): p.read_bytes() for p in a.glob("cases/*/*")} == \
+           {p.relative_to(b): p.read_bytes() for p in b.glob("cases/*/*")}
 
 
 def test_cli_refuses_non_empty_out(tmp_path, dataset, capsys):
-    out = tmp_path / "findings"
+    out = tmp_path / "run"
     args = ["--split", str(dataset / "dev"), "--out", str(out)]
     assert main(args) == 0
     assert main(args) == 2 and "not empty" in capsys.readouterr().err
@@ -185,6 +211,81 @@ def test_cli_refuses_non_empty_out(tmp_path, dataset, capsys):
     assert main([*args, "--overwrite"]) == 2
     assert "refusing to delete" in capsys.readouterr().err
     assert (out / "notes.txt").exists()
+
+
+def test_cli_overwrite_keeps_foreign_files_under_cases(tmp_path, dataset, capsys):
+    out = tmp_path / "run"
+    args = ["--split", str(dataset / "dev"), "--out", str(out)]
+    assert main(args) == 0
+    case = next((out / "cases").iterdir())
+    (case / "my-notes.md").write_text("keep", "utf-8")
+    assert main([*args, "--overwrite"]) == 2
+    assert f"cases/{case.name}/my-notes.md" in capsys.readouterr().err
+    assert (case / "my-notes.md").exists()
+
+
+def test_cli_refuses_a_symlinked_run_dir(tmp_path, dataset, capsys):
+    real = tmp_path / "real"
+    assert main(["--split", str(dataset / "dev"), "--out", str(real)]) == 0
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    assert main(["--split", str(dataset / "dev"), "--out", str(link), "--overwrite"]) == 2
+    assert "not a directory" in capsys.readouterr().err
+    assert (real / "config.json").exists()
+
+
+def test_clean_case_id_uses_the_raw_bytes(tmp_path, dataset, files):
+    tara, _ = files
+    crlf = tmp_path / "crlf.json"
+    crlf.write_bytes(tara.read_bytes().replace(b"\n", b"\r\n") + b"\r\n")
+    case = load_split_context(dataset / "dev", crlf)
+    assert case.case_id == case_id_of(crlf.read_bytes().decode("utf-8"))
+
+
+def test_cli_overwrite_refuses_another_reviewers_run(tmp_path, dataset, capsys):
+    out = tmp_path / "run"
+    out.mkdir()
+    (out / "config.json").write_text(json.dumps({"reviewer": "llm_a"}), "utf-8")
+    assert main(["--split", str(dataset / "dev"), "--out", str(out), "--overwrite"]) == 2
+    assert "not a rule-reviewer run" in capsys.readouterr().err
+    assert (out / "config.json").exists()
+
+
+def test_cli_clean_baseline_run(tmp_path, dataset, files):
+    tara, _ = files
+    run = tmp_path / "clean"
+    assert main(["--split", str(dataset / "dev"), "--tara-file", str(tara),
+                 "--out", str(run)]) == 0
+    config = json.loads((run / "config.json").read_text("utf-8"))
+    (cid,) = config["cases"]
+    assert cid == case_id_of(tara.read_text("utf-8"))
+    assert config["dataset"]["tara_file"] == str(tara)
+    assert f"tara_file:{tara.name}" in config["input_hashes"]
+    findings = json.loads((run / "cases" / cid / "findings.json").read_text("utf-8"))
+    assert [f["location"]["object_id"] for f in findings["findings"]] == ["AT-BRK-02-B2"]
+
+
+def test_case_context_overrides_split_context(tmp_path, dataset):
+    split = tmp_path / "dev"
+    shutil.copytree(dataset / "dev", split)
+    first, second = sorted(p.name for p in (split / "cases").iterdir())[:2]
+    own = json.loads((split / "context" / "item-definition.json").read_text("utf-8"))
+    own["marker"] = "own context"
+    (split / "cases" / first / "item-definition.json").write_text(json.dumps(own), "utf-8")
+    (split / "cases" / first / "functional-specification.txt").write_text("own spec", "utf-8")
+    cases = {c.case_id: c for c in load_split(split)}
+    assert cases[first].item["marker"] == "own context"
+    assert cases[first].spec_text == "own spec"
+    assert "marker" not in cases[second].item
+
+
+def test_case_with_half_a_context_is_an_error(tmp_path, dataset):
+    split = tmp_path / "dev"
+    shutil.copytree(dataset / "dev", split)
+    first = sorted(p.name for p in (split / "cases").iterdir())[0]
+    (split / "cases" / first / "functional-specification.txt").write_text("spec", "utf-8")
+    with pytest.raises(CaseError, match="item-definition.json"):
+        load_split(split)
 
 
 def test_cli_single_tara_prints_to_stdout(files, capsys):

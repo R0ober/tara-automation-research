@@ -11,6 +11,10 @@ Layout (labels stay outside the split directory that reviewers see):
     <out>/<split>/context/item-definition.json
     <out>/<split>/context/functional-specification.txt
     <out>/<split>/cases/<case_id>/tara.json
+
+Every split also gets one clean case per system: the canonical baseline TARA,
+unchanged, with a label of case_type "clean" and no defects (ADR 0001).
+Evaluation reads its findings as the baseline findings of that system.
 """
 
 from __future__ import annotations
@@ -55,7 +59,24 @@ class Rejected:
 class Case:
     case_id: str
     text: str  # canonical TARA
-    candidate: Candidate
+    candidate: Candidate | None  # None for the clean case
+
+
+def clean_case_id(text: str, split: str) -> str:
+    """ID of a clean case. The content is the same in every split, so the ID
+    also hashes the split: dev and test never share a case ID or a label file."""
+    return case_id_of(f"clean:{split}\n{text}")
+
+
+def clean_case(inputs: Inputs, cases: list[Case], split: str) -> Case:
+    """The canonical baseline as a case. Its ID must not collide with an
+    injected case."""
+    text = canonical(inputs.tara)
+    cid = clean_case_id(text, split)
+    if any(c.case_id == cid for c in cases):
+        raise DatasetError(f"case_id collision: {cid} for the clean case; "
+                           f"increase CASE_ID_LENGTH")
+    return Case(cid, text, None)
 
 
 def case_id_of(text: str) -> str:
@@ -98,11 +119,13 @@ def _rejected(c: Candidate, stage: str, reasons: list[str]) -> Rejected:
 
 
 def build_label(case: Case, inputs: Inputs, split: str, seed: int) -> Label:
+    clean = case.candidate is None
     label = Label(
         case_id=case.case_id,
         base=Base(system=inputs.system, tag=inputs.rev or "working-tree",
                   tara_sha256=inputs.tara_sha256, item_sha256=inputs.item_sha256),
-        split=split, case_type="single", seed=seed, defects=(case.candidate.defect,),
+        split=split, case_type="clean" if clean else "single", seed=seed,
+        defects=() if clean else (case.candidate.defect,),
     )
     problems = check_label(label)
     if problems:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -14,8 +15,8 @@ from .operators import Skip, apply, make_context
 from .sites import OPERATORS, enumerate_sites
 from .validate import check_case
 from .write import (
-    DatasetError, assign_case_ids, prepare_out, rejected_from_skip, rejected_from_validation,
-    write_dataset,
+    DatasetError, assign_case_ids, clean_case, prepare_out, rejected_from_skip,
+    rejected_from_validation, write_dataset,
 )
 
 COUNT_KEYS = ("sites", "generated", "skipped", "rejected", "duplicates", "accepted")
@@ -55,6 +56,7 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
         counts[d.operator]["duplicates"] += 1
     for case in cases:
         counts[case.candidate.site.operator]["accepted"] += 1
+    clean = clean_case(inputs, cases, split)
 
     paths = input_paths(system)
     manifest = {
@@ -72,14 +74,16 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
         "scenarios": scenarios,
         "operators": operators,
         "counts": counts,
-        "total_cases": len(cases),
+        "total_cases": len(cases) + 1,
+        "clean_cases": [{"case_id": clean.case_id, "system": system,
+                         "canonical_sha256": hashlib.sha256(clean.text.encode()).hexdigest()}],
         "known_issues": [code for code, s, _ in KNOWN_ISSUES if s in (system, "all")],
         "known_violations": [list(v) for v in sorted(KNOWN_VIOLATIONS.get(system, ()))],
         "skipped": [s.to_dict() for s in skipped],
         "duplicates": [d.to_dict() for d in duplicates],
     }
     prepare_out(out, overwrite)
-    write_dataset(out, inputs=inputs, split=split, seed=seed, cases=cases,
+    write_dataset(out, inputs=inputs, split=split, seed=seed, cases=[*cases, clean],
                   rejected=rejected, manifest=manifest)
     return manifest
 
