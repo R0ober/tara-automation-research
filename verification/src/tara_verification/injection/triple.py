@@ -12,7 +12,9 @@ effect and the expected violations each one records alone still hold
 together. They come from as many different scenarios as the split has, up
 to three: the ADR 0002 splits hold at most two scenarios of a system, so a
 triple there spreads over both. Each single case is used in at most one
-triple; the singles stay in the dataset as well.
+triple. Without a quota the singles stay in the dataset as well; a split
+with a quota (sample.py) builds its triples from the singles the sample left
+out, so no defect is both a single case and part of a triple.
 """
 
 from __future__ import annotations

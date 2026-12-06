@@ -51,7 +51,8 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   | test | 32 | 24 | 24 | 8 | 16 |
 
   With too few valid cases of a kind, the quota goes down. Near-duplicate
-  cases never fill it.
+  cases never fill it. A near-duplicate is a second case of the same
+  operator on the same field of the same scenario, at another step or row.
   The clean-or-benign quota includes the one clean case per system that
   every split holds (ADR 0001).
 

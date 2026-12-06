@@ -17,6 +17,7 @@ from .load import (
     pinned_rev,
 )
 from .operators import Skip, apply, make_context
+from .sample import sample, shortfalls
 from .sites import OPERATORS, enumerate_sites
 from .triple import make_triples
 from .validate import check_case
@@ -52,11 +53,19 @@ def load_system(repo: Path, system: str, rev: str | None,
                               inputs.spec_sha256)
 
 
-def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: int,
-             split: str, triples: int = 0) -> Generated:
-    """Generate and validate the cases of one system in one split: single
-    cases, then up to `triples` triple cases built from them, then the clean
-    case."""
+@dataclass(frozen=True)
+class Singles:
+    """The accepted single cases of one system in one split, and what was dropped."""
+    cases: list[Case]
+    rejected: list[Rejected]
+    skipped: list[Rejected]
+    duplicates: list[Rejected]
+    counts: dict[str, dict[str, int]]
+
+
+def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
+                     seed: int) -> Singles:
+    """Generate and validate the single cases of one system in one split."""
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -84,9 +93,18 @@ def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: i
         counts[d.operator]["duplicates"] += 1
     for case in cases:
         counts[case.candidate.site.operator]["accepted"] += 1
-    t = make_triples(inputs, cases, triples, seed, split) if triples else None
+    return Singles(cases, rejected, skipped, duplicates, counts)
+
+
+def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], triples: int,
+           seed: int, split: str) -> Generated:
+    """The cases of one system in one split: the given single cases, then up
+    to `triples` triple cases built from `pool`, then the clean case."""
+    cases = list(singles)
+    rejected = list(s.rejected)
+    t = make_triples(inputs, pool, triples, seed, split) if triples else None
     if t is not None:
-        ids = {c.case_id: c.text for c in cases}
+        ids = {c.case_id for c in cases}
         for c in t.cases:
             if c.case_id in ids:
                 raise DatasetError(f"case_id collision: {c.case_id} for a triple case; "
@@ -94,8 +112,17 @@ def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: i
         cases += t.cases
         rejected += t.rejected
     clean = clean_case(inputs, cases, split)
-    return Generated([*cases, clean], clean, rejected, skipped, duplicates, counts,
+    return Generated([*cases, clean], clean, rejected, s.skipped, s.duplicates, s.counts,
                      t.counts if t is not None else None)
+
+
+def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: int,
+             split: str, triples: int = 0) -> Generated:
+    """Generate and validate the cases of one system in one split: single
+    cases, then up to `triples` triple cases built from them, then the clean
+    case."""
+    s = generate_singles(inputs, scenarios, operators, seed)
+    return finish(inputs, s, s.cases, s.cases, triples, seed, split)
 
 
 def input_record(inputs: Inputs, rev: str | None, baseline: str | None) -> dict:
@@ -162,24 +189,45 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     loaded = {system: load_system(repo, system, rev) for system, rev in config.revs.items()}
     parts: list[Part] = []
     splits: dict[str, dict] = {}
+    samples: dict[str, dict] = {}
     clean_cases = []
+    by_split: dict[str, list] = {}
     for plan in config.plans:
-        inputs, _ = loaded[plan.system]
-        g = generate(inputs, list(plan.scenarios), list(plan.operators), plan.seed, plan.split,
-                     plan.triples)
-        parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
-        splits.setdefault(plan.split, {})[plan.system] = {
-            "scenarios": list(plan.scenarios),
-            "operators": list(plan.operators),
-            "seed": plan.seed,
-            "counts": g.counts,
-            "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
-                                     "accepted": 0},
-            "cases": len(g.cases),
-            "skipped": [s.to_dict() for s in g.skipped],
-            "duplicates": [d.to_dict() for d in g.duplicates],
-        }
-        clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
+        by_split.setdefault(plan.split, []).append(plan)
+    for split, plans in by_split.items():
+        singles = {p.system: generate_singles(loaded[p.system][0], list(p.scenarios),
+                                              list(p.operators), p.seed) for p in plans}
+        keep = {p.system: singles[p.system].cases for p in plans}
+        pools = dict(keep)
+        if plans[0].quota:
+            # A split shares its quota, operators and seed over its systems.
+            first = plans[0]
+            picked = sample([(p.system, c) for p in plans for c in singles[p.system].cases],
+                       dict(first.quota), list(first.operators), first.seed, split,
+                       clean=len(plans))
+            samples[split] = picked.record
+            for p in plans:
+                ids = {c.case_id for system, c in picked.selected if system == p.system}
+                keep[p.system] = [c for c in singles[p.system].cases if c.case_id in ids]
+                pools[p.system] = [c for c in singles[p.system].cases if c.case_id not in ids]
+        for plan in plans:
+            inputs, _ = loaded[plan.system]
+            g = finish(inputs, singles[plan.system], keep[plan.system], pools[plan.system],
+                       plan.triples, plan.seed, plan.split)
+            parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
+            splits.setdefault(plan.split, {})[plan.system] = {
+                "scenarios": list(plan.scenarios),
+                "operators": list(plan.operators),
+                "seed": plan.seed,
+                "counts": g.counts,
+                "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
+                                         "accepted": 0},
+                "singles": len(keep[plan.system]),
+                "cases": len(g.cases),
+                "skipped": [s.to_dict() for s in g.skipped],
+                "duplicates": [d.to_dict() for d in g.duplicates],
+            }
+            clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
     manifest = {
         "generator": "tara_verification.injection",
         "version": __version__,
@@ -189,6 +237,7 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
         "inputs": {system: input_record(inputs, config.revs[system], baseline)
                    for system, (inputs, baseline) in loaded.items()},
         "splits": splits,
+        "samples": samples,
         "total_cases": sum(len(p.cases) for p in parts),
         "clean_cases": clean_cases,
     }
@@ -292,6 +341,12 @@ def main(argv: list[str] | None = None) -> int:
                 if t["accepted"] < t["requested"]:
                     print(f"warning: {split} {system}: {t['accepted']} of {t['requested']} "
                           f"triples built; the single cases allow no more", file=sys.stderr)
+        for split, rec in manifest["samples"].items():
+            print(f"  {split} sample: " + ", ".join(
+                f"{k} {rec['selected'][k]}/{rec['quota'][k]}" for k in rec["quota"])
+                + f" (near-duplicates dropped {rec['near_duplicates']})", file=sys.stderr)
+            for msg in shortfalls(rec):
+                print(f"warning: {split} sample below quota, {msg}", file=sys.stderr)
     else:
         _print_counts(None, manifest["counts"], manifest["skipped"])
     return 0

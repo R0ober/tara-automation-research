@@ -1,4 +1,18 @@
-"""C1a (dangling reference) and C1b (malformed reference) on item-definition IDs."""
+"""C1a (dangling reference) and C1b (malformed reference) on item-definition IDs.
+
+C1b imitates the malformed references of the first BBW TARA (commit 88716a5):
+
+    component  "COMP-RIC / COMP-VDCM"                  two components
+    interface  "INT-CANFD-ACTUATOR (CONN-BRK-04)"      interface (its connection)
+               "CONN-BRK-01 / CONN-BRK-02"             two connections
+               "INT-BLE-DIAG / INT-OBD2-CAN"           two interfaces
+               "INT-ETH-TSN-BRAKE (UDP 30490)"         interface (protocol note)
+               "CONN-BRK-04 (UDS 0x750)"               connection (protocol note)
+
+An interface site takes one of the forms that apply to it. Protocol notes
+are copied from that TARA, so they exist for BBW IDs only. Its rarer form
+"CONN-BRK-01 -> CONN-BRK-03 (DoIP Port 13400)" is not generated.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +28,13 @@ from ..validate import Violation
 from .base import SUMMARY, Candidate, Context, Skip, defect, mutate, scenario_of
 
 NO_EFFECT = Effect(band_changed=False, risk_changed=False)
+
+# Protocol notes of the first BBW TARA (commit 88716a5), by interface or connection.
+PROTOCOL_NOTES = {
+    "INT-ETH-TSN-BRAKE": "UDP 30490",
+    "CONN-BRK-04": "UDS 0x750",
+    "CONN-BRK-01": "DoIP Port 13400",
+}
 
 
 def expected_violations(site: Site) -> frozenset[Violation]:
@@ -69,26 +90,49 @@ def apply_c1a(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
 def apply_c1b(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
     value = get_at(ctx.tara, site.pointer)
     if site.kind == "interface":
-        new = _interface_combination(ctx, value)
+        new = _interface_combination(ctx, site, value, rng)
     elif site.kind == "component":
         new = _component_combination(ctx, site, value, rng)
     else:
         return Skip(site, f"no C1b combination rule for {site.kind} fields")
     if new is None:
-        return Skip(site, f"no partner ID for {value!r}")
+        return Skip(site, f"no legacy form or partner ID for {value!r}")
     mutant, edits = mutate(ctx.tara, [(site.pointer, new)])
     d = defect(site, operator="C1b", origin="historical", edits=edits, effect=NO_EFFECT,
                evidence=[Evidence("tara", site.object_id, site.field, new)])
     return Candidate(site, mutant, d, expected_violations(site))
 
 
-def _interface_combination(ctx: Context, value: str) -> str | None:
-    """With its connection if it has one, otherwise with its owning component."""
+def interface_forms(ctx: Context, site: Site, value: str) -> dict[str, list[str]]:
+    """The legacy forms of an interface reference, by form, each with its
+    possible values in a fixed order. Forms that do not apply are left out."""
     conn = interface_connection(ctx.item).get(value)
+    on_conn = connection_components(ctx.item)
+    owners = interface_components(ctx.item)
+    node = get_at(ctx.tara, site.pointer[:-1]) if "attack_tree" in site.pointer else {}
+    comp = node.get("target_component")
+    forms: dict[str, list[str]] = {}
     if conn:
-        return f"{value} ({conn})"
-    owners = interface_components(ctx.item).get(value) or []
-    return f"{value} ({owners[0]})" if owners else None
+        forms["interface (connection)"] = [f"{value} ({conn})"]
+        others = sorted(c for c, comps in on_conn.items() if c != conn and comp in comps)
+        if others:
+            forms["connection / connection"] = [f"{conn} / {o}" for o in others]
+    partners = sorted(i for i, ends in owners.items() if i != value and comp in ends)
+    if partners:
+        forms["interface / interface"] = [f"{value} / {p}" for p in partners]
+    notes = [f"{x} ({PROTOCOL_NOTES[x]})" for x in (value, conn) if x in PROTOCOL_NOTES]
+    if notes:
+        forms["protocol note"] = notes
+    return forms
+
+
+def _interface_combination(ctx: Context, site: Site, value: str,
+                           rng: random.Random) -> str | None:
+    """One legacy form that applies, then one of its values."""
+    forms = interface_forms(ctx, site, value)
+    if not forms:
+        return None
+    return rng.choice(forms[rng.choice(sorted(forms))])
 
 
 def _component_combination(ctx: Context, site: Site, value: str,

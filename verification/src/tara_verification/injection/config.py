@@ -17,6 +17,11 @@ system's single cases in the split (triple.py):
 
     "dev": {"scenarios": {...}, "triples": {"bbw": 2, "ota-adas": 2}}
 
+and a quota of single cases per defect category over all its systems
+(sample.py, ADR 0002); then the triples use the singles the sample left out:
+
+    "dev": {..., "quota": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8}}
+
 Every system names its input revision explicitly, so the same file gives the same dataset after the
 default baseline moves. Keys starting with "_" are comments.
 """
@@ -29,6 +34,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .sample import QUOTA_KEYS
 from .sites import OPERATORS
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -47,6 +53,7 @@ class SplitPlan:
     operators: tuple[str, ...]
     seed: int
     triples: int = 0  # triple cases to build from this system's single cases
+    quota: tuple[tuple[str, int], ...] = ()  # the split's quota (sample.py); () for none
 
 
 @dataclass(frozen=True)
@@ -76,6 +83,16 @@ def _seed(value, where: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
         raise ConfigError(f"{where} must be an integer")
     return value
+
+
+def _quota(value, where: str) -> tuple[tuple[str, int], ...]:
+    if not isinstance(value, dict) or set(_keys(value)) != set(QUOTA_KEYS):
+        raise ConfigError(f"{where} must be an object with keys {list(QUOTA_KEYS)}")
+    for k in QUOTA_KEYS:
+        n = value[k]
+        if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            raise ConfigError(f"{where}.{k} must be an integer >= 0")
+    return tuple((k, value[k]) for k in QUOTA_KEYS)
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
@@ -139,7 +156,7 @@ def load_config(path: Path) -> DatasetConfig:
             raise ConfigError(f"bad split name {split!r}")
         if not isinstance(spec, dict):
             raise ConfigError(f"splits.{split} must be an object")
-        unknown = set(_keys(spec)) - {"scenarios", "operators", "seed", "triples"}
+        unknown = set(_keys(spec)) - {"scenarios", "operators", "seed", "triples", "quota"}
         if unknown:
             raise ConfigError(f"splits.{split}: unknown keys {sorted(unknown)}")
         split_ops = _str_list(spec.get("operators", operators), f"splits.{split}.operators")
@@ -159,6 +176,7 @@ def load_config(path: Path) -> DatasetConfig:
             n = triples[system]
             if not isinstance(n, int) or isinstance(n, bool) or n < 0:
                 raise ConfigError(f"splits.{split}.triples.{system} must be an integer >= 0")
+        quota = _quota(spec["quota"], f"splits.{split}.quota") if "quota" in spec else ()
         for system in _keys(scenarios):
             if system not in revs:
                 raise ConfigError(f"splits.{split}: system {system!r} is not in systems")
@@ -169,7 +187,7 @@ def load_config(path: Path) -> DatasetConfig:
                                       f"and {split}")
                 seen[(system, ts)] = split
             plans.append(SplitPlan(split, system, tuple(ids), tuple(split_ops), split_seed,
-                                   triples.get(system, 0)))
+                                   triples.get(system, 0), quota))
     unused = sorted(set(revs) - {p.system for p in plans})
     if unused:
         raise ConfigError(f"systems not used by any split: {unused}")

@@ -124,15 +124,24 @@ python -m tara_verification.injection \
   still hold. It is validated like any case: the new
   violations must be the union of the three expected sets. Its label has
   `case_type` `triple` and defects `d1` to `d3`. Each single case is used in
-  at most one triple and stays in the dataset as well. The tool warns when
-  it builds fewer triples than asked for. Evaluation groups recall by
+  at most one triple. Without a quota it stays in the dataset as well; with
+  one, triples use only the single cases the sample left out. The tool warns
+  when it builds fewer triples than asked for. Evaluation groups recall by
   `case_type` as well.
+- A split may set a quota of single cases per defect category over all its
+  systems (`"quota": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8}`,
+  ADR 0002). The sample takes the operators of a category in turn, then the
+  scenarios. It keeps one case per operator, scenario and field, so
+  near-duplicates never fill the quota. With too few cases a category gets
+  less, and the tool warns. The clean-or-benign count is only recorded:
+  each split holds one clean case per system.
 - Every case holds its own `item-definition.json` and
   `functional-specification.txt`, so one split can mix systems. Labels of all
   splits go to `labels/`. `rejected.jsonl` rows also name the split and the
   system.
 - The manifest records the configuration and its SHA-256, the inputs and
-  known issues of each system, and the counts of each split and system.
+  known issues of each system, the counts of each split and system, and
+  under `samples` the quota, available and selected counts of each split.
 - The same configuration gives byte-identical output, apart from `code` in
   the manifest. The dataset is written to a new directory beside `--out` and
   moved into place at the end, so a failed run leaves an old dataset as it
