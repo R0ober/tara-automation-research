@@ -13,12 +13,15 @@ from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
 from . import configuration
 from .cpe import product_key, rule_matches_version
 
 JsonObject = dict[str, Any]
+
+if TYPE_CHECKING:
+    from .enrichment import Enrichment
 CVE_PATTERN = re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE)
 
 
@@ -156,13 +159,18 @@ def _configuration_update_decision(
 
 
 def evaluate_changes(
-    tara: JsonObject, architecture: JsonObject, changes: JsonObject, *, inventory_mode: str = "open"
+    tara: JsonObject,
+    architecture: JsonObject,
+    changes: JsonObject,
+    *,
+    inventory_mode: str = "open",
+    enrichment: "Enrichment | None" = None,
 ) -> JsonObject:
     """Evaluate a change document against a TARA and its item architecture."""
 
     return MaintenanceBaseline(
         tara, architecture, inventory_mode=inventory_mode
-    ).evaluate(changes)
+    ).evaluate(changes, enrichment=enrichment)
 
 
 class MaintenanceBaseline:
@@ -199,7 +207,9 @@ class MaintenanceBaseline:
         self._index_architecture()
         self._index_tara()
 
-    def evaluate(self, changes: JsonObject) -> JsonObject:
+    def evaluate(
+        self, changes: JsonObject, *, enrichment: "Enrichment | None" = None
+    ) -> JsonObject:
         """Return one recommendation per change, preserving input order."""
 
         if not isinstance(changes, dict) or not isinstance(changes.get("changes"), list):
@@ -222,12 +232,22 @@ class MaintenanceBaseline:
                 recommendations.append(self._evaluate_vulnerability(change))
             else:
                 recommendations.append(self._evaluate_component_change(change))
+        priority_order = None
+        if enrichment is not None:
+            from .enrichment import apply as apply_enrichment
+
+            priority_order = apply_enrichment(
+                recommendations,
+                enrichment,
+                {change["change_id"]: change for change in validated},
+            )
+
         counts = {
             decision: sum(item["decision"] == decision for item in recommendations)
             for decision in ("review_required", "no_review", "unresolved")
         }
         metadata = self.tara.get("tara_metadata", {})
-        return {
+        report: JsonObject = {
             "schema_version": "1.0",
             "tara": {
                 "document_id": metadata.get("document_id"),
@@ -237,6 +257,9 @@ class MaintenanceBaseline:
             "summary": {"total": len(recommendations), **counts},
             "recommendations": recommendations,
         }
+        if priority_order is not None:
+            report["priority_order"] = priority_order
+        return report
 
     def _validate_item_identity(self) -> None:
         tara_item = self.tara.get("tara_metadata", {}).get("item_id")

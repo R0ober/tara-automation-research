@@ -496,6 +496,12 @@ Malformed schema input MUST produce `InputError`. It MUST NOT be converted to
 failure modes. No decision automatically rewrites the TARA, recalculates
 ISO/SAE 21434 risk, or converts CVSS into risk.
 
+The enrichment specification adds one optional overlay row: an
+`absent -> present` KEV transition on an `APPLICABLE` CVE with an on-target TARA
+reference changes the decision to `review_required` with rationale class
+`kev_added`. It does not alter the rows above; `UNKNOWN`, rejection, and
+negative-conflict rows retain precedence.
+
 ## 12. Evidence and report contract
 
 Configuration-based recommendations retain the existing report

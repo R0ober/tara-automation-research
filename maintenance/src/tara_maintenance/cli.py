@@ -18,6 +18,7 @@ from .config import (
     load_config,
     resolve_path,
 )
+from .enrichment import load_enrichment
 from .review import build_reviewed_tara
 
 
@@ -43,6 +44,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--inventory-mode",
         choices=("open", "closed"),
         help="Inventory completeness assumption; overrides the config (default: open)",
+    )
+    enrichment = parser.add_argument_group("enrichment")
+    enrichment.add_argument("--kev-previous", help="Previous frozen KEV catalogue CSV")
+    enrichment.add_argument("--kev", help="Current frozen KEV catalogue CSV")
+    enrichment.add_argument("--epss", help="Frozen EPSS score file (CSV or CSV.GZ)")
+    enrichment.add_argument("--attack-bundle", help="ATT&CK STIX bundle")
+    enrichment.add_argument("--cwe-capec", help="Derived CWE to CAPEC mapping table")
+    enrichment.add_argument("--capec-attack", help="Derived CAPEC to ATT&CK mapping table")
+    enrichment.add_argument(
+        "--enrichment-retrieved-at",
+        help="Retrieval date (YYYY-MM-DD) recorded for current enrichment snapshots",
+    )
+    enrichment.add_argument(
+        "--kev-previous-retrieved-at",
+        help="Retrieval date (YYYY-MM-DD) recorded for the previous KEV snapshot",
+    )
+    enrichment.add_argument(
+        "--enrichment-manifest",
+        help="Dataset manifest used to verify enrichment artifact hashes",
     )
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", help="Write the report to this file; overrides the config")
@@ -96,12 +116,38 @@ def main(argv: Sequence[str] | None = None) -> int:
             if report_path is not None and tara_output == report_path:
                 raise InputError("--output and --tara-output must be different files")
 
+        enrichment_paths = {
+            "kev_previous": _resolve_setting(args.kev_previous, config.get("kev_previous_path")),
+            "kev": _resolve_setting(args.kev, config.get("kev_path")),
+            "epss": _resolve_setting(args.epss, config.get("epss_path")),
+            "attack_bundle": _resolve_setting(args.attack_bundle, config.get("attack_bundle_path")),
+            "cwe_capec": _resolve_setting(args.cwe_capec, config.get("cwe_capec_path")),
+            "capec_attack": _resolve_setting(args.capec_attack, config.get("capec_attack_path")),
+        }
+        enrichment = load_enrichment(
+            enrichment_paths,
+            retrieved_at=(
+                args.enrichment_retrieved_at
+                or config.get("enrichment_retrieved_at")
+                or ""
+            ),
+            previous_retrieved_at=(
+                args.kev_previous_retrieved_at
+                or config.get("kev_previous_retrieved_at")
+            ),
+            manifest_path=_resolve_setting(
+                args.enrichment_manifest,
+                config.get("enrichment_manifest_path"),
+            ),
+        )
+
         tara = load_json(tara_path)
         report = evaluate_changes(
             tara,
             load_json(architecture_path),
             load_json(changes_path),
             inventory_mode=args.inventory_mode or config.get("inventory_mode") or "open",
+            enrichment=enrichment,
         )
         rendered = _render_json(report, "maintenance report")
         if report_path is not None:

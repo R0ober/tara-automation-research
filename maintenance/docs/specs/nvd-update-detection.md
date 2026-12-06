@@ -533,6 +533,9 @@ Additional invariants:
 - No row automatically rewrites the TARA, removes a rejected reference, creates
   or deletes attack steps, recalculates risk, or asserts exploit feasibility.
 
+- The enrichment specification's `kev_added` trigger is additive and cannot
+  override the Rejected, `UNKNOWN`, or negative-conflict rows above.
+
 ## 11. Change-document and evidence contract
 
 ### 11.1 Additive normalized change field

@@ -1,0 +1,7 @@
+{
+  "artifact": "kev",
+  "complete": true,
+  "sha256": "2bc6299ff4ae1571221e64ba1f4664ee20199488dbce23846f415efab04cbae1",
+  "source": "https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv",
+  "retrieved_at": "2026-12-06"
+}

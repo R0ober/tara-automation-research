@@ -1,0 +1,2902 @@
+{
+  "table": "cwe_capec",
+  "source_artifact": "cwe",
+  "source_sha256": "bcda44c9abf61ff977f50c3c6649eea5a97a7b0626b0396c2c3ec4bfb973a3dc",
+  "generated_by": "python3 experiments/build_enrichment_tables.py --cwe experiments/datasets/enrichment/raw/cwec_latest.xml.zip --capec experiments/datasets/enrichment/raw/capec_latest.xml --output-directory experiments/datasets/enrichment/tables",
+  "source_version": "5.0",
+  "retrieved_at": "2026-12-06",
+  "rows": [
+    {
+      "key": "CWE-1007",
+      "values": [
+        "CAPEC-632"
+      ]
+    },
+    {
+      "key": "CWE-1021",
+      "values": [
+        "CAPEC-103",
+        "CAPEC-181",
+        "CAPEC-222",
+        "CAPEC-504",
+        "CAPEC-506",
+        "CAPEC-587",
+        "CAPEC-654"
+      ]
+    },
+    {
+      "key": "CWE-1037",
+      "values": [
+        "CAPEC-663"
+      ]
+    },
+    {
+      "key": "CWE-112",
+      "values": [
+        "CAPEC-230",
+        "CAPEC-231"
+      ]
+    },
+    {
+      "key": "CWE-113",
+      "values": [
+        "CAPEC-105",
+        "CAPEC-31",
+        "CAPEC-34",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-114",
+      "values": [
+        "CAPEC-108",
+        "CAPEC-640"
+      ]
+    },
+    {
+      "key": "CWE-116",
+      "values": [
+        "CAPEC-104",
+        "CAPEC-73",
+        "CAPEC-81",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-117",
+      "values": [
+        "CAPEC-268",
+        "CAPEC-81",
+        "CAPEC-93"
+      ]
+    },
+    {
+      "key": "CWE-118",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-14",
+        "CAPEC-24",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-8",
+        "CAPEC-9"
+      ]
+    },
+    {
+      "key": "CWE-1188",
+      "values": [
+        "CAPEC-665"
+      ]
+    },
+    {
+      "key": "CWE-1189",
+      "values": [
+        "CAPEC-124"
+      ]
+    },
+    {
+      "key": "CWE-119",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-100",
+        "CAPEC-123",
+        "CAPEC-14",
+        "CAPEC-24",
+        "CAPEC-42",
+        "CAPEC-44",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-8",
+        "CAPEC-9"
+      ]
+    },
+    {
+      "key": "CWE-1190",
+      "values": [
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1191",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1192",
+      "values": [
+        "CAPEC-113"
+      ]
+    },
+    {
+      "key": "CWE-1193",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-120",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-100",
+        "CAPEC-14",
+        "CAPEC-24",
+        "CAPEC-42",
+        "CAPEC-44",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-67",
+        "CAPEC-8",
+        "CAPEC-9",
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-1204",
+      "values": [
+        "CAPEC-20",
+        "CAPEC-97"
+      ]
+    },
+    {
+      "key": "CWE-1209",
+      "values": [
+        "CAPEC-121"
+      ]
+    },
+    {
+      "key": "CWE-122",
+      "values": [
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-1220",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1221",
+      "values": [
+        "CAPEC-166"
+      ]
+    },
+    {
+      "key": "CWE-1222",
+      "values": [
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1223",
+      "values": [
+        "CAPEC-26"
+      ]
+    },
+    {
+      "key": "CWE-1224",
+      "values": [
+        "CAPEC-680"
+      ]
+    },
+    {
+      "key": "CWE-1231",
+      "values": [
+        "CAPEC-680"
+      ]
+    },
+    {
+      "key": "CWE-1232",
+      "values": [
+        "CAPEC-166"
+      ]
+    },
+    {
+      "key": "CWE-1233",
+      "values": [
+        "CAPEC-176",
+        "CAPEC-680"
+      ]
+    },
+    {
+      "key": "CWE-1234",
+      "values": [
+        "CAPEC-176"
+      ]
+    },
+    {
+      "key": "CWE-1239",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-204",
+        "CAPEC-37",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1240",
+      "values": [
+        "CAPEC-97"
+      ]
+    },
+    {
+      "key": "CWE-1241",
+      "values": [
+        "CAPEC-97"
+      ]
+    },
+    {
+      "key": "CWE-1242",
+      "values": [
+        "CAPEC-212",
+        "CAPEC-36"
+      ]
+    },
+    {
+      "key": "CWE-1243",
+      "values": [
+        "CAPEC-116",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1244",
+      "values": [
+        "CAPEC-114"
+      ]
+    },
+    {
+      "key": "CWE-1245",
+      "values": [
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-1246",
+      "values": [
+        "CAPEC-212"
+      ]
+    },
+    {
+      "key": "CWE-1247",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-1248",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-125",
+      "values": [
+        "CAPEC-540"
+      ]
+    },
+    {
+      "key": "CWE-1252",
+      "values": [
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1253",
+      "values": [
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-1254",
+      "values": [
+        "CAPEC-26"
+      ]
+    },
+    {
+      "key": "CWE-1255",
+      "values": [
+        "CAPEC-189"
+      ]
+    },
+    {
+      "key": "CWE-1256",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-1257",
+      "values": [
+        "CAPEC-456",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1258",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-204",
+        "CAPEC-37",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1259",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-681"
+      ]
+    },
+    {
+      "key": "CWE-1260",
+      "values": [
+        "CAPEC-456",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1262",
+      "values": [
+        "CAPEC-680"
+      ]
+    },
+    {
+      "key": "CWE-1263",
+      "values": [
+        "CAPEC-401"
+      ]
+    },
+    {
+      "key": "CWE-1264",
+      "values": [
+        "CAPEC-233",
+        "CAPEC-663"
+      ]
+    },
+    {
+      "key": "CWE-1265",
+      "values": [
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-1266",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-37",
+        "CAPEC-545",
+        "CAPEC-546",
+        "CAPEC-675"
+      ]
+    },
+    {
+      "key": "CWE-1267",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-681"
+      ]
+    },
+    {
+      "key": "CWE-1268",
+      "values": [
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1269",
+      "values": [
+        "CAPEC-439"
+      ]
+    },
+    {
+      "key": "CWE-1270",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-633",
+        "CAPEC-681"
+      ]
+    },
+    {
+      "key": "CWE-1271",
+      "values": [
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-1272",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-37",
+        "CAPEC-545",
+        "CAPEC-546"
+      ]
+    },
+    {
+      "key": "CWE-1273",
+      "values": [
+        "CAPEC-560"
+      ]
+    },
+    {
+      "key": "CWE-1274",
+      "values": [
+        "CAPEC-456",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1275",
+      "values": [
+        "CAPEC-62"
+      ]
+    },
+    {
+      "key": "CWE-1277",
+      "values": [
+        "CAPEC-682"
+      ]
+    },
+    {
+      "key": "CWE-1278",
+      "values": [
+        "CAPEC-188",
+        "CAPEC-37",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1279",
+      "values": [
+        "CAPEC-97"
+      ]
+    },
+    {
+      "key": "CWE-128",
+      "values": [
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-1280",
+      "values": [
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1281",
+      "values": [
+        "CAPEC-212"
+      ]
+    },
+    {
+      "key": "CWE-1282",
+      "values": [
+        "CAPEC-458",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1283",
+      "values": [
+        "CAPEC-680"
+      ]
+    },
+    {
+      "key": "CWE-1286",
+      "values": [
+        "CAPEC-66",
+        "CAPEC-676"
+      ]
+    },
+    {
+      "key": "CWE-129",
+      "values": [
+        "CAPEC-100"
+      ]
+    },
+    {
+      "key": "CWE-1294",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-681"
+      ]
+    },
+    {
+      "key": "CWE-1295",
+      "values": [
+        "CAPEC-121"
+      ]
+    },
+    {
+      "key": "CWE-1296",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-702"
+      ]
+    },
+    {
+      "key": "CWE-1297",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1298",
+      "values": [
+        "CAPEC-26"
+      ]
+    },
+    {
+      "key": "CWE-1299",
+      "values": [
+        "CAPEC-457",
+        "CAPEC-554"
+      ]
+    },
+    {
+      "key": "CWE-130",
+      "values": [
+        "CAPEC-47"
+      ]
+    },
+    {
+      "key": "CWE-1300",
+      "values": [
+        "CAPEC-189",
+        "CAPEC-699"
+      ]
+    },
+    {
+      "key": "CWE-1301",
+      "values": [
+        "CAPEC-37"
+      ]
+    },
+    {
+      "key": "CWE-1302",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-681"
+      ]
+    },
+    {
+      "key": "CWE-1303",
+      "values": [
+        "CAPEC-663"
+      ]
+    },
+    {
+      "key": "CWE-1304",
+      "values": [
+        "CAPEC-176"
+      ]
+    },
+    {
+      "key": "CWE-131",
+      "values": [
+        "CAPEC-100",
+        "CAPEC-47"
+      ]
+    },
+    {
+      "key": "CWE-1310",
+      "values": [
+        "CAPEC-682"
+      ]
+    },
+    {
+      "key": "CWE-1311",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180",
+        "CAPEC-233"
+      ]
+    },
+    {
+      "key": "CWE-1312",
+      "values": [
+        "CAPEC-456",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1313",
+      "values": [
+        "CAPEC-121"
+      ]
+    },
+    {
+      "key": "CWE-1314",
+      "values": [
+        "CAPEC-1"
+      ]
+    },
+    {
+      "key": "CWE-1315",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1316",
+      "values": [
+        "CAPEC-456",
+        "CAPEC-679"
+      ]
+    },
+    {
+      "key": "CWE-1317",
+      "values": [
+        "CAPEC-122"
+      ]
+    },
+    {
+      "key": "CWE-1318",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1319",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-1320",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180"
+      ]
+    },
+    {
+      "key": "CWE-1321",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-180",
+        "CAPEC-77"
+      ]
+    },
+    {
+      "key": "CWE-1322",
+      "values": [
+        "CAPEC-25"
+      ]
+    },
+    {
+      "key": "CWE-1323",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-167",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1325",
+      "values": [
+        "CAPEC-130"
+      ]
+    },
+    {
+      "key": "CWE-1326",
+      "values": [
+        "CAPEC-679",
+        "CAPEC-68"
+      ]
+    },
+    {
+      "key": "CWE-1327",
+      "values": [
+        "CAPEC-1"
+      ]
+    },
+    {
+      "key": "CWE-1328",
+      "values": [
+        "CAPEC-176"
+      ]
+    },
+    {
+      "key": "CWE-1330",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-37",
+        "CAPEC-545"
+      ]
+    },
+    {
+      "key": "CWE-1331",
+      "values": [
+        "CAPEC-124"
+      ]
+    },
+    {
+      "key": "CWE-1332",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-1333",
+      "values": [
+        "CAPEC-492"
+      ]
+    },
+    {
+      "key": "CWE-1334",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-1338",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-134",
+      "values": [
+        "CAPEC-135",
+        "CAPEC-67"
+      ]
+    },
+    {
+      "key": "CWE-1342",
+      "values": [
+        "CAPEC-696"
+      ]
+    },
+    {
+      "key": "CWE-1351",
+      "values": [
+        "CAPEC-624",
+        "CAPEC-625"
+      ]
+    },
+    {
+      "key": "CWE-138",
+      "values": [
+        "CAPEC-105",
+        "CAPEC-15",
+        "CAPEC-34"
+      ]
+    },
+    {
+      "key": "CWE-140",
+      "values": [
+        "CAPEC-15"
+      ]
+    },
+    {
+      "key": "CWE-146",
+      "values": [
+        "CAPEC-15",
+        "CAPEC-6"
+      ]
+    },
+    {
+      "key": "CWE-147",
+      "values": [
+        "CAPEC-460"
+      ]
+    },
+    {
+      "key": "CWE-149",
+      "values": [
+        "CAPEC-468"
+      ]
+    },
+    {
+      "key": "CWE-15",
+      "values": [
+        "CAPEC-13",
+        "CAPEC-146",
+        "CAPEC-176",
+        "CAPEC-203",
+        "CAPEC-270",
+        "CAPEC-271",
+        "CAPEC-579",
+        "CAPEC-69",
+        "CAPEC-76",
+        "CAPEC-77"
+      ]
+    },
+    {
+      "key": "CWE-150",
+      "values": [
+        "CAPEC-134",
+        "CAPEC-41",
+        "CAPEC-81",
+        "CAPEC-93"
+      ]
+    },
+    {
+      "key": "CWE-154",
+      "values": [
+        "CAPEC-15"
+      ]
+    },
+    {
+      "key": "CWE-157",
+      "values": [
+        "CAPEC-15"
+      ]
+    },
+    {
+      "key": "CWE-158",
+      "values": [
+        "CAPEC-52",
+        "CAPEC-53"
+      ]
+    },
+    {
+      "key": "CWE-162",
+      "values": [
+        "CAPEC-635"
+      ]
+    },
+    {
+      "key": "CWE-172",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-267",
+        "CAPEC-3",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-64",
+        "CAPEC-71",
+        "CAPEC-72",
+        "CAPEC-78",
+        "CAPEC-80"
+      ]
+    },
+    {
+      "key": "CWE-173",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-267",
+        "CAPEC-3",
+        "CAPEC-4",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-64",
+        "CAPEC-71",
+        "CAPEC-72",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-80"
+      ]
+    },
+    {
+      "key": "CWE-176",
+      "values": [
+        "CAPEC-71"
+      ]
+    },
+    {
+      "key": "CWE-177",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-468",
+        "CAPEC-64",
+        "CAPEC-72"
+      ]
+    },
+    {
+      "key": "CWE-179",
+      "values": [
+        "CAPEC-3",
+        "CAPEC-43",
+        "CAPEC-71"
+      ]
+    },
+    {
+      "key": "CWE-180",
+      "values": [
+        "CAPEC-267",
+        "CAPEC-3",
+        "CAPEC-71",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-80"
+      ]
+    },
+    {
+      "key": "CWE-181",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-267",
+        "CAPEC-3",
+        "CAPEC-43",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-80"
+      ]
+    },
+    {
+      "key": "CWE-183",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-3",
+        "CAPEC-43",
+        "CAPEC-71"
+      ]
+    },
+    {
+      "key": "CWE-184",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-15",
+        "CAPEC-182",
+        "CAPEC-3",
+        "CAPEC-43",
+        "CAPEC-6",
+        "CAPEC-71",
+        "CAPEC-73",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-185",
+      "values": [
+        "CAPEC-15",
+        "CAPEC-6",
+        "CAPEC-79"
+      ]
+    },
+    {
+      "key": "CWE-190",
+      "values": [
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-196",
+      "values": [
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-20",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-101",
+        "CAPEC-104",
+        "CAPEC-108",
+        "CAPEC-109",
+        "CAPEC-110",
+        "CAPEC-120",
+        "CAPEC-13",
+        "CAPEC-135",
+        "CAPEC-136",
+        "CAPEC-14",
+        "CAPEC-153",
+        "CAPEC-182",
+        "CAPEC-209",
+        "CAPEC-22",
+        "CAPEC-23",
+        "CAPEC-230",
+        "CAPEC-231",
+        "CAPEC-24",
+        "CAPEC-250",
+        "CAPEC-261",
+        "CAPEC-267",
+        "CAPEC-28",
+        "CAPEC-3",
+        "CAPEC-31",
+        "CAPEC-42",
+        "CAPEC-43",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-473",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-588",
+        "CAPEC-63",
+        "CAPEC-64",
+        "CAPEC-664",
+        "CAPEC-67",
+        "CAPEC-7",
+        "CAPEC-71",
+        "CAPEC-72",
+        "CAPEC-73",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-8",
+        "CAPEC-80",
+        "CAPEC-81",
+        "CAPEC-83",
+        "CAPEC-85",
+        "CAPEC-88",
+        "CAPEC-9"
+      ]
+    },
+    {
+      "key": "CWE-200",
+      "values": [
+        "CAPEC-116",
+        "CAPEC-13",
+        "CAPEC-169",
+        "CAPEC-22",
+        "CAPEC-224",
+        "CAPEC-285",
+        "CAPEC-287",
+        "CAPEC-290",
+        "CAPEC-291",
+        "CAPEC-292",
+        "CAPEC-293",
+        "CAPEC-294",
+        "CAPEC-295",
+        "CAPEC-296",
+        "CAPEC-297",
+        "CAPEC-298",
+        "CAPEC-299",
+        "CAPEC-300",
+        "CAPEC-301",
+        "CAPEC-302",
+        "CAPEC-303",
+        "CAPEC-304",
+        "CAPEC-305",
+        "CAPEC-306",
+        "CAPEC-307",
+        "CAPEC-308",
+        "CAPEC-309",
+        "CAPEC-310",
+        "CAPEC-312",
+        "CAPEC-313",
+        "CAPEC-317",
+        "CAPEC-318",
+        "CAPEC-319",
+        "CAPEC-320",
+        "CAPEC-321",
+        "CAPEC-322",
+        "CAPEC-323",
+        "CAPEC-324",
+        "CAPEC-325",
+        "CAPEC-326",
+        "CAPEC-327",
+        "CAPEC-328",
+        "CAPEC-329",
+        "CAPEC-330",
+        "CAPEC-472",
+        "CAPEC-497",
+        "CAPEC-508",
+        "CAPEC-573",
+        "CAPEC-574",
+        "CAPEC-575",
+        "CAPEC-576",
+        "CAPEC-577",
+        "CAPEC-59",
+        "CAPEC-60",
+        "CAPEC-616",
+        "CAPEC-643",
+        "CAPEC-646",
+        "CAPEC-651",
+        "CAPEC-79"
+      ]
+    },
+    {
+      "key": "CWE-201",
+      "values": [
+        "CAPEC-12",
+        "CAPEC-217",
+        "CAPEC-612",
+        "CAPEC-613",
+        "CAPEC-618",
+        "CAPEC-619",
+        "CAPEC-621",
+        "CAPEC-622",
+        "CAPEC-623"
+      ]
+    },
+    {
+      "key": "CWE-203",
+      "values": [
+        "CAPEC-189"
+      ]
+    },
+    {
+      "key": "CWE-204",
+      "values": [
+        "CAPEC-331",
+        "CAPEC-332",
+        "CAPEC-541",
+        "CAPEC-580"
+      ]
+    },
+    {
+      "key": "CWE-205",
+      "values": [
+        "CAPEC-541",
+        "CAPEC-580"
+      ]
+    },
+    {
+      "key": "CWE-208",
+      "values": [
+        "CAPEC-462",
+        "CAPEC-541",
+        "CAPEC-580"
+      ]
+    },
+    {
+      "key": "CWE-209",
+      "values": [
+        "CAPEC-215",
+        "CAPEC-463",
+        "CAPEC-54",
+        "CAPEC-7"
+      ]
+    },
+    {
+      "key": "CWE-212",
+      "values": [
+        "CAPEC-168"
+      ]
+    },
+    {
+      "key": "CWE-22",
+      "values": [
+        "CAPEC-126",
+        "CAPEC-64",
+        "CAPEC-76",
+        "CAPEC-78",
+        "CAPEC-79"
+      ]
+    },
+    {
+      "key": "CWE-221",
+      "values": [
+        "CAPEC-81"
+      ]
+    },
+    {
+      "key": "CWE-226",
+      "values": [
+        "CAPEC-37"
+      ]
+    },
+    {
+      "key": "CWE-23",
+      "values": [
+        "CAPEC-139",
+        "CAPEC-76"
+      ]
+    },
+    {
+      "key": "CWE-233",
+      "values": [
+        "CAPEC-39"
+      ]
+    },
+    {
+      "key": "CWE-235",
+      "values": [
+        "CAPEC-460"
+      ]
+    },
+    {
+      "key": "CWE-241",
+      "values": [
+        "CAPEC-48"
+      ]
+    },
+    {
+      "key": "CWE-250",
+      "values": [
+        "CAPEC-104",
+        "CAPEC-470",
+        "CAPEC-69"
+      ]
+    },
+    {
+      "key": "CWE-257",
+      "values": [
+        "CAPEC-49"
+      ]
+    },
+    {
+      "key": "CWE-261",
+      "values": [
+        "CAPEC-55"
+      ]
+    },
+    {
+      "key": "CWE-262",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-509",
+        "CAPEC-55",
+        "CAPEC-555",
+        "CAPEC-560",
+        "CAPEC-561",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-652",
+        "CAPEC-653",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-263",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-509",
+        "CAPEC-55",
+        "CAPEC-555",
+        "CAPEC-560",
+        "CAPEC-561",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-652",
+        "CAPEC-653",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-267",
+      "values": [
+        "CAPEC-58",
+        "CAPEC-634",
+        "CAPEC-637",
+        "CAPEC-643",
+        "CAPEC-648"
+      ]
+    },
+    {
+      "key": "CWE-269",
+      "values": [
+        "CAPEC-122",
+        "CAPEC-233",
+        "CAPEC-58"
+      ]
+    },
+    {
+      "key": "CWE-270",
+      "values": [
+        "CAPEC-17",
+        "CAPEC-30",
+        "CAPEC-35"
+      ]
+    },
+    {
+      "key": "CWE-272",
+      "values": [
+        "CAPEC-17",
+        "CAPEC-35",
+        "CAPEC-76"
+      ]
+    },
+    {
+      "key": "CWE-276",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-127",
+        "CAPEC-81"
+      ]
+    },
+    {
+      "key": "CWE-279",
+      "values": [
+        "CAPEC-81"
+      ]
+    },
+    {
+      "key": "CWE-282",
+      "values": [
+        "CAPEC-17",
+        "CAPEC-35"
+      ]
+    },
+    {
+      "key": "CWE-284",
+      "values": [
+        "CAPEC-19",
+        "CAPEC-441",
+        "CAPEC-478",
+        "CAPEC-479",
+        "CAPEC-502",
+        "CAPEC-503",
+        "CAPEC-536",
+        "CAPEC-546",
+        "CAPEC-550",
+        "CAPEC-551",
+        "CAPEC-552",
+        "CAPEC-556",
+        "CAPEC-558",
+        "CAPEC-562",
+        "CAPEC-563",
+        "CAPEC-564",
+        "CAPEC-578"
+      ]
+    },
+    {
+      "key": "CWE-285",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-104",
+        "CAPEC-127",
+        "CAPEC-13",
+        "CAPEC-17",
+        "CAPEC-39",
+        "CAPEC-402",
+        "CAPEC-45",
+        "CAPEC-5",
+        "CAPEC-51",
+        "CAPEC-59",
+        "CAPEC-60",
+        "CAPEC-647",
+        "CAPEC-668",
+        "CAPEC-76",
+        "CAPEC-77",
+        "CAPEC-87"
+      ]
+    },
+    {
+      "key": "CWE-287",
+      "values": [
+        "CAPEC-114",
+        "CAPEC-115",
+        "CAPEC-151",
+        "CAPEC-194",
+        "CAPEC-22",
+        "CAPEC-57",
+        "CAPEC-593",
+        "CAPEC-633",
+        "CAPEC-650",
+        "CAPEC-94"
+      ]
+    },
+    {
+      "key": "CWE-288",
+      "values": [
+        "CAPEC-127",
+        "CAPEC-665"
+      ]
+    },
+    {
+      "key": "CWE-290",
+      "values": [
+        "CAPEC-21",
+        "CAPEC-22",
+        "CAPEC-459",
+        "CAPEC-461",
+        "CAPEC-473",
+        "CAPEC-476",
+        "CAPEC-59",
+        "CAPEC-60",
+        "CAPEC-667",
+        "CAPEC-94"
+      ]
+    },
+    {
+      "key": "CWE-291",
+      "values": [
+        "CAPEC-4"
+      ]
+    },
+    {
+      "key": "CWE-294",
+      "values": [
+        "CAPEC-102",
+        "CAPEC-509",
+        "CAPEC-555",
+        "CAPEC-561",
+        "CAPEC-60",
+        "CAPEC-644",
+        "CAPEC-645",
+        "CAPEC-652",
+        "CAPEC-701",
+        "CAPEC-94"
+      ]
+    },
+    {
+      "key": "CWE-295",
+      "values": [
+        "CAPEC-459",
+        "CAPEC-475"
+      ]
+    },
+    {
+      "key": "CWE-300",
+      "values": [
+        "CAPEC-466",
+        "CAPEC-57",
+        "CAPEC-589",
+        "CAPEC-590",
+        "CAPEC-612",
+        "CAPEC-613",
+        "CAPEC-615",
+        "CAPEC-662",
+        "CAPEC-94"
+      ]
+    },
+    {
+      "key": "CWE-301",
+      "values": [
+        "CAPEC-90"
+      ]
+    },
+    {
+      "key": "CWE-302",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-13",
+        "CAPEC-21",
+        "CAPEC-274",
+        "CAPEC-31",
+        "CAPEC-39",
+        "CAPEC-45",
+        "CAPEC-77"
+      ]
+    },
+    {
+      "key": "CWE-303",
+      "values": [
+        "CAPEC-90"
+      ]
+    },
+    {
+      "key": "CWE-306",
+      "values": [
+        "CAPEC-12",
+        "CAPEC-166",
+        "CAPEC-216",
+        "CAPEC-36",
+        "CAPEC-62"
+      ]
+    },
+    {
+      "key": "CWE-307",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-560",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-652",
+        "CAPEC-653"
+      ]
+    },
+    {
+      "key": "CWE-308",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-509",
+        "CAPEC-55",
+        "CAPEC-555",
+        "CAPEC-560",
+        "CAPEC-561",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-644",
+        "CAPEC-645",
+        "CAPEC-652",
+        "CAPEC-653",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-309",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-509",
+        "CAPEC-55",
+        "CAPEC-555",
+        "CAPEC-560",
+        "CAPEC-561",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-652",
+        "CAPEC-653",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-311",
+      "values": [
+        "CAPEC-157",
+        "CAPEC-158",
+        "CAPEC-204",
+        "CAPEC-31",
+        "CAPEC-37",
+        "CAPEC-383",
+        "CAPEC-384",
+        "CAPEC-385",
+        "CAPEC-386",
+        "CAPEC-387",
+        "CAPEC-388",
+        "CAPEC-477",
+        "CAPEC-609",
+        "CAPEC-65"
+      ]
+    },
+    {
+      "key": "CWE-312",
+      "values": [
+        "CAPEC-37"
+      ]
+    },
+    {
+      "key": "CWE-314",
+      "values": [
+        "CAPEC-37"
+      ]
+    },
+    {
+      "key": "CWE-315",
+      "values": [
+        "CAPEC-31",
+        "CAPEC-37",
+        "CAPEC-39",
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-318",
+      "values": [
+        "CAPEC-37",
+        "CAPEC-65"
+      ]
+    },
+    {
+      "key": "CWE-319",
+      "values": [
+        "CAPEC-102",
+        "CAPEC-117",
+        "CAPEC-383",
+        "CAPEC-477",
+        "CAPEC-65"
+      ]
+    },
+    {
+      "key": "CWE-325",
+      "values": [
+        "CAPEC-68"
+      ]
+    },
+    {
+      "key": "CWE-326",
+      "values": [
+        "CAPEC-112",
+        "CAPEC-192",
+        "CAPEC-20"
+      ]
+    },
+    {
+      "key": "CWE-327",
+      "values": [
+        "CAPEC-20",
+        "CAPEC-459",
+        "CAPEC-473",
+        "CAPEC-475",
+        "CAPEC-608",
+        "CAPEC-614",
+        "CAPEC-97"
+      ]
+    },
+    {
+      "key": "CWE-328",
+      "values": [
+        "CAPEC-461",
+        "CAPEC-68"
+      ]
+    },
+    {
+      "key": "CWE-330",
+      "values": [
+        "CAPEC-112",
+        "CAPEC-485",
+        "CAPEC-59"
+      ]
+    },
+    {
+      "key": "CWE-331",
+      "values": [
+        "CAPEC-59"
+      ]
+    },
+    {
+      "key": "CWE-345",
+      "values": [
+        "CAPEC-111",
+        "CAPEC-141",
+        "CAPEC-142",
+        "CAPEC-148",
+        "CAPEC-218",
+        "CAPEC-384",
+        "CAPEC-385",
+        "CAPEC-386",
+        "CAPEC-387",
+        "CAPEC-388",
+        "CAPEC-665",
+        "CAPEC-701"
+      ]
+    },
+    {
+      "key": "CWE-346",
+      "values": [
+        "CAPEC-111",
+        "CAPEC-141",
+        "CAPEC-142",
+        "CAPEC-160",
+        "CAPEC-21",
+        "CAPEC-384",
+        "CAPEC-385",
+        "CAPEC-386",
+        "CAPEC-387",
+        "CAPEC-388",
+        "CAPEC-510",
+        "CAPEC-59",
+        "CAPEC-60",
+        "CAPEC-75",
+        "CAPEC-76",
+        "CAPEC-89"
+      ]
+    },
+    {
+      "key": "CWE-347",
+      "values": [
+        "CAPEC-463",
+        "CAPEC-475"
+      ]
+    },
+    {
+      "key": "CWE-348",
+      "values": [
+        "CAPEC-141",
+        "CAPEC-142",
+        "CAPEC-73",
+        "CAPEC-76",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-349",
+      "values": [
+        "CAPEC-141",
+        "CAPEC-142",
+        "CAPEC-75"
+      ]
+    },
+    {
+      "key": "CWE-350",
+      "values": [
+        "CAPEC-142",
+        "CAPEC-275",
+        "CAPEC-73",
+        "CAPEC-89"
+      ]
+    },
+    {
+      "key": "CWE-352",
+      "values": [
+        "CAPEC-111",
+        "CAPEC-462",
+        "CAPEC-467",
+        "CAPEC-62"
+      ]
+    },
+    {
+      "key": "CWE-353",
+      "values": [
+        "CAPEC-13",
+        "CAPEC-14",
+        "CAPEC-389",
+        "CAPEC-39",
+        "CAPEC-665",
+        "CAPEC-74",
+        "CAPEC-75"
+      ]
+    },
+    {
+      "key": "CWE-354",
+      "values": [
+        "CAPEC-145",
+        "CAPEC-463",
+        "CAPEC-75"
+      ]
+    },
+    {
+      "key": "CWE-359",
+      "values": [
+        "CAPEC-464",
+        "CAPEC-467",
+        "CAPEC-498",
+        "CAPEC-508"
+      ]
+    },
+    {
+      "key": "CWE-36",
+      "values": [
+        "CAPEC-597"
+      ]
+    },
+    {
+      "key": "CWE-362",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-363",
+      "values": [
+        "CAPEC-26"
+      ]
+    },
+    {
+      "key": "CWE-366",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-367",
+      "values": [
+        "CAPEC-27",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-368",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-370",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-372",
+      "values": [
+        "CAPEC-140",
+        "CAPEC-74"
+      ]
+    },
+    {
+      "key": "CWE-377",
+      "values": [
+        "CAPEC-149",
+        "CAPEC-155"
+      ]
+    },
+    {
+      "key": "CWE-384",
+      "values": [
+        "CAPEC-196",
+        "CAPEC-21",
+        "CAPEC-31",
+        "CAPEC-39",
+        "CAPEC-59",
+        "CAPEC-60",
+        "CAPEC-61"
+      ]
+    },
+    {
+      "key": "CWE-385",
+      "values": [
+        "CAPEC-462"
+      ]
+    },
+    {
+      "key": "CWE-400",
+      "values": [
+        "CAPEC-147",
+        "CAPEC-227",
+        "CAPEC-492"
+      ]
+    },
+    {
+      "key": "CWE-404",
+      "values": [
+        "CAPEC-125",
+        "CAPEC-130",
+        "CAPEC-131",
+        "CAPEC-494",
+        "CAPEC-495",
+        "CAPEC-496",
+        "CAPEC-666"
+      ]
+    },
+    {
+      "key": "CWE-41",
+      "values": [
+        "CAPEC-3"
+      ]
+    },
+    {
+      "key": "CWE-412",
+      "values": [
+        "CAPEC-25"
+      ]
+    },
+    {
+      "key": "CWE-419",
+      "values": [
+        "CAPEC-383"
+      ]
+    },
+    {
+      "key": "CWE-424",
+      "values": [
+        "CAPEC-127",
+        "CAPEC-554"
+      ]
+    },
+    {
+      "key": "CWE-425",
+      "values": [
+        "CAPEC-127",
+        "CAPEC-143",
+        "CAPEC-144",
+        "CAPEC-668",
+        "CAPEC-87"
+      ]
+    },
+    {
+      "key": "CWE-426",
+      "values": [
+        "CAPEC-38"
+      ]
+    },
+    {
+      "key": "CWE-427",
+      "values": [
+        "CAPEC-38",
+        "CAPEC-471"
+      ]
+    },
+    {
+      "key": "CWE-430",
+      "values": [
+        "CAPEC-11"
+      ]
+    },
+    {
+      "key": "CWE-434",
+      "values": [
+        "CAPEC-1"
+      ]
+    },
+    {
+      "key": "CWE-436",
+      "values": [
+        "CAPEC-105",
+        "CAPEC-273",
+        "CAPEC-34"
+      ]
+    },
+    {
+      "key": "CWE-441",
+      "values": [
+        "CAPEC-219",
+        "CAPEC-465"
+      ]
+    },
+    {
+      "key": "CWE-444",
+      "values": [
+        "CAPEC-273",
+        "CAPEC-33"
+      ]
+    },
+    {
+      "key": "CWE-451",
+      "values": [
+        "CAPEC-154",
+        "CAPEC-163",
+        "CAPEC-164",
+        "CAPEC-173",
+        "CAPEC-98"
+      ]
+    },
+    {
+      "key": "CWE-46",
+      "values": [
+        "CAPEC-649"
+      ]
+    },
+    {
+      "key": "CWE-470",
+      "values": [
+        "CAPEC-138"
+      ]
+    },
+    {
+      "key": "CWE-471",
+      "values": [
+        "CAPEC-384",
+        "CAPEC-385",
+        "CAPEC-386",
+        "CAPEC-387",
+        "CAPEC-388"
+      ]
+    },
+    {
+      "key": "CWE-472",
+      "values": [
+        "CAPEC-146",
+        "CAPEC-226",
+        "CAPEC-31",
+        "CAPEC-39"
+      ]
+    },
+    {
+      "key": "CWE-473",
+      "values": [
+        "CAPEC-77"
+      ]
+    },
+    {
+      "key": "CWE-488",
+      "values": [
+        "CAPEC-59",
+        "CAPEC-60"
+      ]
+    },
+    {
+      "key": "CWE-489",
+      "values": [
+        "CAPEC-121",
+        "CAPEC-661"
+      ]
+    },
+    {
+      "key": "CWE-494",
+      "values": [
+        "CAPEC-184",
+        "CAPEC-185",
+        "CAPEC-186",
+        "CAPEC-187",
+        "CAPEC-533",
+        "CAPEC-538",
+        "CAPEC-657",
+        "CAPEC-662",
+        "CAPEC-691",
+        "CAPEC-692",
+        "CAPEC-693",
+        "CAPEC-695"
+      ]
+    },
+    {
+      "key": "CWE-497",
+      "values": [
+        "CAPEC-170",
+        "CAPEC-694"
+      ]
+    },
+    {
+      "key": "CWE-502",
+      "values": [
+        "CAPEC-586"
+      ]
+    },
+    {
+      "key": "CWE-506",
+      "values": [
+        "CAPEC-442",
+        "CAPEC-448",
+        "CAPEC-636"
+      ]
+    },
+    {
+      "key": "CWE-507",
+      "values": [
+        "CAPEC-698"
+      ]
+    },
+    {
+      "key": "CWE-514",
+      "values": [
+        "CAPEC-463"
+      ]
+    },
+    {
+      "key": "CWE-521",
+      "values": [
+        "CAPEC-112",
+        "CAPEC-16",
+        "CAPEC-49",
+        "CAPEC-509",
+        "CAPEC-55",
+        "CAPEC-555",
+        "CAPEC-561",
+        "CAPEC-565",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-522",
+      "values": [
+        "CAPEC-102",
+        "CAPEC-474",
+        "CAPEC-50",
+        "CAPEC-509",
+        "CAPEC-551",
+        "CAPEC-555",
+        "CAPEC-560",
+        "CAPEC-561",
+        "CAPEC-600",
+        "CAPEC-644",
+        "CAPEC-645",
+        "CAPEC-652",
+        "CAPEC-653"
+      ]
+    },
+    {
+      "key": "CWE-523",
+      "values": [
+        "CAPEC-102"
+      ]
+    },
+    {
+      "key": "CWE-524",
+      "values": [
+        "CAPEC-204"
+      ]
+    },
+    {
+      "key": "CWE-525",
+      "values": [
+        "CAPEC-37"
+      ]
+    },
+    {
+      "key": "CWE-532",
+      "values": [
+        "CAPEC-215"
+      ]
+    },
+    {
+      "key": "CWE-538",
+      "values": [
+        "CAPEC-95"
+      ]
+    },
+    {
+      "key": "CWE-539",
+      "values": [
+        "CAPEC-21",
+        "CAPEC-31",
+        "CAPEC-39",
+        "CAPEC-59",
+        "CAPEC-60"
+      ]
+    },
+    {
+      "key": "CWE-552",
+      "values": [
+        "CAPEC-150",
+        "CAPEC-639"
+      ]
+    },
+    {
+      "key": "CWE-553",
+      "values": [
+        "CAPEC-650"
+      ]
+    },
+    {
+      "key": "CWE-564",
+      "values": [
+        "CAPEC-109"
+      ]
+    },
+    {
+      "key": "CWE-565",
+      "values": [
+        "CAPEC-226",
+        "CAPEC-31",
+        "CAPEC-39"
+      ]
+    },
+    {
+      "key": "CWE-567",
+      "values": [
+        "CAPEC-25"
+      ]
+    },
+    {
+      "key": "CWE-589",
+      "values": [
+        "CAPEC-96"
+      ]
+    },
+    {
+      "key": "CWE-59",
+      "values": [
+        "CAPEC-132",
+        "CAPEC-17",
+        "CAPEC-35",
+        "CAPEC-76"
+      ]
+    },
+    {
+      "key": "CWE-593",
+      "values": [
+        "CAPEC-94"
+      ]
+    },
+    {
+      "key": "CWE-6",
+      "values": [
+        "CAPEC-21",
+        "CAPEC-59"
+      ]
+    },
+    {
+      "key": "CWE-601",
+      "values": [
+        "CAPEC-178"
+      ]
+    },
+    {
+      "key": "CWE-602",
+      "values": [
+        "CAPEC-162",
+        "CAPEC-202",
+        "CAPEC-207",
+        "CAPEC-208",
+        "CAPEC-21",
+        "CAPEC-31",
+        "CAPEC-383",
+        "CAPEC-384",
+        "CAPEC-385",
+        "CAPEC-386",
+        "CAPEC-387",
+        "CAPEC-388"
+      ]
+    },
+    {
+      "key": "CWE-61",
+      "values": [
+        "CAPEC-27"
+      ]
+    },
+    {
+      "key": "CWE-610",
+      "values": [
+        "CAPEC-219"
+      ]
+    },
+    {
+      "key": "CWE-611",
+      "values": [
+        "CAPEC-221"
+      ]
+    },
+    {
+      "key": "CWE-614",
+      "values": [
+        "CAPEC-102"
+      ]
+    },
+    {
+      "key": "CWE-638",
+      "values": [
+        "CAPEC-104"
+      ]
+    },
+    {
+      "key": "CWE-640",
+      "values": [
+        "CAPEC-50"
+      ]
+    },
+    {
+      "key": "CWE-642",
+      "values": [
+        "CAPEC-21",
+        "CAPEC-31"
+      ]
+    },
+    {
+      "key": "CWE-645",
+      "values": [
+        "CAPEC-2"
+      ]
+    },
+    {
+      "key": "CWE-646",
+      "values": [
+        "CAPEC-209"
+      ]
+    },
+    {
+      "key": "CWE-648",
+      "values": [
+        "CAPEC-107",
+        "CAPEC-234"
+      ]
+    },
+    {
+      "key": "CWE-649",
+      "values": [
+        "CAPEC-463"
+      ]
+    },
+    {
+      "key": "CWE-654",
+      "values": [
+        "CAPEC-16",
+        "CAPEC-274",
+        "CAPEC-49",
+        "CAPEC-55",
+        "CAPEC-560",
+        "CAPEC-565",
+        "CAPEC-600",
+        "CAPEC-652",
+        "CAPEC-653",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-662",
+      "values": [
+        "CAPEC-25",
+        "CAPEC-26",
+        "CAPEC-27",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-663",
+      "values": [
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-664",
+      "values": [
+        "CAPEC-196",
+        "CAPEC-21",
+        "CAPEC-60",
+        "CAPEC-61",
+        "CAPEC-62"
+      ]
+    },
+    {
+      "key": "CWE-665",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-667",
+      "values": [
+        "CAPEC-25",
+        "CAPEC-26",
+        "CAPEC-27"
+      ]
+    },
+    {
+      "key": "CWE-674",
+      "values": [
+        "CAPEC-230",
+        "CAPEC-231"
+      ]
+    },
+    {
+      "key": "CWE-680",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-100",
+        "CAPEC-14",
+        "CAPEC-24",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-67",
+        "CAPEC-8",
+        "CAPEC-9",
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-682",
+      "values": [
+        "CAPEC-128",
+        "CAPEC-129"
+      ]
+    },
+    {
+      "key": "CWE-689",
+      "values": [
+        "CAPEC-26",
+        "CAPEC-27"
+      ]
+    },
+    {
+      "key": "CWE-69",
+      "values": [
+        "CAPEC-168"
+      ]
+    },
+    {
+      "key": "CWE-691",
+      "values": [
+        "CAPEC-29"
+      ]
+    },
+    {
+      "key": "CWE-692",
+      "values": [
+        "CAPEC-120",
+        "CAPEC-267",
+        "CAPEC-71",
+        "CAPEC-80",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-693",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-107",
+        "CAPEC-127",
+        "CAPEC-17",
+        "CAPEC-20",
+        "CAPEC-22",
+        "CAPEC-237",
+        "CAPEC-36",
+        "CAPEC-477",
+        "CAPEC-480",
+        "CAPEC-51",
+        "CAPEC-57",
+        "CAPEC-59",
+        "CAPEC-65",
+        "CAPEC-668",
+        "CAPEC-74",
+        "CAPEC-87"
+      ]
+    },
+    {
+      "key": "CWE-695",
+      "values": [
+        "CAPEC-36"
+      ]
+    },
+    {
+      "key": "CWE-696",
+      "values": [
+        "CAPEC-463"
+      ]
+    },
+    {
+      "key": "CWE-697",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-120",
+        "CAPEC-14",
+        "CAPEC-15",
+        "CAPEC-182",
+        "CAPEC-24",
+        "CAPEC-267",
+        "CAPEC-3",
+        "CAPEC-41",
+        "CAPEC-43",
+        "CAPEC-44",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-6",
+        "CAPEC-64",
+        "CAPEC-67",
+        "CAPEC-7",
+        "CAPEC-71",
+        "CAPEC-73",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-8",
+        "CAPEC-80",
+        "CAPEC-88",
+        "CAPEC-9",
+        "CAPEC-92"
+      ]
+    },
+    {
+      "key": "CWE-706",
+      "values": [
+        "CAPEC-159",
+        "CAPEC-177",
+        "CAPEC-48",
+        "CAPEC-641"
+      ]
+    },
+    {
+      "key": "CWE-707",
+      "values": [
+        "CAPEC-250",
+        "CAPEC-276",
+        "CAPEC-277",
+        "CAPEC-278",
+        "CAPEC-279",
+        "CAPEC-3",
+        "CAPEC-43",
+        "CAPEC-468",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-64",
+        "CAPEC-7",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-83",
+        "CAPEC-84"
+      ]
+    },
+    {
+      "key": "CWE-73",
+      "values": [
+        "CAPEC-13",
+        "CAPEC-267",
+        "CAPEC-64",
+        "CAPEC-72",
+        "CAPEC-76",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-80"
+      ]
+    },
+    {
+      "key": "CWE-732",
+      "values": [
+        "CAPEC-1",
+        "CAPEC-122",
+        "CAPEC-127",
+        "CAPEC-17",
+        "CAPEC-180",
+        "CAPEC-206",
+        "CAPEC-234",
+        "CAPEC-60",
+        "CAPEC-61",
+        "CAPEC-62",
+        "CAPEC-642"
+      ]
+    },
+    {
+      "key": "CWE-733",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-24",
+        "CAPEC-46",
+        "CAPEC-8",
+        "CAPEC-9"
+      ]
+    },
+    {
+      "key": "CWE-74",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-101",
+        "CAPEC-105",
+        "CAPEC-108",
+        "CAPEC-120",
+        "CAPEC-13",
+        "CAPEC-135",
+        "CAPEC-14",
+        "CAPEC-24",
+        "CAPEC-250",
+        "CAPEC-267",
+        "CAPEC-273",
+        "CAPEC-28",
+        "CAPEC-3",
+        "CAPEC-34",
+        "CAPEC-42",
+        "CAPEC-43",
+        "CAPEC-45",
+        "CAPEC-46",
+        "CAPEC-47",
+        "CAPEC-51",
+        "CAPEC-52",
+        "CAPEC-53",
+        "CAPEC-6",
+        "CAPEC-64",
+        "CAPEC-67",
+        "CAPEC-7",
+        "CAPEC-71",
+        "CAPEC-72",
+        "CAPEC-76",
+        "CAPEC-78",
+        "CAPEC-79",
+        "CAPEC-8",
+        "CAPEC-80",
+        "CAPEC-83",
+        "CAPEC-84",
+        "CAPEC-9"
+      ]
+    },
+    {
+      "key": "CWE-749",
+      "values": [
+        "CAPEC-500"
+      ]
+    },
+    {
+      "key": "CWE-75",
+      "values": [
+        "CAPEC-81",
+        "CAPEC-93"
+      ]
+    },
+    {
+      "key": "CWE-757",
+      "values": [
+        "CAPEC-220",
+        "CAPEC-606",
+        "CAPEC-620"
+      ]
+    },
+    {
+      "key": "CWE-77",
+      "values": [
+        "CAPEC-136",
+        "CAPEC-15",
+        "CAPEC-183",
+        "CAPEC-248",
+        "CAPEC-40",
+        "CAPEC-43",
+        "CAPEC-75",
+        "CAPEC-76"
+      ]
+    },
+    {
+      "key": "CWE-770",
+      "values": [
+        "CAPEC-125",
+        "CAPEC-130",
+        "CAPEC-147",
+        "CAPEC-197",
+        "CAPEC-229",
+        "CAPEC-230",
+        "CAPEC-231",
+        "CAPEC-469",
+        "CAPEC-482",
+        "CAPEC-486",
+        "CAPEC-487",
+        "CAPEC-488",
+        "CAPEC-489",
+        "CAPEC-490",
+        "CAPEC-491",
+        "CAPEC-493",
+        "CAPEC-494",
+        "CAPEC-495",
+        "CAPEC-496",
+        "CAPEC-528"
+      ]
+    },
+    {
+      "key": "CWE-772",
+      "values": [
+        "CAPEC-469"
+      ]
+    },
+    {
+      "key": "CWE-776",
+      "values": [
+        "CAPEC-197"
+      ]
+    },
+    {
+      "key": "CWE-78",
+      "values": [
+        "CAPEC-108",
+        "CAPEC-15",
+        "CAPEC-43",
+        "CAPEC-6",
+        "CAPEC-88"
+      ]
+    },
+    {
+      "key": "CWE-79",
+      "values": [
+        "CAPEC-209",
+        "CAPEC-588",
+        "CAPEC-591",
+        "CAPEC-592",
+        "CAPEC-63",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-798",
+      "values": [
+        "CAPEC-191",
+        "CAPEC-70"
+      ]
+    },
+    {
+      "key": "CWE-80",
+      "values": [
+        "CAPEC-18",
+        "CAPEC-193",
+        "CAPEC-32",
+        "CAPEC-86"
+      ]
+    },
+    {
+      "key": "CWE-805",
+      "values": [
+        "CAPEC-100",
+        "CAPEC-256"
+      ]
+    },
+    {
+      "key": "CWE-81",
+      "values": [
+        "CAPEC-198"
+      ]
+    },
+    {
+      "key": "CWE-822",
+      "values": [
+        "CAPEC-129"
+      ]
+    },
+    {
+      "key": "CWE-823",
+      "values": [
+        "CAPEC-129"
+      ]
+    },
+    {
+      "key": "CWE-829",
+      "values": [
+        "CAPEC-175",
+        "CAPEC-201",
+        "CAPEC-228",
+        "CAPEC-251",
+        "CAPEC-252",
+        "CAPEC-253",
+        "CAPEC-263",
+        "CAPEC-538",
+        "CAPEC-549",
+        "CAPEC-640",
+        "CAPEC-660",
+        "CAPEC-695",
+        "CAPEC-698"
+      ]
+    },
+    {
+      "key": "CWE-83",
+      "values": [
+        "CAPEC-243",
+        "CAPEC-244",
+        "CAPEC-588"
+      ]
+    },
+    {
+      "key": "CWE-833",
+      "values": [
+        "CAPEC-25"
+      ]
+    },
+    {
+      "key": "CWE-836",
+      "values": [
+        "CAPEC-644",
+        "CAPEC-652"
+      ]
+    },
+    {
+      "key": "CWE-838",
+      "values": [
+        "CAPEC-468"
+      ]
+    },
+    {
+      "key": "CWE-85",
+      "values": [
+        "CAPEC-245"
+      ]
+    },
+    {
+      "key": "CWE-86",
+      "values": [
+        "CAPEC-247",
+        "CAPEC-73",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-862",
+      "values": [
+        "CAPEC-665"
+      ]
+    },
+    {
+      "key": "CWE-87",
+      "values": [
+        "CAPEC-199"
+      ]
+    },
+    {
+      "key": "CWE-88",
+      "values": [
+        "CAPEC-137",
+        "CAPEC-174",
+        "CAPEC-41",
+        "CAPEC-460",
+        "CAPEC-88"
+      ]
+    },
+    {
+      "key": "CWE-89",
+      "values": [
+        "CAPEC-108",
+        "CAPEC-109",
+        "CAPEC-110",
+        "CAPEC-470",
+        "CAPEC-66",
+        "CAPEC-7"
+      ]
+    },
+    {
+      "key": "CWE-90",
+      "values": [
+        "CAPEC-136"
+      ]
+    },
+    {
+      "key": "CWE-91",
+      "values": [
+        "CAPEC-250",
+        "CAPEC-83"
+      ]
+    },
+    {
+      "key": "CWE-912",
+      "values": [
+        "CAPEC-133",
+        "CAPEC-190"
+      ]
+    },
+    {
+      "key": "CWE-916",
+      "values": [
+        "CAPEC-55"
+      ]
+    },
+    {
+      "key": "CWE-918",
+      "values": [
+        "CAPEC-664"
+      ]
+    },
+    {
+      "key": "CWE-923",
+      "values": [
+        "CAPEC-161",
+        "CAPEC-481",
+        "CAPEC-501",
+        "CAPEC-697"
+      ]
+    },
+    {
+      "key": "CWE-925",
+      "values": [
+        "CAPEC-499"
+      ]
+    },
+    {
+      "key": "CWE-93",
+      "values": [
+        "CAPEC-15",
+        "CAPEC-81"
+      ]
+    },
+    {
+      "key": "CWE-94",
+      "values": [
+        "CAPEC-242",
+        "CAPEC-35",
+        "CAPEC-77"
+      ]
+    },
+    {
+      "key": "CWE-940",
+      "values": [
+        "CAPEC-500",
+        "CAPEC-594",
+        "CAPEC-595",
+        "CAPEC-596"
+      ]
+    },
+    {
+      "key": "CWE-943",
+      "values": [
+        "CAPEC-676"
+      ]
+    },
+    {
+      "key": "CWE-95",
+      "values": [
+        "CAPEC-35"
+      ]
+    },
+    {
+      "key": "CWE-96",
+      "values": [
+        "CAPEC-35",
+        "CAPEC-73",
+        "CAPEC-77",
+        "CAPEC-81",
+        "CAPEC-85"
+      ]
+    },
+    {
+      "key": "CWE-97",
+      "values": [
+        "CAPEC-101",
+        "CAPEC-35"
+      ]
+    },
+    {
+      "key": "CWE-98",
+      "values": [
+        "CAPEC-193"
+      ]
+    },
+    {
+      "key": "CWE-99",
+      "values": [
+        "CAPEC-10",
+        "CAPEC-240",
+        "CAPEC-75"
+      ]
+    }
+  ]
+}

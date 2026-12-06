@@ -11,6 +11,15 @@ export interface BaselinePaths {
 	changesPath?: string;
 	outputPath?: string;
 	inventoryMode?: "open" | "closed";
+	kevPreviousPath?: string;
+	kevPath?: string;
+	epssPath?: string;
+	attackBundlePath?: string;
+	cweCapecPath?: string;
+	capecAttackPath?: string;
+	enrichmentRetrievedAt?: string;
+	kevPreviousRetrievedAt?: string;
+	enrichmentManifestPath?: string;
 }
 
 export interface BaselineResult {
@@ -82,6 +91,26 @@ export async function runBaseline(
 		if (path) args.push(flag, absolutePath(path, cwd));
 	}
 	if (paths.inventoryMode) args.push("--inventory-mode", paths.inventoryMode);
+	const enrichmentArguments = [
+		["--kev-previous", paths.kevPreviousPath],
+		["--kev", paths.kevPath],
+		["--epss", paths.epssPath],
+		["--attack-bundle", paths.attackBundlePath],
+		["--cwe-capec", paths.cweCapecPath],
+		["--capec-attack", paths.capecAttackPath],
+	] as const;
+	for (const [flag, path] of enrichmentArguments) {
+		if (path) args.push(flag, absolutePath(path, cwd));
+	}
+	if (paths.enrichmentRetrievedAt) {
+		args.push("--enrichment-retrieved-at", paths.enrichmentRetrievedAt);
+	}
+	if (paths.kevPreviousRetrievedAt) {
+		args.push("--kev-previous-retrieved-at", paths.kevPreviousRetrievedAt);
+	}
+	if (paths.enrichmentManifestPath) {
+		args.push("--enrichment-manifest", absolutePath(paths.enrichmentManifestPath, cwd));
+	}
 	const outputPath = paths.outputPath
 		? resolveOutputPath(paths.outputPath, cwd)
 		: undefined;

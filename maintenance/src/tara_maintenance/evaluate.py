@@ -27,6 +27,7 @@ def evaluate_dataset(
     changes_document: dict[str, Any] | None = None,
     *,
     inventory_mode: str = "open",
+    enrichment: Any = None,
 ) -> dict[str, Any]:
     """Evaluate decision and structural-evidence metrics for a labeled dataset."""
 
@@ -64,11 +65,14 @@ def evaluate_dataset(
     cases = normalized_cases
     changes = [case["change"] for case in cases]
 
+    evaluation_options: dict[str, Any] = {"inventory_mode": inventory_mode}
+    if enrichment is not None:
+        evaluation_options["enrichment"] = enrichment
     report = evaluate_changes(
         tara,
         architecture,
         {"changes": changes},
-        inventory_mode=inventory_mode,
+        **evaluation_options,
     )
     predictions = {item["change_id"]: item for item in report["recommendations"]}
     results = []
@@ -249,6 +253,11 @@ def _configuration_update_evidence_is_supported(
     ):
         return False
 
+    if prediction.get("rationale_class") == "kev_added":
+        return _kev_added_evidence_is_supported(
+            prediction, matched, existing_references, applicability
+        )
+
     if applicability == "UNKNOWN":
         if matched or (
             configurations
@@ -273,6 +282,33 @@ def _configuration_update_evidence_is_supported(
     return (
         prediction["decision"] == expected_decision
         and prediction.get("rationale") == expected_rationale
+    )
+
+
+def _kev_added_evidence_is_supported(
+    prediction: dict[str, Any],
+    matched: set[str],
+    existing_references: list[Any],
+    applicability: str,
+) -> bool:
+    """Validate the Section 7.2 trigger as the primary rationale for an update."""
+
+    if prediction.get("decision") != "review_required":
+        return False
+    if applicability != "APPLICABLE" or not matched:
+        return False
+    if not any(
+        isinstance(reference, dict)
+        and reference.get("target_component") in matched
+        for reference in existing_references
+    ):
+        return False
+    enrichment = (prediction.get("evidence") or {}).get("enrichment") or {}
+    kev = enrichment.get("kev") or {}
+    return (
+        kev.get("status") == "added"
+        and isinstance(kev.get("date_added"), str)
+        and bool(kev.get("date_added"))
     )
 
 

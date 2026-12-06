@@ -8,6 +8,22 @@ version.
 
 ### Added
 
+- KEV and EPSS enrichment loaders with frozen-snapshot provenance, and an
+  opt-in enrichment layer on `evaluate_changes`. Presence of a KEV listing is an
+  annotation; only an `absent -> present` transition with positive applicability
+  and an on-target TARA reference changes a decision.
+- Machine-readable `rationale_class` and a deterministic `priority_order` view,
+  emitted only when enrichment inputs are supplied.
+- NVD `weaknesses` are preserved in converted changes and in the tracked
+  eight-record change set.
+- Enrichment dataset fetch/check and mapping-table build scripts, sibling KEV
+  manifests (complete current and documented synthetic previous), and
+  dataset-manifest hash verification.
+- `evidence.enrichment.sources` distinguishes raw artifact hashes from derived
+  `table_sha256` values; `kev.cisa_disagreement` reports NVD/KEV lag without
+  overwriting either statement.
+- The four-configuration ablation keeps B/KEV-EPSS free of relationship
+  context and reports per-configuration path coverage.
 - Deterministic vulnerability and component-change triage baseline.
 - Component-ID and exact-CPE matching against the reference architecture.
 - Existing-CVE detection and related TARA attack-tree evidence.
@@ -86,6 +102,15 @@ version.
 
 ### Fixed
 
+- Enrichment loaders now validate calendar dates, handle UTF-8 BOM in gzip
+  EPSS files, reject partial relationship inputs, and verify KEV completeness
+  and dataset hashes.
+- KEV additions no longer override a rejection transition; `rationale_class`
+  distinguishes new CVEs, on-target content updates, legacy conflicts, and
+  component unknowns.
+- Missing individual technique edges now increment `unresolved_edges`; the
+  CAPEC table and ATT&CK bundle differences are reported as `bundle_only` and
+  `table_only`.
 - Explicit DeepSeek provider selection avoids ambiguous model resolution.
 - In-flight-only Pi invocation guards prevent concurrent duplicates while
   allowing completed calls and failure retries.
