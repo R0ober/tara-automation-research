@@ -35,6 +35,22 @@
         ],
         "note": "The TARA version is still 1.0.0.",
         "field_prefix": "version"
+      },
+      {
+        "code": "B9",
+        "object_ids": [
+          "tara_metadata"
+        ],
+        "note": "Extends B9 (stale TARA metadata): the TARA date 2026-11-18 is earlier than valid_as_of 2026-11-22 of the item definition version 1.1.0 it cites. The inconsistency spans two fields, so a finding at either one hits this entry. Fixed in the baseline of 05c511e.",
+        "field_prefix": "date"
+      },
+      {
+        "code": "B9",
+        "object_ids": [
+          "tara_metadata"
+        ],
+        "note": "Extends B9 (stale TARA metadata): the TARA date 2026-11-18 is earlier than valid_as_of 2026-11-22 of the item definition version 1.1.0 it cites. The inconsistency spans two fields, so a finding at either one hits this entry. Fixed in the baseline of 05c511e.",
+        "field_prefix": "item_definition_version"
       }
     ],
     "non_defects": [
