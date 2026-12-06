@@ -40,7 +40,7 @@ Pipeline (`src/tara_verification/injection/`):
 | 5 | `validate.py` | Recompute independently and accept only the expected new violations |
 | 6 | `write.py` | Write cases, labels, `rejected.jsonl` and `manifest.json` |
 
-- `known_issues.py` lists the known baseline issues (B1–B9).
+- `known_issues.py` lists the known issues (B1–B9) of each pinned baseline.
 
 Reviewer A (`src/tara_verification/review/`) and evaluation
 (`src/tara_verification/evaluation/`):
@@ -107,8 +107,12 @@ python -m tara_verification.injection \
 ```
 
 - `--rev` selects the git revision of the inputs. The default is the
-  development baseline `5ed3ae1`, with its recorded input hashes.
-  `--rev worktree` reads the working tree.
+  development baseline `05c511e`. The older baseline `5ed3ae1` (with B1, B3
+  and B9) is also pinned: either one checks its recorded input hashes, also
+  when abbreviated. `--rev worktree` reads the working tree.
+- The manifest records `baseline_rev`, the pinned baseline whose input files
+  match, and its `known_issues` and `known_violations`. For inputs that match
+  no pinned baseline, all three are `null`.
 - `--expect-sha256 ROLE=HASH` (`ROLE` is `tara`, `item` or `spec`) sets the
   expected input hashes for other revisions.
 - `--overwrite` replaces an existing dataset directory. The tool deletes a
@@ -210,8 +214,9 @@ python -m tara_verification.review.rules \
   --item shared/architecture/bbw/item-definition.json
 ```
 
-On the development baseline `5ed3ae1`, BBW gives one finding, the known
-baseline issue B1, and OTA-ADAS gives none. The evidence is shortened here:
+On the development baseline `05c511e`, neither system gives a finding. On
+the older baseline `5ed3ae1`, BBW gives one finding, the known baseline issue
+B1. The evidence is shortened here:
 
 ```text
 {"category": "contradiction", "location": {"scenario_id": "TS-BRK-02", "object_id": "AT-BRK-02-B2", "field": "target_interface"}, "claim": "target_interface must hold an interface ID, but CONN-BRK-01 is a connection.", "evidence": [...]}
@@ -312,12 +317,15 @@ A dataset of the injector holds a clean case, which the normal run reviews;
 evaluation refuses a separate clean run next to it. The steps below are for
 an older dataset without a clean case, of one system only.
 
-Export the baseline TARA in the same canonical layout as the cases, then
-review it with `--tara-file`. The case ID is the content hash of the file
-(`c-717308` for the `bbw` baseline at `5ed3ae1`).
+Export the baseline TARA the dataset was generated from, in the same
+canonical layout as the cases, then review it with `--tara-file`. Pass that
+baseline's `--rev` (the manifest's `inputs.rev`): the default is the current
+development baseline, and older datasets such as v0 come from `5ed3ae1`. The
+case ID is the content hash of the file (`c-717308` for the `bbw` baseline at
+`5ed3ae1`).
 
 ```bash
-python -m tara_verification.evaluation.baseline export \
+python -m tara_verification.evaluation.baseline --rev 5ed3ae1 export \
   --system bbw --out verification/datasets/baseline/bbw-5ed3ae1.tara.json
 python -m tara_verification.review.llm \
   --split-dir verification/datasets/v0/dev \
@@ -409,12 +417,12 @@ cd verification
 .venv/bin/python -m pytest -q
 ```
 
-The tests read the inputs with `git show 5ed3ae1:<path>`. A CI checkout must
+The tests read the inputs with `git show <rev>:<path>` at both pinned baselines. A CI checkout must
 therefore include the full history (`fetch-depth: 0`). The tests do not use the
 network.
 
 CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
-`main` or `Tara_Verification` changes `verification/` or `shared/`. See
+`main` or `verification/injector` changes `verification/` or `shared/`. See
 `.github/workflows/verification.yml`.
 
 ## Known limitations
@@ -462,8 +470,9 @@ Injector:
   leaf total and the aggregate of its root. These stay separate findings, and
   only the label's accepted locations keep them from counting as false
   positives.
-- The inputs are still read at `BASELINE_REV` (`5ed3ae1`), which has issue B1
-  on `AT-BRK-02-B2`. The fix in `shared/` does not reach the injector until
-  `BASELINE_REV` moves past it. Until then, do not inject defects into
-  `TS-BRK-02`: matching ignores the field, so the B1 finding would count as
-  detecting any `contradiction` defect on that node.
+- The BBW TARA at `05c511e` still cites item definition version 1.1.0, while
+  the item definition is 1.1.1 (known issue B9). A finding on
+  `tara_metadata.item_definition_version` counts as a known issue.
+- Cases of `5ed3ae1` have B1 on `AT-BRK-02-B2`. Matching ignores the field,
+  so in such cases the B1 finding counts as detecting any `contradiction`
+  defect on that node. Generate new cases from `05c511e`.

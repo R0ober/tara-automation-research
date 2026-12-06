@@ -102,7 +102,11 @@ def load_findings(run_dir: Path) -> dict[str, list[Finding]]:
 def load_known(dataset: Path) -> set[tuple[str, str]]:
     """(object_id, field) of each known violation in manifest.json."""
     manifest = json.loads((dataset / "manifest.json").read_text("utf-8"))
-    return {(v[1], v[2]) for v in manifest.get("known_violations", [])}
+    if "known_violations" in manifest and manifest["known_violations"] is None:
+        print("warning: the dataset inputs match no pinned baseline, so no baseline "
+              "violation is known; every finding on one counts as a false positive",
+              file=sys.stderr)
+    return {(v[1], v[2]) for v in manifest.get("known_violations") or []}
 
 
 def format_table(scores: dict[str, OperatorScore]) -> str:

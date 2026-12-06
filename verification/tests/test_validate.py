@@ -44,10 +44,10 @@ def V(rule, obj, field):
 
 # --- baseline ---------------------------------------------------------------
 
-@pytest.mark.parametrize("system", ["bbw", "ota-adas"])
-def test_baseline_clean(baseline, system):
-    inputs = baseline[system]
-    assert violations(inputs.tara, inputs.item) == KNOWN_VIOLATIONS[system]
+def test_pinned_baselines_give_their_known_violations(pinned):
+    assert set(pinned) == set(KNOWN_VIOLATIONS)
+    for key, inputs in pinned.items():
+        assert violations(inputs.tara, inputs.item) == KNOWN_VIOLATIONS[key], key
 
 
 @pytest.mark.parametrize("system", ["bbw", "ota-adas"])
@@ -274,7 +274,8 @@ def test_rejects_equivalent_mutant(bbw):
                for p in check_case(bbw.tara, mutant, bbw.item, [defect], set()))
 
 
-def test_rejects_removed_baseline_violation(bbw):
+def test_rejects_removed_baseline_violation(bbw_5ed3ae1):
+    bbw = bbw_5ed3ae1  # B1 is a baseline violation only at 5ed3ae1
     path = ("threat_scenarios_and_attack_trees", 1, "attack_tree", "children", 0,
             "target_interface")
     mutant = mutate(bbw.tara, (path, "INT-BLE-DIAG"), ((*AP, "equipment", "score"), 7))

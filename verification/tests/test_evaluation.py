@@ -45,14 +45,20 @@ def test_issues_table_up_to_date(repo):
 
 
 def test_issues_table_content():
+    from tara_verification.injection.load import REV_05C511E, REV_5ED3AE1
     table = load_table()
-    bbw = next(v for v in table.values() if v["system"] == "bbw")
-    codes = {d["code"]: d["object_ids"] for d in bbw["known_defects"]}
+    assert {(v["system"], v["rev"]) for v in table.values()} == {
+        (s, r) for s in ("bbw", "ota-adas") for r in (REV_5ED3AE1, REV_05C511E)}
+    old_bbw = next(v for v in table.values() if (v["system"], v["rev"]) == ("bbw", REV_5ED3AE1))
+    codes = {d["code"]: d["object_ids"] for d in old_bbw["known_defects"]}
     assert codes == {"B1": ["AT-BRK-02-B2"], "B2": ["CSR-BRK-02.1", "CSR-BRK-03.1"],
                      "B3": ["INT-ETH-TSN-BRAKE"], "B9": ["tara_metadata"]}
-    prefixes = [(d["code"], d.get("field_prefix")) for d in bbw["known_defects"]]
-    assert prefixes == [("B1", None), ("B2", None), ("B3", None), ("B9", "version"),
+    prefixes = [(d["code"], d.get("field_prefix")) for d in old_bbw["known_defects"]]
+    assert prefixes == [("B2", None), ("B1", None), ("B3", None), ("B9", "version"),
                         ("B9", "date"), ("B9", "item_definition_version")]
+    bbw = next(v for v in table.values() if (v["system"], v["rev"]) == ("bbw", REV_05C511E))
+    assert [(d["code"], d.get("field_prefix")) for d in bbw["known_defects"]] == [
+        ("B2", None), ("B9", "item_definition_version")]
     nulls = {(d["object_id"], d["field"]) for d in bbw["non_defects"] if d["code"] == "null-risk"}
     assert ("TS-BRK-02", "risk_determination.inherent_risk_value") in nulls
     assert ("TS-BRK-04", "traceability_and_risk_summary.inherent_risk") in nulls
@@ -62,22 +68,24 @@ def test_issues_table_content():
     assert {"TS-OTA-01", "TS-OTA-02"} <= ota_nulls
     b7 = [d for d in ota["non_defects"] if d["code"] == "B7"]
     assert [(d["object_id"], d["field"]) for d in b7] == [("AT-OTA-03-B1", "target_interface")]
-    b3 = next(d for d in bbw["known_defects"] if d["code"] == "B3")
+    b3 = next(d for d in old_bbw["known_defects"] if d["code"] == "B3")
     assert b3["document"] == "item_definition" and "not in the TARA" in b3["note"]
 
 
 def test_rev_scoped_known_defects_only_on_their_baseline():
-    """The B9 date extension belongs to the 5ed3ae1 baseline only; later baselines fixed it."""
+    """B1, B3 and the old B9 belong to the 5ed3ae1 baseline only; 05c511e fixed
+    them but still cites item definition version 1.1.0 (B9)."""
     from tara_verification.evaluation.issues import build_entry
-    from tara_verification.injection.load import BASELINE_REV
+    from tara_verification.injection.load import REV_05C511E, REV_5ED3AE1
     tara = {"threat_scenarios_and_attack_trees": [], "traceability_and_risk_summary": []}
-    old = {(d["code"], d.get("field_prefix"))
-           for d in build_entry("bbw", BASELINE_REV, "x", tara)["known_defects"]}
-    new = {(d["code"], d.get("field_prefix"))
-           for d in build_entry("bbw", "05c511e" + "0" * 33, "x", tara)["known_defects"]}
-    assert {("B9", "date"), ("B9", "item_definition_version")} <= old
-    assert old - new == {("B9", "date"), ("B9", "item_definition_version")}
-    assert ("B9", "version") in new
+
+    def known(rev):
+        return {(d["code"], d.get("field_prefix"))
+                for d in build_entry("bbw", rev, "x", tara)["known_defects"]}
+    assert known(REV_5ED3AE1) - known(REV_05C511E) == {
+        ("B1", None), ("B3", None), ("B9", "version"), ("B9", "date")}
+    assert known(REV_05C511E) == {("B2", None), ("B9", "item_definition_version")}
+    assert known("0" * 40) == {("B2", None)}  # an unknown revision gets the shared ones
 
 
 def test_reviewer_no_eval_import():

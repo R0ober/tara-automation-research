@@ -88,11 +88,30 @@ def git(*args: str) -> str | None:
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def export_clean(system: str) -> str:
-    """Canonical baseline TARA text, from the existing export code."""
+def export_clean(system: str, dataset: Path) -> str:
+    """Canonical text of the baseline TARA the dataset was generated from, from
+    the existing export code. The revision and the TARA hash come from the
+    dataset manifest, so an older dataset gets its own baseline, not the
+    current default one."""
     sys.path.insert(0, str(VERIFICATION / "src"))
     from tara_verification.evaluation.baseline import canonical_baseline
-    text, _ = canonical_baseline(REPO, system)
+    from tara_verification.injection.load import InputError, input_paths
+    try:
+        manifest = json.loads((dataset / "manifest.json").read_text("utf-8"))
+        inputs = manifest["inputs"]
+        rev, want = inputs["rev"], inputs["files"][input_paths(system)["tara"]]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise StageError(f"cannot read the {system} baseline from "
+                         f"{dataset / 'manifest.json'}: {exc!r}") from exc
+    if inputs.get("system") != system:
+        raise StageError(f"the dataset is of {inputs.get('system')!r}, not {system!r}")
+    try:
+        text, raw_sha = canonical_baseline(REPO, system, rev)
+    except InputError as exc:
+        raise StageError(f"cannot export the {system} baseline at {rev}: {exc}") from exc
+    if raw_sha != want:
+        raise StageError(f"the {system} baseline at {rev} has TARA SHA-256 {raw_sha}, "
+                         f"but the dataset was generated from {want}")
     return text
 
 
@@ -120,6 +139,8 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
     if with_clean and _clean_cases(dataset):
         raise StageError("the dataset already holds a clean case, which the dev run "
                          "reviews; drop --with-clean")
+    if with_clean and clean_text is None:
+        clean_text = export_clean(system, dataset)
 
     if out.exists():
         shutil.rmtree(out)
@@ -137,7 +158,7 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
                     shutil.copy2(case_root / cid / name, dst / name)
         clean_sha = None
         if with_clean:
-            text = clean_text if clean_text is not None else export_clean(system)
+            text = clean_text
             path = out / "data" / "clean" / "tara.json"
             path.parent.mkdir(parents=True)
             path.write_text(text, "utf-8")

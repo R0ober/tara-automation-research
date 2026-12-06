@@ -8,22 +8,68 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-# Development baseline: PR 18, squash-merged into main.
-BASELINE_REV = "5ed3ae193bf323f9a2a3b467f9d6d67f82e8d3f0"
-
-# SHA-256 of each input file at BASELINE_REV, keyed by system and role.
-BASELINE_SHA256 = {
-    "bbw": {
-        "tara": "81dc722d35d5f378d0c1c35aac5dfdce7d41ce8213878db27e1b57bbf99efa78",
-        "item": "7a32902c5ee9eb21405d3bbabd8b3100bd8cedadac783595e3abc514754a6ed0",
-        "spec": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+# Pinned baselines: the SHA-256 of each input file at a git revision, keyed by
+# revision, system and role. A pinned revision checks these hashes when it is
+# loaded, and known_issues.py records the known issues of each one.
+REV_5ED3AE1 = "5ed3ae193bf323f9a2a3b467f9d6d67f82e8d3f0"  # PR 18
+REV_05C511E = "05c511e414b21e4301158a4bbce77aea34245794"  # PR 32: B1, B3 and B9 fixed
+PINNED_SHA256: dict[str, dict[str, dict[str, str]]] = {
+    REV_5ED3AE1: {
+        "bbw": {
+            "tara": "81dc722d35d5f378d0c1c35aac5dfdce7d41ce8213878db27e1b57bbf99efa78",
+            "item": "7a32902c5ee9eb21405d3bbabd8b3100bd8cedadac783595e3abc514754a6ed0",
+            "spec": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+        },
+        "ota-adas": {
+            "tara": "f2995db8d899666f37f1766c02d1e08b4a50dd1d9f540b45b580bcfa0da6a1ca",
+            "item": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+            "spec": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+        },
     },
-    "ota-adas": {
-        "tara": "f2995db8d899666f37f1766c02d1e08b4a50dd1d9f540b45b580bcfa0da6a1ca",
-        "item": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
-        "spec": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    REV_05C511E: {
+        "bbw": {
+            "tara": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+            "item": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+            "spec": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+        },
+        "ota-adas": {
+            "tara": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+            "item": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+            "spec": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+        },
     },
 }
+
+# Development baseline: the default revision of the inputs.
+BASELINE_REV = REV_05C511E
+BASELINE_SHA256 = PINNED_SHA256[BASELINE_REV]
+
+
+def full_pinned_rev(rev: str | None) -> str | None:
+    """The full commit ID of the pinned revision that rev names, or None. rev
+    may be the full ID or an abbreviation of at least 7 hex digits."""
+    if not rev or len(rev) < 7:
+        return None
+    matches = [r for r in PINNED_SHA256 if r.startswith(rev.lower())]
+    return matches[0] if len(matches) == 1 else None
+
+
+def pinned_hashes(rev: str | None, system: str) -> dict[str, str] | None:
+    """The pinned input hashes of a system at rev, or None if rev is not a
+    pinned revision (see full_pinned_rev)."""
+    full = full_pinned_rev(rev)
+    return PINNED_SHA256[full].get(system) if full else None
+
+
+def pinned_rev(system: str, tara_sha256: str, item_sha256: str, spec_sha256: str) -> str | None:
+    """The pinned revision whose inputs of system have exactly these hashes, or
+    None. This identifies a baseline by its content, so a later commit, a
+    branch or the working tree with the same files gets the same known issues."""
+    got = {"tara": tara_sha256, "item": item_sha256, "spec": spec_sha256}
+    for rev, systems in PINNED_SHA256.items():
+        if systems.get(system) == got:
+            return rev
+    return None
 
 
 class InputError(Exception):

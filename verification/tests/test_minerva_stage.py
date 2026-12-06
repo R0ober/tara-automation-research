@@ -133,3 +133,34 @@ def test_minerva_config_matches_job_alias():
     for arg in ("--parallel 1", "--repeat-penalty 1.0", "--jinja", "--gpu-layers 99"):
         assert arg in job
     assert "#SBATCH --partition=long" in job and "#SBATCH --gres=gpu:L40s:1" in job
+
+
+def _manifest(dataset, rev, tara_sha):
+    from tara_verification.injection.load import input_paths
+    (dataset / "manifest.json").write_text(json.dumps({"inputs": {
+        "system": "bbw", "rev": rev,
+        "files": {input_paths("bbw")["tara"]: tara_sha}}}), "utf-8")
+
+
+def test_clean_export_uses_the_dataset_baseline(tmp_path, dataset):
+    """A dataset generated at 5ed3ae1 gets the 5ed3ae1 baseline, not the
+    current default one."""
+    from tara_verification.evaluation.baseline import canonical_baseline
+    from tara_verification.injection.load import BASELINE_REV, PINNED_SHA256, REV_5ED3AE1
+    assert BASELINE_REV != REV_5ED3AE1
+    _manifest(dataset, "5ed3ae1", PINNED_SHA256[REV_5ED3AE1]["bbw"]["tara"])
+    want, _ = canonical_baseline(stage_mod.REPO, "bbw", REV_5ED3AE1)
+    assert stage_mod.export_clean("bbw", dataset) == want
+
+
+def test_clean_export_refuses_a_hash_mismatch(tmp_path, dataset):
+    from tara_verification.injection.load import PINNED_SHA256, REV_5ED3AE1
+    _manifest(dataset, None, PINNED_SHA256[REV_5ED3AE1]["bbw"]["tara"])  # working tree
+    with pytest.raises(stage_mod.StageError, match="generated from"):
+        run_stage(tmp_path, dataset, with_clean=True)
+    assert not (tmp_path / "bundle").exists()
+
+
+def test_clean_export_needs_a_manifest(tmp_path, dataset):
+    with pytest.raises(stage_mod.StageError, match="cannot read"):
+        run_stage(tmp_path, dataset, with_clean=True)

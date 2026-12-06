@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 from .. import __version__
-from .known_issues import KNOWN_ISSUES, KNOWN_VIOLATIONS
-from .load import BASELINE_REV, BASELINE_SHA256, InputError, input_paths, load_inputs
+from .known_issues import KNOWN_VIOLATIONS, known_issues
+from .load import BASELINE_REV, InputError, input_paths, full_pinned_rev, load_inputs, pinned_hashes, pinned_rev
 from .operators import Skip, apply, make_context
 from .sites import OPERATORS, enumerate_sites
 from .validate import check_case
@@ -26,9 +26,14 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
         out: Path, rev: str | None = BASELINE_REV, split: str = "dev", overwrite: bool = False,
         expected_sha256: dict[str, str] | None = None) -> dict:
     """Generate, validate and write one dataset. Return the manifest."""
-    if expected_sha256 is None and rev == BASELINE_REV:
-        expected_sha256 = BASELINE_SHA256.get(system)
+    # An abbreviated pinned revision is recorded as its full ID, so the labels
+    # of one baseline do not depend on how --rev was spelled.
+    rev = full_pinned_rev(rev) or rev
+    if expected_sha256 is None:
+        expected_sha256 = pinned_hashes(rev, system)
     inputs = load_inputs(repo, system, rev=rev, expected=expected_sha256)
+    # The pinned baseline these inputs are, by content; None if they are none.
+    baseline = pinned_rev(system, inputs.tara_sha256, inputs.item_sha256, inputs.spec_sha256)
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -77,8 +82,11 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
         "total_cases": len(cases) + 1,
         "clean_cases": [{"case_id": clean.case_id, "system": system,
                          "canonical_sha256": hashlib.sha256(clean.text.encode()).hexdigest()}],
-        "known_issues": [code for code, s, _ in KNOWN_ISSUES if s in (system, "all")],
-        "known_violations": [list(v) for v in sorted(KNOWN_VIOLATIONS.get(system, ()))],
+        # Known issues are recorded only for pinned baselines; null otherwise.
+        "baseline_rev": baseline,
+        "known_issues": known_issues(system, baseline) if baseline else None,
+        "known_violations": ([list(v) for v in sorted(KNOWN_VIOLATIONS[(system, baseline)])]
+                             if baseline else None),
         "skipped": [s.to_dict() for s in skipped],
         "duplicates": [d.to_dict() for d in duplicates],
     }

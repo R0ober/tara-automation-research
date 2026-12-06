@@ -64,10 +64,15 @@ def _summary(tara, ts):
 # Baseline
 
 
-def test_bbw_baseline_has_only_b1(bbw):
-    findings = review(_case(bbw))
+def test_bbw_5ed3ae1_has_only_b1(bbw_5ed3ae1):
+    findings = review(_case(bbw_5ed3ae1))
     assert _keys(findings) == {B1}
     assert "CONN-BRK-01 is a connection" in findings[0].claim
+
+
+def test_bbw_baseline_has_no_findings(bbw):
+    """B1 is fixed at the development baseline."""
+    assert review(_case(bbw)) == []
 
 
 def test_ota_baseline_has_no_findings(baseline):
