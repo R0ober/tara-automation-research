@@ -85,8 +85,7 @@ Run the same command again to add more runs. It refuses if the client image,
 job script, model, chat settings or inputs changed, because the runs would no
 longer be comparable; use a new `--experiment` name then. Every run folder has
 a `status.json` that says whether it completed, which stage failed, and how
-many trees finished. See the docstring of `launcher/repeat_runs.py` for the
-folder layout.
+many trees finished. The full guide is in [evaluation/README.md](evaluation/README.md).
 
 ## Develop and test locally
 
