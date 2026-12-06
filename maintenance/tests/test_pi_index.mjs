@@ -485,3 +485,42 @@ test("Pi extension compacts NVD updates and retains the authoritative report", a
 		);
 	}
 });
+
+test("Pi compaction retains enrichment summaries and caps relationship paths", () => {
+	const paths = Array.from({ length: 5 }, (_, index) => ({
+		cwe: "CWE-306",
+		capec: `CAPEC-${100 + index}`,
+		attack: [`T107${index}`],
+	}));
+	const report = {
+		recommendations: [
+			{
+				change_id: "NVD-CVE-2026-0003",
+				vulnerability_id: "CVE-2026-0003",
+				decision: "review_required",
+				rationale_class: "kev_added",
+				evidence: {
+					enrichment: {
+						kev: {
+							status: "added",
+							date_added: "2026-11-15",
+							due_date: "2026-12-01",
+							ransomware_use: "Known",
+							cwes: [],
+						},
+						epss: { score: 0.42, percentile: 0.97 },
+						relationship: { paths, counts: { paths: 5, unresolved_edges: 0 } },
+					},
+				},
+			},
+		],
+	};
+
+	const compacted = JSON.parse(compactReport(report));
+	const enrichment = compacted.recommendations[0].evidence.enrichment;
+	assert.equal(enrichment.kev.status, "added");
+	assert.equal(enrichment.epss.percentile, 0.97);
+	assert.equal(enrichment.relationship.paths.length, 3);
+	assert.equal(enrichment.relationship.counts.paths, 5);
+	assert.equal(report.recommendations[0].evidence.enrichment.relationship.paths.length, 5);
+});

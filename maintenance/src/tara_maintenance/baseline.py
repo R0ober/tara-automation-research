@@ -236,7 +236,11 @@ class MaintenanceBaseline:
         if enrichment is not None:
             from .enrichment import apply as apply_enrichment
 
-            priority_order = apply_enrichment(recommendations, enrichment)
+            priority_order = apply_enrichment(
+                recommendations,
+                enrichment,
+                {change["change_id"]: change for change in validated},
+            )
 
         counts = {
             decision: sum(item["decision"] == decision for item in recommendations)

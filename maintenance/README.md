@@ -211,6 +211,50 @@ the [update-detection specification](docs/specs/nvd-update-detection.md).
 Known limitations and planned OpenCTI integration are tracked in
 [ROADMAP.md](ROADMAP.md).
 
+## Enrichment (opt-in)
+
+KEV, EPSS, and ATT&CK technique context can be attached to a run. The
+[enrichment specification](docs/specs/kev-epss-relationship-context.md) and
+[ADR 0006](docs/decisions/0006-kev-epss-and-relationship-context.md) define the
+contract; the short version is that enrichment **annotates** and only an
+`absent -> present` KEV transition on an applicable CVE with an on-target TARA
+reference changes a decision.
+
+```bash
+.venv/bin/tara-maintenance \
+  --config config/maintenance.json \
+  --changes experiments/datasets/nvd-bbw/changes.json \
+  --kev-previous experiments/datasets/enrichment/kev.previous.csv \
+  --kev experiments/datasets/enrichment/kev.csv \
+  --epss experiments/datasets/enrichment/raw/epss_scores-current.csv.gz \
+  --attack-bundle experiments/datasets/enrichment/raw/enterprise-attack.json \
+  --cwe-capec experiments/datasets/enrichment/tables/cwe_capec.json \
+  --capec-attack experiments/datasets/enrichment/tables/capec_attack.json \
+  --enrichment-retrieved-at 2026-12-06 \
+  --kev-previous-retrieved-at 2022-04-01 \
+  --stdout
+```
+
+With enrichment the report adds `priority_order`, `rationale_class`, and
+`evidence.enrichment`; recommendations keep their input order. Without
+enrichment inputs the report is unchanged.
+
+Boundaries:
+
+- Enrichment annotates changes that the change set already contains; it does not
+  discover CVEs that no snapshot supplies.
+- CISA does not publish historical KEV snapshots. `kev.previous.csv` is a
+  reconstruction that filters the current catalogue on `dateAdded`, and the
+  ablation records it as such.
+- ATT&CK has no direct CVE relationship; technique context is reached through
+  `CWE -> CAPEC -> ATT&CK`, and unresolvable hops are counted, not guessed.
+- OpenCTI is out of scope; see ADR 0006 for the resource reasoning.
+
+Attribution: CISA KEV, FIRST EPSS, MITRE ATT&CK, and the CWE and CAPEC
+catalogues are public data. Their notices are recorded in
+[experiments/README.md](experiments/README.md). The EPSS archive states that the
+EPSS model is provided by FIRST; see the source file for its own terms.
+
 ## Input contract
 
 The TARA and architecture must describe the same non-empty

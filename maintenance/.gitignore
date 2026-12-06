@@ -22,3 +22,6 @@ output/
 
 # Built Apptainer container images
 *.sif
+
+# Downloaded enrichment sources; derived tables and KEV catalogues stay tracked
+experiments/datasets/enrichment/raw/

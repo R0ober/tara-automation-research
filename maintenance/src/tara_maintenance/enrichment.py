@@ -84,7 +84,11 @@ class Enrichment:
     kev_previous: KevSnapshot | None = None
     kev_current: KevSnapshot | None = None
     epss: EpssSnapshot | None = None
+    attack: object | None = None
+    cwe_capec: object | None = None
+    capec_attack: object | None = None
     trigger: bool = True
+    relationship_trigger: bool = False
 
     def __post_init__(self) -> None:
         if (self.kev_previous is None) != (self.kev_current is None):
@@ -98,6 +102,13 @@ class Enrichment:
                 raise InputError(
                     "KEV current snapshot is older than the previous snapshot"
                 )
+        relationship_inputs = (self.attack, self.cwe_capec, self.capec_attack)
+        if any(item is not None for item in relationship_inputs) and not all(
+            item is not None for item in relationship_inputs
+        ):
+            raise InputError(
+                "Relationship context requires the ATT&CK index and both mapping tables"
+            )
 
 
 def file_sha256(path: str | Path) -> str:
@@ -301,6 +312,60 @@ def load_epss_snapshot(path: str | Path, *, retrieved_at: str) -> EpssSnapshot:
     )
 
 
+def load_enrichment(
+    paths: Mapping[str, Any],
+    *,
+    retrieved_at: str,
+    previous_retrieved_at: str | None = None,
+) -> Enrichment | None:
+    """Build an Enrichment from a mapping of optional artifact paths."""
+
+    kev = paths.get("kev")
+    kev_previous = paths.get("kev_previous")
+    if (kev is None) != (kev_previous is None):
+        raise InputError(
+            "KEV enrichment requires both --kev and --kev-previous"
+        )
+    if kev is None and not paths.get("epss") and not paths.get("attack_bundle"):
+        return None
+    if kev is not None and previous_retrieved_at is None:
+        raise InputError(
+            "--kev-previous requires --kev-previous-retrieved-at"
+        )
+
+    attack = None
+    cwe_table = None
+    capec_table = None
+    relationship_paths = (
+        paths.get("attack_bundle"), paths.get("cwe_capec"), paths.get("capec_attack")
+    )
+    if any(item is not None for item in relationship_paths):
+        if not all(item is not None for item in relationship_paths):
+            raise InputError(
+                "Relationship context requires --attack-bundle, --cwe-capec and "
+                "--capec-attack together"
+            )
+        from .relationships import load_attack_index, load_mapping_table
+
+        attack = load_attack_index(paths["attack_bundle"], retrieved_at=retrieved_at)
+        cwe_table = load_mapping_table(paths["cwe_capec"], expected_name="cwe_capec")
+        capec_table = load_mapping_table(
+            paths["capec_attack"], expected_name="capec_attack"
+        )
+
+    return Enrichment(
+        kev_previous=load_kev_snapshot(
+            kev_previous, retrieved_at=previous_retrieved_at
+        ) if kev_previous else None,
+        kev_current=load_kev_snapshot(kev, retrieved_at=retrieved_at) if kev else None,
+        epss=load_epss_snapshot(paths["epss"], retrieved_at=retrieved_at)
+        if paths.get("epss") else None,
+        attack=attack,
+        cwe_capec=cwe_table,
+        capec_attack=capec_table,
+    )
+
+
 def kev_status(
     previous: KevSnapshot, current: KevSnapshot, cve_id: str
 ) -> str | None:
@@ -399,7 +464,11 @@ def _priority_key(recommendation: JsonObject) -> tuple:
     )
 
 
-def apply(recommendations: list[JsonObject], enrichment: Enrichment) -> list[str]:
+def apply(
+    recommendations: list[JsonObject],
+    enrichment: Enrichment,
+    changes_by_id: Mapping[str, JsonObject] | None = None,
+) -> list[str]:
     """Attach enrichment evidence, apply the KEV trigger, return priority order."""
 
     sources: JsonObject = {}
@@ -439,6 +508,13 @@ def apply(recommendations: list[JsonObject], enrichment: Enrichment) -> list[str
             if epss_block is not None:
                 block["epss"] = epss_block
 
+        if isinstance(cve_id, str) and enrichment.attack is not None:
+            relationship = _relationship_evidence(
+                enrichment, cve_id, (changes_by_id or {}).get(recommendation.get("change_id"))
+            )
+            if relationship is not None:
+                block["relationship"] = relationship
+
         if block:
             evidence["enrichment"] = block
 
@@ -449,6 +525,51 @@ def apply(recommendations: list[JsonObject], enrichment: Enrichment) -> list[str
         str(item.get("change_id"))
         for item in sorted(recommendations, key=_priority_key)
     ]
+
+
+def _relationship_evidence(
+    enrichment: Enrichment, cve_id: str, change: JsonObject | None
+) -> JsonObject | None:
+    from .relationships import build_paths
+
+    sources: JsonObject = {
+        "attack": enrichment.attack.meta.as_dict(),  # type: ignore[union-attr]
+        "cwe_capec": enrichment.cwe_capec.meta.as_dict(),  # type: ignore[union-attr]
+        "capec_attack": enrichment.capec_attack.meta.as_dict(),  # type: ignore[union-attr]
+    }
+    sources["attack"]["version"] = getattr(enrichment.attack, "version", None)
+    sources["cwe_capec"]["table_sha256"] = enrichment.cwe_capec.meta.sha256  # type: ignore[union-attr]
+    sources["capec_attack"]["table_sha256"] = enrichment.capec_attack.meta.sha256  # type: ignore[union-attr]
+
+    nvd_cwes = [
+        item.get("id")
+        for item in (change or {}).get("weaknesses") or []
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    ]
+    kev_cwes: list[str] = []
+    if enrichment.kev_current is not None:
+        row = enrichment.kev_current.rows.get(cve_id.upper())
+        if row is not None:
+            kev_cwes = list(row.cwes)
+
+    cwes = sorted({*nvd_cwes, *kev_cwes})
+    context = build_paths(
+        cwes,
+        enrichment.cwe_capec,  # type: ignore[arg-type]
+        enrichment.capec_attack,  # type: ignore[arg-type]
+        enrichment.attack,  # type: ignore[arg-type]
+    )
+    counts = dict(context.counts)
+    counts["cves_without_cwe"] = 0 if cwes else 1
+    counts["paths"] = len(context.paths)
+    if context.truncated:
+        counts["truncated_paths"] = context.truncated
+    return {
+        "cwe_sources": {"nvd": sorted(set(nvd_cwes)), "kev": sorted(set(kev_cwes))},
+        "paths": context.paths,
+        "counts": counts,
+        "sources": sources,
+    }
 
 
 def _is_trigger(recommendation: JsonObject) -> bool:
@@ -494,5 +615,9 @@ def annotations_only(enrichment: Enrichment) -> Enrichment:
         kev_previous=enrichment.kev_previous,
         kev_current=enrichment.kev_current,
         epss=enrichment.epss,
+        attack=enrichment.attack,
+        cwe_capec=enrichment.cwe_capec,
+        capec_attack=enrichment.capec_attack,
         trigger=False,
+        relationship_trigger=enrichment.relationship_trigger,
     )

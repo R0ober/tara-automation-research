@@ -1,0 +1,61 @@
+{
+  "retrieved_at": "2026-12-06",
+  "artifacts": [
+    {
+      "artifact": "kev",
+      "path": "kev.csv",
+      "source": "https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv",
+      "sha256": "2bc6299ff4ae1571221e64ba1f4664ee20199488dbce23846f415efab04cbae1",
+      "bytes": 1155826
+    },
+    {
+      "artifact": "kev-previous",
+      "path": "kev.previous.csv",
+      "source": "derived from kev.csv by filtering dateAdded <= 2022-04-01",
+      "sha256": "7d4fb6f66d0974d2a661d564a640ecf040c2013d0ff1a8e1772a2428f762ccd4",
+      "bytes": 259465
+    },
+    {
+      "artifact": "epss",
+      "path": "raw/epss_scores-current.csv.gz",
+      "source": "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz",
+      "sha256": "df26a880402215cd48a2fc63ec9c0e2b542173019d361bd56bc47a3a61aca581",
+      "bytes": 2941349
+    },
+    {
+      "artifact": "attack-stix",
+      "path": "raw/enterprise-attack.json",
+      "source": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json",
+      "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "bytes": 55277605
+    },
+    {
+      "artifact": "cwe",
+      "path": "raw/cwec_latest.xml.zip",
+      "source": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip",
+      "sha256": "bcda44c9abf61ff977f50c3c6649eea5a97a7b0626b0396c2c3ec4bfb973a3dc",
+      "bytes": 2119263
+    },
+    {
+      "artifact": "capec",
+      "path": "raw/capec_latest.xml",
+      "source": "https://capec.mitre.org/data/xml/capec_latest.xml",
+      "sha256": "70279a2dff0cb0ad79e546adb07828335a704ad5210e047e09e986172fc9e34d",
+      "bytes": 3849998
+    },
+    {
+      "artifact": "cwe_capec",
+      "path": "tables/cwe_capec.json",
+      "source": "derived from cwe by build_cwe_capec_table",
+      "sha256": "97e61ad84a55dbfd3c0a3c1a97e540db8385ede8bbdd98821d0ffb1d52119f39",
+      "bytes": 45987
+    },
+    {
+      "artifact": "capec_attack",
+      "path": "tables/capec_attack.json",
+      "source": "derived from capec by build_capec_attack_table",
+      "sha256": "1f41909e526c1cafde94ea827d7234b780368974ab2f378bbc7fb5bfd7d0eaed",
+      "bytes": 16796
+    }
+  ]
+}

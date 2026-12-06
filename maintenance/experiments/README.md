@@ -213,3 +213,57 @@ authoritative.
   unevaluated.
 - Model responses remain explanatory views of the JSON report. The deterministic
   report is authoritative.
+
+## Enrichment datasets
+
+`datasets/enrichment/` holds the frozen sources used by the opt-in enrichment
+layer, with `manifest.json` recording artifact, source, `retrieved_at`, size, and
+`sha256`:
+
+| Artifact | Path | Tracked |
+| --- | --- | --- |
+| CISA KEV (current) | `kev.csv` | yes |
+| CISA KEV (reconstructed previous) | `kev.previous.csv` | yes |
+| EPSS scores | `raw/epss_scores-current.csv.gz` | no; regenerate and verify by hash |
+| ATT&CK enterprise STIX | `raw/enterprise-attack.json` | no; regenerate and verify by hash |
+| CWE catalogue | `raw/cwec_latest.xml.zip` | no; regenerate and verify by hash |
+| CAPEC catalogue | `raw/capec_latest.xml` | no; regenerate and verify by hash |
+| CWE to CAPEC table | `tables/cwe_capec.json` | yes, derived |
+| CAPEC to ATT&CK table | `tables/capec_attack.json` | yes, derived |
+
+`kev.manifest.json` declares the catalogue complete; the loader refuses a
+snapshot that declares otherwise. `kev.previous.csv` is derived with:
+
+```bash
+python3 - <<'PY'
+import csv
+with open("experiments/datasets/enrichment/kev.csv", encoding="utf-8-sig", newline="") as handle:
+    reader = csv.DictReader(handle)
+    rows = [row for row in reader if row["dateAdded"] <= "2022-04-01"]
+with open("experiments/datasets/enrichment/kev.previous.csv", "w", encoding="utf-8", newline="") as handle:
+    writer = csv.DictWriter(handle, fieldnames=reader.fieldnames)
+    writer.writeheader()
+    writer.writerows(rows)
+PY
+```
+
+Tables are rebuilt from the raw catalogues with `tara_maintenance.relationships`
+builders; the generated-table command is recorded in each table's `generated_by`.
+
+Attribution: KEV is published by CISA; EPSS by FIRST; ATT&CK, CWE, and CAPEC by
+MITRE. NVD notice: this product uses data from the NVD API but is not endorsed
+or certified by the NVD.
+
+### Ablation
+
+```bash
+.venv/bin/python experiments/enrichment_ablation.py \
+  --config config/maintenance.example.json \
+  --output output/enrichment-ablation.json
+```
+
+The report compares A (baseline), B (annotations without the KEV trigger),
+B+ (with the trigger), and C (with relationship context), and records a shadow
+counterfactual. On the eight reference records no decision changes; the shadow
+would have produced two reviews for version-excluded CVEs, which is why
+relationship context is not treated as a decision signal.

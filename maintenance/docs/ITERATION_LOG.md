@@ -187,3 +187,38 @@ safety coverage without changing the eight-record expected labels.
 - The update fixtures are not actual NVD history, independent analyst labels,
   or evidence of broad real-world accuracy. Incremental retrieval and automatic
   history discovery remain separate roadmap items.
+
+## Iteration 10: KEV, EPSS, and relationship context
+
+### Delivered
+
+- `enrichment.py` loads frozen KEV and EPSS snapshots and applies the
+  specification's annotation and single-transition policy. `relationships.py`
+  indexes the ATT&CK STIX bundle and builds the `CWE -> CAPEC -> ATT&CK` path
+  from versioned tables derived from the official catalogues.
+- The CLI, configuration keys, Pi tool schema, and Pi compaction carry the new
+  inputs and preserve KEV status, EPSS scores, and relationship counts.
+- `experiments/enrichment_ablation.py` runs the four configurations with a shadow
+  counterfactual.
+- ADR 0006, the specification, dataset manifest, attribution, and coverage
+  matrix are updated.
+
+### Observed verification on 2026-12-06
+
+- Real catalogues: 336 CWE-to-CAPEC rows, 177 CAPEC-to-ATT&CK rows, 706 ATT&CK
+  techniques indexed (161 revoked or deprecated excluded), KEV 1814 rows.
+- Python: 268 tests; Node: 14 tests. Offline evaluations remain 8/8 real NVD and
+  12/12 synthetic with unchanged decisions.
+- Ablation on the eight records: one KEV transition (CVE-2022-0847 added) that
+  is applicable but not referenced, so the trigger does not fire; no decision
+  changes across A, B, B+, and C; 24 relationship paths; the shadow
+  counterfactual would have flipped two version-excluded `no_review` cases to
+  `review_required`.
+
+### Open
+
+- The previous KEV snapshot is a reconstruction from `dateAdded`, not a captured
+  historical catalogue.
+- Enrichment annotates supplied changes only; it does not discover CVEs absent
+  from the change set.
+- OpenCTI remains out of scope (ADR 0006).

@@ -48,4 +48,12 @@ real records do not cover.
 | Existing CVE CISA update | Synthetic addition pair; removal/partial-field unit tests | Complete four-field evidence; removal is not proof of no exploitation | Covered |
 | Existing CVE configuration update | Source/equivalence-view fixtures | Content comparison preserves evidence and current applicability controls decisions | Covered |
 | Update evidence and output safety | Closed-validator, manifest, write-failure, overlay, and Pi fixtures | Strict rejection, deterministic reports, complete overlay evidence, compact model views | Covered |
-| OpenCTI relationship context | OpenCTI test instance | Provenance-preserving adapter evaluation | Roadmap, not covered |
+| KEV listing present, no transition | CVE-2022-0847 | Annotation only, decision unchanged | Covered |
+| KEV absent -> present, applicable with on-target reference | Synthetic snapshot pair | `review_required`, class `kev_added` | Covered |
+| KEV transition on NOT_APPLICABLE or UNKNOWN | Synthetic snapshot pair | No decision change, evidence retained | Covered |
+| KEV present -> absent | Synthetic snapshot pair | Annotation only, previous-row fields | Covered |
+| EPSS ordering | Real EPSS snapshot | `priority_order` changes, decisions do not | Covered |
+| CWE -> CAPEC -> ATT&CK path | Real CWE, CAPEC, ATT&CK catalogues | 24 paths across the eight records | Covered |
+| Unresolved mapping hop | Real catalogues | Counted in `unresolved_edges`, never guessed | Covered |
+| Relationship context changes a decision | Ablation, shadow counterfactual | No change; shadow reports 2 would-change cases | Covered |
+| OpenCTI relationship adapter | OpenCTI test instance | Provenance-preserving adapter evaluation | Roadmap, not covered |

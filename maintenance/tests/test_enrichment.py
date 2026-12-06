@@ -391,3 +391,58 @@ class ClassificationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfigAndCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = Path(tempfile.mkdtemp())
+
+    def write(self, name: str, payload: dict) -> Path:
+        path = self.directory / name
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def test_config_accepts_enrichment_paths(self) -> None:
+        from tara_maintenance.config import load_config
+
+        path = self.write("config.json", {
+            "schema_version": "1.0",
+            "kev_path": "kev.csv",
+            "kev_previous_path": "kev.previous.csv",
+            "epss_path": "epss.csv",
+            "attack_bundle_path": "attack.json",
+            "cwe_capec_path": "cwe_capec.json",
+            "capec_attack_path": "capec_attack.json",
+        })
+        config = load_config(path)
+        self.assertEqual(config["kev_path"], "kev.csv")
+        self.assertEqual(config["capec_attack_path"], "capec_attack.json")
+
+    def test_cli_requires_complete_relationship_inputs(self) -> None:
+        from tara_maintenance import cli
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+
+        tara = self.write("tara.json", TARA)
+        architecture = self.write("arch.json", ARCHITECTURE)
+        changes = self.write("changes.json", {"changes": [change("CVE-2020-12351")]})
+        kev = write_kev(self.directory, "kev.csv", [kev_row("CVE-2020-12351")])
+        previous = write_kev(self.directory, "prev.csv", [])
+        capec_attack = self.write("capec_attack.json", {
+            "table": "capec_attack", "source_sha256": "a" * 64,
+            "generated_by": "test", "retrieved_at": "2026-12-06",
+            "rows": [{"key": "CAPEC-1", "values": ["T1078"]}],
+        })
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            status = cli.main([
+                "--tara", str(tara), "--architecture", str(architecture),
+                "--changes", str(changes),
+                "--kev-previous", str(previous), "--kev", str(kev),
+                "--capec-attack", str(capec_attack),
+                "--enrichment-retrieved-at", "2026-12-06",
+                "--kev-previous-retrieved-at", "2026-11-01",
+                "--stdout",
+            ])
+        self.assertEqual(status, 2)
+        self.assertIn("--attack-bundle", stderr.getvalue())

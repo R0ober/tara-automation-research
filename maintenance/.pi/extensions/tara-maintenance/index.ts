@@ -22,6 +22,12 @@ const PATH_FIELDS: Record<string, true> = {
 	architecture_path: true,
 	changes_path: true,
 	output_path: true,
+	kev_previous_path: true,
+	kev_path: true,
+	epss_path: true,
+	attack_bundle_path: true,
+	cwe_capec_path: true,
+	capec_attack_path: true,
 };
 
 const RUNNING_REASON =
@@ -92,7 +98,9 @@ export function compactReport(report: Record<string, unknown>): string {
 		const hasEvaluation =
 			!!evaluation && typeof evaluation === "object" && !Array.isArray(evaluation);
 		const hasUpdate = !!update && typeof update === "object" && !Array.isArray(update);
-		if (!hasEvaluation && !hasUpdate) return recommendation;
+		const hasEnrichment =
+			!!evidence.enrichment && typeof evidence.enrichment === "object";
+		if (!hasEvaluation && !hasUpdate && !hasEnrichment) return recommendation;
 
 		const compactedEvidence = { ...evidence };
 		if (hasEvaluation) {
@@ -110,6 +118,21 @@ export function compactReport(report: Record<string, unknown>): string {
 					})
 				: typedEvaluation.configurations;
 			compactedEvidence.configuration_evaluation = { ...typedEvaluation, configurations };
+		}
+		const enrichment = evidence.enrichment as Record<string, unknown> | undefined;
+		if (enrichment && typeof enrichment === "object" && !Array.isArray(enrichment)) {
+			const relationship = enrichment.relationship as Record<string, unknown> | undefined;
+			compactedEvidence.enrichment = relationship
+				? {
+						...enrichment,
+						relationship: {
+							...relationship,
+							paths: Array.isArray(relationship.paths)
+								? relationship.paths.slice(0, 3)
+								: relationship.paths,
+						},
+					}
+				: enrichment;
 		}
 		if (hasUpdate) {
 			const typedUpdate = update as Record<string, unknown>;
@@ -188,6 +211,28 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 						description: "Inventory completeness assumption (default: open)",
 					}),
 				),
+				kev_previous: Type.Optional(
+					Type.String({ description: "Previous frozen KEV catalogue CSV" }),
+				),
+				kev: Type.Optional(Type.String({ description: "Current frozen KEV catalogue CSV" })),
+				epss: Type.Optional(
+					Type.String({ description: "Frozen EPSS score file (CSV or CSV.GZ)" }),
+				),
+				attack_bundle: Type.Optional(
+					Type.String({ description: "ATT&CK STIX bundle" }),
+				),
+				cwe_capec: Type.Optional(
+					Type.String({ description: "Derived CWE to CAPEC mapping table" }),
+				),
+				capec_attack: Type.Optional(
+					Type.String({ description: "Derived CAPEC to ATT&CK mapping table" }),
+				),
+				enrichment_retrieved_at: Type.Optional(
+					Type.String({ description: "Retrieval date recorded for current snapshots" }),
+				),
+				kev_previous_retrieved_at: Type.Optional(
+					Type.String({ description: "Retrieval date recorded for the previous KEV snapshot" }),
+				),
 			},
 			{ additionalProperties: false },
 		),
@@ -209,6 +254,14 @@ export default function taraMaintenance(pi: ExtensionAPI) {
 					changesPath: params.changes_path,
 					outputPath: absoluteOutputPath,
 					inventoryMode: params.inventory_mode,
+					kevPreviousPath: params.kev_previous,
+					kevPath: params.kev,
+					epssPath: params.epss,
+					attackBundlePath: params.attack_bundle,
+					cweCapecPath: params.cwe_capec,
+					capecAttackPath: params.capec_attack,
+					enrichmentRetrievedAt: params.enrichment_retrieved_at,
+					kevPreviousRetrievedAt: params.kev_previous_retrieved_at,
 				};
 				const run = () => runBaseline(paths, ctx.cwd, signal);
 				const result = absoluteOutputPath
