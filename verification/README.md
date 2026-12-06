@@ -413,6 +413,10 @@ The tests read the inputs with `git show 5ed3ae1:<path>`. A CI checkout must
 therefore include the full history (`fetch-depth: 0`). The tests do not use the
 network.
 
+CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
+`main` or `Tara_Verification` changes `verification/` or `shared/`. See
+`.github/workflows/verification.yml`.
+
 ## Known limitations
 
 Reviewer A and evaluation:
