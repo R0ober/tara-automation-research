@@ -8,6 +8,17 @@ version.
 
 ### Added
 
+- KEV and EPSS enrichment loaders with frozen-snapshot provenance, and an
+  opt-in enrichment layer on `evaluate_changes`. Presence of a KEV listing is an
+  annotation; only an `absent -> present` transition with positive applicability
+  and an on-target TARA reference changes a decision.
+- Machine-readable `rationale_class` and a deterministic `priority_order` view,
+  emitted only when enrichment inputs are supplied.
+- NVD `weaknesses` are preserved in converted changes and in the tracked
+  eight-record change set.
+
+### Added
+
 - Deterministic vulnerability and component-change triage baseline.
 - Component-ID and exact-CPE matching against the reference architecture.
 - Existing-CVE detection and related TARA attack-tree evidence.

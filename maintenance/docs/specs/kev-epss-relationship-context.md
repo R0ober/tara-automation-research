@@ -211,7 +211,7 @@ exploitation against this item.
 | Current applicability and reference state | Effect of `absent -> present` |
 | --- | --- |
 | `APPLICABLE` with an on-target TARA reference | `review_required`, rationale class `kev_added` |
-| `APPLICABLE` without an on-target reference | Existing new-CVE rule already yields `review_required`; KEV changes rationale class and priority only |
+| `APPLICABLE` without an on-target reference | Existing new-CVE rule already yields `review_required`; KEV annotates and raises priority, and the decision and its rationale class stay unchanged |
 | `NOT_APPLICABLE`, any reference state | No decision change; annotation only |
 | `UNKNOWN` | No decision change; `unresolved` is preserved, KEV evidence retained |
 | Rejection transition | No decision change; the existing rejection row wins, KEV evidence retained |
@@ -236,7 +236,8 @@ and 2, which are safety guards.
 
 Reports MUST carry a machine-readable `rationale_class` in
 `{kev_added, rejected_reference, unknown_applicability, negative_conflict,
-content_update, new_cve, existing_reference, negative_applicability}`. The
+content_update, new_cve, existing_reference, negative_applicability,
+component_change, component_unchanged}`. The
 free-text rationale remains an explanation and MUST NOT be used for comparison.
 
 ## 8. Evidence contract

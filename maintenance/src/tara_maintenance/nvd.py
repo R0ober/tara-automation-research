@@ -89,6 +89,7 @@ def _convert_cve(cve: JsonObject, source_snapshot: JsonObject) -> JsonObject:
         "last_modified": cve.get("lastModified"),
         "vulnerability_status": cve.get("vulnStatus"),
         "source_snapshot": dict(source_snapshot),
+        "weaknesses": _normalize_weaknesses(cve.get("weaknesses", [])),
     }
     if cve.get("cisaExploitAdd"):
         change["cisa"] = {
@@ -98,6 +99,38 @@ def _convert_cve(cve: JsonObject, source_snapshot: JsonObject) -> JsonObject:
             "vulnerability_name": cve.get("cisaVulnerabilityName"),
         }
     return change
+
+
+def _normalize_weaknesses(weaknesses: object) -> list[JsonObject]:
+    """Flatten NVD weaknesses into sorted, tagged CWE identifiers."""
+
+    if not isinstance(weaknesses, list):
+        raise InputError("NVD weaknesses must be an array")
+    entries: dict[str, str] = {}
+    for weakness in weaknesses:
+        if not isinstance(weakness, dict):
+            raise InputError("NVD weakness entries must be objects")
+        kind = weakness.get("type")
+        if kind not in ("Primary", "Secondary"):
+            raise InputError("NVD weakness type must be Primary or Secondary")
+        descriptions = weakness.get("description", [])
+        if not isinstance(descriptions, list):
+            raise InputError("NVD weakness description must be an array")
+        for description in descriptions:
+            if not isinstance(description, dict):
+                raise InputError("NVD weakness descriptions must be objects")
+            value = description.get("value")
+            if not isinstance(value, str) or not value:
+                continue
+            if value.startswith("NVD-CWE-"):
+                continue
+            if not re.fullmatch(r"CWE-\d+", value):
+                raise InputError(f"NVD weakness {value!r} is not a CWE identifier")
+            if value not in entries or kind == "Primary":
+                entries[value] = kind
+    return [
+        {"id": value, "kind": entries[value]} for value in sorted(entries)
+    ]
 
 
 def _normalize_configurations(configurations: object) -> list[JsonObject]:
