@@ -16,7 +16,10 @@ This subproject checks TARA content for defects:
 Milestone 1 of the defect injector is implemented. It covers system `bbw`,
 scenario `TS-BRK-01`, operators `C1a`, `C1b`, `C3` and `C4`, and the `local`
 policy only. The injector calls no model. The same seed gives byte-identical
-output.
+output. Stage A6a adds operators `C2` (a critical path or treatment decision
+names an object of another scenario), `C5` (a summary value or the critical
+path disagrees with the detailed section) and `C6` (an impact rating differs
+from `expected_sfop_impact`), on every system and scenario.
 
 The rule-based reviewer is implemented. It finds every defect in the current
 dev split and gives no false positives there. It calls no model, so the same
@@ -115,8 +118,9 @@ python -m tara_verification.injection \
   triple applies the edits of three accepted single cases of that system to
   one TARA, on three different objects and over as many scenarios as the
   split has (at most three). The three share no edited path, location or
-  expected violation, and at most one per scenario is a C3 or C4 defect, so
-  each defect's `effect` still holds. It is validated like any case: the new
+  expected violation, and at most one per scenario is a C3, C4 or C5
+  critical-path defect, so each defect's `effect` and expected violations
+  still hold. It is validated like any case: the new
   violations must be the union of the three expected sets. Its label has
   `case_type` `triple` and defects `d1` to `d3`. Each single case is used in
   at most one triple and stays in the dataset as well. The tool warns when

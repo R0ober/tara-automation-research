@@ -14,7 +14,10 @@ C1_OPERATORS = ("C1a", "C1b")
 # C1b matches the malformed references of the old TARA: component and
 # interface fields only (requirement target_component is a component field).
 C1B_KINDS = ("component", "interface")
-OPERATORS = ("C1a", "C1b", "C3", "C4")
+OPERATORS = ("C1a", "C1b", "C2", "C3", "C4", "C5", "C6")
+PATH = "critical_attack_path"
+IMPACTS = "associated_damage_scenario.impact_ratings"
+OVERALL = "overall_impact_rating"
 
 
 @dataclass(frozen=True)
@@ -48,10 +51,16 @@ def enumerate_sites(tara: dict, scenario_ids: list[str], operators: list[str]) -
                 found = _reference_sites(tara, si, rows.get(ts))
                 if op == "C1b":
                     found = [f for f in found if f[3] in C1B_KINDS]
+            elif op == "C2":
+                found = _scope_sites(tara, si, rows.get(ts))
             elif op == "C3":
                 found = _score_sites(tara, si, factors)
-            else:
+            elif op == "C4":
                 found = _band_and_risk_sites(tara, si)
+            elif op == "C5":
+                found = _summary_and_path_sites(tara, si, rows.get(ts))
+            else:
+                found = _impact_sites(tara, si)
             out += [Site(op, ts, obj, field, ptr, kind) for obj, field, ptr, kind in found]
     return out
 
@@ -126,6 +135,49 @@ def _band_and_risk_sites(tara: dict, si: int):
         found.append((ts, "risk_determination.inherent_risk_value",
                       (*sp, "risk_determination", "inherent_risk_value"), None))
     return found
+
+
+def _scope_sites(tara: dict, si: int, row: int | None):
+    """C2: every critical-path entry below the root, and the summary
+    treatment decision. Which IDs a decision names is left to the operator."""
+    s = tara["threat_scenarios_and_attack_trees"][si]
+    tree = s["attack_tree"]
+    tp = ("threat_scenarios_and_attack_trees", si, "attack_tree")
+    found = [(tree["node_id"], PATH, (*tp, PATH, i), None)
+             for i in range(1, len(tree.get(PATH) or []))]
+    if row is not None and isinstance(tara[SUMMARY][row].get("treatment_decision"), str):
+        found.append((s["threat_scenario_id"], f"{SUMMARY}.treatment_decision",
+                      (SUMMARY, row, "treatment_decision"), None))
+    return found
+
+
+SUMMARY_VALUES = ("inherent_impact", "inherent_feasibility", "inherent_risk")
+
+
+def _summary_and_path_sites(tara: dict, si: int, row: int | None):
+    """C5: the inherent values of the summary row that are not null, and the
+    critical attack path of a tree with children."""
+    s = tara["threat_scenarios_and_attack_trees"][si]
+    ts = s["threat_scenario_id"]
+    found = []
+    if row is not None:
+        found += [(ts, f"{SUMMARY}.{f}", (SUMMARY, row, f), None) for f in SUMMARY_VALUES
+                  if tara[SUMMARY][row].get(f) is not None]
+    tree = s["attack_tree"]
+    if isinstance(tree.get(PATH), list) and tree.get("children"):
+        found.append((tree["node_id"], PATH,
+                      ("threat_scenarios_and_attack_trees", si, "attack_tree", PATH), None))
+    return found
+
+
+def _impact_sites(tara: dict, si: int):
+    """C6: the four impact ratings that are not null (not the overall one)."""
+    s = tara["threat_scenarios_and_attack_trees"][si]
+    ratings = s["associated_damage_scenario"].get("impact_ratings") or {}
+    ip = ("threat_scenarios_and_attack_trees", si, "associated_damage_scenario", "impact_ratings")
+    return [(s["threat_scenario_id"], f"{IMPACTS}.{dim}.rating", (*ip, dim, "rating"), None)
+            for dim, entry in ratings.items()
+            if dim != OVERALL and isinstance(entry, dict) and entry.get("rating") is not None]
 
 
 def _node_pointers(root: dict, root_ptr: tuple):

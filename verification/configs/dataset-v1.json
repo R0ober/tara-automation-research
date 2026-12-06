@@ -1,12 +1,14 @@
 {
-  "_comment": "Dataset v1: the dev/test split of ADR 0002 (Proposed), on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Triple counts follow the ADR 0002 quota (4 dev, 8 test), split evenly over the systems. Operators grow with stage A6; the quota sampling of A8 comes later.",
+  "_comment": "Dataset v1: the dev/test split of ADR 0002 (Proposed), on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Triple counts follow the ADR 0002 quota (4 dev, 8 test), split evenly over the systems. Operators grow with stage A6 (C6 only in test, ADR 0002); the quota sampling of A8 comes later.",
   "name": "v1",
   "seed": 295,
   "operators": [
     "C1a",
     "C1b",
+    "C2",
     "C3",
-    "C4"
+    "C4",
+    "C5"
   ],
   "systems": {
     "bbw": {
@@ -43,6 +45,15 @@
           "TS-OTA-03"
         ]
       },
+      "operators": [
+        "C1a",
+        "C1b",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
       "triples": {
         "bbw": 4,
         "ota-adas": 4

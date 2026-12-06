@@ -7,10 +7,11 @@ piece of evidence must still hold. Its defects are numbered d1, d2, d3.
 
 The three defects sit on three different objects, never share an edited
 path, a location or an expected violation, and at most one of them per
-scenario is a score-chain defect (C3, C4), so the effect each one records
-alone still holds together. They come from as many different scenarios as
-the split has, up to three: the ADR 0002 splits hold at most two scenarios
-of a system, so a triple there spreads over both. Each single case is used in at most one
+scenario is a score-chain defect (C3, C4, or a C5 critical path), so the
+effect and the expected violations each one records alone still hold
+together. They come from as many different scenarios as the split has, up
+to three: the ADR 0002 splits hold at most two scenarios of a system, so a
+triple there spreads over both. Each single case is used in at most one
 triple; the singles stay in the dataset as well.
 """
 
@@ -23,6 +24,7 @@ from dataclasses import dataclass, replace
 
 from .load import Inputs, canonical
 from .pointer import from_rfc6901, set_at
+from .sites import PATH
 from .validate import check_case
 from .write import Case, Rejected, case_id_of
 
@@ -44,11 +46,18 @@ def triple_rng(seed: int, split: str, system: str) -> random.Random:
 SCORE_CHAIN = ("C3", "C4")  # operators whose effect depends on the other scores
 
 
+def _score_chain(case: Case) -> bool:
+    """A C3 or C4 defect, or a C5 critical-path defect: whether its R-PATH
+    holds depends on the scores of its tree."""
+    site = case.candidate.site
+    return site.operator in SCORE_CHAIN or (site.operator == "C5" and site.field == PATH)
+
+
 def _compatible(group: list[Case]) -> bool:
     """Three defects that cannot interfere: different objects, no shared
     edited path, no location of one defect among the locations of another,
     no violation expected by two of them, and at most one score-chain defect
-    (C3, C4) per scenario, so each defect's effect (band_changed,
+    (C3, C4, a C5 critical path) per scenario, so each defect's effect (band_changed,
     risk_changed), computed alone, still holds in the triple."""
     defects = [c.candidate.defect for c in group]
     objects = {d.location.object_id for d in defects}
@@ -63,8 +72,7 @@ def _compatible(group: list[Case]) -> bool:
             lb = {b.candidate.defect.location, *b.candidate.defect.accepted_locations}
             if la & lb:
                 return False
-    chain = [c.candidate.site.scenario_id for c in group
-             if c.candidate.site.operator in SCORE_CHAIN]
+    chain = [c.candidate.site.scenario_id for c in group if _score_chain(c)]
     return len(chain) == len(set(chain))
 
 

@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import copy
 import random
 
 from ...contract import Effect, Evidence, Location
+from ..index import iter_nodes
 from ..pointer import get_at
 from ..sites import Site
 from ..validate import Violation
 from .base import (
-    Candidate, Context, Skip, band_of, defect, implied_score, lookup_risk, mutate, scenario_of,
-    stated_score,
+    Candidate, Context, Skip, band_of, defect, implied_score, lowest_paths, lookup_risk, mutate,
+    path_follows, scenario_of, stated_score,
 )
 
 TOTAL = "attack_potential.total_score"
+PATH = "critical_attack_path"
 AGG = "aggregated_attack_potential_score"
 INVALID = object()  # an aggregate that no stated value can match
 OFFSETS = (-3, -2, -1, 1, 2, 3)
@@ -76,9 +79,11 @@ def _total(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
     parent = get_at(ctx.tara, site.pointer[:-4]) if site.pointer[-4] == "children" else None
     mapping = ctx.methodology["feasibility_mapping"]
     band = band_of(current, mapping)
+    tree = scenario_of(ctx, site)["attack_tree"]
     valid = [current + d for d in OFFSETS
              if current + d >= 0 and band_of(current + d, mapping) == band
-             and not _repairs(node, parent, current, current + d)]
+             and not _repairs(node, parent, current, current + d)
+             and _path_after(tree, site.object_id, current + d) is not True]
     if not valid:
         return Skip(site, f"no offset of {current} keeps the {band} band")
     new = rng.choice(valid)
@@ -94,12 +99,35 @@ def _total(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
             != _or_parent_lowest(parent, node, new):
         expected.add(Violation("R-AGG", parent["node_id"], AGG))
         accepted.append(Location(site.scenario_id, parent["node_id"], AGG))
+    if _path_after(tree, site.object_id, new) is False:
+        expected.add(Violation("R-PATH", tree["node_id"], PATH))
+        accepted.append(Location(site.scenario_id, tree["node_id"], PATH))
     factors = ctx.methodology["attack_potential_parameters"]
     d = defect(site, operator="C3", origin="synthetic", edits=edits,
                effect=Effect(band_changed=False, risk_changed=False), accepted=accepted,
                evidence=[Evidence("tara", site.object_id, f"attack_potential.{f}.score",
                                   str(ap[f]["score"])) for f in factors])
     return Candidate(site, mutant, d, frozenset(expected))
+
+
+def _path_after(tree: dict, node_id: str, new: int) -> bool | None:
+    """How the critical path fares if node node_id stated total new: False if
+    it agrees with the lowest paths before and not after (a new R-PATH), True
+    if it disagrees before and agrees after (a repair, never chosen), else
+    None."""
+    path = tree.get(PATH)
+    if not isinstance(path, list) or not tree.get("children"):
+        return None
+    edited = copy.deepcopy(tree)
+    (node,) = [n for n in iter_nodes(edited) if n.get("node_id") == node_id]
+    node["attack_potential"]["total_score"] = new
+    before, after = lowest_paths(tree), lowest_paths(edited)
+    if before is None or after is None:
+        return None
+    ok_before, ok_after = path_follows(path, before), path_follows(path, after)
+    if ok_before != ok_after:
+        return ok_after
+    return None
 
 
 def _and_self(node: dict) -> bool:

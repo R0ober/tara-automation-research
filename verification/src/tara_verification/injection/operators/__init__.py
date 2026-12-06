@@ -8,14 +8,17 @@ reason. Operators never call validate.violations().
 from __future__ import annotations
 
 from ..sites import Site
-from . import c1, c3, c4
+from . import c1, c2, c3, c4, c5, c6
 from .base import Candidate, Context, Skip, make_context, site_rng
 
 APPLY = {
     "C1a": c1.apply_c1a,
     "C1b": c1.apply_c1b,
+    "C2": c2.apply,
     "C3": c3.apply,
     "C4": c4.apply,
+    "C5": c5.apply,
+    "C6": c6.apply,
 }
 
 
