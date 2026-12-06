@@ -20,7 +20,7 @@ from .issues import BaselineIssues, issues_for
 from .match import CaseMatch, finding_key, match_case
 
 Z95 = 1.959963984540054
-DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id")
+DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id", "case_type")
 FINDING_GROUPS = ("category", "scenario_id")  # groups that also get precision
 
 
@@ -164,7 +164,9 @@ def grouped(labels: dict[str, Label], matches: list[CaseMatch]) -> dict:
         acc: dict[str, dict] = defaultdict(lambda: {"defects": 0, "tp": 0, "fp": 0})
         for m in matches:
             for d in labels[m.case_id].defects:
-                value = d.location.scenario_id if g == "scenario_id" else getattr(d, g)
+                value = (d.location.scenario_id if g == "scenario_id"
+                         else labels[m.case_id].case_type if g == "case_type"
+                         else getattr(d, g))
                 acc[value]["defects"] += 1
                 acc[value]["tp"] += int(m.detected[d.defect_id] is not None)
             if g in FINDING_GROUPS:

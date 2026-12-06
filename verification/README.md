@@ -111,6 +111,17 @@ python -m tara_verification.injection \
 - The configuration names each system's input revision as a full commit ID,
   the scenarios of each split, the operators and the seed. A split may
   override the operators and the seed. A scenario may be in one split only.
+- A split may ask for triple cases per system (`"triples": {"bbw": 2}`). A
+  triple applies the edits of three accepted single cases of that system to
+  one TARA, on three different objects and over as many scenarios as the
+  split has (at most three). The three share no edited path, location or
+  expected violation, and at most one per scenario is a C3 or C4 defect, so
+  each defect's `effect` still holds. It is validated like any case: the new
+  violations must be the union of the three expected sets. Its label has
+  `case_type` `triple` and defects `d1` to `d3`. Each single case is used in
+  at most one triple and stays in the dataset as well. The tool warns when
+  it builds fewer triples than asked for. Evaluation groups recall by
+  `case_type` as well.
 - Every case holds its own `item-definition.json` and
   `functional-specification.txt`, so one split can mix systems. Labels of all
   splits go to `labels/`. `rejected.jsonl` rows also name the split and the

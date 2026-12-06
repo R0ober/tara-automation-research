@@ -71,7 +71,8 @@ class Rejected:
 class Case:
     case_id: str
     text: str  # canonical TARA
-    candidate: Candidate | None  # None for the clean case
+    candidate: Candidate | None  # the single defect; None for a clean or triple case
+    triple: tuple | None = None  # the three defects of a triple case (triple.py)
 
 
 def clean_case_id(text: str, split: str) -> str:
@@ -131,13 +132,18 @@ def _rejected(c: Candidate, stage: str, reasons: list[str]) -> Rejected:
 
 
 def build_label(case: Case, inputs: Inputs, split: str, seed: int) -> Label:
-    clean = case.candidate is None
+    clean = case.candidate is None and case.triple is None
+    if case.triple is not None:
+        case_type, defects = "triple", case.triple
+    elif clean:
+        case_type, defects = "clean", ()
+    else:
+        case_type, defects = "single", (case.candidate.defect,)
     label = Label(
         case_id=case.case_id,
         base=Base(system=inputs.system, tag=inputs.rev or "working-tree",
                   tara_sha256=inputs.tara_sha256, item_sha256=inputs.item_sha256),
-        split=split, case_type="clean" if clean else "single", seed=seed,
-        defects=() if clean else (case.candidate.defect,),
+        split=split, case_type=case_type, seed=seed, defects=defects,
     )
     problems = check_label(label)
     if problems:

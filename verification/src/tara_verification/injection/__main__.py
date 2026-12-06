@@ -18,6 +18,7 @@ from .load import (
 )
 from .operators import Skip, apply, make_context
 from .sites import OPERATORS, enumerate_sites
+from .triple import make_triples
 from .validate import check_case
 from .write import (
     Case, DatasetError, Part, Rejected, assign_case_ids, check_case_ids, clean_case,
@@ -37,6 +38,7 @@ class Generated:
     skipped: list[Rejected]
     duplicates: list[Rejected]
     counts: dict[str, dict[str, int]]
+    triples: dict[str, int] | None = None  # triple counts, if triples were requested
 
 
 def load_system(repo: Path, system: str, rev: str | None,
@@ -51,8 +53,10 @@ def load_system(repo: Path, system: str, rev: str | None,
 
 
 def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: int,
-             split: str) -> Generated:
-    """Generate and validate the cases of one system in one split."""
+             split: str, triples: int = 0) -> Generated:
+    """Generate and validate the cases of one system in one split: single
+    cases, then up to `triples` triple cases built from them, then the clean
+    case."""
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -80,8 +84,18 @@ def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: i
         counts[d.operator]["duplicates"] += 1
     for case in cases:
         counts[case.candidate.site.operator]["accepted"] += 1
+    t = make_triples(inputs, cases, triples, seed, split) if triples else None
+    if t is not None:
+        ids = {c.case_id: c.text for c in cases}
+        for c in t.cases:
+            if c.case_id in ids:
+                raise DatasetError(f"case_id collision: {c.case_id} for a triple case; "
+                                   f"increase CASE_ID_LENGTH")
+        cases += t.cases
+        rejected += t.rejected
     clean = clean_case(inputs, cases, split)
-    return Generated([*cases, clean], clean, rejected, skipped, duplicates, counts)
+    return Generated([*cases, clean], clean, rejected, skipped, duplicates, counts,
+                     t.counts if t is not None else None)
 
 
 def input_record(inputs: Inputs, rev: str | None, baseline: str | None) -> dict:
@@ -151,13 +165,16 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     clean_cases = []
     for plan in config.plans:
         inputs, _ = loaded[plan.system]
-        g = generate(inputs, list(plan.scenarios), list(plan.operators), plan.seed, plan.split)
+        g = generate(inputs, list(plan.scenarios), list(plan.operators), plan.seed, plan.split,
+                     plan.triples)
         parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
         splits.setdefault(plan.split, {})[plan.system] = {
             "scenarios": list(plan.scenarios),
             "operators": list(plan.operators),
             "seed": plan.seed,
             "counts": g.counts,
+            "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
+                                     "accepted": 0},
             "cases": len(g.cases),
             "skipped": [s.to_dict() for s in g.skipped],
             "duplicates": [d.to_dict() for d in g.duplicates],
@@ -269,6 +286,12 @@ def main(argv: list[str] | None = None) -> int:
         for split, systems in manifest["splits"].items():
             for system, part in systems.items():
                 _print_counts(f"{split} {system}", part["counts"], part["skipped"])
+                t = part["triples"]
+                if t["requested"]:
+                    print(f"    triples: " + ", ".join(f"{k} {t[k]}" for k in t), file=sys.stderr)
+                if t["accepted"] < t["requested"]:
+                    print(f"warning: {split} {system}: {t['accepted']} of {t['requested']} "
+                          f"triples built; the single cases allow no more", file=sys.stderr)
     else:
         _print_counts(None, manifest["counts"], manifest["skipped"])
     return 0

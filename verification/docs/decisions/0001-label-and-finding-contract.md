@@ -120,6 +120,13 @@ every label before it is written.
   mix systems; a split of one system can keep a single `context/`. The
   injector writes per-case context for every case of a dataset configuration
   (`--config`), and a single `context/` for one system and one split.
+- A triple case (`case_type` `triple`) holds three defects of one system,
+  `d1` to `d3`, each copied from an accepted single case of the same split.
+  The three sit on different objects, share no edited path, location or
+  expected violation, and pass validation together: the new violations are
+  exactly the union of their expected sets. At most one of them per scenario
+  is a C3 or C4 defect, so the `effect` of each, computed alone, also holds
+  in the triple.
 - Every split holds one clean case per system: the canonical baseline TARA,
   unchanged, with `case_type` `clean` and no defects. Evaluation counts its
   findings like those of any case, reports per clean case whether the

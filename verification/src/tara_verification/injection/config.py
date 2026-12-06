@@ -12,8 +12,12 @@
     }
 
 The top-level "seed" and "operators" are required; a split may override
-them. Every system names its input
-revision explicitly, so the same file gives the same dataset after the
+them. A split may also ask for triple cases per system, built from that
+system's single cases in the split (triple.py):
+
+    "dev": {"scenarios": {...}, "triples": {"bbw": 2, "ota-adas": 2}}
+
+Every system names its input revision explicitly, so the same file gives the same dataset after the
 default baseline moves. Keys starting with "_" are comments.
 """
 
@@ -42,6 +46,7 @@ class SplitPlan:
     scenarios: tuple[str, ...]
     operators: tuple[str, ...]
     seed: int
+    triples: int = 0  # triple cases to build from this system's single cases
 
 
 @dataclass(frozen=True)
@@ -134,7 +139,7 @@ def load_config(path: Path) -> DatasetConfig:
             raise ConfigError(f"bad split name {split!r}")
         if not isinstance(spec, dict):
             raise ConfigError(f"splits.{split} must be an object")
-        unknown = set(_keys(spec)) - {"scenarios", "operators", "seed"}
+        unknown = set(_keys(spec)) - {"scenarios", "operators", "seed", "triples"}
         if unknown:
             raise ConfigError(f"splits.{split}: unknown keys {sorted(unknown)}")
         split_ops = _str_list(spec.get("operators", operators), f"splits.{split}.operators")
@@ -145,6 +150,15 @@ def load_config(path: Path) -> DatasetConfig:
         scenarios = spec.get("scenarios")
         if not isinstance(scenarios, dict) or not _keys(scenarios):
             raise ConfigError(f"splits.{split}.scenarios must be a non-empty object")
+        triples = spec.get("triples", {})
+        if not isinstance(triples, dict):
+            raise ConfigError(f"splits.{split}.triples must be an object")
+        for system in _keys(triples):
+            if system not in _keys(scenarios):
+                raise ConfigError(f"splits.{split}.triples: {system!r} has no scenarios here")
+            n = triples[system]
+            if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+                raise ConfigError(f"splits.{split}.triples.{system} must be an integer >= 0")
         for system in _keys(scenarios):
             if system not in revs:
                 raise ConfigError(f"splits.{split}: system {system!r} is not in systems")
@@ -154,7 +168,8 @@ def load_config(path: Path) -> DatasetConfig:
                     raise ConfigError(f"{system} {ts} is in both {seen[(system, ts)]} "
                                       f"and {split}")
                 seen[(system, ts)] = split
-            plans.append(SplitPlan(split, system, tuple(ids), tuple(split_ops), split_seed))
+            plans.append(SplitPlan(split, system, tuple(ids), tuple(split_ops), split_seed,
+                                   triples.get(system, 0)))
     unused = sorted(set(revs) - {p.system for p in plans})
     if unused:
         raise ConfigError(f"systems not used by any split: {unused}")
