@@ -1,6 +1,6 @@
 # 0002: Dev and test split, and the freeze of dataset v1
 
-Status: Proposed
+Status: Accepted
 
 ## The problem
 
