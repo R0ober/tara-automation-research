@@ -1,1 +1,1 @@
-"""TARA reviewers. Each reviewer reads cases and writes findings in the contract format."""
+"""TARA reviewers. They never read labels and write findings in the contract format."""

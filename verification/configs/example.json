@@ -1,0 +1,16 @@
+{
+  "comment": "Template for an OpenAI-compatible endpoint. The model, context size and sampling parameters are a group decision (D4); replace the placeholders. Never put a key in this file: api_key_env names the environment variable that holds it.",
+  "backend": "openai",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "REPLACE-WITH-MODEL-ID",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": null,
+  "max_tokens": 4096,
+  "context_tokens": 32768,
+  "timeout_s": 600,
+  "response_format": "json_schema",
+  "max_retries": 3,
+  "backoff_s": 2.0
+}

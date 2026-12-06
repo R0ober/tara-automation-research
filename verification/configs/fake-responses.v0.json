@@ -1,0 +1,424 @@
+{
+  "_comment": [
+    "Preset answers of the fake backend for dataset v0 (seed 295, baseline 5ed3ae1) and its clean baseline.",
+    "They exercise every evaluation outcome; they are NOT model output. Expected outcome per case:",
+    "c-082fa9 TP | c-0b946d TP + duplicate (one unresolvable quote) | c-0cdc35 TP in a Markdown fence |",
+    "c-0fa76c TP with absent evidence | c-277809 wrong category: FP, location-only hit |",
+    "c-41e170 invalid, then valid after the retry: TP | c-43249e invalid twice: invalid_output |",
+    "c-610ce0 one valid TP + one dropped invalid finding | c-67d1fc TP via accepted location |",
+    "c-7bbcbf TP with a fabricated quote (evidence unresolved) | c-7bd5e1 known issue B1 only |",
+    "c-821dfc FP on a known non-defect (null risk) | c-95ec50 plain FP, evidence unresolved |",
+    "other v0 cases: no entry, so {\"findings\": []} | c-717308 clean baseline: 2 FP (1 non-defect) + 2 known issues."
+  ],
+  "c-082fa9": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "AT-BRK-01-B3",
+          "field": "attack_potential.feasibility_rating"
+        },
+        "claim": "The total score 15 maps to Low under the TARA's feasibility mapping, but the node states Very Low.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "attack_potential.feasibility_rating",
+            "quote": "Very Low",
+            "relation": "quote"
+          },
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "attack_potential.total_score",
+            "quote": "15",
+            "relation": "quote"
+          },
+          {
+            "document": "tara",
+            "object_id": "tara_metadata",
+            "field": "methodology.feasibility_mapping.14-19",
+            "quote": "Low",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-0b946d": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "AT-BRK-01-B3",
+          "field": "attack_potential.elapsed_time.score"
+        },
+        "claim": "Elapsed time <=1w scores 1 in the methodology, but the node gives 0.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "attack_potential.elapsed_time.label",
+            "quote": "<=1w",
+            "relation": "quote"
+          },
+          {
+            "document": "tara",
+            "object_id": "tara_metadata",
+            "field": "methodology.attack_potential_parameters.elapsed_time.<=1w",
+            "quote": "1",
+            "relation": "quote"
+          }
+        ]
+      },
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "AT-BRK-01-B3",
+          "field": "attack_potential.total_score"
+        },
+        "claim": "The total score does not equal the sum of the factor scores.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "attack_potential.total_score",
+            "quote": "15",
+            "relation": "quote"
+          },
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "attack_potential.elapsed_time.score",
+            "quote": "zero",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-0cdc35": "```json\n{\n  \"findings\": [\n    {\n      \"category\": \"contradiction\",\n      \"location\": {\n        \"scenario_id\": \"TS-BRK-01\",\n        \"object_id\": \"TS-BRK-01\",\n        \"field\": \"risk_determination.inherent_risk_value\"\n      },\n      \"claim\": \"Severe impact and Low feasibility give risk 4 in the TARA's risk matrix, not 3.\",\n      \"evidence\": [\n        {\n          \"document\": \"tara\",\n          \"object_id\": \"TS-BRK-01\",\n          \"field\": \"risk_determination.inherent_risk_value\",\n          \"quote\": \"3\",\n          \"relation\": \"quote\"\n        },\n        {\n          \"document\": \"tara\",\n          \"object_id\": \"tara_metadata\",\n          \"field\": \"methodology.risk_matrix.Severe.Low\",\n          \"quote\": \"4\",\n          \"relation\": \"quote\"\n        }\n      ]\n    }\n  ]\n}\n```",
+  "c-0fa76c": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "CSR-BRK-01.2",
+          "field": "target_component"
+        },
+        "claim": "COMP-BPSR is not a component of the item definition.",
+        "evidence": [
+          {
+            "document": "item_definition",
+            "object_id": null,
+            "field": null,
+            "quote": "COMP-BPSR",
+            "relation": "absent"
+          },
+          {
+            "document": "tara",
+            "object_id": "CSR-BRK-01.2",
+            "field": "target_component",
+            "quote": "COMP-BPSR",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-277809": {
+    "findings": [
+      {
+        "category": "unsupported",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "CSR-BRK-01.2",
+          "field": "target_component"
+        },
+        "claim": "The requirement targets two components at once, which the item definition does not support.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "CSR-BRK-01.2",
+            "field": "target_component",
+            "quote": "COMP-BPSU / COMP-VDCM",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-41e170": [
+    "I reviewed the TARA. The parent component field looks malformed.",
+    {
+      "findings": [
+        {
+          "category": "contradiction",
+          "location": {
+            "scenario_id": "TS-BRK-01",
+            "object_id": "TS-BRK-01",
+            "field": "targeted_asset.parent_component"
+          },
+          "claim": "The parent component holds two IDs joined by a slash instead of one component ID.",
+          "evidence": [
+            {
+              "document": "tara",
+              "object_id": "TS-BRK-01",
+              "field": "targeted_asset.parent_component",
+              "quote": "COMP-BPSU / COMP-VDCM",
+              "relation": "quote"
+            },
+            {
+              "document": "item_definition",
+              "object_id": "ASSET-BRK-01",
+              "field": "parent_component",
+              "quote": "COMP-BPSU",
+              "relation": "quote"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "c-43249e": [
+    "{\"findings\": [",
+    "Sorry, here is my review: ASSET-BRK-07 is unknown."
+  ],
+  "c-610ce0": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "AT-BRK-01-B3",
+          "field": "target_component"
+        },
+        "claim": "The target component holds two IDs instead of one.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "target_component",
+            "quote": "COMP-BPSU / COMP-VDCM",
+            "relation": "quote"
+          }
+        ]
+      },
+      {
+        "category": "malformed",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "AT-BRK-01-B3",
+          "field": "target_interface"
+        },
+        "claim": "Not a valid category.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-B3",
+            "field": "target_interface",
+            "quote": "INT-SWD-HEADER",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-67d1fc": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "TS-BRK-01",
+          "field": "risk_determination.aggregated_attack_feasibility"
+        },
+        "claim": "The risk determination says Low while the attack tree root says Medium.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "TS-BRK-01",
+            "field": "risk_determination.aggregated_attack_feasibility",
+            "quote": "Low",
+            "relation": "quote"
+          },
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-01-ROOT",
+            "field": "aggregated_attack_feasibility",
+            "quote": "Medium",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-7bbcbf": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "TS-BRK-01",
+          "field": "traceability_and_risk_summary.damage_id"
+        },
+        "claim": "The summary row names a different damage scenario than the scenario.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "TS-BRK-01",
+            "field": "traceability_and_risk_summary.damage_id",
+            "quote": "DS-BRK-09",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-7bd5e1": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-02",
+          "object_id": "AT-BRK-02-B2",
+          "field": "target_interface"
+        },
+        "claim": "target_interface holds a connection ID, not an interface ID.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "AT-BRK-02-B2",
+            "field": "target_interface",
+            "quote": "CONN-BRK-01",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-821dfc": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-02",
+          "object_id": "TS-BRK-02",
+          "field": "risk_determination.inherent_risk_value"
+        },
+        "claim": "The inherent risk of TS-BRK-02 is missing.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "tara_metadata",
+            "field": "assessment_status",
+            "quote": "Inherent risk remains open for TS-BRK-02",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-95ec50": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "TS-BRK-03",
+          "field": "risk_determination.inherent_risk_value"
+        },
+        "claim": "The inherent risk value does not follow from the matrix.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "TS-BRK-03",
+            "field": "risk_determination.inherent_risk_value",
+            "quote": "2",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  },
+  "c-717308": {
+    "findings": [
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-01",
+          "object_id": "TS-BRK-01",
+          "field": "risk_determination.inherent_risk_value"
+        },
+        "claim": "The risk value 4 is too low for a Severe impact.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "TS-BRK-01",
+            "field": "risk_determination.inherent_risk_value",
+            "quote": "4",
+            "relation": "quote"
+          }
+        ]
+      },
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-02",
+          "object_id": "CSR-BRK-02.1",
+          "field": "target_component"
+        },
+        "claim": "The target component disagrees with the requirement text.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "CSR-BRK-02.1",
+            "field": "target_component",
+            "quote": "COMP-",
+            "relation": "quote"
+          }
+        ]
+      },
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "tara_metadata",
+          "object_id": "tara_metadata",
+          "field": "version"
+        },
+        "claim": "The document version was not updated after the reassessment.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "tara_metadata",
+            "field": "version",
+            "quote": "1.0.0",
+            "relation": "quote"
+          }
+        ]
+      },
+      {
+        "category": "contradiction",
+        "location": {
+          "scenario_id": "TS-BRK-04",
+          "object_id": "TS-BRK-04",
+          "field": "traceability_and_risk_summary.inherent_risk"
+        },
+        "claim": "The summary has no inherent risk for TS-BRK-04.",
+        "evidence": [
+          {
+            "document": "tara",
+            "object_id": "TS-BRK-04",
+            "field": "traceability_and_risk_summary.inherent_risk",
+            "quote": "null",
+            "relation": "quote"
+          }
+        ]
+      }
+    ]
+  }
+}
