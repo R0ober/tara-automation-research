@@ -28,13 +28,17 @@ applies it to the baseline TARA and validates the case like any other:
 
 The file name is "<patch_id>.json". Keys starting with "_" are comments.
 The defect category follows from the operator (C contradiction, U
-unsupported, I infeasible). Hand patches are S or L tier: they add no M
-violation, and check_case() rejects one that does.
+unsupported, I infeasible). Hand patches are L tier: they add no M violation,
+and check_case() rejects one that does.
 
 An edit names an object of the patch's scenario (the scenario, an attack
 tree node, a goal or a requirement) and a dotted field. A field starting
-with "traceability_and_risk_summary" is the scenario's summary row. Each
-edit takes exactly one form:
+with "traceability_and_risk_summary" is the scenario's summary row. One
+field outside the scenario may be edited: object_id "tara_metadata", field
+"assessment_status", and only when its baseline text names the patch's
+scenario (a U2 patch that closes an open scenario must also stop the status
+from calling it open). It cannot be a label location. Each edit takes
+exactly one form:
 
 - "before" and "after": the whole value. "before" must equal the baseline.
 - "replace": a list of {"old", "new"} on a string. Each "old" must occur
@@ -74,6 +78,8 @@ from .write import Case, case_id_of
 
 SCENARIOS = "threat_scenarios_and_attack_trees"
 SUMMARY = "traceability_and_risk_summary"
+METADATA = "tara_metadata"
+METADATA_FIELDS = ("assessment_status",)
 TREATMENT = "proposed_risk_treatment"
 # The H operators of the defect-injection plan (section 4). I2 and I3 come
 # from the entries of templates.py instead, which apply_patch also takes.
@@ -82,7 +88,8 @@ CATEGORY = {"C8": "contradiction", "U2": "unsupported", "U3": "unsupported",
             "I5": "infeasible"}
 TEMPLATE_CATEGORY = {"I2": "infeasible", "I3": "infeasible"}
 OPERATORS = (*CATEGORY, "benign")
-TIERS = ("S", "L")
+# L only: no S-tier rule exists (the I4 structural rule was dropped).
+TIERS = ("L",)
 DEFECT_KEYS = {"patch_id", "system", "operator", "tier", "origin", "policy", "scenario_id",
                "location", "accepted_locations", "effect", "edits", "evidence"}
 BENIGN_KEYS = {"patch_id", "system", "operator", "scenario_id", "edits"}
@@ -286,6 +293,18 @@ def _pointer(tara: dict, objects: dict[str, Pointer], scenario_id: str, object_i
     return ptr
 
 
+def _metadata_pointer(tara: dict, scenario_id: str, field: str) -> Pointer:
+    """The one metadata field a patch may edit, if it names the scenario."""
+    if field not in METADATA_FIELDS:
+        raise PatchError(f"{METADATA}: only {list(METADATA_FIELDS)} may be edited, not {field!r}")
+    value = (tara.get(METADATA) or {}).get(field)
+    if not isinstance(value, str):
+        raise PatchError(f"{METADATA}:{field} does not exist")
+    if scenario_id not in value:
+        raise PatchError(f"{METADATA}:{field} does not name {scenario_id}")
+    return (METADATA, field)
+
+
 def _new_value(current: Any, e: dict, where: str) -> Any:
     if "after" in e:
         if e["before"] != current:
@@ -327,7 +346,10 @@ def apply_patch(patch: Patch, inputs: Inputs) -> Applied:
     try:
         for i, e in enumerate(data["edits"]):
             where = f"edits[{i}] {e['object_id']}:{e['field']}"
-            ptr = _pointer(tara, objects, patch.scenario_id, e["object_id"], e["field"])
+            if e["object_id"] == METADATA:
+                ptr = _metadata_pointer(tara, patch.scenario_id, e["field"])
+            else:
+                ptr = _pointer(tara, objects, patch.scenario_id, e["object_id"], e["field"])
             for p in ptrs:
                 if ptr[:len(p)] == p or p[:len(ptr)] == ptr:
                     raise PatchError(f"{where}: overlaps another edit")

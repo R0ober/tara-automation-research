@@ -107,6 +107,7 @@ def test_bad_quota(tmp_path, quota):
 
 def test_without_a_quota_nothing_is_sampled(tmp_path, repo):
     data = json.loads(V1.read_text())
+    data.pop("patches", None)
     for split in data["splits"].values():
         split.pop("quota")
     data["operators"] = ["C4"]

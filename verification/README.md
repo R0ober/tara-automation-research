@@ -259,15 +259,27 @@ those operators; on other inputs the run stops.
 A configuration may name a directory of hand-written patches with a
 top-level `"patches"`, relative to the repository root. A patch is a JSON
 file `<patch_id>.json` for one of the operators `C8`, `U2` to `U5`, `I4` and
-`I5` (S or L tier), or a wording-only benign case (`"operator": "benign"`).
+`I5` (L tier), or a wording-only benign case (`"operator": "benign"`).
 The module docstring of `patches.py` gives the format; the files in
-`tests/fixtures/patches/` are examples. Each edit names an object of the
+`tests/fixtures/patches/` are examples.
+
+The patches in `verification/patches/` were drafted by Claude Sonnet,
+reviewed by a second model (Claude Opus) and checked by the author against
+the quoted evidence. The author is not a TARA expert. Each file has a
+`_why` comment that states the defect and its proof in plain words. Because
+a model wrote the defect text, a model reviewer may find these defects more
+easily than defects written by a person; report patch cases apart from
+generated ones. Each edit names an object of the
 patch's scenario and a field, and either replaces the whole value (with the
 baseline value as `before`), replaces or deletes sentences of a text, or
 inserts an item into a list.
 
 - The label `location` must be a field that an edit changes, in the
   patch's scenario. Accepted locations must exist in their scenario.
+- The only field outside the scenario that a patch may edit is
+  `tara_metadata.assessment_status`, and only when its baseline text names
+  the patch's scenario. A `U2` patch that closes an open scenario uses it,
+  so the status no longer calls the scenario open. It is never a location.
 - A patch goes to the split that holds its scenario. In a split with a
   quota it takes its operator's turn after the configured operators; a
   benign patch competes for the benign places after the generated benign
