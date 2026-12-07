@@ -174,3 +174,30 @@ a bundle with only those cases under a run ID with a suffix (for example
 `-r1`) and submit it again. The job does not pass `--resume`. When resuming
 locally, the reviewer keeps cases with status `ok` and refuses a different
 model file, image, prompt, config or input.
+
+## Cross-check annotators
+
+`annotate/` runs one cross-check annotator, Qwen2.5-14B-Instruct or
+Mistral-Small-3.2-24B-Instruct-2506, in one Slurm job. It serves the model
+with the same llama.cpp image and settings as reviewer A and runs
+`python -m tara_verification.crosscheck annotate` on the blind bundle.
+
+| File | Role |
+|---|---|
+| `prepare-annotators/job.yaml` | downloads both models once, about 23 GB, and checks their SHA-256 |
+| `annotate/annotators.json` | repository, revision, files and SHA-256 of each model, and its config |
+| `annotate/stage_annotate.py` | builds `verification/build/minerva-annotate-input/` |
+| `annotate/job.yaml` | submits on one L4 |
+| `annotate/job-l40s.yaml` | submits on one L40S, if a model does not fit on an L4 |
+| `annotate/annotate.sh` | the job body; staging copies it into the bundle |
+
+Stage the blind bundle of `crosscheck export` with `--bundle`. Before the
+cross-check cases exist, a smoke run stages a few dev cases with
+`--dataset` and `--cases`; follow
+[annotators-smoke-run.md](annotators-smoke-run.md). `--kv-q8` adds an 8-bit
+KV cache with flash attention (`-fa on -ctk q8_0 -ctv q8_0`) to fit a model
+on an L4.
+
+The bundle check of `stage.py` also runs here, and refuses a patch file as
+well. The run record has `"reviewer": "annotator"`. Fetch `output/` as in
+step 4 and pass the run directories to `crosscheck compare` on your laptop.

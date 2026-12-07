@@ -40,8 +40,8 @@ not run on v1. Reviewer B and the hybrid reviewer are not started.
 
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the
-labels. It has only been run with the `fake` backend; no Minerva job for the
-two annotator models exists yet.
+labels. It has only been run with the `fake` backend. The Minerva jobs for
+the two annotator models (`experiments/minerva/annotate/`) have not run yet.
 
 ## Implementation
 
@@ -567,6 +567,9 @@ directory, for example `datasets/v1`.
    also by `--resume`; an invalid answer is kept. The run record has
    `"reviewer": "annotator"`, and evaluation refuses such a run.
 
+   On Minerva, a job serves the model and runs this step; see
+   [Cross-check annotators](experiments/minerva/README.md#cross-check-annotators).
+
 3. Compare both runs with the labels:
 
    ```bash
@@ -672,15 +675,14 @@ CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
 
 Reviewer A and evaluation:
 
-- Context size: one v0 case is about 77,000 characters (item definition
-  28k, specification 20k, TARA 29k), about 23,700 estimated tokens with the
-  prompt. The Minerva `llama.cpp` setup of `maintenance/` defaults to a
-  16,384-token context, so every case would fail the context check. A real
-  run needs a larger context (decision D4). Documents are never truncated.
-- Minerva has no shared model server. `maintenance/experiments/minerva/job.sh`
-  starts `llama serve` on a random local port inside the Slurm job, so a
-  reviewer run must run in the same job. No job script for the reviewer exists
-  yet.
+- Context size: the largest BBW case is about 77,000 characters (item
+  definition 28k, specification 20k, TARA 29k), about 23,700 tokens with the
+  prompt. The Minerva jobs serve a 32,768-token context and keep 4,096 for
+  the output, so the margin is about 5,000 tokens. Documents are never
+  truncated; a case that does not fit is refused.
+- Minerva has no shared model server. The jobs in `experiments/minerva/`
+  start `llama-server` inside the Slurm job and run the reviewer or the
+  annotator in the same job.
 - The token estimate (characters / 3.5) is rough. The `fake` backend reports
   estimated token counts and zero latency.
 - Dataset v0 has only `contradiction` defects in one scenario, so recall for
@@ -732,8 +734,9 @@ Cross-check:
 
 - The annotators are two LLMs and there is one human author. The report
   must say so.
-- No Minerva job serves the two annotator models yet; `annotate` needs a
-  running server.
+- The annotator jobs in `experiments/minerva/annotate/` have not run on
+  Minerva yet. Whether Mistral fits on an L4 with a 32k context is not known
+  ([smoke-run checklist](experiments/minerva/annotators-smoke-run.md)).
 - The annotator prompt starts as a copy of the reviewer A prompt. It is a
   separate file so that tuning reviewer A on dev does not change it.
 - Each in-scope case may hold one defect. A case with an S- or L-tier

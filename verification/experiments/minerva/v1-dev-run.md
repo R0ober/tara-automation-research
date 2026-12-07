@@ -39,7 +39,7 @@ labels; `stage.py` deletes a bundle that holds a label file.
 
    ```bash
    git fetch origin
-   git checkout verification/injector
+   git checkout verification/minerva-runs
    git pull
    python3 -m venv verification/.venv
    verification/.venv/bin/pip install -e 'verification[dev]'
@@ -98,7 +98,8 @@ read its log in the remote run directory that `submit.py` printed:
 ssh minerva tail -3 REMOTE_RUN_DIR/slurm.log
 ```
 
-`REMOTE_RUN_DIR` is that directory. The last line must be
+`REMOTE_RUN_DIR` is that directory: the path after `minerva:` in the
+`Remote run directory:` line. The last line must be
 `Gemma 3 27B weights and CUDA image ready in ...`.
 
 ## 3. Smoke run: two cases
