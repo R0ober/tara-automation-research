@@ -41,7 +41,7 @@ Pipeline (`src/tara_verification/injection/`):
 | 2 | `index.py` | Build ID indexes by kind |
 | 3 | `sites.py` | Enumerate injectable sites |
 | 4 | `operators/` | Make one edit per site and the label, with hand-written expected violations |
-| 5 | `validate.py` | Recompute independently and accept only the expected new violations |
+| 5 | `validate.py` | Recompute independently. An M case must add exactly the expected new violations, an S or L case none. Evidence must match by the ADR 0001 rules |
 | 6 | `write.py` | Write cases, labels, `rejected.jsonl` and `manifest.json` |
 
 - `known_issues.py` lists the known issues (B1–B9) of each pinned baseline.
