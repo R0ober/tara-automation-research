@@ -58,3 +58,12 @@ ATTACK_TREE_INSTRUCTIONS = (
     "Submit only the complete tree for this scenario: the first valid ReviewTree is saved as "
     "your final answer, so never submit a test or partial tree."
 )
+
+# --- Stage 4 Mitigations and Treatment ------------------------------------------
+
+STAGE_4_MITIGATION_INSTRUCTIONS = (
+    "You are an expert automotive cybersecurity engineer specializing in ISO/SAE 21434 compliance. "
+    "Analyze the given threat scenario and its attack tree path, then propose appropriate risk "
+    "treatment decisions, cybersecurity goals (CG-), and technical requirements (CSR-). "
+    "Return the response using the required JSON schema."
+)
