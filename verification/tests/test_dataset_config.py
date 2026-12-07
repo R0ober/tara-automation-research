@@ -202,12 +202,6 @@ def test_cli_bad_config(tmp_path, repo, capsys):
 
 # --- consumers ------------------------------------------------------------------
 
-def test_selfcheck_reads_config_manifest(small):
-    from tara_verification.selfcheck import load_known
-    out, _ = small
-    assert load_known(out) == set()
-
-
 def test_minerva_stages_a_config_dataset(tmp_path, small):
     out, _ = small
     path = Path(__file__).resolve().parents[1] / "experiments" / "minerva" / "stage.py"

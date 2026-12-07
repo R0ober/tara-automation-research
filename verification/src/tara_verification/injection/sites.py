@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .stated import stated_phrase
+from .validate import is_missing_rationale
 
 SUMMARY = "traceability_and_risk_summary"
 C1_OPERATORS = ("C1a", "C1b")
@@ -259,7 +260,8 @@ def _endpoint_sites(tara: dict, si: int):
 
 
 def _written(x) -> bool:
-    return isinstance(x, str) and bool(x.strip())
+    """A real rationale, so that U1 has something to remove."""
+    return not is_missing_rationale(x)
 
 
 def _node_pointers(root: dict, root_ptr: tuple):

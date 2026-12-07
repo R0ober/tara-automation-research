@@ -15,7 +15,8 @@ from tara_verification.injection.sites import IMPACTS, OVERALL, PATH, enumerate_
 from tara_verification.injection.validate import Violation, changed_pointers, check_case, violations
 from tara_verification.review.rules.case import Case as ReviewCase
 from tara_verification.review.rules.engine import review
-from tara_verification.selfcheck import matches
+
+from review_fixtures import matches
 
 OPS = ["C2", "C5", "C6"]
 SEED = 295

@@ -64,7 +64,9 @@ TRACE_RE = re.compile(
 # BBW writes "Low (Min Attack Potential = 15)"; OTA/ADAS writes only "High".
 _SUMMARY_FEASIBILITY_RE = re.compile(
     r"^(?P<band>[^()]+?)(?: \(Min Attack Potential = (?P<score>-?\d+)\))?$")
-_PLACEHOLDERS = {"", "tbd", "n/a", "-"}
+# A rationale is missing when it is not a string or, trimmed and in lower case,
+# one of these words (ADR 0001). Written apart from the rule reviewer's list.
+_NO_RATIONALE = frozenset({"", "tbd", "n/a", "na", "-", "--", "none", "null"})
 _NO_MEASURE = {"retain", "accept"}
 TREATMENT = "proposed_risk_treatment"
 # Residual field -> the inherent value a Retain or Accept decision may repeat.
@@ -267,15 +269,17 @@ def violations(tara: dict, item: dict) -> set[Violation]:
     return out
 
 
-def _blank(x: Any) -> bool:
-    return not isinstance(x, str) or x.strip().lower() in _PLACEHOLDERS
+def is_missing_rationale(x: Any) -> bool:
+    """Not a string, or, trimmed and in lower case, a word of _NO_RATIONALE."""
+    return not isinstance(x, str) or x.strip().lower() in _NO_RATIONALE
+
 
 
 def _check_justifications(ts: str, damage: dict, out: set[Violation]) -> None:
     for dim, entry in (damage.get("impact_ratings") or {}).items():
         if dim == OVERALL or not isinstance(entry, dict) or entry.get("rating") is None:
             continue
-        if _blank(entry.get("justification")):
+        if is_missing_rationale(entry.get("justification")):
             out.add(Violation("R-RATIONALE", ts,
                               f"associated_damage_scenario.impact_ratings.{dim}.justification"))
 
@@ -283,7 +287,7 @@ def _check_justifications(ts: str, damage: dict, out: set[Violation]) -> None:
 def _check_scoring_basis(n: dict, out: set[Violation]) -> None:
     ap = n.get("attack_potential")
     if isinstance(ap, dict) and ap.get("total_score") is not None \
-            and _blank(n.get("scoring_basis")):
+            and is_missing_rationale(n.get("scoring_basis")):
         out.add(Violation("R-RATIONALE", n.get("node_id"), "scoring_basis"))
 
 

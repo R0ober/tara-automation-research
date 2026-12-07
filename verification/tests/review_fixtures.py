@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from tara_verification.evaluation.match import locations
+
 ITEM = {
     "item_definition": {"item_id": "ITEM-1", "name": "Demo item"},
     "components": [{"component_id": "COMP-A", "name": "Alpha  unit",
@@ -52,3 +54,11 @@ def finding(object_id="AT-1-B1", field="target_component", category="contradicti
             "claim": "Something is wrong.",
             "evidence": evidence or [{"document": "tara", "object_id": object_id,
                                       "field": field, "quote": "COMP-B", "relation": "quote"}]}
+
+
+def matches(finding, defect) -> bool:
+    """The evaluation's main match rule for one finding and one defect:
+    category, scenario_id and object_id (ADR 0001)."""
+    loc = finding.location
+    return (finding.category == defect.category
+            and (loc.scenario_id, loc.object_id) in locations(defect))

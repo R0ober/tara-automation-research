@@ -33,9 +33,10 @@ L-tier `C7` defects, as expected: no structural rule can see them. It calls no m
 input gives byte-identical findings.
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
-examples) and the evaluation are implemented. They have only been run with
-the `fake` backend; no real model has been evaluated yet. Reviewer B and the
-hybrid reviewer are not started.
+examples) and the evaluation are implemented. Reviewer A has had one real
+run, Gemma 3 27B on the older v0 dev split
+([experiment record](docs/experiments/2026-12-06-gemma3-27b-v0.md)); it has
+not run on v1. Reviewer B and the hybrid reviewer are not started.
 
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the
@@ -103,14 +104,11 @@ import `evaluation/` or `injection/`.
     section, and a critical attack path that follows the lowest score.
   - Rationale: a justification for every rated impact, a `scoring_basis`
     for every scored attack step, and no residual risk or feasibility before
-    a measure is verified.
+    a measure is verified. An empty text or a placeholder such as `TBD`
+    counts as missing (the word list of ADR 0001).
 - `src/tara_verification/review/layout.py` says where a reviewer finds the
   context of a case. Both reviewers use it, so they always read the same
   files.
-- `src/tara_verification/selfcheck.py` scores a reviewer run against the
-  labels of one split, with the matching rules of ADR 0001. It is a
-  self-check for reviewer development, not the project evaluation. It is
-  outside `review/` because it reads labels.
 
 ## Setup
 
@@ -353,37 +351,6 @@ B1. The evidence is shortened here:
 ```text
 {"category": "contradiction", "location": {"scenario_id": "TS-BRK-02", "object_id": "AT-BRK-02-B2", "field": "target_interface"}, "claim": "target_interface must hold an interface ID, but CONN-BRK-01 is a connection.", "evidence": [...]}
 ```
-
-## Score the findings on a split
-
-Run from the repository root:
-
-```bash
-python -m tara_verification.selfcheck --dataset verification/datasets/v0 \
-  --split dev --run verification/runs/rules-v0-dev
-```
-
-The command prints recall and false positives per operator:
-
-```text
-operator  cases  detected  recall  false positives
-C1a       9      9         100%    0
-C1b       4      4         100%    0
-C3        6      6         100%    0
-C4        4      4         100%    0
-clean     1      0         -       0
-```
-
-The `clean` row is the clean case. It has no defect, so it has no recall.
-
-- A finding detects a defect when its category, `scenario_id` and `object_id`
-  match the label location or one of its accepted locations.
-- A finding that matches no defect is a false positive. A finding on a known
-  baseline violation, listed in `manifest.json`, is not.
-- The command stops with an error if a case of the split has no
-  `findings.json`.
-- [Evaluation](#evaluation) reads the same run and reports more. This command
-  will be removed.
 
 ## LLM reviewer A
 
@@ -741,6 +708,9 @@ Injector:
   contains an unintended L-tier defect. Whether a hand-written patch really
   holds the defect its label names is up to the author and the cross-check.
 
+- A rationale counts as missing only when it is empty or a word of the
+  fixed list in ADR 0001, such as `TBD`. Text such as "To be determined
+  later" passes both the validator and the rule-based reviewer.
 - The rule-based reviewer treats a null value as "not assessed" and never
   reports it. It checks only OR gates, because the methodology describes the
   AND rule only in words.

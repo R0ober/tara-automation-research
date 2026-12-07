@@ -110,12 +110,19 @@ every label before it is written.
     | C5 on `summary.inherent_impact`, `summary.inherent_feasibility` (the band) or `summary.inherent_risk` | `R-SUMMARY` on the edited summary field |
     | C5 on `critical_attack_path` (another root-to-leaf path that does not take a lowest-scored child at every OR node, or any path of a tree with no scored step) | `R-PATH (ROOT, critical_attack_path)` |
     | C6 on `associated_damage_scenario.impact_ratings.<dimension>.rating` (the highest of the four stays the same) | `R-SFOP (TS, associated_damage_scenario.impact_ratings.<dimension>.rating)` |
-    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""`) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
-    | U1 on `scoring_basis` of a scored attack step (set to `""`) | `R-RATIONALE (node, scoring_basis)` |
+    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""` or a placeholder) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
+    | U1 on `scoring_basis` of a scored attack step (set to `""` or a placeholder) | `R-RATIONALE (node, scoring_basis)` |
     | U6 residual feasibility: `proposed_risk_treatment.target_residual_feasibility` and `summary.residual_feasibility` set to the same band | `R-RESIDUAL` on both fields |
     | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
     | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
     | C7 on `attack_potential.<factor>.label`, propagated (L tier) | none |
+
+  A rationale (an impact `justification` or a `scoring_basis`) is missing
+  when it is absent, not a string, or, trimmed and in lower case, one of
+  `""`, `tbd`, `n/a`, `na`, `-`, `--`, `none` and `null`. U1 writes `""` or
+  one of these words. Longer text, such as "To be determined later", counts
+  as a rationale. The validator and the rule reviewer each implement this
+  list.
 
   C1b does not apply to asset, damage or connection fields. Baseline
   violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They

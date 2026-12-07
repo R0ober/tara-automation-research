@@ -9,6 +9,9 @@ Labels never leave your laptop. The upload bundle holds the reviewer code, the
 dev split context and cases (the clean case among them) and the model config.
 Scoring happens locally.
 
+For the first run on v1 dev, follow the checklist in
+[v1-dev-run.md](v1-dev-run.md).
+
 Set up SSH and the launcher first: see
 [infrastructure/minerva/README.md](../../../infrastructure/minerva/README.md).
 All commands below run from the repository root.
