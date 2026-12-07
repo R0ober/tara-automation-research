@@ -32,8 +32,12 @@ already exist.
 
 ```bash
 python verification/experiments/minerva/stage.py \
-  --run-id gemma3-27b-smoke-1 --cases c-0b946d
+  --run-id gemma3-27b-v1-smoke-1 --cases CASE_IDS
 ```
+
+`CASE_IDS` is a comma-separated list of dev case IDs. For a first smoke run,
+take one or two cases including the largest: its prompt is closest to the
+context limit. Leave out `--cases` for a full run.
 
 | Option | Meaning |
 |---|---|
@@ -41,6 +45,7 @@ python verification/experiments/minerva/stage.py \
 | `--cases` | comma-separated dev case IDs; default all |
 | `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
+| `--dataset` | dataset directory; default `verification/datasets/v1` (generate it first, see the [verification README](../../README.md#generate-a-defect-dataset)) |
 
 The bundle is written to `verification/build/minerva-input/` (not committed):
 
@@ -69,9 +74,10 @@ ssh minerva 'squeue --me'
 Keep the remote run directory and job ID that the launcher prints.
 
 The job asks for one L40S (`--partition=long --gres=gpu:L40s:1`, 4 CPUs,
-32 GB RAM). Its time limit is `01:00:00`, which is enough for a few cases.
-For a full run, change `#SBATCH --time` in `job.sh` before you submit (keep
-50% headroom). The `short` partition stops jobs at 30 minutes, so use `long`.
+32 GB RAM). Its time limit is `02:00:00`, a first guess for the 38 v1 dev
+cases. After the first full run, set `#SBATCH --time` in `job.sh` from its
+`timing.json`, with 50% headroom. The `short` partition stops jobs at 30
+minutes, so use `long`.
 
 `llama-server` runs with these settings:
 
@@ -92,9 +98,9 @@ passes it to the reviewer with `--base-url`.
 
 ```bash
 run='minerva:/data/users/<cid>/tara-demo/run-...'   # printed by submit.py
-mkdir -p verification/runs/minerva/gemma3-27b-smoke-1
-scp -r "$run/output" verification/runs/minerva/gemma3-27b-smoke-1/
-scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
+mkdir -p verification/runs/minerva/gemma3-27b-v1-smoke-1
+scp -r "$run/output" verification/runs/minerva/gemma3-27b-v1-smoke-1/
+scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-v1-smoke-1/
 ```
 
 Keep the job's layout; do not flatten it. The reviewer run records then sit
@@ -132,7 +138,7 @@ suspected truncation or a `ContextExceededError`.
 
 ```bash
 python -m tara_verification.evaluation \
-  --labels verification/datasets/v0/labels \
+  --labels verification/datasets/v1/labels \
   --run verification/runs/minerva/<run_id>/output/runs/<run_id> \
   --out verification/runs/minerva/<run_id>/eval
 ```

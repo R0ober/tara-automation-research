@@ -1,7 +1,7 @@
 """Build the Minerva upload bundle for an LLM reviewer A run.
 
-    python verification/experiments/minerva/stage.py --run-id gemma3-27b-smoke-1 \
-        --cases c-0b946d [--with-clean]
+    python verification/experiments/minerva/stage.py --run-id gemma3-27b-v1-smoke-1 \
+        --cases CASE_IDS [--dataset DIR] [--with-clean]
 
 Writes verification/build/minerva-input/:
 
@@ -33,7 +33,7 @@ from pathlib import Path
 
 VERIFICATION = Path(__file__).resolve().parents[2]
 REPO = VERIFICATION.parent
-DEFAULT_DATASET = VERIFICATION / "datasets" / "v0"
+DEFAULT_DATASET = VERIFICATION / "datasets" / "v1"
 DEFAULT_OUT = VERIFICATION / "build" / "minerva-input"
 DEFAULT_CONFIG = VERIFICATION / "configs" / "minerva-gemma3-27b.json"
 PACKAGE = VERIFICATION / "src" / "tara_verification"
