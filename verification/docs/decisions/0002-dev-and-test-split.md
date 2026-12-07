@@ -50,7 +50,11 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   | dev | 16 | 12 | 12 | 4 | 8 |
   | test | 32 | 24 | 24 | 8 | 16 |
 
-  With too few valid cases of a kind, the quota goes down. Near-duplicate
+  With too few valid cases of a kind, the quota goes down. Dataset v1 sets
+  the I quota to the infeasible cases the baseline supports: 8 in dev and
+  10 in test. The generated I1 cases, the I2 and I3 template entries and the
+  hand patches give no more, because few attack steps have a stated
+  condition or excluded path to break. Near-duplicate
   cases never fill it. A near-duplicate is a second case of the same
   operator on the same field of the same scenario, at another step or row;
   for C7, a second case on the same attack step.
@@ -63,7 +67,9 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   test scenarios. The test split measures unseen defects in seen documents,
   not review of an unseen system.
 - With 24 cases of a kind, one miss moves recall by about 4 percentage points,
-  so reports give confidence intervals.
+  so reports give confidence intervals. With 10 I cases in test, one miss
+  moves the I recall by 10 points, so I recall is reported only with its
+  interval.
 - A split holds cases of both systems, so the dataset uses per-case context
   (ADR 0001, dataset layout), and one clean case per system, which gives the
   baseline findings of that system.
