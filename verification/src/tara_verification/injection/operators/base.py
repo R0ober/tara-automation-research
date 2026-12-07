@@ -84,14 +84,28 @@ def mutate(tara: dict, changes: list[tuple[tuple, Any]]) -> tuple[dict, tuple[Ed
 
 def defect(site: Site, *, operator: str, origin: str, edits: tuple[Edit, ...],
            evidence: list[Evidence], effect: Effect,
-           accepted: list[Location] = ()) -> Defect:
+           accepted: list[Location] = (), category: str = "contradiction",
+           tier: str = "M", policy: str = "local") -> Defect:
+    """The label defect of a site. category, tier and policy default to the
+    milestone 1 values; later operators pass their own."""
     return Defect(
-        defect_id="d1", category="contradiction", operator=operator, tier="M",
-        origin=origin, policy="local",
+        defect_id="d1", category=category, operator=operator, tier=tier,
+        origin=origin, policy=policy,
         location=Location(site.scenario_id, site.object_id, site.field),
         accepted_locations=tuple(accepted), evidence=tuple(evidence), effect=effect,
         edits=edits,
     )
+
+
+def stated_score(node: dict) -> int | None:
+    """The score a parent aggregates for this child, as stated in the TARA:
+    its own total if it is scored, else its aggregate if it has children."""
+    ap = node.get("attack_potential")
+    if isinstance(ap, dict):
+        return ap.get("total_score")
+    if node.get("children"):
+        return node.get("aggregated_attack_potential_score")
+    return None
 
 
 def scenario_of(ctx: Context, site: Site) -> dict:
@@ -138,21 +152,37 @@ def lookup_risk(matrix: dict, impact: str | None, band: str | None) -> int | Non
     return row.get(band) if isinstance(row, dict) else None
 
 
-def implied_score(node: dict, leaf_id: str, new_total: int) -> int | None:
-    """Node score if leaf_id had total new_total. OR takes the lowest child.
+def implied_score(root: dict, leaf_id: str, new_total: int) -> int | None:
+    """The root aggregate, which risk_determination reads, if node leaf_id had
+    total new_total, by the rules of validate._check_aggregation.
 
-    An AND node keeps its stated aggregate, because the methodology scores
-    the complete path once and a child total does not determine it.
+    OR takes the lowest score of its children. An AND node with its own
+    attack potential states that total; without one it keeps its stated
+    aggregate, because the methodology scores the complete path once and a
+    child total does not determine it. A child counts with its own total if
+    it is scored, so a change stops at the first scored node above the edit.
     """
-    if node.get("node_id") == leaf_id:
+    if root.get("node_id") == leaf_id:
         return new_total
-    ap = node.get("attack_potential")
+    children = root.get("children") or []
+    if not children:
+        return stated_score(root)
+    if root.get("gate") == "OR":
+        scores = [x for x in (_child_score(c, leaf_id, new_total) for c in children)
+                  if x is not None]
+        return min(scores) if scores else None
+    ap = root.get("attack_potential")
     if isinstance(ap, dict):
         return ap.get("total_score")
-    children = node.get("children") or []
-    if not children:
-        return None
-    if node.get("gate") != "OR":
-        return node.get("aggregated_attack_potential_score")
-    scores = [s for s in (implied_score(c, leaf_id, new_total) for c in children) if s is not None]
-    return min(scores) if scores else None
+    return root.get("aggregated_attack_potential_score")
+
+
+def _child_score(node: dict, leaf_id: str, new_total: int) -> int | None:
+    """The score a parent aggregates for node after the edit."""
+    if node.get("node_id") == leaf_id:
+        return new_total
+    if isinstance(node.get("attack_potential"), dict):
+        return node["attack_potential"].get("total_score")
+    if node.get("children"):
+        return implied_score(node, leaf_id, new_total)
+    return None

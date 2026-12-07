@@ -78,6 +78,7 @@ every label before it is written.
     | C3 factor score | band of the new total differs from the stated band | matrix value for the implied root band differs from the stated risk |
     | C3 total score | false (the offset keeps the band) | false |
     | C4 leaf band | true | false (a leaf band is not an input of the risk lookup) |
+    | C4 inner-node band (`aggregated_attack_feasibility` below the root) | true | false |
     | C4 root band, `risk_determination` band | true | matrix value for the new band differs from the stated risk |
     | C4 risk value and level | false | true |
 - Each operator writes its expected new violations by hand, per site. It
@@ -94,10 +95,11 @@ every label before it is written.
     | C1a on `associated_damage_scenario.damage_id` | `R-REF (TS, associated_damage_scenario.damage_id)`, `R-SUMMARY (TS, summary.damage_id)` |
     | C1a on `summary.asset_id` or `summary.damage_id` | `R-REF` and `R-SUMMARY`, both on the edited summary field |
     | C1a, C1b on any other reference field | `R-REF` on the edited field |
-    | C3 factor score | `R-SCORE (leaf, attack_potential.<factor>.score)`, `R-SUM (leaf, attack_potential.total_score)` |
-    | C3 total score (the band stays the same) | `R-SUM (leaf, attack_potential.total_score)`. Add `R-AGG (parent, aggregated_attack_potential_score)` if the parent aggregate no longer follows the gate rule |
-    | C4 node band (`attack_potential.feasibility_rating`) | `R-BAND (leaf, attack_potential.feasibility_rating)` |
-    | C4 root band (`aggregated_attack_feasibility`) | `R-BAND (ROOT, aggregated_attack_feasibility)`, `R-AGG (TS, risk_determination.aggregated_attack_feasibility)` |
+    | C3 factor score | `R-SCORE (node, attack_potential.<factor>.score)`, `R-SUM (node, attack_potential.total_score)` |
+    | C3 total score (the band stays the same), on any node with `attack_potential` | `R-SUM (node, attack_potential.total_score)`. Add `R-AGG (parent, aggregated_attack_potential_score)` if the parent is an OR node whose aggregate followed the rule before the edit and does not after it. An AND parent never breaks. Add `R-AGG (node, aggregated_attack_potential_score)` if the node is an AND node with children whose aggregate equals its own total. A new value that would repair a baseline violation is never chosen |
+    | C4 node band (`attack_potential.feasibility_rating`) | `R-BAND (node, attack_potential.feasibility_rating)` |
+    | C4 inner-node band (`aggregated_attack_feasibility` below the root) | `R-BAND (node, aggregated_attack_feasibility)` |
+    | C4 root band (`aggregated_attack_feasibility`, root only) | `R-BAND (ROOT, aggregated_attack_feasibility)`, `R-AGG (TS, risk_determination.aggregated_attack_feasibility)` |
     | C4 `risk_determination.aggregated_attack_feasibility` | `R-AGG (TS, risk_determination.aggregated_attack_feasibility)`, `R-SUMMARY (TS, summary.inherent_feasibility)`. Add `R-RISK (TS, risk_determination.inherent_risk_value)` if the matrix value for the new band differs from the stated risk |
     | C4 risk value and level, edited together | `R-RISK (TS, risk_determination.inherent_risk_value)`, `R-SUMMARY (TS, summary.inherent_risk)` |
 

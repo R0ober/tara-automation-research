@@ -15,6 +15,7 @@ from .base import (
 
 LEAF_BAND = "attack_potential.feasibility_rating"
 ROOT_BAND = "aggregated_attack_feasibility"
+NODE_BAND = ROOT_BAND  # the same field on an inner node
 RD_BAND = "risk_determination.aggregated_attack_feasibility"
 RD_RISK = "risk_determination.inherent_risk_value"
 
@@ -45,10 +46,22 @@ def _band(ctx: Context, site: Site, rng: random.Random) -> Candidate | Skip:
 
     if site.field == LEAF_BAND:
         score = get_at(ctx.tara, site.pointer[:-1])["total_score"]
+        if score is None:
+            return Skip(site, "the node has no total_score to derive a band from")
         expected = {Violation("R-BAND", site.object_id, LEAF_BAND)}
         evidence = [Evidence("tara", site.object_id, "attack_potential.total_score", str(score)),
                     _mapping_evidence(score, mapping)]
         risk_changed = False  # a node band is not an input of the risk lookup
+    elif site.field == NODE_BAND and site.object_id != root["node_id"]:
+        # An inner node: nothing reads its band, so only the band rule breaks.
+        score = get_at(ctx.tara, site.pointer[:-1])["aggregated_attack_potential_score"]
+        if score is None:
+            return Skip(site, "the node has no aggregate score to derive a band from")
+        expected = {Violation("R-BAND", site.object_id, NODE_BAND)}
+        evidence = [Evidence("tara", site.object_id, "aggregated_attack_potential_score",
+                             str(score)),
+                    _mapping_evidence(score, mapping)]
+        risk_changed = False
     elif site.field == ROOT_BAND:
         score = root["aggregated_attack_potential_score"]
         expected = {Violation("R-BAND", site.object_id, ROOT_BAND),
