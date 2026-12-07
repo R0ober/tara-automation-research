@@ -12,6 +12,16 @@ Layout (labels stay outside the split directory that reviewers see):
     <out>/<split>/context/functional-specification.txt
     <out>/<split>/cases/<case_id>/tara.json
 
+A dataset configuration (config.py) writes every split of several systems at
+once. Then every case holds its own context and there is no split context:
+
+    <out>/<split>/cases/<case_id>/tara.json
+    <out>/<split>/cases/<case_id>/item-definition.json
+    <out>/<split>/cases/<case_id>/functional-specification.txt
+
+Reviewers read either layout (review/layout.py). Git stores the identical
+context files of one system once.
+
 Every split also gets one clean case per system: the canonical baseline TARA,
 unchanged, with a label of case_type "clean" and no defects (ADR 0001).
 Evaluation reads its findings as the baseline findings of that system.
@@ -22,6 +32,8 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,7 +71,8 @@ class Rejected:
 class Case:
     case_id: str
     text: str  # canonical TARA
-    candidate: Candidate | None  # None for the clean case
+    candidate: Candidate | None  # the single defect; None for a clean or triple case
+    triple: tuple | None = None  # the three defects of a triple case (triple.py)
 
 
 def clean_case_id(text: str, split: str) -> str:
@@ -119,13 +132,18 @@ def _rejected(c: Candidate, stage: str, reasons: list[str]) -> Rejected:
 
 
 def build_label(case: Case, inputs: Inputs, split: str, seed: int) -> Label:
-    clean = case.candidate is None
+    clean = case.candidate is None and case.triple is None
+    if case.triple is not None:
+        case_type, defects = "triple", case.triple
+    elif clean:
+        case_type, defects = "clean", ()
+    else:
+        case_type, defects = "single", (case.candidate.defect,)
     label = Label(
         case_id=case.case_id,
         base=Base(system=inputs.system, tag=inputs.rev or "working-tree",
                   tara_sha256=inputs.tara_sha256, item_sha256=inputs.item_sha256),
-        split=split, case_type="clean" if clean else "single", seed=seed,
-        defects=() if clean else (case.candidate.defect,),
+        split=split, case_type=case_type, seed=seed, defects=defects,
     )
     problems = check_label(label)
     if problems:
@@ -133,22 +151,62 @@ def build_label(case: Case, inputs: Inputs, split: str, seed: int) -> Label:
     return label
 
 
-def prepare_out(out: Path, overwrite: bool) -> None:
-    """Create an empty output directory. An existing non-empty directory is
-    replaced only with overwrite=True and only if it holds a manifest.json,
-    so the writer never deletes a directory it did not create."""
+@dataclass(frozen=True)
+class Part:
+    """The cases of one system in one split of a dataset configuration."""
+    inputs: Inputs
+    split: str
+    seed: int
+    cases: list[Case]
+    rejected: list[Rejected]
+
+
+def check_out(out: Path, overwrite: bool) -> None:
+    """Refuse an output directory the writer may not replace: a non-empty one
+    without overwrite=True, or one without a manifest.json, so the writer
+    never deletes a directory it did not create."""
+    if out.exists() and not out.is_dir():
+        raise DatasetError(f"{out} exists and is not a directory")
     if out.exists() and any(out.iterdir()):
         if not overwrite:
             raise DatasetError(f"{out} is not empty; pass --overwrite to replace it")
         if not (out / "manifest.json").is_file():
             raise DatasetError(f"{out} has no manifest.json; refusing to delete it")
+
+
+def prepare_out(out: Path, overwrite: bool) -> None:
+    """Create an empty output directory, replacing an old dataset (check_out)."""
+    check_out(out, overwrite)
+    if out.exists() and any(out.iterdir()):
         shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
 
 
+def write_atomically(out: Path, overwrite: bool, write: Callable[[Path], None]) -> None:
+    """Run write(tmp) on a new directory beside out, then put it in place of
+    out. If write fails, out is unchanged: an old dataset is never lost to a
+    half-written one."""
+    check_out(out, overwrite)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=out.parent, prefix=f".{out.name}.new-"))
+    try:
+        write(tmp)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    if out.exists():
+        old = Path(tempfile.mkdtemp(dir=out.parent, prefix=f".{out.name}.old-"))
+        old.rmdir()
+        out.rename(old)
+        tmp.rename(out)
+        shutil.rmtree(old)
+    else:
+        tmp.rename(out)
+
+
 def write_dataset(out: Path, *, inputs: Inputs, split: str, seed: int, cases: list[Case],
                   rejected: list[Rejected], manifest: dict) -> None:
-    """Write a prepared dataset. Call prepare_out() first."""
+    """Write a dataset into an empty directory (prepare_out or write_atomically)."""
     context = out / split / "context"
     context.mkdir(parents=True)
     (context / "item-definition.json").write_bytes(inputs.item_bytes)
@@ -167,3 +225,44 @@ def write_dataset(out: Path, *, inputs: Inputs, split: str, seed: int, cases: li
     (out / "rejected.jsonl").write_text("".join(r.to_json() + "\n" for r in rejected), "utf-8")
     (out / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+
+
+def write_parts(out: Path, parts: list[Part], manifest: dict) -> None:
+    """Write a prepared multi-system dataset: every case with its own context,
+    labels of all splits in labels/, rejected cases tagged with split and
+    system. out must be an empty directory (prepare_out or write_atomically).
+    A case ID may occur once in the whole dataset: check_case_ids() first."""
+    check_case_ids(parts)
+    labels = out / "labels"
+    labels.mkdir()
+    rows = []
+    for part in parts:
+        for case in sorted(part.cases, key=lambda c: c.case_id):
+            case_dir = out / part.split / "cases" / case.case_id
+            case_dir.mkdir(parents=True)
+            (case_dir / "tara.json").write_text(case.text, "utf-8")
+            (case_dir / "item-definition.json").write_bytes(part.inputs.item_bytes)
+            (case_dir / "functional-specification.txt").write_bytes(part.inputs.spec_bytes)
+            label = build_label(case, part.inputs, part.split, part.seed)
+            (labels / f"{case.case_id}.json").write_text(
+                json.dumps(to_dict(label), indent=2, ensure_ascii=False) + "\n", "utf-8")
+        for r in part.rejected:
+            if r.stage != "validate":
+                raise DatasetError("rejected.jsonl holds only validation failures")
+            rows.append(json.dumps({"split": part.split, "system": part.inputs.system,
+                                    **r.to_dict()}, ensure_ascii=False))
+    (out / "rejected.jsonl").write_text("".join(row + "\n" for row in rows), "utf-8")
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+
+
+def check_case_ids(parts: list[Part]) -> None:
+    """A case ID may occur once in the whole dataset."""
+    owner: dict[str, tuple[str, str]] = {}
+    for part in parts:
+        for case in part.cases:
+            where = (part.split, part.inputs.system)
+            if case.case_id in owner:
+                raise DatasetError(f"case_id collision: {case.case_id} in {owner[case.case_id]} "
+                                   f"and {where}; increase CASE_ID_LENGTH")
+            owner[case.case_id] = where

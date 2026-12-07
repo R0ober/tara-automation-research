@@ -166,6 +166,8 @@ def check_label(label: Label) -> list[str]:
         problems.append("clean case has defects")
     if label.case_type == "single" and len(label.defects) != 1:
         problems.append(f"single case has {len(label.defects)} defects")
+    if label.case_type == "triple" and len(label.defects) != 3:
+        problems.append(f"triple case has {len(label.defects)} defects")
     seen = set()
     for d in label.defects:
         if d.defect_id in seen:

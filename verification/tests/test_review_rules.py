@@ -262,7 +262,7 @@ def test_cli_clean_baseline_run(tmp_path, dataset, files):
     assert config["dataset"]["tara_file"] == str(tara)
     assert f"tara_file:{tara.name}" in config["input_hashes"]
     findings = json.loads((run / "cases" / cid / "findings.json").read_text("utf-8"))
-    assert [f["location"]["object_id"] for f in findings["findings"]] == ["AT-BRK-02-B2"]
+    assert findings["findings"] == []  # the development baseline has no finding
 
 
 def test_case_context_overrides_split_context(tmp_path, dataset):
@@ -288,11 +288,13 @@ def test_case_with_half_a_context_is_an_error(tmp_path, dataset):
         load_split(split)
 
 
-def test_cli_single_tara_prints_to_stdout(files, capsys):
-    tara, item = files
+def test_cli_single_tara_prints_to_stdout(tmp_path, bbw_5ed3ae1, capsys):
+    tara, item = tmp_path / "reference-tara.json", tmp_path / "item-definition.json"
+    tara.write_text(json.dumps(bbw_5ed3ae1.tara), "utf-8")
+    item.write_bytes(bbw_5ed3ae1.item_bytes)
     assert main(["--tara", str(tara), "--item", str(item)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert len(lines) == 1  # B1 is the only finding on the BBW baseline
+    assert len(lines) == 1  # B1 is the only finding on BBW at 5ed3ae1
     assert json.loads(lines[0])["location"]["object_id"] == "AT-BRK-02-B2"
 
 

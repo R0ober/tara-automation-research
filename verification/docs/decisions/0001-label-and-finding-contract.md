@@ -70,7 +70,7 @@ every label before it is written.
     edited numbers (a C3 factor edit that moves the total into another band).
   - `risk_changed` is true if a correct propagation of the edit would change
     the inherent risk value. A null risk value never changes.
-  - Values per operator in milestone 1:
+  - Values per operator:
 
     | Operator and site | `band_changed` | `risk_changed` |
     |---|---|---|
@@ -81,6 +81,8 @@ every label before it is written.
     | C4 inner-node band (`aggregated_attack_feasibility` below the root) | true | false |
     | C4 root band, `risk_determination` band | true | matrix value for the new band differs from the stated risk |
     | C4 risk value and level | false | true |
+    | C2, C5 summary impact or risk, C5 critical path, C6, U1, U6, I1 | false | false |
+    | C5 summary feasibility | true | false (the summary is not an input of the risk lookup) |
 - Each operator writes its expected new violations by hand, per site. It
   never calls `validate.violations()`, because the validator would then check
   itself. The validator accepts a case only if
@@ -96,17 +98,28 @@ every label before it is written.
     | C1a on `summary.asset_id` or `summary.damage_id` | `R-REF` and `R-SUMMARY`, both on the edited summary field |
     | C1a, C1b on any other reference field | `R-REF` on the edited field |
     | C3 factor score | `R-SCORE (node, attack_potential.<factor>.score)`, `R-SUM (node, attack_potential.total_score)` |
-    | C3 total score (the band stays the same), on any node with `attack_potential` | `R-SUM (node, attack_potential.total_score)`. Add `R-AGG (parent, aggregated_attack_potential_score)` if the parent is an OR node whose aggregate followed the rule before the edit and does not after it. An AND parent never breaks. Add `R-AGG (node, aggregated_attack_potential_score)` if the node is an AND node with children whose aggregate equals its own total. A new value that would repair a baseline violation is never chosen |
+    | C3 total score (the band stays the same), on any node with `attack_potential` | `R-SUM (node, attack_potential.total_score)`. Add `R-AGG (parent, aggregated_attack_potential_score)` if the parent is an OR node whose aggregate followed the rule before the edit and does not after it. An AND parent never breaks. Add `R-AGG (node, aggregated_attack_potential_score)` if the node is an AND node with children whose aggregate equals its own total. Add `R-PATH (ROOT, critical_attack_path)` if the critical path took a lowest-scored child at every OR node before the edit and does not after it. A new value that would repair a baseline violation is never chosen |
     | C4 node band (`attack_potential.feasibility_rating`) | `R-BAND (node, attack_potential.feasibility_rating)` |
     | C4 inner-node band (`aggregated_attack_feasibility` below the root) | `R-BAND (node, aggregated_attack_feasibility)` |
     | C4 root band (`aggregated_attack_feasibility`, root only) | `R-BAND (ROOT, aggregated_attack_feasibility)`, `R-AGG (TS, risk_determination.aggregated_attack_feasibility)` |
     | C4 `risk_determination.aggregated_attack_feasibility` | `R-AGG (TS, risk_determination.aggregated_attack_feasibility)`, `R-SUMMARY (TS, summary.inherent_feasibility)`. Add `R-RISK (TS, risk_determination.inherent_risk_value)` if the matrix value for the new band differs from the stated risk |
     | C4 risk value and level, edited together | `R-RISK (TS, risk_determination.inherent_risk_value)`, `R-SUMMARY (TS, summary.inherent_risk)` |
+    | C2 on a `critical_attack_path` entry below the root (a node of another attack tree) | `R-SCOPE (ROOT, critical_attack_path)` |
+    | C2 on `summary.treatment_decision` (a goal or requirement of another scenario) | `R-SCOPE (TS, summary.treatment_decision)` |
+    | C5 on `summary.inherent_impact`, `summary.inherent_feasibility` (the band) or `summary.inherent_risk` | `R-SUMMARY` on the edited summary field |
+    | C5 on `critical_attack_path` (another root-to-leaf path that does not take a lowest-scored child at every OR node, or any path of a tree with no scored step) | `R-PATH (ROOT, critical_attack_path)` |
+    | C6 on `associated_damage_scenario.impact_ratings.<dimension>.rating` (the highest of the four stays the same) | `R-SFOP (TS, associated_damage_scenario.impact_ratings.<dimension>.rating)` |
+    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""`) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
+    | U1 on `scoring_basis` of a scored attack step (set to `""`) | `R-RATIONALE (node, scoring_basis)` |
+    | U6 residual feasibility: `proposed_risk_treatment.target_residual_feasibility` and `summary.residual_feasibility` set to the same band | `R-RESIDUAL` on both fields |
+    | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
+    | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
 
   C1b does not apply to asset, damage or connection fields. Baseline
-  violations, such as B1, cancel out in the subtraction. They are listed in
-  `known_violations` in `manifest.json`, so that evaluation does not count a
-  finding on them as a false positive.
+  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They
+  are listed in `known_violations` in `manifest.json` (per system under
+  `inputs.<system>` for a dataset configuration), so that evaluation does not
+  count a finding on them as a false positive.
 - A finding has `category`, `location`, `claim` and `evidence`. It uses the
   same location and evidence types as a label.
 - Dataset layout (`review/layout.py`). A split directory holds
@@ -116,7 +129,17 @@ every label before it is written.
   holds them, else `context/item-definition.json` and
   `context/functional-specification.txt` of the split. A case directory with
   only one of the two files is an error. With per-case context one split can
-  mix systems; a split of one system can keep a single `context/`.
+  mix systems; a split of one system can keep a single `context/`. The
+  injector writes per-case context for every case of a dataset configuration
+  (`--config`), and a single `context/` for one system and one split.
+- A triple case (`case_type` `triple`) holds three defects of one system,
+  `d1` to `d3`, each copied from an accepted single case of the same split.
+  The three sit on different objects, share no edited path, location or
+  expected violation, and pass validation together: the new violations are
+  exactly the union of their expected sets. At most one of them per scenario
+  is a score-chain defect (C3, C4, or a C5 critical path), so the `effect`
+  and the expected violations of each, computed alone, also hold in the
+  triple.
 - Every split holds one clean case per system: the canonical baseline TARA,
   unchanged, with `case_type` `clean` and no defects. Evaluation counts its
   findings like those of any case, reports per clean case whether the

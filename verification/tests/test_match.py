@@ -87,8 +87,12 @@ def test_tara_metadata_known_issue_needs_field():
 
 def test_tara_metadata_methodology_is_fp_with_real_table():
     from tara_verification.evaluation.issues import issues_for, load_table
-    from tara_verification.injection.load import BASELINE_SHA256
-    issues = issues_for(BASELINE_SHA256["bbw"]["tara"], load_table())
+    from tara_verification.injection.load import BASELINE_SHA256, PINNED_SHA256, REV_5ED3AE1
+    new = issues_for(BASELINE_SHA256["bbw"]["tara"], load_table())
+    assert new.known_defect("tara_metadata", "item_definition_version") == "B9"
+    assert new.known_defect("tara_metadata", "version") is None  # fixed
+    assert new.known_defect("AT-BRK-02-B2", "anything") is None  # B1 fixed
+    issues = issues_for(PINNED_SHA256[REV_5ED3AE1]["bbw"]["tara"], load_table())
     assert issues.known_defect("tara_metadata", "version") == "B9"
     assert issues.known_defect("tara_metadata", "methodology.feasibility_mapping.14-19") is None
     assert issues.known_defect("AT-BRK-02-B2", "anything") == "B1"

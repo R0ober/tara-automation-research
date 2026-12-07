@@ -65,7 +65,8 @@ def test_pointers_resolve_and_fields_have_no_indices(baseline):
     for inputs in baseline.values():
         all_ts = [s["threat_scenario_id"] for s in inputs.tara["threat_scenarios_and_attack_trees"]]
         for site in enumerate_sites(inputs.tara, all_ts, list(OPERATORS)):
-            assert get_at(inputs.tara, site.pointer) is not None
+            # U6 fills residual values that are null in the baseline.
+            assert (get_at(inputs.tara, site.pointer) is None) == (site.operator == "U6")
             assert not any(part.isdigit() for part in site.field.split("."))
 
 

@@ -86,8 +86,8 @@ def defect(site: Site, *, operator: str, origin: str, edits: tuple[Edit, ...],
            evidence: list[Evidence], effect: Effect,
            accepted: list[Location] = (), category: str = "contradiction",
            tier: str = "M", policy: str = "local") -> Defect:
-    """The label defect of a site. category, tier and policy default to the
-    milestone 1 values; later operators pass their own."""
+    """The label defect of a site. category, tier and policy default to
+    contradiction, M and local; other operators pass their own."""
     return Defect(
         defect_id="d1", category=category, operator=operator, tier=tier,
         origin=origin, policy=policy,
@@ -186,3 +186,50 @@ def _child_score(node: dict, leaf_id: str, new_total: int) -> int | None:
     if node.get("children"):
         return implied_score(node, leaf_id, new_total)
     return None
+
+
+# --- critical attack path (independent of validate.py) -----------------------
+
+def all_paths(node: dict) -> list[list[str]]:
+    children = node.get("children") or []
+    if not children:
+        return [[node["node_id"]]]
+    return [[node["node_id"], *p] for c in children for p in all_paths(c)]
+
+
+def lowest_paths(node: dict) -> list[list[str]] | None:
+    """Root-to-leaf paths through a lowest-scored child at every OR node; []
+    when no child is scored; None when undecidable. Same semantics as the
+    validator's R-PATH, written independently."""
+    children = node.get("children") or []
+    if not children:
+        return [[node["node_id"]]]
+    if node.get("gate") != "OR":
+        return None
+    scores = {}
+    for c in children:
+        sc = stated_score(c)
+        if sc is None:
+            if c.get("children"):
+                return None
+            continue
+        if not isinstance(sc, int) or isinstance(sc, bool):
+            return None
+        scores[c["node_id"]] = sc
+    if not scores:
+        return []
+    low = min(scores.values())
+    out = []
+    for c in children:
+        if scores.get(c["node_id"]) == low:
+            below = lowest_paths(c)
+            if not below:
+                return None
+            out += [[node["node_id"], *p] for p in below]
+    return out
+
+
+def path_follows(path: list, lowest: list[list[str]]) -> bool:
+    """True if a critical path agrees with lowest_paths(): one of the lowest
+    paths, or empty when no step is scored."""
+    return path in lowest if lowest else path == []

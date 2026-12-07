@@ -18,6 +18,19 @@ predictable set of new violations:
     R-IMPACT   overall impact is not the highest of the four, or the
                risk_determination copy differs from it
     R-SUMMARY  summary row disagrees with the detailed section
+    R-SCOPE    a critical attack path or a summary treatment decision names a
+               node, goal or requirement that is not of its own scenario
+    R-PATH     the critical attack path does not take a lowest-scored child
+               at every OR node (checked only when it names own nodes)
+    R-SFOP     an impact rating differs from the expected_sfop_impact of its
+               damage scenario in the item definition
+    R-RATIONALE  a rated impact has no justification, or a scored attack step
+               has no scoring_basis (empty or a placeholder such as "TBD")
+    R-RESIDUAL a residual feasibility or risk is stated, but the TARA records
+               no verified measure (Retain or Accept repeating the inherent
+               value is allowed)
+    R-ENDPOINT the target interface of an attack step is not an interface of
+               its target component (item definition endpoints)
 
 A null risk, score or interface means "not assessed" and is never reported.
 """
@@ -51,6 +64,18 @@ TRACE_RE = re.compile(
 # BBW writes "Low (Min Attack Potential = 15)"; OTA/ADAS writes only "High".
 _SUMMARY_FEASIBILITY_RE = re.compile(
     r"^(?P<band>[^()]+?)(?: \(Min Attack Potential = (?P<score>-?\d+)\))?$")
+_PLACEHOLDERS = {"", "tbd", "n/a", "-"}
+_NO_MEASURE = {"retain", "accept"}
+TREATMENT = "proposed_risk_treatment"
+# Residual field -> the inherent value a Retain or Accept decision may repeat.
+_RESIDUAL = {"target_residual_feasibility": "aggregated_attack_feasibility",
+             "target_residual_risk_value": "inherent_risk_value",
+             "target_residual_risk_level": "inherent_risk_level"}
+_SUMMARY_RESIDUAL = {"residual_feasibility": "inherent_feasibility",
+                     "residual_risk": "inherent_risk"}
+
+# Goal and requirement IDs in the free text of a summary treatment decision.
+_TREATMENT_ID_RE = re.compile(r"\b(?:CG|CSR)-[A-Z0-9]+(?:[-.][A-Z0-9]+)*")
 _RANGE_RE = re.compile(r"^\s*(?P<lo>-?\d+)\s*-\s*(?P<hi>-?\d+)\s*$")
 _BOUND_RE = re.compile(r"^\s*(?P<op>>=|<=|>|<)\s*(?P<n>-?\d+)\s*$")
 
@@ -186,6 +211,8 @@ def violations(tara: dict, item: dict) -> set[Violation]:
     levels: list[str] = list(meth.get("impact_levels") or [])
     risk_max = _risk_max(matrix)
     ids = _defined_item_ids(item)
+    expected_impacts = _expected_sfop(item)
+    endpoints = _interface_endpoints(item)
 
     def ref(obj_id: str, field: str, value: Any, kinds: tuple[str, ...], nullable: bool = True):
         if value is None and nullable:
@@ -218,6 +245,8 @@ def violations(tara: dict, item: dict) -> set[Violation]:
                 ref(nid, "target_component", n["target_component"], COMPONENT_KINDS)
             if "target_interface" in n:
                 ref(nid, "target_interface", n["target_interface"], ("interface",))
+            _check_endpoint(n, ids, endpoints, out)
+            _check_scoring_basis(n, out)
             _check_scoring(n, factors, mapping, out)
             if n.get("children"):
                 _check_aggregation(n, mapping, out)
@@ -229,9 +258,137 @@ def violations(tara: dict, item: dict) -> set[Violation]:
 
         rd = s.get("risk_determination") or {}
         _check_risk_determination(ts, tree, damage, rd, matrix, levels, risk_max, out)
+        _check_critical_path(tree, out)
+        _check_expected_impacts(ts, damage, expected_impacts, out)
+        _check_justifications(ts, damage, out)
+        _check_residual(ts, treatment, rd, out)
 
     _check_summary(tara, scenarios, ids, out)
     return out
+
+
+def _blank(x: Any) -> bool:
+    return not isinstance(x, str) or x.strip().lower() in _PLACEHOLDERS
+
+
+def _check_justifications(ts: str, damage: dict, out: set[Violation]) -> None:
+    for dim, entry in (damage.get("impact_ratings") or {}).items():
+        if dim == OVERALL or not isinstance(entry, dict) or entry.get("rating") is None:
+            continue
+        if _blank(entry.get("justification")):
+            out.add(Violation("R-RATIONALE", ts,
+                              f"associated_damage_scenario.impact_ratings.{dim}.justification"))
+
+
+def _check_scoring_basis(n: dict, out: set[Violation]) -> None:
+    ap = n.get("attack_potential")
+    if isinstance(ap, dict) and ap.get("total_score") is not None \
+            and _blank(n.get("scoring_basis")):
+        out.add(Violation("R-RATIONALE", n.get("node_id"), "scoring_basis"))
+
+
+def _check_residual(ts: str, treatment: dict, rd: dict, out: set[Violation]) -> None:
+    """Residual values of the treatment. The summary copies are checked in
+    _check_summary."""
+    retained = str(treatment.get("risk_treatment_option") or "").strip().lower() in _NO_MEASURE
+    for field, inherent in _RESIDUAL.items():
+        value = treatment.get(field)
+        if value is not None and not (retained and value == rd.get(inherent)):
+            out.add(Violation("R-RESIDUAL", ts, f"{TREATMENT}.{field}"))
+
+
+def _interface_endpoints(item: dict) -> dict[str, list]:
+    return {i.get("interface_id"): list(i.get("endpoints") or [])
+            for i in item.get("interfaces") or []}
+
+
+def _check_endpoint(n: dict, ids: dict, endpoints: dict, out: set[Violation]) -> None:
+    comp, intf = n.get("target_component"), n.get("target_interface")
+    if comp in ids.get("component", ()) and intf in ids.get("interface", ()) \
+            and comp not in endpoints.get(intf, []):
+        out.add(Violation("R-ENDPOINT", n.get("node_id"), "target_interface"))
+
+
+def _expected_sfop(item: dict) -> dict[str, dict]:
+    """damage_id -> expected_sfop_impact of the item definition."""
+    out: dict[str, dict] = {}
+    for a in item.get("assets") or []:
+        for d in a.get("damage_scenarios") or []:
+            exp = d.get("expected_sfop_impact")
+            if isinstance(d.get("damage_id"), str) and isinstance(exp, dict):
+                out.setdefault(d["damage_id"], exp)
+    return out
+
+
+def _check_expected_impacts(ts: str, damage: dict, expected: dict[str, dict],
+                            out: set[Violation]) -> None:
+    damage_id = damage.get("damage_id")
+    exp = expected.get(damage_id) if isinstance(damage_id, str) else None
+    ratings = damage.get("impact_ratings") or {}
+    for dim, want in (exp or {}).items():
+        entry = ratings.get(dim)
+        stated = entry.get("rating") if isinstance(entry, dict) else None
+        if want is not None and stated is not None and stated != want:
+            out.add(Violation("R-SFOP", ts,
+                              f"associated_damage_scenario.impact_ratings.{dim}.rating"))
+
+
+def _check_critical_path(tree: dict, out: set[Violation]) -> None:
+    """R-SCOPE for nodes of another tree, else R-PATH for a path that does not
+    take a lowest-scored child at every OR node. A root-only tree is skipped."""
+    root = tree.get("node_id")
+    path = tree.get("critical_attack_path")
+    if path is None or not isinstance(root, str):
+        return
+    own = {n.get("node_id") for n in _nodes(tree)}
+    if not isinstance(path, list) or any(not isinstance(x, str) or x not in own for x in path):
+        out.add(Violation("R-SCOPE", root, "critical_attack_path"))
+        return
+    if not tree.get("children"):
+        return
+    lowest = _lowest_paths(tree)
+    if lowest is None:
+        return
+    if (path and not lowest) or (lowest and path not in lowest):
+        out.add(Violation("R-PATH", root, "critical_attack_path"))
+
+
+def _lowest_paths(node: dict) -> list[list[str]] | None:
+    """Root-to-leaf paths that take a lowest-scored child at every OR node.
+
+    [] when no child is scored (no path is critical); None when undecidable:
+    an AND gate, a non-integer score, or an unscored inner node.
+    """
+    nid = node.get("node_id")
+    children = node.get("children") or []
+    if not isinstance(nid, str) or not isinstance(children, list) \
+            or not all(isinstance(c, dict) for c in children):
+        return None
+    if not children:
+        return [[nid]]
+    if node.get("gate") != "OR":
+        return None
+    scored = []
+    for c in children:
+        score = _node_score(c)
+        if score is None:
+            if c.get("children"):
+                return None
+            continue
+        if not _is_int(score):
+            return None
+        scored.append((c, score))
+    if not scored:
+        return []
+    low = min(score for _, score in scored)
+    paths = []
+    for c, score in scored:
+        if score == low:
+            below = _lowest_paths(c)
+            if not below:
+                return None
+            paths += [[nid, *p] for p in below]
+    return paths
 
 
 def _check_scoring(n: dict, factors: dict, mapping: dict, out: set[Violation]) -> None:
@@ -361,6 +518,19 @@ def _check_summary(tara: dict, scenarios: list, ids: dict, out: set[Violation]) 
                 row.get("residual_feasibility") == treatment.get("target_residual_feasibility"))
         summary("residual_risk",
                 row.get("residual_risk") == treatment.get("target_residual_risk_level"))
+        retained = str(treatment.get("risk_treatment_option") or "").strip().lower() \
+            in _NO_MEASURE
+        for field, inherent in _SUMMARY_RESIDUAL.items():
+            value = row.get(field)
+            if value is not None and not (retained and value == row.get(inherent)):
+                out.add(Violation("R-RESIDUAL", ts, f"{SUMMARY}.{field}"))
+        text = row.get("treatment_decision")
+        if isinstance(text, str):
+            own = {g.get("goal_id") for g in treatment.get("cybersecurity_goals") or []}
+            own |= {r.get("requirement_id")
+                    for r in treatment.get("cybersecurity_requirements") or []}
+            if set(_TREATMENT_ID_RE.findall(text)) - own:
+                out.add(Violation("R-SCOPE", ts, f"{SUMMARY}.treatment_decision"))
 
 
 _NO_SCORE = object()

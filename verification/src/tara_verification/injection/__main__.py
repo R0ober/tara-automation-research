@@ -6,29 +6,66 @@ import argparse
 import hashlib
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from .. import __version__
-from .known_issues import KNOWN_ISSUES, KNOWN_VIOLATIONS
-from .load import BASELINE_REV, BASELINE_SHA256, InputError, input_paths, load_inputs
+from .known_issues import KNOWN_VIOLATIONS, known_issues
+from .config import DatasetConfig, load_config
+from .load import (
+    BASELINE_REV, InputError, Inputs, full_pinned_rev, input_paths, load_inputs, pinned_hashes,
+    pinned_rev,
+)
 from .operators import Skip, apply, make_context
+from .sample import sample, shortfalls
 from .sites import OPERATORS, enumerate_sites
+from .triple import make_triples
 from .validate import check_case
 from .write import (
-    DatasetError, assign_case_ids, clean_case, prepare_out, rejected_from_skip,
-    rejected_from_validation, write_dataset,
+    Case, DatasetError, Part, Rejected, assign_case_ids, check_case_ids, clean_case,
+    rejected_from_skip, rejected_from_validation, write_atomically, write_dataset,
+    write_parts,
 )
 
 COUNT_KEYS = ("sites", "generated", "skipped", "rejected", "duplicates", "accepted")
 
 
-def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], seed: int,
-        out: Path, rev: str | None = BASELINE_REV, split: str = "dev", overwrite: bool = False,
-        expected_sha256: dict[str, str] | None = None) -> dict:
-    """Generate, validate and write one dataset. Return the manifest."""
-    if expected_sha256 is None and rev == BASELINE_REV:
-        expected_sha256 = BASELINE_SHA256.get(system)
+@dataclass(frozen=True)
+class Generated:
+    """The cases of one system in one split, and what was dropped."""
+    cases: list[Case]  # injected cases, then the clean case
+    clean: Case
+    rejected: list[Rejected]
+    skipped: list[Rejected]
+    duplicates: list[Rejected]
+    counts: dict[str, dict[str, int]]
+    triples: dict[str, int] | None = None  # triple counts, if triples were requested
+
+
+def load_system(repo: Path, system: str, rev: str | None,
+                expected_sha256: dict[str, str] | None = None) -> tuple[Inputs, str | None]:
+    """The inputs of a system, and the pinned baseline they are (by content),
+    or None. A pinned revision checks its recorded hashes."""
+    if expected_sha256 is None:
+        expected_sha256 = pinned_hashes(rev, system)
     inputs = load_inputs(repo, system, rev=rev, expected=expected_sha256)
+    return inputs, pinned_rev(system, inputs.tara_sha256, inputs.item_sha256,
+                              inputs.spec_sha256)
+
+
+@dataclass(frozen=True)
+class Singles:
+    """The accepted single cases of one system in one split, and what was dropped."""
+    cases: list[Case]
+    rejected: list[Rejected]
+    skipped: list[Rejected]
+    duplicates: list[Rejected]
+    counts: dict[str, dict[str, int]]
+
+
+def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
+                     seed: int) -> Singles:
+    """Generate and validate the single cases of one system in one split."""
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -56,35 +93,156 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
         counts[d.operator]["duplicates"] += 1
     for case in cases:
         counts[case.candidate.site.operator]["accepted"] += 1
-    clean = clean_case(inputs, cases, split)
+    return Singles(cases, rejected, skipped, duplicates, counts)
 
-    paths = input_paths(system)
+
+def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], triples: int,
+           seed: int, split: str) -> Generated:
+    """The cases of one system in one split: the given single cases, then up
+    to `triples` triple cases built from `pool`, then the clean case."""
+    cases = list(singles)
+    rejected = list(s.rejected)
+    t = make_triples(inputs, pool, triples, seed, split) if triples else None
+    if t is not None:
+        ids = {c.case_id for c in cases}
+        for c in t.cases:
+            if c.case_id in ids:
+                raise DatasetError(f"case_id collision: {c.case_id} for a triple case; "
+                                   f"increase CASE_ID_LENGTH")
+        cases += t.cases
+        rejected += t.rejected
+    clean = clean_case(inputs, cases, split)
+    return Generated([*cases, clean], clean, rejected, s.skipped, s.duplicates, s.counts,
+                     t.counts if t is not None else None)
+
+
+def generate(inputs: Inputs, scenarios: list[str], operators: list[str], seed: int,
+             split: str, triples: int = 0) -> Generated:
+    """Generate and validate the cases of one system in one split: single
+    cases, then up to `triples` triple cases built from them, then the clean
+    case."""
+    s = generate_singles(inputs, scenarios, operators, seed)
+    return finish(inputs, s, s.cases, s.cases, triples, seed, split)
+
+
+def input_record(inputs: Inputs, rev: str | None, baseline: str | None) -> dict:
+    """Revision, input hashes and known issues of one system, for the manifest.
+    Known issues are recorded only for pinned baselines; null otherwise."""
+    paths = input_paths(inputs.system)
+    return {
+        "rev": rev,
+        "files": {paths["tara"]: inputs.tara_sha256, paths["item"]: inputs.item_sha256,
+                  paths["spec"]: inputs.spec_sha256},
+        "baseline_rev": baseline,
+        "known_issues": known_issues(inputs.system, baseline) if baseline else None,
+        "known_violations": ([list(v) for v in
+                              sorted(KNOWN_VIOLATIONS[(inputs.system, baseline)])]
+                             if baseline else None),
+    }
+
+
+def clean_record(g: Generated, system: str) -> dict:
+    return {"case_id": g.clean.case_id, "system": system,
+            "canonical_sha256": hashlib.sha256(g.clean.text.encode()).hexdigest()}
+
+
+def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], seed: int,
+        out: Path, rev: str | None = BASELINE_REV, split: str = "dev", overwrite: bool = False,
+        expected_sha256: dict[str, str] | None = None) -> dict:
+    """Generate, validate and write one dataset of one system and one split.
+    Return the manifest."""
+    # An abbreviated pinned revision is recorded as its full ID, so the labels
+    # of one baseline do not depend on how --rev was spelled.
+    rev = full_pinned_rev(rev) or rev
+    inputs, baseline = load_system(repo, system, rev, expected_sha256)
+    g = generate(inputs, scenarios, operators, seed, split)
+    rec = input_record(inputs, rev, baseline)
     manifest = {
         "generator": "tara_verification.injection",
         "version": __version__,
         "code": _code_state(),
-        "inputs": {
-            "system": system,
-            "rev": rev,
-            "files": {paths["tara"]: inputs.tara_sha256, paths["item"]: inputs.item_sha256,
-                      paths["spec"]: inputs.spec_sha256},
-        },
+        "inputs": {"system": system, "rev": rev, "files": rec["files"]},
         "seed": seed,
         "split": split,
         "scenarios": scenarios,
         "operators": operators,
-        "counts": counts,
-        "total_cases": len(cases) + 1,
-        "clean_cases": [{"case_id": clean.case_id, "system": system,
-                         "canonical_sha256": hashlib.sha256(clean.text.encode()).hexdigest()}],
-        "known_issues": [code for code, s, _ in KNOWN_ISSUES if s in (system, "all")],
-        "known_violations": [list(v) for v in sorted(KNOWN_VIOLATIONS.get(system, ()))],
-        "skipped": [s.to_dict() for s in skipped],
-        "duplicates": [d.to_dict() for d in duplicates],
+        "counts": g.counts,
+        "total_cases": len(g.cases),
+        "clean_cases": [clean_record(g, system)],
+        "baseline_rev": baseline,
+        "known_issues": rec["known_issues"],
+        "known_violations": rec["known_violations"],
+        "skipped": [s.to_dict() for s in g.skipped],
+        "duplicates": [d.to_dict() for d in g.duplicates],
     }
-    prepare_out(out, overwrite)
-    write_dataset(out, inputs=inputs, split=split, seed=seed, cases=[*cases, clean],
-                  rejected=rejected, manifest=manifest)
+    write_atomically(out, overwrite, lambda d: write_dataset(
+        d, inputs=inputs, split=split, seed=seed, cases=g.cases, rejected=g.rejected,
+        manifest=manifest))
+    return manifest
+
+
+def run_config(*, repo: Path, config: DatasetConfig, out: Path,
+               overwrite: bool = False) -> dict:
+    """Generate, validate and write every split of a dataset configuration.
+    Every case holds its own context, so a split can mix systems. Return the
+    manifest."""
+    loaded = {system: load_system(repo, system, rev) for system, rev in config.revs.items()}
+    parts: list[Part] = []
+    splits: dict[str, dict] = {}
+    samples: dict[str, dict] = {}
+    clean_cases = []
+    by_split: dict[str, list] = {}
+    for plan in config.plans:
+        by_split.setdefault(plan.split, []).append(plan)
+    for split, plans in by_split.items():
+        singles = {p.system: generate_singles(loaded[p.system][0], list(p.scenarios),
+                                              list(p.operators), p.seed) for p in plans}
+        keep = {p.system: singles[p.system].cases for p in plans}
+        pools = dict(keep)
+        if plans[0].quota:
+            # A split shares its quota, operators and seed over its systems.
+            first = plans[0]
+            picked = sample([(p.system, c) for p in plans for c in singles[p.system].cases],
+                       dict(first.quota), list(first.operators), first.seed, split,
+                       clean=len(plans))
+            samples[split] = picked.record
+            for p in plans:
+                ids = {c.case_id for system, c in picked.selected if system == p.system}
+                keep[p.system] = [c for c in singles[p.system].cases if c.case_id in ids]
+                pools[p.system] = [c for c in singles[p.system].cases if c.case_id not in ids]
+        for plan in plans:
+            inputs, _ = loaded[plan.system]
+            g = finish(inputs, singles[plan.system], keep[plan.system], pools[plan.system],
+                       plan.triples, plan.seed, plan.split)
+            parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
+            splits.setdefault(plan.split, {})[plan.system] = {
+                "scenarios": list(plan.scenarios),
+                "operators": list(plan.operators),
+                "seed": plan.seed,
+                "counts": g.counts,
+                "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
+                                         "accepted": 0},
+                "singles": len(keep[plan.system]),
+                "cases": len(g.cases),
+                "skipped": [s.to_dict() for s in g.skipped],
+                "duplicates": [d.to_dict() for d in g.duplicates],
+            }
+            clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
+    manifest = {
+        "generator": "tara_verification.injection",
+        "version": __version__,
+        "code": _code_state(),
+        "config": {"name": config.name, "file": config.file_name, "sha256": config.sha256,
+                   "content": config.content},
+        "inputs": {system: input_record(inputs, config.revs[system], baseline)
+                   for system, (inputs, baseline) in loaded.items()},
+        "splits": splits,
+        "samples": samples,
+        "total_cases": sum(len(p.cases) for p in parts),
+        "clean_cases": clean_cases,
+    }
+    check_case_ids(parts)
+    write_atomically(out, overwrite, lambda d: write_parts(d, parts, manifest))
     return manifest
 
 
@@ -119,44 +277,91 @@ def _csv(text: str) -> list[str]:
     return [x.strip() for x in text.split(",") if x.strip()]
 
 
+SINGLE_ONLY = ("system", "scenarios", "operators", "seed", "rev", "split", "expect_sha256")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="python -m tara_verification.injection",
         description="Inject defects into a reference TARA and write cases and labels. "
-                    "No model is called; the same seed gives byte-identical output.")
+                    "No model is called; the same inputs and seed give byte-identical "
+                    "output. Either --config (every split of several systems) or "
+                    "--system with --scenarios, --operators and --seed (one system, "
+                    "one split).")
     p.add_argument("--repo", type=Path, default=Path("."), help="repository root (default: .)")
-    p.add_argument("--system", required=True, help="system directory name, for example bbw")
-    p.add_argument("--scenarios", required=True, type=_csv,
-                   help="comma-separated threat scenario IDs")
-    p.add_argument("--operators", required=True, type=_csv,
+    p.add_argument("--config", type=Path,
+                   help="dataset configuration, for example verification/configs/dataset-v1.json")
+    p.add_argument("--system", help="system directory name, for example bbw")
+    p.add_argument("--scenarios", type=_csv, help="comma-separated threat scenario IDs")
+    p.add_argument("--operators", type=_csv,
                    help=f"comma-separated operators from {', '.join(OPERATORS)}")
-    p.add_argument("--seed", required=True, type=int)
+    p.add_argument("--seed", type=int)
     p.add_argument("--out", required=True, type=Path, help="output dataset directory")
-    p.add_argument("--rev", default=BASELINE_REV,
+    p.add_argument("--rev",
                    help=f"git revision of the inputs (default: {BASELINE_REV}); "
                         "use 'worktree' to read the working tree")
-    p.add_argument("--split", default="dev", help="split directory name (default: dev)")
-    p.add_argument("--expect-sha256", action="append", default=[], metavar="ROLE=HASH",
+    p.add_argument("--split", help="split directory name (default: dev)")
+    p.add_argument("--expect-sha256", action="append", metavar="ROLE=HASH",
                    help="expected input hash; ROLE is tara, item or spec. "
-                        "The pinned hashes apply by default for the baseline revision")
+                        "The pinned hashes apply by default for a pinned revision")
     p.add_argument("--overwrite", action="store_true",
                    help="replace an existing dataset directory that has a manifest.json")
     args = p.parse_args(argv)
+    if args.config is not None:
+        given = [f"--{k.replace('_', '-')}" for k in SINGLE_ONLY if getattr(args, k) is not None]
+        if given:
+            p.error(f"--config sets systems, splits and seeds; drop {', '.join(given)}")
+    else:
+        missing = [f"--{k}" for k in ("system", "scenarios", "operators", "seed")
+                   if getattr(args, k) is None]
+        if missing:
+            p.error(f"without --config, {', '.join(missing)} are required")
     try:
-        manifest = run(repo=args.repo, system=args.system, scenarios=args.scenarios,
-                       operators=args.operators, seed=args.seed, out=args.out,
-                       rev=None if args.rev == "worktree" else args.rev, split=args.split,
-                       overwrite=args.overwrite, expected_sha256=_parse_sha(args.expect_sha256))
-    except (InputError, DatasetError, ValueError) as exc:
+        if args.config is not None:
+            manifest = run_config(repo=args.repo, config=load_config(args.config),
+                                  out=args.out, overwrite=args.overwrite)
+        else:
+            rev = BASELINE_REV if args.rev is None else args.rev
+            manifest = run(repo=args.repo, system=args.system, scenarios=args.scenarios,
+                           operators=args.operators, seed=args.seed, out=args.out,
+                           rev=None if rev == "worktree" else rev,
+                           split="dev" if args.split is None else args.split, overwrite=args.overwrite,
+                           expected_sha256=_parse_sha(args.expect_sha256 or []))
+    except (InputError, DatasetError, ValueError) as exc:  # ConfigError is a ValueError
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"wrote {manifest['total_cases']} cases to {args.out}", file=sys.stderr)
-    for op, c in manifest["counts"].items():
-        print(f"  {op}: " + ", ".join(f"{k} {c[k]}" for k in COUNT_KEYS), file=sys.stderr)
-    for s in manifest["skipped"]:
-        print(f"  skipped {s['operator']} {s['object_id']}:{s['field']}: {s['reasons'][0]}",
-              file=sys.stderr)
+    if args.config is not None:
+        for split, systems in manifest["splits"].items():
+            for system, part in systems.items():
+                _print_counts(f"{split} {system}", part["counts"], part["skipped"])
+                t = part["triples"]
+                if t["requested"]:
+                    print(f"    triples: " + ", ".join(f"{k} {t[k]}" for k in t), file=sys.stderr)
+                if t["accepted"] < t["requested"]:
+                    print(f"warning: {split} {system}: {t['accepted']} of {t['requested']} "
+                          f"triples built; the single cases allow no more", file=sys.stderr)
+        for split, rec in manifest["samples"].items():
+            print(f"  {split} sample: " + ", ".join(
+                f"{k} {rec['selected'][k]}/{rec['quota'][k]}" for k in rec["quota"])
+                + f" (near-duplicates dropped {rec['near_duplicates']})", file=sys.stderr)
+            for msg in shortfalls(rec):
+                print(f"warning: {split} sample below quota, {msg}", file=sys.stderr)
+    else:
+        _print_counts(None, manifest["counts"], manifest["skipped"])
     return 0
+
+
+def _print_counts(title: str | None, counts: dict, skipped: list[dict]) -> None:
+    indent = "  "
+    if title:
+        print(f"  {title}:", file=sys.stderr)
+        indent = "    "
+    for op, c in counts.items():
+        print(f"{indent}{op}: " + ", ".join(f"{k} {c[k]}" for k in COUNT_KEYS), file=sys.stderr)
+    for s in skipped:
+        print(f"{indent}skipped {s['operator']} {s['object_id']}:{s['field']}: "
+              f"{s['reasons'][0]}", file=sys.stderr)
 
 
 if __name__ == "__main__":

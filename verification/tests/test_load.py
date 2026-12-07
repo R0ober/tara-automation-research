@@ -3,7 +3,7 @@ import json
 import pytest
 
 from tara_verification.injection.load import (
-    BASELINE_REV, BASELINE_SHA256, InputError, canonical, load_inputs,
+    BASELINE_REV, BASELINE_SHA256, PINNED_SHA256, InputError, canonical, load_inputs,
 )
 
 
@@ -50,3 +50,23 @@ def test_canonical_preserves_content_and_key_order(bbw):
 
 def test_canonical_keeps_non_ascii():
     assert canonical({"q": "client’s"}) == '{\n  "q": "client’s"\n}\n'
+
+
+def test_pinned_hashes_accept_abbreviated_revisions():
+    from tara_verification.injection.load import PINNED_SHA256, REV_5ED3AE1, pinned_hashes
+    assert pinned_hashes("5ed3ae1", "bbw") == PINNED_SHA256[REV_5ED3AE1]["bbw"]
+    assert pinned_hashes(REV_5ED3AE1.upper(), "bbw") == PINNED_SHA256[REV_5ED3AE1]["bbw"]
+    assert pinned_hashes("5ed3", "bbw") is None  # too short to be safe
+    assert pinned_hashes("main", "bbw") is None
+    assert pinned_hashes(None, "bbw") is None
+    assert pinned_hashes(REV_5ED3AE1, "no-such-system") is None
+
+
+def test_pinned_rev_identifies_a_baseline_by_content():
+    from tara_verification.injection.load import pinned_rev
+    for rev, systems in PINNED_SHA256.items():
+        for system, h in systems.items():
+            assert pinned_rev(system, h["tara"], h["item"], h["spec"]) == rev
+    h = BASELINE_SHA256["bbw"]
+    assert pinned_rev("bbw", h["tara"], h["item"], "0" * 64) is None
+    assert pinned_rev("ota-adas", h["tara"], h["item"], h["spec"]) is None

@@ -13,10 +13,14 @@ This subproject checks TARA content for defects:
 
 ## Current status
 
-Milestone 1 of the defect injector is implemented. It covers system `bbw`,
-scenario `TS-BRK-01`, operators `C1a`, `C1b`, `C3` and `C4`, and the `local`
-policy only. The injector calls no model. The same seed gives byte-identical
-output.
+The defect injector is implemented for systems `bbw` and `ota-adas`, every
+scenario, and the `local` policy. Its operators are `C1a`, `C1b` (bad
+references), `C2` (a reference into another scenario), `C3`, `C4` (scores,
+bands and risk), `C5` (summary row or critical path), `C6` (impact versus
+`expected_sfop_impact`), `U1` (missing rationale), `U6` (residual values
+without a verified measure) and `I1` (an interface of another component).
+ADR 0001 lists the expected violations of each. The injector calls no model.
+The same seed gives byte-identical output.
 
 The rule-based reviewer is implemented. It finds every defect in the current
 dev split and gives no false positives there. It calls no model, so the same
@@ -40,7 +44,7 @@ Pipeline (`src/tara_verification/injection/`):
 | 5 | `validate.py` | Recompute independently and accept only the expected new violations |
 | 6 | `write.py` | Write cases, labels, `rejected.jsonl` and `manifest.json` |
 
-- `known_issues.py` lists the known baseline issues (B1–B9).
+- `known_issues.py` lists the known issues (B1–B9) of each pinned baseline.
 
 Reviewer A (`src/tara_verification/review/`) and evaluation
 (`src/tara_verification/evaluation/`):
@@ -60,6 +64,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 The reviewer reads only the split directory. It refuses a path with a
 `labels` component and a directory that contains `manifest.json`. It does not
 import `evaluation/` or `injection/`.
+
 - The label and finding contract is in `src/tara_verification/contract/`.
   See [ADR 0001](docs/decisions/0001-label-and-finding-contract.md).
 - The expected new violations of each operator are listed in
@@ -82,9 +87,9 @@ import `evaluation/` or `injection/`.
   context of a case. Both reviewers use it, so they always read the same
   files.
 - `src/tara_verification/selfcheck.py` scores a reviewer run against the
-  labels of one split, with the matching rules of ADR 0001. It is a self-check for
-  reviewer development, not the project evaluation. It is outside `review/`
-  because it reads labels.
+  labels of one split, with the matching rules of ADR 0001. It is a
+  self-check for reviewer development, not the project evaluation. It is
+  outside `review/` because it reads labels.
 
 ## Setup
 
@@ -98,7 +103,53 @@ python3 -m venv .venv
 
 ## Generate a defect dataset
 
-Run from the repository root:
+To generate every split of several systems at once, pass a dataset
+configuration. `configs/dataset-v1.json` holds the dev/test split of ADR 0002
+on the development baseline. Run from the repository root (or pass
+`--repo`):
+
+```bash
+python -m tara_verification.injection \
+  --config verification/configs/dataset-v1.json --out verification/datasets/v1
+```
+
+- The configuration names each system's input revision as a full commit ID,
+  the scenarios of each split, the operators and the seed. A split may
+  override the operators and the seed. A scenario may be in one split only.
+- A split may ask for triple cases per system (`"triples": {"bbw": 2}`). A
+  triple applies the edits of three accepted single cases of that system to
+  one TARA, on three different objects and over as many scenarios as the
+  split has (at most three). The three share no edited path, location or
+  expected violation, and at most one per scenario is a C3, C4 or C5
+  critical-path defect, so each defect's `effect` and expected violations
+  still hold. It is validated like any case: the new
+  violations must be the union of the three expected sets. Its label has
+  `case_type` `triple` and defects `d1` to `d3`. Each single case is used in
+  at most one triple. Without a quota it stays in the dataset as well; with
+  one, triples use only the single cases the sample left out. The tool warns
+  when it builds fewer triples than asked for. Evaluation groups recall by
+  `case_type` as well.
+- A split may set a quota of single cases per defect category over all its
+  systems (`"quota": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8}`,
+  ADR 0002). The sample takes the operators of a category in turn, then the
+  scenarios. It keeps one case per operator, scenario and field, so
+  near-duplicates never fill the quota. With too few cases a category gets
+  less, and the tool warns. The clean-or-benign count is only recorded:
+  each split holds one clean case per system.
+- Every case holds its own `item-definition.json` and
+  `functional-specification.txt`, so one split can mix systems. Labels of all
+  splits go to `labels/`. `rejected.jsonl` rows also name the split and the
+  system.
+- The manifest records the configuration and its SHA-256, the inputs and
+  known issues of each system, the counts of each split and system, and
+  under `samples` the quota, available and selected counts of each split.
+- The same configuration gives byte-identical output, apart from `code` in
+  the manifest. The dataset is written to a new directory beside `--out` and
+  moved into place at the end, so a failed run leaves an old dataset as it
+  was. `--config` cannot be combined with `--system`, `--scenarios`,
+  `--operators`, `--seed`, `--rev`, `--split` or `--expect-sha256`.
+
+To generate one split of one system, run from the repository root:
 
 ```bash
 python -m tara_verification.injection \
@@ -107,8 +158,12 @@ python -m tara_verification.injection \
 ```
 
 - `--rev` selects the git revision of the inputs. The default is the
-  development baseline `5ed3ae1`, with its recorded input hashes.
-  `--rev worktree` reads the working tree.
+  development baseline `05c511e`. The older baseline `5ed3ae1` (with B1, B3
+  and B9) is also pinned: either one checks its recorded input hashes, also
+  when abbreviated. `--rev worktree` reads the working tree.
+- The manifest records `baseline_rev`, the pinned baseline whose input files
+  match, and its `known_issues` and `known_violations`. For inputs that match
+  no pinned baseline, all three are `null`.
 - `--expect-sha256 ROLE=HASH` (`ROLE` is `tara`, `item` or `spec`) sets the
   expected input hashes for other revisions.
 - `--overwrite` replaces an existing dataset directory. The tool deletes a
@@ -130,8 +185,9 @@ Give only `dev/` to a reviewer.
 One of the cases is the clean case: the canonical baseline TARA, unchanged,
 with a label of `case_type` `clean` and no defects. `manifest.json` lists it
 under `clean_cases`. Its ID hashes the split as well as the content, so the
-clean cases of dev and test never share an ID or a label file. Its findings count in the metrics like any case: a
-finding on it is a false positive unless it is a known baseline issue.
+clean cases of dev and test never share an ID or a label file. Its findings
+count in the metrics like any case: a finding on it is a false positive
+unless it is a known baseline issue.
 Evaluation also uses them as the baseline findings of the differential view.
 
 A case directory may also hold its own `item-definition.json` and
@@ -210,8 +266,9 @@ python -m tara_verification.review.rules \
   --item shared/architecture/bbw/item-definition.json
 ```
 
-On the development baseline `5ed3ae1`, BBW gives one finding, the known
-baseline issue B1, and OTA-ADAS gives none. The evidence is shortened here:
+On the development baseline `05c511e`, neither system gives a finding. On
+the older baseline `5ed3ae1`, BBW gives one finding, the known baseline issue
+B1. The evidence is shortened here:
 
 ```text
 {"category": "contradiction", "location": {"scenario_id": "TS-BRK-02", "object_id": "AT-BRK-02-B2", "field": "target_interface"}, "claim": "target_interface must hold an interface ID, but CONN-BRK-01 is a connection.", "evidence": [...]}
@@ -312,12 +369,15 @@ A dataset of the injector holds a clean case, which the normal run reviews;
 evaluation refuses a separate clean run next to it. The steps below are for
 an older dataset without a clean case, of one system only.
 
-Export the baseline TARA in the same canonical layout as the cases, then
-review it with `--tara-file`. The case ID is the content hash of the file
-(`c-717308` for the `bbw` baseline at `5ed3ae1`).
+Export the baseline TARA the dataset was generated from, in the same
+canonical layout as the cases, then review it with `--tara-file`. Pass that
+baseline's `--rev` (the manifest's `inputs.rev`): the default is the current
+development baseline, and older datasets such as v0 come from `5ed3ae1`. The
+case ID is the content hash of the file (`c-717308` for the `bbw` baseline at
+`5ed3ae1`).
 
 ```bash
-python -m tara_verification.evaluation.baseline export \
+python -m tara_verification.evaluation.baseline --rev 5ed3ae1 export \
   --system bbw --out verification/datasets/baseline/bbw-5ed3ae1.tara.json
 python -m tara_verification.review.llm \
   --split-dir verification/datasets/v0/dev \
@@ -327,7 +387,7 @@ python -m tara_verification.review.llm \
 
 ### Run record
 
-```
+```text
 runs/<run_id>/
   config.json        model config and its SHA-256, prompt SHA-256, split, input
                      file hashes, code commit, start, end and resume times
@@ -409,12 +469,12 @@ cd verification
 .venv/bin/python -m pytest -q
 ```
 
-The tests read the inputs with `git show 5ed3ae1:<path>`. A CI checkout must
-therefore include the full history (`fetch-depth: 0`). The tests do not use the
-network.
+The tests read the inputs with `git show <rev>:<path>` at both pinned
+baselines. A CI checkout must therefore include the full history
+(`fetch-depth: 0`). The tests do not use the network.
 
 CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
-`main` or `Tara_Verification` changes `verification/` or `shared/`. See
+`main` or `verification/injector` changes `verification/` or `shared/`. See
 `.github/workflows/verification.yml`.
 
 ## Known limitations
@@ -442,13 +502,14 @@ Reviewer A and evaluation:
 
 Injector:
 
-- Only one scenario (`TS-BRK-01`) and the `local` policy. `TS-BRK-01` has one
-  attack step, so aggregation errors are not injected.
+- Only the `local` policy: values computed from the edited ones are not
+  recomputed. The `propagated` policy needs recomputation, which does not
+  exist yet.
 - C1b applies only to component and interface fields, as in the malformed
   references of the old TARA. Asset, damage and connection fields are not
   C1b sites.
-- C1 covers only fields that hold item-definition IDs. TARA-internal
-  references, such as `critical_attack_path`, come later with C2 and C5.
+- C1 covers only fields that hold item-definition IDs. C2 covers
+  references into another scenario, and C5 the critical attack path.
 - IDs inside free text are not edited or checked.
 - Validation checks M-tier rules only. It cannot detect a case that also
   contains an unintended L-tier defect.
@@ -462,8 +523,9 @@ Injector:
   leaf total and the aggregate of its root. These stay separate findings, and
   only the label's accepted locations keep them from counting as false
   positives.
-- The inputs are still read at `BASELINE_REV` (`5ed3ae1`), which has issue B1
-  on `AT-BRK-02-B2`. The fix in `shared/` does not reach the injector until
-  `BASELINE_REV` moves past it. Until then, do not inject defects into
-  `TS-BRK-02`: matching ignores the field, so the B1 finding would count as
-  detecting any `contradiction` defect on that node.
+- The BBW TARA at `05c511e` still cites item definition version 1.1.0, while
+  the item definition is 1.1.1 (known issue B9). A finding on
+  `tara_metadata.item_definition_version` counts as a known issue.
+- Cases of `5ed3ae1` have B1 on `AT-BRK-02-B2`. Matching ignores the field,
+  so in such cases the B1 finding counts as detecting any `contradiction`
+  defect on that node. Generate new cases from `05c511e`.

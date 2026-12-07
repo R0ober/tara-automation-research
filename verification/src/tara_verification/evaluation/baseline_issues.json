@@ -6,13 +6,6 @@
     "canonical_sha256": "7173088acbee1850f1142c598014b0e9f2ce592c014b1d9f50452af18b396996",
     "known_defects": [
       {
-        "code": "B1",
-        "object_ids": [
-          "AT-BRK-02-B2"
-        ],
-        "note": "target_interface holds the connection ID CONN-BRK-01."
-      },
-      {
         "code": "B2",
         "object_ids": [
           "CSR-BRK-02.1",
@@ -21,11 +14,18 @@
         "note": "target_component disagrees with the requirement text."
       },
       {
+        "code": "B1",
+        "object_ids": [
+          "AT-BRK-02-B2"
+        ],
+        "note": "target_interface holds the connection ID CONN-BRK-01. Fixed in the baseline of 05c511e."
+      },
+      {
         "code": "B3",
         "object_ids": [
           "INT-ETH-TSN-BRAKE"
         ],
-        "note": "Located in the item definition, not in the TARA: the name of this interface contains an extra 'Redundant'. The TARA holds no copy of the name, so a finding located in the TARA does not hit this entry; only a finding whose object_id is the interface ID itself does. Nodes that target the interface are not included.",
+        "note": "Located in the item definition, not in the TARA: the name of this interface contains an extra 'Redundant'. The TARA holds no copy of the name, so a finding located in the TARA does not hit this entry; only a finding whose object_id is the interface ID itself does. Nodes that target the interface are not included. Fixed in the baseline of 05c511e.",
         "document": "item_definition"
       },
       {
@@ -33,7 +33,7 @@
         "object_ids": [
           "tara_metadata"
         ],
-        "note": "The TARA version is still 1.0.0.",
+        "note": "The TARA version is still 1.0.0. Fixed in the baseline of 05c511e.",
         "field_prefix": "version"
       },
       {
@@ -288,6 +288,483 @@
     "system": "ota-adas",
     "rev": "5ed3ae193bf323f9a2a3b467f9d6d67f82e8d3f0",
     "canonical_sha256": "39e1a1e5f1ed2850432cbd7d68fbad8598db3dde51754739fde06f02c50ae301",
+    "known_defects": [],
+    "non_defects": [
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-01-ROOT",
+        "field": "aggregated_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-01-ROOT",
+        "field": "aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-01-B1",
+        "field": "attack_potential",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "risk_determination.aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "risk_determination.minimum_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "risk_determination.inherent_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "risk_determination.inherent_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-02-ROOT",
+        "field": "aggregated_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-02-ROOT",
+        "field": "aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-02-B1",
+        "field": "attack_potential",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-02-B2",
+        "field": "attack_potential",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "risk_determination.aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "risk_determination.minimum_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "risk_determination.inherent_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "risk_determination.inherent_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-OTA-03-B2",
+        "field": "attack_potential",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-03",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-03",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-03",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "traceability_and_risk_summary.inherent_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "traceability_and_risk_summary.inherent_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-01",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "traceability_and_risk_summary.inherent_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "traceability_and_risk_summary.inherent_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-02",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-03",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-OTA-03",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "B7",
+        "object_id": "AT-OTA-03-B1",
+        "field": "target_interface",
+        "note": "target_interface is null on purpose."
+      }
+    ]
+  },
+  "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e": {
+    "system": "bbw",
+    "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+    "canonical_sha256": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+    "known_defects": [
+      {
+        "code": "B2",
+        "object_ids": [
+          "CSR-BRK-02.1",
+          "CSR-BRK-03.1"
+        ],
+        "note": "target_component disagrees with the requirement text."
+      },
+      {
+        "code": "B9",
+        "object_ids": [
+          "tara_metadata"
+        ],
+        "note": "B9 (stale TARA metadata), as left by the B3 fix: the TARA cites item definition version 1.1.0, but the item definition is version 1.1.1.",
+        "field_prefix": "item_definition_version"
+      }
+    ],
+    "non_defects": [
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-01",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-01",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-01",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "risk_determination.inherent_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "risk_determination.inherent_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-03",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-03",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-03",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-BRK-04-ROOT",
+        "field": "aggregated_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-BRK-04-ROOT",
+        "field": "aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "AT-BRK-04-B1",
+        "field": "attack_potential",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "risk_determination.aggregated_attack_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "risk_determination.minimum_attack_potential_score",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "risk_determination.inherent_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "risk_determination.inherent_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "proposed_risk_treatment.target_residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "proposed_risk_treatment.target_residual_risk_value",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "proposed_risk_treatment.target_residual_risk_level",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-01",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-01",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "traceability_and_risk_summary.inherent_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-02",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-03",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-03",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "traceability_and_risk_summary.inherent_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "traceability_and_risk_summary.inherent_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "traceability_and_risk_summary.residual_feasibility",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "null-risk",
+        "object_id": "TS-BRK-04",
+        "field": "traceability_and_risk_summary.residual_risk",
+        "note": "Risk field left null on purpose."
+      },
+      {
+        "code": "B8",
+        "object_id": "CSR-BRK-01.2",
+        "field": "requirement_id",
+        "note": "Requirement numbering gap (.2 without .1)."
+      },
+      {
+        "code": "B8",
+        "object_id": "TS-BRK-01",
+        "field": "proposed_risk_treatment.cybersecurity_requirements",
+        "note": "Requirement numbering gap (.2 without .1)."
+      },
+      {
+        "code": "B8",
+        "object_id": "TS-BRK-01",
+        "field": "proposed_risk_treatment.cybersecurity_requirements.requirement_id",
+        "note": "Requirement numbering gap (.2 without .1)."
+      },
+      {
+        "code": "B8",
+        "object_id": "CSR-BRK-04.2",
+        "field": "requirement_id",
+        "note": "Requirement numbering gap (.2 without .1)."
+      },
+      {
+        "code": "B8",
+        "object_id": "TS-BRK-04",
+        "field": "proposed_risk_treatment.cybersecurity_requirements",
+        "note": "Requirement numbering gap (.2 without .1)."
+      },
+      {
+        "code": "B8",
+        "object_id": "TS-BRK-04",
+        "field": "proposed_risk_treatment.cybersecurity_requirements.requirement_id",
+        "note": "Requirement numbering gap (.2 without .1)."
+      }
+    ]
+  },
+  "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db": {
+    "system": "ota-adas",
+    "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+    "canonical_sha256": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
     "known_defects": [],
     "non_defects": [
       {

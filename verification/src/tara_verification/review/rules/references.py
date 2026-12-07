@@ -22,6 +22,7 @@ import re
 from collections.abc import Iterator
 
 from ...contract import Finding
+from ..evidence import PROSE_WORDS
 from .case import Case
 from .finding import absent, finding, quote
 from .item import ID_KEYS, ItemFacts, item_facts
@@ -79,12 +80,14 @@ def check_internal_references(case: Case) -> Iterator[Finding]:
         own |= {as_id(as_dict(r).get("requirement_id"))
                 for r in as_list(treatment.get("cybersecurity_requirements"))}
         field = f"{SUMMARY}.treatment_decision"
+        # ADR 0001: a short value is quoted whole, prose may be quoted in part.
+        short = len(text.split()) < PROSE_WORDS
         for id_ in sorted(set(TREATMENT_ID_RE.findall(text)) - own):
             yield finding(
                 "contradiction", ts, ts, field,
                 f"The summary row of {ts} names {id_}, which is not a goal or requirement "
                 f"of {ts}.",
-                [quote("tara", ts, field, id_)])
+                [quote("tara", ts, field, text if short else id_)])
 
 
 def check_interface_endpoints(case: Case) -> Iterator[Finding]:

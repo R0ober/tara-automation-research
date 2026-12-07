@@ -1,6 +1,6 @@
 # 0002: Dev and test split, and the freeze of dataset v1
 
-Status: Proposed
+Status: Accepted
 
 ## The problem
 
@@ -51,7 +51,8 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   | test | 32 | 24 | 24 | 8 | 16 |
 
   With too few valid cases of a kind, the quota goes down. Near-duplicate
-  cases never fill it.
+  cases never fill it. A near-duplicate is a second case of the same
+  operator on the same field of the same scenario, at another step or row.
   The clean-or-benign quota includes the one clean case per system that
   every split holds (ADR 0001).
 
@@ -69,5 +70,6 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   ID differs). Its findings are therefore not held out: tuning a rule or a
   prompt against baseline false positives on dev also tunes them on test.
   Test reports give precision with and without the clean cases.
-- B1 is on `AT-BRK-02-B2` at the development baseline `5ed3ae1`, in a test
-  scenario. Test cases in `TS-BRK-02` need a baseline after the B1 fix.
+- B1 was on `AT-BRK-02-B2` at the old baseline `5ed3ae1`, in a test
+  scenario. The development baseline `05c511e` fixes it, so the splits are
+  generated from `05c511e`.

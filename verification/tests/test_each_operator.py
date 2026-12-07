@@ -82,8 +82,10 @@ def test_dangling_ids_change_only_trailing_number(bbw):
 
 
 def test_c1b_combinations(results):
+    # INT-SWD-HEADER has no connection: the only legacy form is a second
+    # interface of its component COMP-BPSU.
     assert by(results, "C1b", "target_interface").defect.edits[0].after == \
-        "INT-SWD-HEADER (COMP-BPSU)"
+        "INT-SWD-HEADER / INT-CAN-CHASSIS"
     for obj in (TS, LEAF, "CSR-BRK-01.2"):
         field = "targeted_asset.parent_component" if obj == TS else "target_component"
         after = by(results, "C1b", field, obj).defect.edits[0].after
@@ -171,3 +173,48 @@ def test_operators_do_not_touch_baseline(bbw):
     for s in enumerate_sites(bbw.tara, [TS], ["C1a", "C1b", "C3", "C4"]):
         apply(ctx, s, SEED)
     assert bbw.tara == before
+
+
+def test_c1b_interface_forms(bbw):
+    """Each legacy form of the first BBW TARA (commit 88716a5) that applies to
+    a step, and its values."""
+    from tara_verification.injection.operators.c1 import interface_forms
+    from tara_verification.injection.pointer import get_at
+    ctx = make_context(bbw.tara, bbw.item)
+    (site,) = [s for s in enumerate_sites(bbw.tara, ["TS-BRK-03"], ["C1b"])
+               if s.object_id == "AT-BRK-03-B1" and s.kind == "interface"]
+    assert get_at(bbw.tara, site.pointer) == "INT-CANFD-ACTUATOR"
+    assert interface_forms(ctx, site, "INT-CANFD-ACTUATOR") == {
+        "interface (connection)": ["INT-CANFD-ACTUATOR (CONN-BRK-04)"],
+        "protocol note": ["CONN-BRK-04 (UDS 0x750)"]}
+
+
+def _form(value: str) -> str:
+    if " / " in value:
+        return "connection / connection" if value.startswith("CONN") else "interface / interface"
+    note = value.split(" (")[1]
+    return "interface (connection)" if note.startswith("CONN") else "protocol note"
+
+
+def test_c1b_uses_every_interface_form(baseline):
+    """Over many seeds every legacy interface form appears, each passes
+    validation and the rule reviewer finds it."""
+    from tara_verification.review.rules.case import Case as ReviewCase
+    from tara_verification.review.rules.engine import review
+    from tara_verification.selfcheck import matches
+    seen = set()
+    for i in baseline.values():
+        ctx = make_context(i.tara, i.item)
+        ts = [s["threat_scenario_id"] for s in i.tara["threat_scenarios_and_attack_trees"]]
+        for site in enumerate_sites(i.tara, ts, ["C1b"]):
+            if site.kind != "interface":
+                continue
+            for seed in range(20):
+                r = apply(ctx, site, seed)
+                seen.add(_form(r.defect.edits[0].after))
+                assert check_case(i.tara, r.mutant, i.item, [r.defect], set(r.expected),
+                                  i.spec_text) == []
+                findings = review(ReviewCase("c-x", r.mutant, i.item, i.spec_text))
+                assert findings and all(matches(f, r.defect) for f in findings), r.site
+    assert seen == {"interface (connection)", "connection / connection",
+                    "interface / interface", "protocol note"}

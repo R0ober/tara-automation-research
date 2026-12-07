@@ -1,0 +1,81 @@
+{
+  "_comment": "Dataset v1: the dev/test split of ADR 0002, on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Each split keeps the ADR 0002 quota of single cases per category (sample.py); triples are built from the singles the sample leaves out, 4 in dev and 8 in test, split evenly over the systems. C6 is injected only in test (ADR 0002).",
+  "name": "v1",
+  "seed": 295,
+  "operators": [
+    "C1a",
+    "C1b",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "U1",
+    "U6",
+    "I1"
+  ],
+  "systems": {
+    "bbw": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794"
+    },
+    "ota-adas": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794"
+    }
+  },
+  "splits": {
+    "dev": {
+      "scenarios": {
+        "bbw": [
+          "TS-BRK-01",
+          "TS-BRK-04"
+        ],
+        "ota-adas": [
+          "TS-OTA-02"
+        ]
+      },
+      "triples": {
+        "bbw": 2,
+        "ota-adas": 2
+      },
+      "quota": {
+        "C": 16,
+        "U": 12,
+        "I": 12,
+        "clean_or_benign": 8
+      }
+    },
+    "test": {
+      "scenarios": {
+        "bbw": [
+          "TS-BRK-02",
+          "TS-BRK-03"
+        ],
+        "ota-adas": [
+          "TS-OTA-01",
+          "TS-OTA-03"
+        ]
+      },
+      "operators": [
+        "C1a",
+        "C1b",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "U1",
+        "U6",
+        "I1"
+      ],
+      "triples": {
+        "bbw": 4,
+        "ota-adas": 4
+      },
+      "quota": {
+        "C": 32,
+        "U": 24,
+        "I": 24,
+        "clean_or_benign": 16
+      }
+    }
+  }
+}

@@ -113,11 +113,14 @@ def render(m: dict) -> str:
     lines += ["## Per case", ""]
     body = []
     for c in m["cases"]:
-        d = c["defects"][0] if c["defects"] else None
-        body.append([c["case_id"], c["status"], d and d["operator"],
-                     d and f"{d['object_id']} / {d['field']}", c["findings"], c["tp"],
-                     c["fp"], c["fn"], c["duplicate"], c["known_issue"],
-                     d and ("yes" if d["detected_location_only"] else "no")])
+        ds = c["defects"]  # one row per case; a triple lists its three defects
+        body.append([c["case_id"], c["status"],
+                     ", ".join(d["operator"] for d in ds) or None,
+                     "; ".join(f"{d['object_id']} / {d['field']}" for d in ds) or None,
+                     c["findings"], c["tp"], c["fp"], c["fn"], c["duplicate"],
+                     c["known_issue"],
+                     ", ".join("yes" if d["detected_location_only"] else "no" for d in ds)
+                     or None])
     lines += table(["Case", "Status", "Operator", "Defect location", "Findings", "TP", "FP",
                     "FN", "Dup", "Known", "Loc-only hit"], body)
 
