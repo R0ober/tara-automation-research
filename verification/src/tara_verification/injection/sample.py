@@ -8,7 +8,8 @@ within an operator it takes the (system, scenario) strata in turn.
 
 A near-duplicate is a second case of the same operator on the same field of
 the same scenario, at another step or row (for example C1a on two steps'
-target_interface in one tree). Near-duplicates never fill the quota: before
+target_interface in one tree). For C7 it is a second case on the same
+attack step, whatever the factor. Near-duplicates never fill the quota: before
 sampling, one case per near-duplicate key is kept, chosen by the seeded
 shuffle. With too few cases left the category gets fewer than its quota,
 and the record says so.
@@ -46,7 +47,11 @@ def category(case: Case) -> str:
 
 
 def near_key(system: str, case: Case) -> tuple[str, str, str, str]:
+    """C7 counts per step, not per factor: its sites on one step change
+    labels that the same sentence of one scoring_basis states."""
     site = case.candidate.site
+    if site.operator == "C7":
+        return (system, site.scenario_id, site.operator, site.object_id)
     return (system, site.scenario_id, site.operator, site.field)
 
 

@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .stated import stated_phrase
+
 SUMMARY = "traceability_and_risk_summary"
 C1_OPERATORS = ("C1a", "C1b")
 # C1b matches the malformed references of the old TARA: component and
 # interface fields only (requirement target_component is a component field).
 C1B_KINDS = ("component", "interface")
-OPERATORS = ("C1a", "C1b", "C2", "C3", "C4", "C5", "C6", "U1", "U6", "I1")
+OPERATORS = ("C1a", "C1b", "C2", "C3", "C4", "C5", "C6", "C7", "U1", "U6", "I1")
 TREATMENT = "proposed_risk_treatment"
 PATH = "critical_attack_path"
 IMPACTS = "associated_damage_scenario.impact_ratings"
@@ -62,6 +64,8 @@ def enumerate_sites(tara: dict, scenario_ids: list[str], operators: list[str]) -
                 found = _summary_and_path_sites(tara, si, rows.get(ts))
             elif op == "C6":
                 found = _impact_sites(tara, si)
+            elif op == "C7":
+                found = _stated_label_sites(tara, si, factors)
             elif op == "U1":
                 found = _rationale_sites(tara, si)
             elif op == "U6":
@@ -117,6 +121,22 @@ def _score_sites(tara: dict, si: int, factors: list[str]):
         for f in factors:
             found.append((node["node_id"], f"attack_potential.{f}.score", (*ap, f, "score"), None))
         found.append((node["node_id"], "attack_potential.total_score", (*ap, "total_score"), None))
+    return found
+
+
+def _stated_label_sites(tara: dict, si: int, factors: list[str]):
+    """C7: the factor labels of scored steps whose scoring_basis states them
+    in its own words (stated.py)."""
+    s = tara["threat_scenarios_and_attack_trees"][si]
+    found = []
+    for ptr, node in _node_pointers(s["attack_tree"],
+                                    ("threat_scenarios_and_attack_trees", si, "attack_tree")):
+        if not isinstance(node.get("attack_potential"), dict):
+            continue
+        for f in factors:
+            if stated_phrase(node, f) is not None:
+                found.append((node["node_id"], f"attack_potential.{f}.label",
+                              (*ptr, "attack_potential", f, "label"), None))
     return found
 
 

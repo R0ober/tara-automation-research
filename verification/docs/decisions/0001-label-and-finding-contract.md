@@ -55,8 +55,8 @@ every label before it is written.
     structure; `object_id` and `field` are null and the quote is searched in
     the full text. A quote of a number or boolean is its JSON text, for
     example `"15"`. A list on the field path is searched element by element.
-  - A quote of a number, a boolean or a string of fewer than four words must
-    be the whole value: `"1"` does not quote `15`, and `"Low"` does not quote
+  - A number, a boolean, or a string value of fewer than four words must be
+    quoted whole: `"1"` does not quote `15`, and `"Low"` does not quote
     `"Very Low"`. A part of a longer string, or of the functional
     specification, must start and end on token boundaries, so `"AT-1"` does
     not quote `"AT-1-B1"`. Otherwise a quote would "resolve" against a value
@@ -83,6 +83,7 @@ every label before it is written.
     | C4 risk value and level | false | true |
     | C2, C5 summary impact or risk, C5 critical path, C6, U1, U6, I1 | false | false |
     | C5 summary feasibility | true | false (the summary is not an input of the risk lookup) |
+    | C7 factor label (propagated) | the step's propagated band differs from its old band | the propagated risk value differs from the old one |
 - Each operator writes its expected new violations by hand, per site. It
   never calls `validate.violations()`, because the validator would then check
   itself. The validator accepts a case only if
@@ -114,6 +115,7 @@ every label before it is written.
     | U6 residual feasibility: `proposed_risk_treatment.target_residual_feasibility` and `summary.residual_feasibility` set to the same band | `R-RESIDUAL` on both fields |
     | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
     | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
+    | C7 on `attack_potential.<factor>.label`, propagated (L tier) | none |
 
   C1b does not apply to asset, damage or connection fields. Baseline
   violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They

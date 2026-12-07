@@ -13,17 +13,21 @@ This subproject checks TARA content for defects:
 
 ## Current status
 
-The defect injector is implemented for systems `bbw` and `ota-adas`, every
-scenario, and the `local` policy. Its operators are `C1a`, `C1b` (bad
-references), `C2` (a reference into another scenario), `C3`, `C4` (scores,
-bands and risk), `C5` (summary row or critical path), `C6` (impact versus
-`expected_sfop_impact`), `U1` (missing rationale), `U6` (residual values
-without a verified measure) and `I1` (an interface of another component).
-ADR 0001 lists the expected violations of each. The injector calls no model.
+The defect injector is implemented for systems `bbw` and `ota-adas` and
+every scenario. Its M-tier operators, with the `local` policy, are `C1a`,
+`C1b` (bad references), `C2` (a reference into another scenario), `C3`,
+`C4` (scores, bands and risk), `C5` (summary row or critical path), `C6`
+(impact versus `expected_sfop_impact`), `U1` (missing rationale), `U6`
+(residual values without a verified measure) and `I1` (an interface of
+another component). ADR 0001 lists the expected violations of each. `C7` is
+an L-tier operator with the `propagated` policy: a factor label changes with
+every value computed from it, but the `scoring_basis` still states the old
+estimate in words. It breaks no M rule. The injector calls no model.
 The same seed gives byte-identical output.
 
-The rule-based reviewer is implemented. It finds every defect in the current
-dev split and gives no false positives there. It calls no model, so the same
+The rule-based reviewer is implemented. It finds every M-tier defect in the
+current dev split and gives no false positives there. It finds none of the
+L-tier `C7` defects, as expected: no structural rule can see them. It calls no model, so the same
 input gives byte-identical findings.
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
@@ -515,8 +519,11 @@ Reviewer A and evaluation:
 
 Injector:
 
-- No operator uses the `propagated` policy yet. `propagate.py` does not
-  recompute residual values or the numbers in prose.
+- Only `C7` uses the `propagated` policy. `propagate.py` does not recompute
+  residual values or the numbers in prose. `C7` sites, and the templates
+  with which `C7` rewrites the numbers in a risk rationale, come from
+  hand-made tables (`stated.py`), so they exist only for the development
+  baseline.
 - C1b applies only to component and interface fields, as in the malformed
   references of the old TARA. Asset, damage and connection fields are not
   C1b sites.
