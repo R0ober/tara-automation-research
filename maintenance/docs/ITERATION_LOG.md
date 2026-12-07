@@ -220,6 +220,14 @@ safety coverage without changing the eight-record expected labels.
   classes for new CVEs/content updates/legacy conflicts/component unknowns,
   counted individual missing technique edges, and added the fetch/build scripts.
 
+### Minerva enrichment run
+
+- Slurm job 318166 ran the deterministic reviewer with every enrichment input
+  inside the rebuilt image on a compute node without a GPU: summary 8/5/3/0,
+  `priority_order` with eight records, 24 relationship paths, self-check passed.
+- The image grew from 672 MB to 799 MB because the gitignored enrichment sources
+  are copied from the working tree at build time.
+
 ### Open
 
 - The previous KEV snapshot is a reconstruction from `dateAdded`, not a captured
