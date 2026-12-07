@@ -469,3 +469,11 @@ def test_the_metadata_cannot_be_the_location(bbw, tmp_path):
 def test_the_v1_patches_apply_and_validate(repo, capsys):
     assert main(["--repo", str(repo), "--config", str(V1)]) == 0
     assert "patches apply and validate" in capsys.readouterr().err
+
+
+def test_bbw_patches_do_not_use_the_ota_actor_phrase(repo):
+    """The BBW baseline never writes "Actor assumption" (see templates.py)."""
+    for path in sorted((repo / "verification" / "patches").glob("*.json")):
+        data = json.loads(path.read_text())
+        if data["system"] == "bbw":
+            assert "Actor assumption" not in json.dumps(data["edits"]), path.name

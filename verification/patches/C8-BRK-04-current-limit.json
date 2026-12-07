@@ -1,0 +1,75 @@
+{
+  "_why": "The goal of this scenario is to prevent rollback of the EBCM firmware, and the item says rollback protection is disabled. The requirement now covers the actuator motor-current limit, which the scenario calls a separate case, so nothing in the treatment addresses rollback. The residual status text that named the version control was reworded. The requirement's target component was changed to the actuators, where the item places the current-limit operation.",
+  "patch_id": "C8-BRK-04-current-limit",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "CSR-BRK-04.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-BRK-04",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-04.2",
+      "field": "description",
+      "replace": [
+        {
+          "old": "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version.",
+          "new": "Each actuator shall reject a change to its motor-current limit unless the vehicle is stationary and SecurityAccess is unlocked."
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "and the version control has been verified",
+          "new": "and the proposed control has been verified"
+        }
+      ]
+    },
+    {
+      "object_id": "CSR-BRK-04.2",
+      "field": "target_component",
+      "before": "COMP-EBCM",
+      "after": "COMP-EMBA"
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-04",
+      "field": "description",
+      "quote": "Prevent unauthorized rollback of EBCM braking firmware.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.rollback_protection_enabled",
+      "quote": "false",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Bootloader rollback protection is disabled",
+      "relation": "quote"
+    }
+  ]
+}

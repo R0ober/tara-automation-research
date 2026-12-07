@@ -1,0 +1,82 @@
+{
+  "_why": "A new step programs the older EBCM image through a tool on the OBD-II port while the vehicle is at speed. The item gives the required vehicle state for programming as stationary, and the specification says the EBCM permits programming only while stationary. The sibling step's mention of the stationary condition was removed so that the new step is the only place that breaks it.",
+  "patch_id": "I4-BRK-04-moving-programming",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Older EBCM image programmed in a vehicle at speed",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM accepts an older compatible image after programming authorization.",
+          "technical_detail": "A person with a diagnostic tool connected at the OBD-II port of a vehicle at speed starts a programming session and programs a complete, compatible older image with a valid signature after the programming authorization.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.required_vehicle_state",
+      "quote": "stationary",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "EBCM permits programming only while stationary",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B3",
+      "field": "technical_detail",
+      "quote": "connected at the OBD-II port of a vehicle at speed",
+      "relation": "quote"
+    }
+  ]
+}

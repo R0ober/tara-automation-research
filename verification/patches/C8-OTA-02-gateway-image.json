@@ -1,0 +1,54 @@
+{
+  "_why": "The scenario has a step for interruption of the AEB request and the goal CG-OTA-02 covers availability of the demand. Requirement CSR-OTA-02.2 now concerns the signer of a gateway firmware image, which belongs to the OTA update scenario and does nothing about the AEB input stopping. The specification describes the interruption as the gateway no longer receiving or sending requests, so the new requirement does not treat that path.",
+  "patch_id": "C8-OTA-02-gateway-image",
+  "system": "ota-adas",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "CSR-OTA-02.2",
+    "field": "description"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-OTA-02.2",
+      "field": "description",
+      "replace": [
+        {
+          "old": "Detect interruption of the AEB input and report loss of the relay function.",
+          "new": "Reject a candidate gateway image whose signer is not on the trusted list."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-OTA-02",
+      "field": "description",
+      "quote": "Protect the source, integrity and availability of the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B2",
+      "field": "title",
+      "quote": "Interruption of a required AEB request",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "If the input stops, the gateway stops sending requests.",
+      "relation": "quote"
+    }
+  ]
+}

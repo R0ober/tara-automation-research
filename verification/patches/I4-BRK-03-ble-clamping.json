@@ -29,7 +29,7 @@
           "target_component": "COMP-EMBA",
           "target_interface": "INT-CANFD-ACTUATOR",
           "vulnerability_reference": "A wheel actuator takes a clamping value without a command MAC or freshness counter.",
-          "technical_detail": "Actor assumption for this branch: an attacker within BLE range of the vehicle gets a clamping frame onto the wheel-end bus without touching the wheel-well wiring. The actuator takes the value as its target and holds it until the next accepted command.",
+          "technical_detail": "An attacker within BLE range of the vehicle places a clamping frame on the wheel-end bus. The actuator takes the value as its target and holds it until the next accepted command.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1w",

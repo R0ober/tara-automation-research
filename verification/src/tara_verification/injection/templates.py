@@ -28,10 +28,11 @@ Rules every entry follows:
   rewrites it in the same case (REWRITE). Text of a sibling step lies inside
   the root's children, so it is rewritten in the one edit of the children
   list; other text gets "replace" edits.
-- A step whose actor the baseline does not establish states the actor as an
-  assumption ("Actor assumption for this branch: ..."), as the baseline
-  does, so the excluded path or the protection is the only reason the step
-  fails.
+- A step whose actor the baseline does not establish states the actor, so
+  the excluded path or the protection is the only reason the step fails. In
+  OTA-ADAS it is written as the baseline does ("Actor assumption for this
+  branch: ..."); the BBW baseline never uses that phrase, so a BBW step
+  names its actor in a plain sentence, or the phrase would mark the step.
 - Protections that do not stop a forged message are never used for I3: an
   end-to-end CRC (the TARA itself states that the receiver does not verify
   the sender), BLE pairing with the published passkey 000000, and the cabin
@@ -111,8 +112,8 @@ ENTRIES: list[dict] = [
             "AT-BRK-04-B2", "Rollback to an older EBCM image re-signed in the workshop",
             "COMP-EBCM", "INT-ETH-TSN-BRAKE",
             "The EBCM does not reject an image because it is older than the installed one.",
-            "Actor assumption for this branch: a workshop user with programming "
-            "authorization. The user takes an older compatible EBCM image whose release "
+            "A workshop user with programming authorization takes an older compatible EBCM "
+            "image whose release "
             "signature is unavailable, signs it with a key generated in the workshop, and "
             "programs it in a programming session. The EBCM activates the older image at the "
             "next start."),

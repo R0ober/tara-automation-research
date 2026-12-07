@@ -157,3 +157,11 @@ def test_new_steps_copy_no_sibling_sentence(applied):
 
         for other in others:
             assert not sentences(step) & sentences(other), (e["patch_id"], other["node_id"])
+
+
+def test_bbw_steps_do_not_use_the_ota_actor_phrase():
+    """The BBW baseline never writes "Actor assumption", so a BBW step that
+    did would stand out as the inserted one."""
+    for e in ENTRIES:
+        if e["system"] == "bbw":
+            assert "Actor assumption" not in json.dumps(e["step"]), e["patch_id"]
