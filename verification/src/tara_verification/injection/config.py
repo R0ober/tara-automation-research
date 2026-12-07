@@ -22,6 +22,10 @@ and a quota of single cases per defect category over all its systems
 
     "dev": {..., "quota": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8}}
 
+An optional top-level "patches" names a repository-relative directory of
+hand-written patches (patches.py). Each patch goes to the split that holds
+its scenario and joins that split's sample.
+
 Every system names its input revision explicitly, so the same file gives the same dataset after the
 default baseline moves. Keys starting with "_" are comments.
 """
@@ -64,6 +68,7 @@ class DatasetConfig:
     content: dict  # the parsed file, recorded in the manifest
     revs: dict[str, str]  # system -> rev
     plans: tuple[SplitPlan, ...]  # in file order: split, then system
+    patches: str | None = None  # repository-relative patch directory
 
 
 def _keys(d: dict) -> list[str]:
@@ -117,7 +122,8 @@ def load_config(path: Path) -> DatasetConfig:
         raise ConfigError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ConfigError(f"{path}: the top level must be an object")
-    unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits"}
+    unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits",
+                               "patches"}
     if unknown:
         raise ConfigError(f"unknown keys: {sorted(unknown)}")
 
@@ -191,5 +197,9 @@ def load_config(path: Path) -> DatasetConfig:
     unused = sorted(set(revs) - {p.system for p in plans})
     if unused:
         raise ConfigError(f"systems not used by any split: {unused}")
+    patches = data.get("patches")
+    if patches is not None and (not isinstance(patches, str) or not patches
+                                or Path(patches).is_absolute() or ".." in Path(patches).parts):
+        raise ConfigError("patches must be a repository-relative directory")
     return DatasetConfig(name, path.name, hashlib.sha256(raw).hexdigest(), data, revs,
-                         tuple(plans))
+                         tuple(plans), patches)

@@ -19,6 +19,8 @@ from .load import (
     pinned_rev,
 )
 from .operators import Skip, apply, make_context
+from .patches import CATEGORY as PATCH_OPERATORS
+from .patches import Applied, apply_all, load_patches
 from .sample import sample, shortfalls
 from .sites import OPERATORS, enumerate_sites
 from .triple import make_triples
@@ -196,6 +198,19 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     Every case holds its own context, so a split can mix systems. Return the
     manifest."""
     loaded = {system: load_system(repo, system, rev) for system, rev in config.revs.items()}
+    patches = load_patches(repo / config.patches) if config.patches else []
+    unknown = sorted({x.file for x in patches if x.system not in loaded})
+    if unknown:
+        raise DatasetError(f"patches of a system not in the configuration: {unknown}")
+    # Every patch is applied and validated, also one whose scenario is in no
+    # split: a broken patch always stops the run.
+    all_applied = {system: apply_all([x for x in patches if x.system == system],
+                                     loaded[system][0]) for system in loaded}
+    where = {(p.system, ts): p.split for p in config.plans for ts in p.scenarios}
+    # A patch whose scenario is in no split is listed with split null.
+    patch_records = [{**x.record(), "split": where.get((x.system, x.scenario_id)),
+                      "case_id": None, "selected": False} for x in patches]
+    by_patch = {r["patch_id"]: r for r in patch_records}
     parts: list[Part] = []
     splits: dict[str, dict] = {}
     samples: dict[str, dict] = {}
@@ -206,28 +221,48 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     for split, plans in by_split.items():
         singles = {p.system: generate_singles(loaded[p.system][0], list(p.scenarios),
                                               list(p.operators), p.seed) for p in plans}
-        keep = {p.system: singles[p.system].cases for p in plans}
-        pools = dict(keep)
+        applied: dict[str, list[Applied]] = {
+            p.system: [a for a in all_applied[p.system] if a.patch.scenario_id in p.scenarios]
+            for p in plans}
+        for system, found in applied.items():
+            ids = {c.case_id for c in singles[system].cases}
+            for a in found:
+                if a.case.case_id in ids:
+                    raise DatasetError(f"case_id collision: {a.case.case_id} for patch "
+                                       f"{a.patch.patch_id}")
+                by_patch[a.patch.patch_id]["case_id"] = a.case.case_id
+        hand = {p.system: [a.case for a in applied[p.system] if a.benign is None]
+                for p in plans}
+        hand_benign = {p.system: [a.benign for a in applied[p.system] if a.benign is not None]
+                       for p in plans}
+        keep = {p.system: [*singles[p.system].cases, *hand[p.system]] for p in plans}
+        pools = {p.system: singles[p.system].cases for p in plans}
         benign = {p.system: BenignResult([], [], dict.fromkeys(
             ("generated", "rejected", "duplicates", "accepted"), 0)) for p in plans}
         chosen: dict[str, list[Case]] = {p.system: [] for p in plans}
         if plans[0].quota:
             # A split shares its quota, operators and seed over its systems.
+            # Patch operators take their turn after the configured ones.
             first = plans[0]
+            ops = [*first.operators, *(op for op in PATCH_OPERATORS
+                                       if any(c.candidate.site.operator == op
+                                              for p in plans for c in hand[p.system]))]
             picked = sample([(p.system, c) for p in plans for c in singles[p.system].cases],
-                       dict(first.quota), list(first.operators), first.seed, split,
-                       clean=len(plans))
+                            dict(first.quota), ops, first.seed, split, clean=len(plans),
+                            hand=[(p.system, c) for p in plans for c in hand[p.system]])
             samples[split] = picked.record
             for p in plans:
                 ids = {c.case_id for system, c in picked.selected if system == p.system}
-                keep[p.system] = [c for c in singles[p.system].cases if c.case_id in ids]
+                keep[p.system] = [c for c in keep[p.system] if c.case_id in ids]
                 pools[p.system] = [c for c in singles[p.system].cases if c.case_id not in ids]
             # Benign cases fill the clean-or-benign quota beyond the clean cases.
             benign = {p.system: benign_cases(loaded[p.system][0], list(p.scenarios))
                       for p in plans}
-            pool = [b for p in plans for b in benign[p.system].cases]
+            generated = [b for p in plans for b in benign[p.system].cases]
+            extra = [b for p in plans for b in hand_benign[p.system]]
+            pool = [*generated, *extra]
             slots = dict(first.quota)["clean_or_benign"] - len(plans)
-            taken, near = pick_benign(pool, slots, first.seed, split)
+            taken, near = pick_benign(generated, slots, first.seed, split, hand=extra)
             for b in taken:
                 chosen[b.system].append(b.case)
                 benign_records.append(b.record(split))
@@ -236,6 +271,16 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
             rec["selected"]["clean_or_benign"] = len(plans) + len(taken)
             rec["benign"] = {"pool": len(pool), "near_duplicates": near,
                              "selected": len(taken)}
+        else:
+            # Without a quota every patch is kept; there are no generated benign cases.
+            for p in plans:
+                for b in hand_benign[p.system]:
+                    chosen[p.system].append(b.case)
+                    benign_records.append(b.record(split))
+        selected = {c.case_id for p in plans for c in (*keep[p.system], *chosen[p.system])}
+        for p in plans:
+            for a in applied[p.system]:
+                by_patch[a.patch.patch_id]["selected"] = a.case.case_id in selected
         for plan in plans:
             inputs, _ = loaded[plan.system]
             g = finish(inputs, singles[plan.system], keep[plan.system], pools[plan.system],
@@ -256,6 +301,11 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                 "skipped": [s.to_dict() for s in g.skipped],
                 "duplicates": [d.to_dict() for d in g.duplicates],
             }
+            if config.patches:
+                splits[plan.split][plan.system]["patches"] = {
+                    "applied": len(applied[plan.system]),
+                    "selected": sum(1 for a in applied[plan.system]
+                                    if by_patch[a.patch.patch_id]["selected"])}
             clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
     manifest = {
         "generator": "tara_verification.injection",
@@ -271,6 +321,8 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
         "clean_cases": clean_cases,
         "benign_cases": benign_records,
     }
+    if config.patches:
+        manifest["patches"] = {"dir": config.patches, "files": patch_records}
     check_case_ids(parts)
     write_atomically(out, overwrite, lambda d: write_parts(d, parts, manifest))
     return manifest
@@ -357,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
                            rev=None if rev == "worktree" else rev,
                            split="dev" if args.split is None else args.split, overwrite=args.overwrite,
                            expected_sha256=_parse_sha(args.expect_sha256 or []))
-    except (InputError, DatasetError, ValueError) as exc:  # ConfigError is a ValueError
+    except (InputError, DatasetError, ValueError) as exc:  # ConfigError, PatchError too
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"wrote {manifest['total_cases']} cases to {args.out}", file=sys.stderr)
@@ -377,6 +429,13 @@ def main(argv: list[str] | None = None) -> int:
                 + f" (near-duplicates dropped {rec['near_duplicates']})", file=sys.stderr)
             for msg in shortfalls(rec):
                 print(f"warning: {split} sample below quota, {msg}", file=sys.stderr)
+        for r in manifest.get("patches", {}).get("files", []):
+            if r["split"] is None:
+                print(f"warning: patch {r['patch_id']}: {r['system']} {r['scenario_id']} "
+                      f"is in no split", file=sys.stderr)
+            elif not r["selected"]:
+                print(f"warning: patch {r['patch_id']} was not selected (quota full, or "
+                      f"a near-duplicate)", file=sys.stderr)
     else:
         _print_counts(None, manifest["counts"], manifest["skipped"])
     return 0

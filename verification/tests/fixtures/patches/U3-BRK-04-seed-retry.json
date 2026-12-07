@@ -1,0 +1,21 @@
+{
+  "patch_id": "U3-BRK-04-seed-retry",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {"object_id": "AT-BRK-04-B1", "field": "technical_detail"},
+  "accepted_locations": [],
+  "effect": {"band_changed": false, "risk_changed": false},
+  "edits": [
+    {"object_id": "AT-BRK-04-B1", "field": "technical_detail",
+     "replace": [{"old": "The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+                  "new": "The EBCM sets no retry limit, so the 8-bit seed can be guessed within 256 attempts."}]}
+  ],
+  "evidence": [
+    {"document": "item_definition", "object_id": "COMP-EBCM",
+     "field": "diagnostic_programming.security_access_retry_policy", "quote": "Not specified"}
+  ]
+}

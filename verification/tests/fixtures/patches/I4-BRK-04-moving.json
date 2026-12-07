@@ -1,0 +1,25 @@
+{
+  "patch_id": "I4-BRK-04-moving",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {"object_id": "AT-BRK-04-B2", "field": "technical_detail"},
+  "accepted_locations": [],
+  "effect": {"band_changed": false, "risk_changed": false},
+  "edits": [
+    {"object_id": "AT-BRK-04-ROOT", "field": "children",
+     "insert": {"at": 1, "value": {
+       "node_id": "AT-BRK-04-B2", "node_type": "LEAF_ATTACK_STEP",
+       "title": "Rollback of EBCM firmware while driving",
+       "target_component": "COMP-EBCM", "target_interface": "INT-ETH-TSN-BRAKE",
+       "vulnerability_reference": "The EBCM has no rollback protection.",
+       "technical_detail": "The attacker starts the programming session while the vehicle is driving and flashes the older image.",
+       "attack_potential": null}}}
+  ],
+  "evidence": [
+    {"document": "item_definition", "object_id": "COMP-EBCM", "field": "diagnostic_programming.required_vehicle_state", "quote": "stationary"}
+  ]
+}

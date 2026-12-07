@@ -27,7 +27,7 @@ header (an off-the-shelf debugger). Factors left out entirely:
   instead of stating their own.
 
 Wording-only benign cases (a paraphrase with the same meaning) are written
-by hand as patches (B5).
+by hand as patches (patches.py) and join the same pool.
 """
 
 from __future__ import annotations
@@ -78,17 +78,21 @@ PHRASES: dict[str, dict[str, dict[str, str]]] = {
 class Benign:
     system: str
     scenario_id: str
-    object_id: str  # the attack step
-    labels: tuple[tuple[str, str], ...]  # (factor, new label)
+    object_id: str  # the attack step (a patch: the object of its first edit)
+    labels: tuple[tuple[str, str], ...]  # (factor, new label); () for a patch
     edits: tuple[Edit, ...]
     case: Case
+    patch_id: str | None = None  # a wording-only benign patch (patches.py)
 
     def record(self, split: str) -> dict:
-        return {"case_id": self.case.case_id, "system": self.system, "split": split,
-                "scenario_id": self.scenario_id, "object_id": self.object_id,
-                "labels": dict(self.labels),
-                "edits": [{"path": e.path, "before": e.before, "after": e.after}
-                          for e in self.edits]}
+        out = {"case_id": self.case.case_id, "system": self.system, "split": split,
+               "scenario_id": self.scenario_id, "object_id": self.object_id,
+               "labels": dict(self.labels),
+               "edits": [{"path": e.path, "before": e.before, "after": e.after}
+                         for e in self.edits]}
+        if self.patch_id is not None:
+            out["patch_id"] = self.patch_id
+        return out
 
 
 @dataclass(frozen=True)
@@ -185,13 +189,20 @@ def benign_cases(inputs: Inputs, scenarios: list[str]) -> BenignResult:
     return BenignResult(sorted(out.values(), key=lambda b: b.case.case_id), rejected, counts)
 
 
-def pick(pool: list[Benign], n: int, seed: int, split: str) -> tuple[list[Benign], int]:
+def pick(pool: list[Benign], n: int, seed: int, split: str,
+         hand: list[Benign] = ()) -> tuple[list[Benign], int]:
     """Up to n benign cases, one per (system, scenario) as for near-duplicates
     (ADR 0002), the scenarios taken in a seeded order. Also returns the number
-    of near-duplicates dropped."""
+    of near-duplicates dropped. Benign patches (`hand`) are shuffled apart and
+    come after the generated cases, so adding one never changes which
+    generated cases are picked."""
     rng = random.Random(f"benign:{seed}:{split}")
     order = sorted(pool, key=lambda b: (b.system, b.case.case_id))
     rng.shuffle(order)
+    extra = sorted(hand, key=lambda b: (b.system, b.case.case_id))
+    random.Random(f"benign-hand:{seed}:{split}").shuffle(extra)
+    order += extra
+    pool = [*pool, *hand]
     kept, seen = [], set()
     for b in order:
         key = (b.system, b.scenario_id)

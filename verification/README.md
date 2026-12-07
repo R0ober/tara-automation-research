@@ -22,7 +22,9 @@ every scenario. Its M-tier operators, with the `local` policy, are `C1a`,
 another component). ADR 0001 lists the expected violations of each. `C7` is
 an L-tier operator with the `propagated` policy: a factor label changes with
 every value computed from it, but the `scoring_basis` still states the old
-estimate in words. It breaks no M rule. The injector calls no model.
+estimate in words. It breaks no M rule. The injector also applies
+hand-written patches (`patches.py`) for the S- and L-tier operators that no
+program can make; no real patch is written yet. The injector calls no model.
 The same seed gives byte-identical output.
 
 The rule-based reviewer is implemented. It finds every M-tier defect in the
@@ -53,6 +55,8 @@ Pipeline (`src/tara_verification/injection/`):
   of a factor label or impact rating (scores, aggregates, critical path,
   risk, summary row), for the `propagated` policy. It leaves prose as it is,
   and refuses a baseline that is not already consistent.
+- `patches.py` reads hand-written patches, applies them to the baseline and
+  validates the cases like generated ones.
 
 Reviewer A (`src/tara_verification/review/`) and evaluation
 (`src/tara_verification/evaluation/`):
@@ -206,6 +210,56 @@ cancel, or one label changes on a step that is not the lowest of its tree,
 so the tree score, the risk and the rationales that state them still fit.
 Any finding on a benign case is a false positive. `manifest.json` lists each
 benign case with its edits under `benign_cases`.
+
+### Hand-written patches
+
+A configuration may name a directory of hand-written patches with a
+top-level `"patches"`, relative to the repository root. A patch is a JSON
+file `<patch_id>.json` for one of the operators `C8`, `U2` to `U5`, `I4` and
+`I5` (S or L tier), or a wording-only benign case (`"operator": "benign"`).
+The module docstring of `patches.py` gives the format; the files in
+`tests/fixtures/patches/` are examples. Each edit names an object of the
+patch's scenario and a field, and either replaces the whole value (with the
+baseline value as `before`), replaces or deletes sentences of a text, or
+inserts an item into a list.
+
+- The label `location` must be a field that an edit changes, in the
+  patch's scenario. Accepted locations must exist in their scenario.
+- A patch goes to the split that holds its scenario. In a split with a
+  quota it takes its operator's turn after the configured operators; a
+  benign patch competes for the benign places after the generated benign
+  cases. Patches are shuffled apart from generated cases, so adding one
+  changes a generated case only by taking its quota place. Without a quota
+  every patch is kept. The tool warns about a patch in no split and a patch
+  the sample did not take.
+- Every patch is applied and validated, also one in no split. A patch that
+  does not apply or fails validation stops the run, with every problem
+  listed. Validation is the same as for a generated case: only the declared
+  fields change, `before` matches the baseline, no M violation is added,
+  and every evidence quote is found.
+- `manifest.json` lists every patch file with its SHA-256, split, case ID
+  and whether the sample took it, under `patches`. A configuration without
+  `"patches"` writes no patch keys.
+
+To check the patches of a directory while you write them, run from the
+repository root:
+
+```bash
+python -m tara_verification.injection.patches --repo . --dir verification/patches
+```
+
+Without `--config` it checks against the development baseline (or
+`--rev`). With `--config`, it uses the configuration's patch directory and
+the revision of each system, as a dataset run does.
+
+It writes nothing and prints one line per patch:
+
+```text
+ok U3-BRK-04-seed-retry.json -> c-6a1e9d
+1 patches apply and validate
+```
+
+If a patch fails, it lists every problem and exits with 2.
 
 A case directory may also hold its own `item-definition.json` and
 `functional-specification.txt`. A reviewer then uses these files instead of
@@ -531,7 +585,8 @@ Injector:
   references into another scenario, and C5 the critical attack path.
 - IDs inside free text are not edited or checked.
 - Validation checks M-tier rules only. It cannot detect a case that also
-  contains an unintended L-tier defect.
+  contains an unintended L-tier defect. Whether a hand-written patch really
+  holds the defect its label names is up to the author and the cross-check.
 - The rule-based reviewer treats a null value as "not assessed" and never
   reports it. It checks only OR gates, because the methodology describes the
   AND rule only in words.

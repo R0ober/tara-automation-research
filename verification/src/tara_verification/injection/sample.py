@@ -67,16 +67,31 @@ def _round_robin(queues: list[list]) -> list:
 
 
 def sample(pool: list[tuple[str, Case]], quota: dict[str, int], operators: list[str],
-           seed: int, split: str, clean: int) -> Sample:
+           seed: int, split: str, clean: int,
+           hand: list[tuple[str, Case]] = ()) -> Sample:
     """Pick the single cases of one split. `pool` holds (system, case) pairs
-    of single cases; `clean` is the number of clean cases in the split."""
+    of generated single cases; `clean` is the number of clean cases in the
+    split. `hand` holds the cases of hand-written patches (patches.py); their
+    operators must be in `operators`. They are shuffled apart from the pool
+    and come after it, so adding a patch never changes which generated cases
+    the shuffle keeps; a patch takes a quota place only by its operator's
+    turn in the round robin."""
     rng = sample_rng(seed, split)
     order = sorted(pool, key=lambda p: (p[0], p[1].case_id))
     rng.shuffle(order)
+    extra = sorted(hand, key=lambda p: (p[0], p[1].case_id))
+    random.Random(f"sample-hand:{seed}:{split}").shuffle(extra)
+    order += extra
+    pool = [*pool, *hand]
 
     kept, seen, near = [], set(), 0
+    hand_ids = {c.case_id for _, c in hand}
     for system, case in order:
         key = near_key(system, case)
+        if case.case_id in hand_ids:
+            # A patch names its own step: two patches on one field of two steps
+            # are different defects.
+            key = (*key, case.candidate.site.object_id)
         if key in seen:
             near += 1
             continue
