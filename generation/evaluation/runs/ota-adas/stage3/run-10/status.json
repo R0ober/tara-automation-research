@@ -1,0 +1,16 @@
+{
+  "run": "run-10",
+  "mode": "stage3",
+  "state": "completed",
+  "started_at": "2026-12-07T00:14:19Z",
+  "git": {
+    "commit": "2eaa068e6e83dc49cfd0b84d8ae0dd16e19acb64",
+    "uncommitted_changes": false
+  },
+  "finished_at": "2026-12-07T05:11:11Z",
+  "trees": {
+    "threat_scenarios": 22,
+    "completed": 22,
+    "failed": 0
+  }
+}

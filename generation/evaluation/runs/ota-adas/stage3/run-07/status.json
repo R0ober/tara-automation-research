@@ -1,0 +1,18 @@
+{
+  "run": "run-07",
+  "mode": "stage3",
+  "state": "failed",
+  "started_at": "2026-12-06T16:36:06Z",
+  "git": {
+    "commit": "2eaa068e6e83dc49cfd0b84d8ae0dd16e19acb64",
+    "uncommitted_changes": false
+  },
+  "step": "stage3",
+  "error": "RuntimeError: Stage 3 ended in FAILED. See /data/users/karhu/tara-demo/run-2026-12-06_17-36-07-PiKEYwjL/slurm-317410.log. Resume from /home/robin/Documents/workspace/Tara/generation/evaluation/runs/ota-adas/stage3/run-07/attack-paths.partial.db.",
+  "finished_at": "2026-12-07T00:14:19Z",
+  "trees": {
+    "threat_scenarios": 22,
+    "completed": 21,
+    "failed": 1
+  }
+}

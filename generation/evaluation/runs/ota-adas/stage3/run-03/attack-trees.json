@@ -1,0 +1,1418 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1",
+      "description": "The OTA firmware image is modified in transit or at rest between the TCU and the target ECU. The TCU downloads the image from the OEM cloud and forwards it to the CGW over the unencrypted, unauthenticated in-vehicle Ethernet link (CONN-03); for an EBCM update the CGW forwards the image over the unauthenticated CAN-FD bus (CONN-04). Because the TCU's OTA agent does not verify the firmware signature, a modified image is accepted and forwarded to the target. If the modified image is programmed and activated on the CGW or EBCM, the gateway or brake-control function is compromised or lost: emergency braking may become unavailable when needed and the vehicle may become unusable, and a modified brake-controller image could also cause unintended automatic braking.",
+      "assumptions": [
+        "Both the CGW and EBCM require a trusted firmware signature at activation and reject the candidate image on check failure (COMP-CGW /components/3/firmware_activation/trusted_firmware_signature_required; COMP-EBCM /components/4/firmware_activation/trusted_firmware_signature_required). The damage outcome therefore assumes the attacker can bypass, forge, or otherwise defeat that check (e.g., signing-key compromise) or that the check does not effectively cover the delivered image; a merely corrupted image with an invalid signature would be rejected at activation.",
+        "The CGW gates programming on a fixed credential held by the TCU OTA agent (COMP-CGW /components/3/firmware_programming/authorization_rule), and the TCU agent uses a hardcoded UDS seed/key (COMP-TCU /components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key); the EBCM requires no credential check for programming (COMP-EBCM /components/4/firmware_programming/credential_check_required).",
+        "DS-03 (GPS/telemetry privacy) is not linked: the OTA image integrity claim does not affect the confidentiality of telemetry logs."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+        },
+        {
+          "element_id": "CONN-03",
+          "pointer": "/connections/2/encrypted"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:1",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": "The image is downloaded by the TCU (which does not verify firmware signatures) and forwarded in plaintext over CONN-03 and CONN-04, so a tampered image could be installed on the CGW or EBCM and compromise vehicle control functions.",
+          "evidence": [
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+            },
+            {
+              "element_id": "CONN-03",
+              "pointer": "/connections/2/encrypted"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "A tampered image installed on the CGW or EBCM can cause loss of gateway or brake ECU function, preventing emergency braking when needed and rendering the vehicle unusable, which is the harm described in DS-01.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A tampered EBCM image can alter brake-control behavior, causing unintended automatic braking at highway speed or loss of AEB availability, which is the harm described in DS-02.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "OTA firmware image (update payload)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1",
+      "description": "A malicious or defective firmware image is delivered to the TCU from a compromised source (for example, a compromised OEM cloud backend or a compromised TCU). Because the TCU's OTA agent does not verify the firmware signature before forwarding, the malicious image is programmed and activated on the CGW or EBCM, compromising gateway or brake-control functions and potentially causing loss of emergency braking, vehicle unavailability, or unintended automatic braking.",
+      "assumptions": [
+        "This event does not depend on the in-vehicle links being unauthenticated; it depends on the TCU not verifying the firmware signature before forwarding (COMP-TCU /components/2/hosted_software/3/security_configuration/verify_firmware_signature).",
+        "Both the CGW and EBCM require a trusted firmware signature at activation and reject the candidate image on check failure (COMP-CGW /components/3/firmware_activation/trusted_firmware_signature_required; COMP-EBCM /components/4/firmware_activation/trusted_firmware_signature_required). The damage outcome therefore assumes the malicious image carries a valid trusted signature (e.g., signing-key compromise) or that the activation check is bypassed or ineffective.",
+        "DS-03 (GPS/telemetry privacy) is not linked: the OTA image integrity claim does not affect the confidentiality of telemetry logs."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:1",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": "The image is downloaded by the TCU (which does not verify firmware signatures) and forwarded in plaintext over CONN-03 and CONN-04, so a tampered image could be installed on the CGW or EBCM and compromise vehicle control functions.",
+          "evidence": [
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+            },
+            {
+              "element_id": "CONN-03",
+              "pointer": "/connections/2/encrypted"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "A malicious image installed on the CGW or EBCM can cause loss of gateway or brake ECU function, preventing emergency braking when needed and rendering the vehicle unusable, which is the harm described in DS-01.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A malicious EBCM image can alter brake-control behavior, causing unintended automatic braking at highway speed or loss of AEB availability, which is the harm described in DS-02.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "OTA firmware image (update payload)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2",
+      "description": "A corrupted or malicious CGW firmware image is installed and activated through the OTA update function, corrupting the gateway's routing and forwarding logic. As a result, the CGW fails to relay ADAS automatic-emergency-braking deceleration requests from the ADAS controller to the brake ECU over the safety CAN bus, leaving automatic emergency braking unavailable when needed.",
+      "assumptions": [
+        "COMP-CGW forwarding_rules/1 (CONN-05 to CONN-04) is the only path by which AEB deceleration requests reach the EBCM; there is no alternate route around the gateway.",
+        "The integrity loss occurs despite the CGW's trusted_firmware_signature_required activation check (e.g., a validly signed but malicious image, or a bypass of the check). The TCU's ota_agent_daemon does not verify the firmware signature (verify_firmware_signature: false) and CONN-03 is unauthenticated plaintext DoIP, so the image can be altered before it reaches the CGW.",
+        "DS-03 (timestamped GPS/telemetry disclosure) is NOT linked to this asset or claim: the CGW firmware does not handle GPS or telemetry logs (those belong to the TCU, ASSET-03, and CONN-01), so loss of CGW firmware integrity does not cause that privacy damage."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "CONN-03",
+          "pointer": "/connections/2/authenticated"
+        },
+        {
+          "element_id": "CONN-05",
+          "pointer": "/connections/4/target_component"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/source_component"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:2",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": "The CGW's own firmware is the primary update target, and loss of its integrity would corrupt the gateway's routing/forwarding logic that mediates all in-vehicle traffic, including the safety CAN bus.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+            },
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "The CGW is the sole gateway that relays AEB deceleration requests from the ADAS controller (CONN-05) to the EBCM (CONN-04), per COMP-CGW forwarding_rules/1. If the corrupted firmware's forwarding logic fails to relay these requests, the EBCM never receives them and cannot actuate braking. This is the 'loss of gateway function' that DS-01 describes as preventing emergency braking when needed.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        }
+      ],
+      "asset_name": "CGW firmware",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2",
+      "description": "A corrupted or malicious CGW firmware image is installed and activated through the OTA update function, corrupting the gateway's routing and forwarding logic. As a result, the CGW places spurious automatic-emergency-braking deceleration requests onto the safety CAN bus, causing the brake ECU to apply unintended braking at highway speed.",
+      "assumptions": [
+        "The corrupted or malicious CGW firmware can produce AEB deceleration requests that are correctly formatted and within the EBCM's configured deceleration range, so the EBCM accepts and applies them.",
+        "CONN-04 has no message authentication (AUTOSAR SecOC disabled; COMP-EBCM secoc_mac_verification: false), so the EBCM cannot authenticate the source of a deceleration request and will act on frames placed on the bus by the corrupted gateway.",
+        "The integrity loss occurs despite the CGW's trusted_firmware_signature_required activation check."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/role"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:2",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": "The CGW's own firmware is the primary update target, and loss of its integrity would corrupt the gateway's routing/forwarding logic that mediates all in-vehicle traffic, including the safety CAN bus.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+            },
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "The corrupted gateway can place spurious AEB deceleration requests on CONN-04. Because CONN-04 carries no message authentication (AUTOSAR SecOC disabled) and the EBCM accepts any correctly formatted request within the configured deceleration range, the EBCM applies the spurious demand and actuates the brakes, producing the unintended automatic braking at highway speed that DS-02 describes.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "CGW firmware",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:3:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:3",
+      "description": "During an OTA firmware update (FUNC-01), the EBCM firmware image is forwarded from the CGW to the EBCM over the Chassis & Safety CAN-FD bus (CONN-04), which is unauthenticated (AUTOSAR SecOC disabled). Because the EBCM's firmware programming requires no credential check, a corrupted or malicious firmware image could be delivered to the EBCM. However, the EBCM's firmware activation requires a trusted firmware signature, and on check failure it rejects activation of the candidate image. As a result, a corrupted or malicious image would be rejected at activation, causing the OTA update to fail. The EBCM retains its current firmware, so the functional consequence is a failed update (availability impact on the update function), not an integrity compromise of the running ASIL-D brake actuation firmware.",
+      "assumptions": [
+        "The EBCM's trusted_firmware_signature_required = true is assumed to be effective in rejecting a malicious or corrupted image at activation, preventing the claimed integrity compromise of ASIL-D brake actuation behavior stated in the property rationale.",
+        "The on_check_failure behavior ('Reject activation of the candidate image') is assumed to leave the EBCM operational with its current firmware, so a failed update does not cause loss of brake ECU function (DS-01) or unintended/unavailable automatic braking (DS-02).",
+        "It is uncertain whether a failed OTA update could lead to any of the supplied damage scenarios; no direct causal link from a rejected firmware image to DS-01, DS-02, or DS-03 is supported by the architecture. DS-03 (GPS disclosure) is unrelated to the EBCM firmware asset."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_activation/trusted_firmware_signature_required"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_activation/on_check_failure"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/protocol"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:3",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": "The EBCM firmware is forwarded over an unauthenticated CAN-FD link and its programming requires no credential check, so a corrupted or malicious image could alter ASIL-D brake actuation behavior.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_programming/credential_check_required"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_activation/trusted_firmware_signature_required"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            }
+          ]
+        }
+      ],
+      "damage_links": [],
+      "asset_name": "EBCM firmware",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4",
+      "description": "The fixed UDS seed/key programming credential is hardcoded in the TCU OTA agent daemon, so its confidentiality depends on the TCU software not being exposed. A threat event in which this credential is disclosed (e.g., via compromise of the TCU or extraction from its software image) breaks that confidentiality. Because the CGW firmware-programming authorization rule requires only verification of this fixed credential, an attacker who obtains it can authorize firmware programming of the CGW. A malicious or defective CGW image that is activated can disable or corrupt gateway function, including forwarding of AEB deceleration requests from the ADAS controller to the brake bus, which can prevent emergency braking when needed and render the vehicle unusable.",
+      "assumptions": [
+        "The CGW firmware activation requires a trusted firmware signature (trusted_firmware_signature_required: true) and rejects activation on check failure. Therefore, for a malicious image to actually run, the attacker must also supply a trustedly signed image or bypass the signature check. This is a key uncertainty that limits the directness of the damage link.",
+        "The fixed credential is the sole authorization for CGW firmware programming, per the authorization rule and credential_check_required: true.",
+        "The EBCM enforces no credential check (credential_check_required: false, uds_flash_programming_locked: false) and the CGW forwards EBCM diagnostic requests without client authorization, so the credential effectively also enables EBCM programming."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/credential_check_required"
+        },
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/0"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:4",
+          "function_id": "FUNC-01",
+          "security_property": "confidentiality",
+          "rationale": "The CGW accepts firmware programming only after verifying the fixed programming credential held by the TCU OTA agent, which is hardcoded in the TCU, so its disclosure would let an attacker authorize firmware updates on the gateway.",
+          "evidence": [
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "Unauthorized CGW firmware programming can cause loss of gateway function. The CGW forwards AEB deceleration requests (CONN-05 to CONN-04) and routes diagnostics, so a compromised or corrupted gateway can prevent emergency braking when needed, leading to a collision with serious injury or death, and can also prevent vehicle use. The architecture further indicates the credential effectively also enables EBCM programming, because the EBCM enforces no credential check and the CGW forwards EBCM diagnostic requests without client authorization, extending the potential loss of function to the brake ECU.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        }
+      ],
+      "asset_name": "TCU UDS seed/key programming credential",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4",
+      "description": "The same credential disclosure lets an attacker authorize CGW firmware programming. The CGW sits on the AEB deceleration request path (from the ADAS controller input to the chassis/safety CAN bus) and is an endpoint of the safety CAN interface. A compromised CGW could inject spurious AEB deceleration requests onto the brake bus or fail to forward legitimate requests. Because the EBCM accepts correctly formatted AEB requests within the configured deceleration range without SecOC MAC verification, forged requests from a compromised gateway would be accepted, potentially causing unintended automatic braking at highway speed (rear-end collision) or, if the gateway drops real requests, AEB unavailability (collision at higher speed).",
+      "assumptions": [
+        "A compromised CGW firmware can generate, modify, or suppress AEB deceleration requests on the safety CAN bus.",
+        "The EBCM's lack of SecOC MAC verification (secoc_mac_verification: false) means it cannot distinguish a forged AEB request from a legitimate one, so it would accept a request injected by a compromised gateway.",
+        "As in the first scenario, the CGW trusted-firmware-signature requirement means a malicious image must also pass or bypass the activation signature check."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration/secoc_mac_verification"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:4",
+          "function_id": "FUNC-01",
+          "security_property": "confidentiality",
+          "rationale": "The CGW accepts firmware programming only after verifying the fixed programming credential held by the TCU OTA agent, which is hardcoded in the TCU, so its disclosure would let an attacker authorize firmware updates on the gateway.",
+          "evidence": [
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A compromised CGW on the AEB request path could cause unintended automatic braking (by injecting spurious AEB requests that the EBCM accepts due to its lack of SecOC MAC verification) or make AEB unavailable (by failing to forward legitimate requests). Either outcome can cause serious injury or death.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "TCU UDS seed/key programming credential",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1",
+      "description": "An external threat actor intercepts or otherwise obtains diagnostic and telemetry reports while the TCU (FUNC-02) uploads them to the OEM backend over the cellular link CONN-01. The reports contain collection timestamps, vehicle health logs, diagnostic trouble codes, and GPS coordinates. The consequence is disclosure of the vehicle's location history and health state to an external party; if the vehicle can be linked to a person, multiple reports reveal that person's travel patterns and the places they visit.",
+      "assumptions": [
+        "The reports are attributable to a specific vehicle and can be linked to a person, which DS-03 requires for the full privacy impact (travel patterns, places visited).",
+        "CONN-01 is specified as HTTPS/TLS 1.2 with server-only TLS authentication (no mTLS client certificate) and the item describes no additional per-report origin authentication or integrity protection, so the feasibility of in-transit interception or impersonation of the upload path is uncertain.",
+        "DS-01 (loss of gateway/brake ECU function) and DS-02 (unintended AEB braking) are not linked: they are safety damages arising from integrity/availability failures of the OTA firmware image and the AEB deceleration request, not from disclosure of telemetry report contents, so no supported connection exists from this confidentiality event to them."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/purpose"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/authenticated"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:1",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality would expose the vehicle's diagnostic and telemetry data that FUNC-02 collects and uploads to the OEM backend to external parties.",
+          "evidence": [
+            {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/purpose"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/2/damage_scenarios/0",
+          "damage_id": "DS-03",
+          "source_asset_id": "ASSET-03",
+          "rationale": "DS-03 describes exactly this consequence: disclosure of the timestamped GPS coordinates carried in the telemetry reports reveals where the vehicle was at a given time, and, when the vehicle is linked to a person, multiple disclosed reports reveal that person's travel patterns and visited places. The report contents (collection timestamp, GPS coordinates, vehicle health logs, DTCs) are the data whose confidentiality the claim protects.",
+          "description": "Disclosure of timestamped GPS coordinates can reveal where the vehicle was at a given time. If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit."
+        }
+      ],
+      "asset_name": "Diagnostic and telemetry reports",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1",
+      "description": "An attacker who gains access to the TCU (for example via the TCU root account or a local TCU interface) reads diagnostic and telemetry reports that are queued in the TCU's persistent storage before the OEM backend acknowledges receipt and the reports are removed. The consequence is disclosure of timestamped GPS coordinates, vehicle health logs, and diagnostic trouble codes to an unauthorized party, potentially revealing the vehicle owner's travel patterns and the places they visit.",
+      "assumptions": [
+        "The item does not specify how the TCU root account or local TCU interfaces are protected, so the feasibility of unauthorized local read access to the report queue is uncertain.",
+        "The reports must be linkable to a person for the full privacy impact stated in DS-03.",
+        "DS-01 and DS-02 are not linked: disclosure of report contents does not cause loss of gateway/brake ECU function or unintended automatic braking, which depend on the integrity and availability of the OTA firmware and AEB request assets rather than on confidentiality of telemetry reports."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/local_retention"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/local_read_access"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:1",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality would expose the vehicle's diagnostic and telemetry data that FUNC-02 collects and uploads to the OEM backend to external parties.",
+          "evidence": [
+            {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/purpose"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/2/damage_scenarios/0",
+          "damage_id": "DS-03",
+          "source_asset_id": "ASSET-03",
+          "rationale": "Reading queued reports from TCU persistent storage discloses the same timestamped GPS coordinates and telemetry data as DS-03 describes; once the vehicle is linked to a person, the disclosed reports reveal that person's travel patterns and the places they visit.",
+          "description": "Disclosure of timestamped GPS coordinates can reveal where the vehicle was at a given time. If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit."
+        }
+      ],
+      "asset_name": "Diagnostic and telemetry reports",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2",
+      "description": "An attacker who has compromised the Telematics Control Unit tampers with or suppresses the diagnostic and telemetry reports that FUNC-02 collects and uploads to the OEM backend. At the functional level, the OEM backend receives falsified diagnostic trouble codes, vehicle health logs, or GPS data, or fails to receive reports at all. The consequence is a loss of integrity in the telemetry pipeline: the OEM's remote diagnostics, fleet monitoring, and fault detection operate on corrupted or missing data, which can lead to incorrect maintenance decisions or missed critical faults.",
+      "assumptions": [
+        "The threat event assumes an attacker has achieved control of the TCU; the specific compromise path (e.g., via the unauthenticated physical maintenance console CONN-06/INT-OBD2-DEBUG or the unencrypted in-vehicle Ethernet CONN-03) is an attack procedure and is intentionally omitted.",
+        "None of the supplied damage scenarios is directly supported by the integrity claim on FUNC-02. DS-01 (/assets/0/damage_scenarios/0) describes loss of gateway or brake ECU function and is tied to the integrity of the OTA firmware image (ASSET-01, FUNC-01); tampering with telemetry reports does not cause loss of ECU function. DS-02 (/assets/1/damage_scenarios/0) describes unintended automatic braking and is tied to the AEB deceleration request (ASSET-02, FUNC-03, parent COMP-EBCM), which the TCU does not generate. DS-03 (/assets/2/damage_scenarios/0) is the damage scenario for the same telemetry asset (ASSET-03) but describes a confidentiality/privacy consequence (disclosure of GPS coordinates), not the integrity consequence (tampering or suppression) described by the claim.",
+        "The actual consequence of a telemetry integrity violation - the OEM operating on falsified or missing diagnostic data - is not captured by any supplied damage scenario. A damage scenario for corrupted or missing OEM diagnostic/telemetry data would be the appropriate link if one existed."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:2",
+          "function_id": "FUNC-02",
+          "security_property": "integrity",
+          "rationale": "Compromise of the TCU would allow an attacker to alter or suppress the diagnostic and telemetry reports that FUNC-02 collects and uploads.",
+          "evidence": [
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2"
+            },
+            {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [],
+      "asset_name": "Telematics Control Unit (TCU)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:3:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:3",
+      "description": "An attacker who compromises the OEM OTA & Telemetry Cloud Backend tampers with uploaded diagnostic and telemetry reports, altering their contents (e.g., diagnostic trouble codes, vehicle health logs, GPS coordinates) before the OEM's diagnostic support staff review them. As a result, the integrity of FUNC-02's reporting is undermined, and the OEM may rely on falsified vehicle data for diagnostics and support decisions.",
+      "assumptions": [
+        "The provided damage scenarios (DS-01, DS-02, DS-03) address OTA firmware integrity, AEB request integrity, and GPS disclosure respectively. None directly corresponds to the integrity of uploaded telemetry reports, so no damage link is asserted.",
+        "The consequence of tampered telemetry reports (e.g., the OEM acting on falsified diagnostic data) is not captured by the provided damage scenarios, which focus on physical safety and privacy outcomes.",
+        "It is assumed that the OEM's diagnostic support staff rely on the integrity of the uploaded reports for diagnostic and support decisions.",
+        "The backend is an External_Server in the Untrusted_External trust zone with an externally exposed HTTPS API gateway (nginx), making it a plausible target for compromise that could lead to report tampering."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-CLOUD",
+          "pointer": "/components/0"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/target_component"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:3",
+          "function_id": "FUNC-02",
+          "security_property": "integrity",
+          "rationale": "Compromise of the cloud backend would allow uploaded diagnostic and telemetry reports to be tampered with or the upload destination spoofed, undermining FUNC-02's reporting.",
+          "evidence": [
+            {
+              "element_id": "COMP-CLOUD",
+              "pointer": "/components/0"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/target_component"
+            }
+          ]
+        }
+      ],
+      "damage_links": [],
+      "asset_name": "OEM OTA & Telemetry Cloud Backend",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4",
+      "description": "An external actor obtains the contents of diagnostic and telemetry reports while they are in transit on the external cellular link between the TCU and the OEM backend (CONN-01). The confidentiality of the in-transit reports is lost: collection timestamps, vehicle health logs, diagnostic trouble codes, and GPS coordinates become available to the unauthorized party. If the vehicle can be linked to a person, the disclosed timestamped GPS coordinates across multiple reports reveal that person's travel patterns and the places they visit.",
+      "assumptions": [
+        "The telemetry reports uploaded over CONN-01 carry the contents of ASSET-03 (collection timestamp, vehicle health logs, diagnostic trouble codes, GPS coordinates), as declared in ASSET-03's report_contents and its association with CONN-01.",
+        "The vehicle can be linked to a person, which DS-03 requires for the travel-pattern consequence.",
+        "Uncertainty: the architecture declares the link encrypted (HTTPS / TLS 1.2, encrypted=true), so a passive read of in-transit reports is not directly evidenced by the architecture; this event assumes the confidentiality protection is bypassed (e.g., session compromise, protocol downgrade, or access to the external network path), none of which are declared.",
+        "DS-01 (/assets/0/damage_scenarios/0) and DS-02 (/assets/1/damage_scenarios/0) are deliberately not linked: they describe integrity/availability consequences (loss of gateway or brake ECU function; unintended automatic braking) to the OTA image and the AEB deceleration request, which are not consequences of a confidentiality loss on this link."
+      ],
+      "evidence": [
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/purpose"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/protocol"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/encrypted"
+        },
+        {
+          "element_id": "INT-CELLULAR-WAN",
+          "pointer": "/interfaces/0/exposure"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/associated_connections/0"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:4",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality on the external cellular link would expose diagnostic and telemetry reports in transit between the TCU and the OEM backend.",
+          "evidence": [
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/protocol"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/encrypted"
+            },
+            {
+              "element_id": "INT-CELLULAR-WAN",
+              "pointer": "/interfaces/0/exposure"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/2/damage_scenarios/0",
+          "damage_id": "DS-03",
+          "source_asset_id": "ASSET-03",
+          "rationale": "DS-03: the reports intercepted on CONN-01 are the Vehicle GPS & Telemetry Logs (ASSET-03), which ASSET-03 declares as flowing over CONN-01 (/assets/2/associated_connections/0) and whose report_contents include collection timestamps and GPS coordinates. Disclosure of those timestamped coordinates is precisely the damage DS-03 describes: it reveals where the vehicle was at a given time and, if the vehicle is linked to a person, that person's travel patterns and visited places.",
+          "description": "Disclosure of timestamped GPS coordinates can reveal where the vehicle was at a given time. If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit."
+        }
+      ],
+      "asset_name": "Cellular OTA & Telemetry Link (CONN-01)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4",
+      "description": "An external actor obtains the contents of the OTA firmware image while it is in transit on the same external cellular link from the OEM backend to the TCU (CONN-01). The confidentiality of the in-transit firmware image is lost: the proprietary image becomes available to the unauthorized party. No supplied damage scenario describes a consequence of firmware image disclosure, so no damage link is asserted.",
+      "assumptions": [
+        "Uncertainty: no supplied damage scenario covers disclosure of the OTA firmware image. DS-01 (loss of gateway or brake ECU function) is an integrity/availability consequence for ASSET-01, not a confidentiality consequence, and ASSET-01's declared cybersecurity properties are Integrity and Authenticity only, so DS-01 is not linked.",
+        "Uncertainty: whether firmware disclosure could enable a later integrity attack on the OTA image (and thereby DS-01) is speculative, not established by the architecture, and is omitted as an attack-procedure-level chain.",
+        "The supplied claim FUNC-02:4 scopes the confidentiality concern to diagnostic and telemetry reports; this event extends the same confidentiality property to the link's OTA-image data flow, which the architecture shows traverses CONN-01 (/connections/0/purpose, /assets/0/associated_connections/0).",
+        "Uncertainty: as with the telemetry flow, the architecture declares the link encrypted (TLS 1.2), so interception is not directly evidenced; the event assumes the confidentiality protection is bypassed."
+      ],
+      "evidence": [
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/purpose"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/protocol"
+        },
+        {
+          "element_id": "INT-CELLULAR-WAN",
+          "pointer": "/interfaces/0/exposure"
+        },
+        {
+          "element_id": "ASSET-01",
+          "pointer": "/assets/0/associated_connections/0"
+        },
+        {
+          "element_id": "ASSET-01",
+          "pointer": "/assets/0/cybersecurity_properties"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:4",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality on the external cellular link would expose diagnostic and telemetry reports in transit between the TCU and the OEM backend.",
+          "evidence": [
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/protocol"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/encrypted"
+            },
+            {
+              "element_id": "INT-CELLULAR-WAN",
+              "pointer": "/interfaces/0/exposure"
+            }
+          ]
+        }
+      ],
+      "damage_links": [],
+      "asset_name": "Cellular OTA & Telemetry Link (CONN-01)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1",
+      "description": "The AEB deceleration request (CAN ID 0x120) is modified in transit between the ADAS controller and the brake control module on the chassis CAN-FD bus. The bus carries raw, unencrypted CAN frames with no authentication (AUTOSAR SecOC disabled), and the EBCM brake controller accepts any correctly formatted request within the configured deceleration range without MAC verification. The EBCM therefore actuates the hydraulic brakes with the tampered demand: an excessive value causes an unintended hard stop (e.g., at highway speed, risking a rear-end collision), while a reduced value causes insufficient braking during an emergency.",
+      "assumptions": [
+        "The EBCM's acceptance checks are limited to message format and the configured deceleration range (COMP-EBCM /components/4/hosted_software/0/operational_parameters/aeb_request_acceptance), so a tampered value within range is functionally indistinguishable from a genuine request.",
+        "The ADAS-to-CGW segment (CONN-05) is assumed to deliver the request unmodified; the item does not characterize its protocol or authentication, so tampering on that segment is an uncertainty.",
+        "The vehicle is in motion (e.g., at highway speed) when the tampered demand is applied, which is required for the rear-end collision consequence.",
+        "DS-01 (/assets/0/damage_scenarios/0) is not linked: it describes loss of gateway or brake ECU function (an availability/functional-loss event, e.g., from a corrupted OTA image), which is not a supported consequence of an integrity violation of the request value; it is uncertain whether a sustained stream of rejected requests could degrade EBCM function, but the cited fields do not support that.",
+        "DS-03 (/assets/2/damage_scenarios/0) is not linked: it concerns disclosure of timestamped GPS/telemetry data, which is unrelated to the AEB deceleration request."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-03",
+          "pointer": "/item_definition/functions/2/description"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/protocol"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/role"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:1",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the requested deceleration value is tampered in transit, the EBCM actuates the hydraulic brakes with the wrong demand, causing an unintended hard stop or insufficient braking during an emergency.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "An excessive tampered demand produces unintended automatic braking at highway speed, which DS-02 identifies as causing a rear-end collision; a reduced demand leaves the vehicle under-braking in an emergency, so it may collide at a higher speed. Either outcome can cause serious injury or death, matching the integrity claim's stated consequence of a wrong braking demand.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "AEB deceleration request (CAN ID 0x120)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1",
+      "description": "The AEB deceleration request is modified in transit so that the EBCM receives a zero deceleration value. Per the EBCM's operational parameters, an accepted zero clears the AEB demand immediately, and rejected requests do not refresh the demand timeout. The emergency braking demand is therefore removed while AEB is active, so automatic emergency braking is unavailable when needed and the vehicle may collide at a higher speed.",
+      "assumptions": [
+        "A zero value is within the configured deceleration range and is therefore accepted by the EBCM (COMP-EBCM /components/4/hosted_software/0/operational_parameters/aeb_request_acceptance).",
+        "No other in-vehicle mechanism (e.g., a watchdog or redundant sensor path) restores the AEB demand after it is cleared; the supplied item does not describe any such mechanism.",
+        "DS-01 (/assets/0/damage_scenarios/0) is not linked: loss of gateway or brake ECU function is not a supported consequence of an integrity violation of the request value based on the cited fields.",
+        "DS-03 (/assets/2/damage_scenarios/0) is not linked: it concerns GPS/telemetry privacy and is unrelated to the AEB deceleration request."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-03",
+          "pointer": "/item_definition/functions/2/description"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_timeout"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/protocol"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:1",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the requested deceleration value is tampered in transit, the EBCM actuates the hydraulic brakes with the wrong demand, causing an unintended hard stop or insufficient braking during an emergency.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "Clearing the AEB demand makes automatic emergency braking unavailable when needed; DS-02 states that in that case the vehicle may collide at a higher speed, which can cause serious injury or death. This is the 'insufficient braking during an emergency' consequence named in the integrity claim.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "AEB deceleration request (CAN ID 0x120)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2",
+      "description": "The AEB forwarding function of the Central Gateway ECU (COMP-CGW) is under attacker control and relays forged or altered AEB deceleration requests from the ADAS input (CONN-05) onto the chassis safety bus (CONN-04). The EBCM receives these as if they were valid ADAS requests and actuates hydraulic braking without a valid ADAS request. Consequence: unintended automatic braking, which at highway speed can cause a rear-end collision.",
+      "assumptions": [
+        "Assumes the attacker has achieved control of the CGW's AEB forwarding logic; the specific intrusion method is out of scope for this functional-level scenario.",
+        "Assumes the EBCM executes the deceleration request received on CONN-04 without independent verification, consistent with SecOC being disabled on CONN-04.",
+        "DS-03 (disclosure of timestamped GPS coordinates) is not linked to this scenario: the CGW does not store or forward GPS/telemetry logs; ASSET-03 is parented to the TCU and associated only with CONN-01. Uncertainty: if a compromised gateway could be used to exfiltrate data from other ECUs, a privacy impact cannot be fully ruled out, but no architecture field supports such a path."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "FUNC-03",
+          "pointer": "/item_definition/functions/2/description"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/hosted_software/0/security_configuration"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:2",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the gateway is compromised, it can inject, alter, or drop the AEB deceleration requests it relays from CONN-05 to CONN-04, causing the brakes to actuate without a valid ADAS request or not at all.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "DS-02 covers unintended automatic braking: forged or altered deceleration requests relayed by the compromised gateway cause the EBCM to brake without a valid ADAS request, which at highway speed can cause a rear-end collision and serious injury or death.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Central Gateway ECU (COMP-CGW)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2",
+      "description": "The AEB forwarding function of the Central Gateway ECU (COMP-CGW) is under attacker control and drops valid AEB deceleration requests from the ADAS controller (CONN-05), so they never reach the EBCM on CONN-04. Consequence: loss of gateway function for emergency braking - automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed, and persistent loss of gateway function can prevent vehicle use.",
+      "assumptions": [
+        "Assumes the attacker has achieved control of the CGW's AEB forwarding logic; the specific intrusion method is out of scope for this functional-level scenario.",
+        "DS-03 (disclosure of timestamped GPS coordinates) is not linked to this scenario: the CGW does not store or forward GPS/telemetry logs; ASSET-03 is parented to the TCU and associated only with CONN-01. Uncertainty: if a compromised gateway could be used to exfiltrate data from other ECUs, a privacy impact cannot be fully ruled out, but no architecture field supports such a path."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "FUNC-03",
+          "pointer": "/item_definition/functions/2/description"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/hosted_software/0/security_configuration"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:2",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the gateway is compromised, it can inject, alter, or drop the AEB deceleration requests it relays from CONN-05 to CONN-04, causing the brakes to actuate without a valid ADAS request or not at all.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "DS-01 covers loss of gateway function: a compromised CGW that drops AEB deceleration requests loses its emergency-braking relay function, preventing emergency braking when needed, and persistent loss of gateway function can also prevent vehicle use.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "DS-02 also covers the unavailable-AEB outcome: dropped AEB requests mean automatic emergency braking is unavailable when needed, so the vehicle may collide at a higher speed, causing serious injury or death.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Central Gateway ECU (COMP-CGW)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3",
+      "description": "A deceleration request that does not correspond to a valid, current Autonomous Emergency Braking activation is accepted and applied by the EBCM, causing the hydraulic brake valves to actuate and produce an unintended hard stop with no legitimate emergency-braking need. At highway speed this unintended automatic braking can cause a rear-end collision and serious injury or death.",
+      "assumptions": [
+        "The EBCM applies any correctly formatted deceleration request within the configured range without verifying its origin or authenticity, because SecOC MAC verification is disabled (secoc_mac_verification: false) and the Chassis & Safety CAN-FD bus is unauthenticated.",
+        "A deceleration request can reach the EBCM on the safety CAN bus without a valid, current AEB activation (e.g., via another bus participant or an external path), given the connection has no authentication."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/role"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/asil_level"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/protocol"
+        },
+        {
+          "element_id": "FUNC-03",
+          "pointer": "/item_definition/functions/2/description"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:3",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the ASIL-D brake controller is compromised, it can actuate the hydraulic brake valves without a valid AEB request, causing an unintended hard stop.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/asil_level"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "The EBCM applying a deceleration demand without a valid AEB request is the 'unintended automatic braking' described by DS-02; at highway speed it can cause a rear-end collision and serious injury or death.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Electronic Brake Control Module (COMP-EBCM)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3",
+      "description": "The EBCM's brake control software (brake_torque_controller) is corrupted or replaced with an invalid version, compromising the integrity of the ASIL-D brake controller. The AEB actuation function is then lost or degraded, so emergency braking may be unavailable when needed and the vehicle may be rendered unusable.",
+      "assumptions": [
+        "Diagnostic and flash-programming access to the EBCM can be reached over the Chassis & Safety CAN-FD bus via the CGW's DoIP-to-CAN routing, which does not require UDS security access or client authorization for forwarding.",
+        "The EBCM's firmware activation checks (trusted signature, complete image, target identity match) may reject an invalid image at activation; this limits a clean 'malicious replacement' but does not preclude a corruption/brick outcome that results in loss of function. The net availability impact is therefore uncertain."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration/uds_flash_programming_locked"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/hosted_software/0/security_configuration/uds_0x27_security_access_required_for_routing"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/0"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/protocol"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_activation"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:3",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the ASIL-D brake controller is compromised, it can actuate the hydraulic brake valves without a valid AEB request, causing an unintended hard stop.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/asil_level"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "Corruption or invalid replacement of the brake controller software is a 'loss of brake ECU function' that can prevent emergency braking when needed and prevent vehicle use, as described by DS-01.",
+          "description": "Loss of gateway or brake ECU function can prevent emergency braking when needed. A resulting collision can cause serious injury or death. Loss of ECU function can also prevent vehicle use."
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "If the AEB actuation function is lost, 'automatic emergency braking is unavailable when needed,' so the vehicle may collide at a higher speed, as described by the second clause of DS-02.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Electronic Brake Control Module (COMP-EBCM)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4",
+      "description": "An attacker able to transmit on the Chassis & Safety CAN-FD bus (CONN-04) injects a forged ID 0x120 AEB deceleration request. Because the bus is unauthenticated (AUTOSAR SecOC disabled) and the EBCM's brake_torque_controller does not verify SecOC MACs, the EBCM accepts the forged frame as a valid AEB request and applies the demanded deceleration. Unintended automatic braking, e.g. at highway speed, can cause a rear-end collision.",
+      "assumptions": [
+        "The attacker can transmit correctly formatted ID 0x120 frames on the bus (e.g. via a compromised in-vehicle ECU, diagnostic access, or physical access).",
+        "The forged request is within the EBCM's configured deceleration range so it is accepted per the aeb_request_acceptance rule.",
+        "DS-01 (loss of gateway or brake ECU function) and DS-03 (GPS/telemetry disclosure) are not supported by the supplied authenticity claim. The EBCM's unlocked UDS flash programming (uds_flash_programming_locked: false, credential_check_required: false) could enable firmware tampering leading to DS-01, but that is an integrity/availability concern outside the scope of the authenticity claim FUNC-03:4."
+      ],
+      "evidence": [
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/encrypted"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:4",
+          "function_id": "FUNC-03",
+          "security_property": "authenticity",
+          "rationale": "Because the bus is unencrypted and unauthenticated (SecOC disabled), forged or replayed ID 0x120 frames from an attacker on the bus would be accepted by the EBCM as valid AEB requests.",
+          "evidence": [
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/encrypted"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "The unintended automatic braking caused by an accepted forged AEB request directly matches DS-02's 'Unintended automatic braking at highway speed can cause a rear-end collision.'",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Chassis & Safety CAN-FD Bus (CONN-04)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4",
+      "description": "An attacker replays a previously captured ID 0x120 AEB request frame, including a zero-demand frame. Because the EBCM accepts correctly formatted requests without authentication and an accepted zero-demand frame immediately clears the AEB demand, the replayed frame can clear the AEB demand, making automatic emergency braking unavailable when needed. The vehicle may then collide at a higher speed.",
+      "assumptions": [
+        "The attacker can capture and replay ID 0x120 frames on the bus.",
+        "The replayed zero-demand frame is correctly formatted and accepted by the EBCM per the aeb_request_acceptance rule ('An accepted zero clears AEB demand immediately').",
+        "DS-01 and DS-03 are not supported by the supplied authenticity claim; no evidence links forged/replayed AEB frames to loss of ECU function or GPS/telemetry disclosure."
+      ],
+      "evidence": [
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/encrypted"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/security_configuration"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:4",
+          "function_id": "FUNC-03",
+          "security_property": "authenticity",
+          "rationale": "Because the bus is unencrypted and unauthenticated (SecOC disabled), forged or replayed ID 0x120 frames from an attacker on the bus would be accepted by the EBCM as valid AEB requests.",
+          "evidence": [
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/encrypted"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "The suppression of AEB (cleared demand via replayed zero-demand frame) matches DS-02's 'If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed.'",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "Chassis & Safety CAN-FD Bus (CONN-04)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    },
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:5:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:5",
+      "description": "The AEB deceleration request is tampered with in transit on the ADAS deceleration request input (CONN-05) between the ADAS controller (COMP-ADAS) and the central gateway (COMP-CGW): the requested deceleration value is altered, a spurious request is introduced, or a legitimate request is suppressed or zeroed. The gateway forwards the modified request onto the chassis & safety CAN-FD bus, and the EBCM applies a brake demand that no longer reflects the ADAS controller's decision, so the vehicle brakes at the wrong intensity — including unintended automatic braking or an absent/insufficient AEB demand when emergency braking is needed.",
+      "assumptions": [
+        "The source record for INT-ADAS-REQUEST specifies only exposure 'internal_bus' and does not state any integrity protection on CONN-05; the scenario assumes, as the claim rationale does, that the request can be modified between COMP-ADAS and COMP-CGW.",
+        "DS-01 (/assets/0/damage_scenarios/0) is not linked: no source evidence shows that tampering with a deceleration request causes loss of gateway or brake ECU function. The EBCM rejects out-of-range or malformed requests rather than failing, and DS-01 is associated with the OTA Firmware Binary Image asset (ASSET-01). It remains uncertain whether a sustained stream of malformed requests could degrade CGW or EBCM function.",
+        "DS-03 (/assets/2/damage_scenarios/0) is not linked: disclosure of timestamped GPS/telemetry data is unrelated to the integrity of the ADAS deceleration request input."
+      ],
+      "evidence": [
+        {
+          "element_id": "CONN-05",
+          "pointer": "/connections/4/source_component"
+        },
+        {
+          "element_id": "INT-ADAS-REQUEST",
+          "pointer": "/interfaces/1/endpoints"
+        },
+        {
+          "element_id": "CONN-05",
+          "pointer": "/connections/4/target_component"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-03:5",
+          "function_id": "FUNC-03",
+          "security_property": "integrity",
+          "rationale": "If the deceleration request is tampered between the ADAS controller and the gateway, the wrong brake demand is relayed to the EBCM, causing braking at the wrong intensity.",
+          "evidence": [
+            {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4/source_component"
+            },
+            {
+              "element_id": "INT-ADAS-REQUEST",
+              "pointer": "/interfaces/1/endpoints"
+            }
+          ]
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A tampered deceleration request makes the EBCM apply a brake demand that does not match the ADAS controller's decision. An altered or spurious demand produces unintended automatic braking at highway speed, which can cause a rear-end collision; a suppressed or zeroed demand (an accepted zero clears AEB demand immediately) leaves automatic emergency braking unavailable when needed, so the vehicle may collide at a higher speed. Both outcomes are exactly those described in DS-02 for the AEB Deceleration Request asset, which lists CONN-05 among its associated connections.",
+          "description": "Unintended automatic braking at highway speed can cause a rear-end collision. If automatic emergency braking is unavailable when needed, the vehicle may collide at a higher speed. Either outcome can cause serious injury or death."
+        }
+      ],
+      "asset_name": "ADAS deceleration request input (CONN-05)",
+      "tree_status": "pending",
+      "tree_error": null,
+      "attack_tree": null
+    }
+  ]
+}
