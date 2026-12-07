@@ -208,7 +208,7 @@ a `lastModified` difference is metadata-only. The eight tracked update pairs are
 synthetic/derived regression data, not actual NVD history or an independent
 benchmark. See [ADR 0005](docs/decisions/0005-nvd-cve-update-detection.md) and
 the [update-detection specification](docs/specs/nvd-update-detection.md).
-Known limitations and planned OpenCTI integration are tracked in
+Known limitations and prioritized follow-up work are tracked in
 [ROADMAP.md](ROADMAP.md).
 
 ## Enrichment (opt-in)
