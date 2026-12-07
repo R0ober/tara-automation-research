@@ -3618,9 +3618,231 @@
         }
       ],
       "asset_name": "AEB deceleration request (CAN ID 0x120)",
-      "tree_status": "failed",
-      "tree_error": "ModelAnswerError: Expected a ReviewTree response.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "AEB deceleration request (CAN ID 0x120) is modified in transit so the EBCM receives a zero deceleration value; the accepted zero clears the AEB demand immediately while AEB is active, so automatic emergency braking is unavailable when needed and the vehicle may collide at a higher speed (DS-02).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All required conditions: (1) attacker can place a zero-deceleration CAN ID 0x120 frame on the Chassis & Safety CAN-FD bus (CONN-04) that reaches the EBCM; (2) the EBCM accepts the zero value and clears the AEB demand; (3) AEB is active (an emergency braking demand is held) at the moment the zero is accepted.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-1",
+            "parent_node_id": "G-AND-1",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Alternative ways for the attacker to place a zero-deceleration CAN ID 0x120 frame on CONN-04: (A) compromise the TCU and relay the frame to the safety CAN bus via the CGW's unauthenticated diagnostic forwarding path, or (B) gain direct access to the Chassis & Safety CAN-FD bus and transmit the frame there.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-2",
+            "parent_node_id": "G-OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "Path A: attacker first compromises the TCU (any of the TCU access alternatives), then uses the CGW's forwarding rule that relays diagnostic requests from the in-vehicle Ethernet (CONN-03) onto the Chassis & Safety CAN-FD bus (CONN-04) without client authorization to deliver a zero-deceleration 0x120 frame to the EBCM.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "The CGW's diagnostic forwarding path can be used to deliver a raw CAN ID 0x120 AEB deceleration frame to the EBCM; the item states raw_can_forwarding_enabled is false and only scopes 'Diagnostic requests supported by COMP-EBCM', so the exact UDS service that would carry the 0x120 value is not confirmed by the item."
+            ]
+          },
+          {
+            "node_id": "G-OR-2",
+            "parent_node_id": "G-AND-2",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Alternative ways to compromise the TCU: (1) SSH root login over the cabin Wi-Fi access point using a workshop SSH key, (2) unauthenticated serial console at the physical TCU maintenance (OBD2) connector, or (3) remote compromise of the TCU's cellular OTA/telemetry link (server-only TLS, no client authentication).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": {
+              "element_id": "CONN-02",
+              "pointer": "/connections/1/ssh_maintenance"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-1",
+            "parent_node_id": "G-OR-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Connect to the TCU's cabin Wi-Fi access point (WPA2 pre-shared key) and log in to the TCU over SSH (TCP port 22) as root using a workshop SSH key authorized on the TCU, obtaining a root shell on the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": {
+              "element_id": "CONN-02",
+              "pointer": "/connections/1/ssh_maintenance"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The item confirms root login is enabled on the Wi-Fi-facing SSH service and requires only a workshop SSH key; the attacker must be within Wi-Fi range and must obtain the workshop key, which is the main barrier."
+            },
+            "assumptions": [
+              "Attacker is within range of the cabin Wi-Fi access point and can join the WPA2 pre-shared-key network."
+            ]
+          },
+          {
+            "node_id": "L-2",
+            "parent_node_id": "G-OR-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Physically connect to the TCU maintenance console at the vehicle diagnostic connector and use the manufacturer-specific UART serial console, which requires no login credential, to obtain a root shell on the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": {
+              "element_id": "CONN-06",
+              "pointer": "/connections/5/protocol"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The item confirms the serial console requires no login credential, so access is trivial once physical access to the diagnostic connector is obtained; the barrier is the physical access itself."
+            },
+            "assumptions": [
+              "Attacker has physical access to the vehicle's diagnostic connector (e.g., during servicing, valet, or a brief stop)."
+            ]
+          },
+          {
+            "node_id": "L-3",
+            "parent_node_id": "G-OR-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Remotely compromise the TCU over the cellular OTA & telemetry link (HTTPS/TLS 1.2, server-only TLS with no mTLS client authentication), e.g., by exploiting the TCU's TLS stack or the ota_agent_daemon, to obtain code execution on the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "The link is externally reachable and lacks client authentication, but the item does not confirm any specific vulnerability in the TCU's TLS stack or OTA agent; success depends on finding and exploiting one."
+            },
+            "assumptions": [
+              "A remotely exploitable weakness exists in the TCU's TLS 1.2 stack or ota_agent_daemon; the item does not confirm any specific vulnerability."
+            ]
+          },
+          {
+            "node_id": "L-4",
+            "parent_node_id": "G-AND-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "From the compromised TCU, send a diagnostic request carrying a zero-deceleration AEB request (CAN ID 0x120) over the in-vehicle Ethernet (CONN-03); the CGW relays it once over CONN-04 to the EBCM without requiring client authorization, so the EBCM receives the zero value.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The item confirms the CGW forwards diagnostic requests from CONN-03 to CONN-04 with no client authorization and that CONN-04 carries raw CAN frames ID 0x120; however, raw CAN forwarding is disabled and the specific UDS service that would deliver the 0x120 value to the EBCM is not described, so the step is non-trivial even with a TCU foothold."
+            },
+            "assumptions": [
+              "The CGW's diagnostic forwarding path can carry a raw CAN ID 0x120 AEB deceleration frame to the EBCM; the item states raw_can_forwarding_enabled is false and scopes forwarding to 'Diagnostic requests supported by COMP-EBCM', so the exact UDS service is not confirmed by the item."
+            ]
+          },
+          {
+            "node_id": "L-5",
+            "parent_node_id": "G-OR-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Gain direct access to the Chassis & Safety CAN-FD bus (CONN-04) and transmit a correctly formatted CAN ID 0x120 frame with a zero deceleration value, which the EBCM receives directly.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The item confirms CONN-04 carries raw CAN frames ID 0x120 with no encryption and SecOC disabled, so a correctly formatted frame is accepted without authentication; the barrier is obtaining physical/logical access to the safety CAN bus, which the item does not describe as externally reachable."
+            },
+            "assumptions": [
+              "Attacker can physically or logically tap the Chassis & Safety CAN-FD bus (CONN-04); the item lists its exposure as internal_bus and does not describe any external access path to it."
+            ]
+          },
+          {
+            "node_id": "L-6",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The EBCM accepts the zero-deceleration request because it is correctly formatted and within the configured deceleration range, and per its operational parameters an accepted zero clears the AEB demand immediately; rejected requests would not refresh the demand timeout, so the cleared demand is not restored.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the zero value is within the configured deceleration range, the item's stated acceptance rule makes the EBCM accept it and clear the AEB demand immediately; no attacker effort beyond delivering the frame is needed."
+            },
+            "assumptions": [
+              "A zero value is within the configured deceleration range and is therefore accepted by the EBCM (COMP-EBCM /components/4/hosted_software/0/operational_parameters/aeb_request_acceptance).",
+              "No other in-vehicle mechanism (e.g., a watchdog or redundant sensor path) restores the AEB demand after it is cleared; the supplied item does not describe any such mechanism."
+            ]
+          },
+          {
+            "node_id": "L-7",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "AEB is active at the moment the zero is accepted: COMP-ADAS has requested a deceleration and the EBCM is holding the last accepted demand, so the accepted zero removes an active emergency braking demand and automatic emergency braking becomes unavailable when needed (DS-02).",
+            "component_id": "COMP-ADAS",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "This is a timing condition rather than an attacker action: whenever AEB is active (a real emergency braking demand is held by the EBCM), the injected zero takes effect immediately; the attacker only needs to time the injection to an AEB-active window."
+            },
+            "assumptions": [
+              "An AEB event occurs (AEB is active) at or shortly after the moment the zero-deceleration frame is injected; the item does not confirm when AEB is active."
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:1",
