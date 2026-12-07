@@ -45,6 +45,10 @@ Pipeline (`src/tara_verification/injection/`):
 | 6 | `write.py` | Write cases, labels, `rejected.jsonl` and `manifest.json` |
 
 - `known_issues.py` lists the known issues (B1–B9) of each pinned baseline.
+- `propagate.py` recomputes the structured values that follow from an edit
+  of a factor label or impact rating (scores, aggregates, critical path,
+  risk, summary row), for the `propagated` policy. It leaves prose as it is,
+  and refuses a baseline that is not already consistent.
 
 Reviewer A (`src/tara_verification/review/`) and evaluation
 (`src/tara_verification/evaluation/`):
@@ -502,9 +506,8 @@ Reviewer A and evaluation:
 
 Injector:
 
-- Only the `local` policy: values computed from the edited ones are not
-  recomputed. The `propagated` policy needs recomputation, which does not
-  exist yet.
+- No operator uses the `propagated` policy yet. `propagate.py` does not
+  recompute residual values or the numbers in prose.
 - C1b applies only to component and interface fields, as in the malformed
   references of the old TARA. Asset, damage and connection fields are not
   C1b sites.
