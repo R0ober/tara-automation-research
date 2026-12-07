@@ -347,8 +347,11 @@ def default_run_id(config_bytes: bytes) -> str:
 
 
 def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt: str,
-                config: ModelConfig, client: ModelClient, case_dir: Path) -> dict:
-    """Review one case, write its five record files, return its status."""
+                config: ModelConfig, client: ModelClient, case_dir: Path, *,
+                retry_invalid: bool = True) -> dict:
+    """Review one case, write its five record files, return its status.
+
+    An invalid output is asked for once more unless retry_invalid is false."""
     case_dir.mkdir(parents=True, exist_ok=True)
     ctx = inputs.contexts[case_id]
     messages = build_messages(system_prompt, ctx.item_text, ctx.spec_text, tara_text)
@@ -361,13 +364,14 @@ def review_case(case_id: str, tara_text: str, inputs: SplitInputs, system_prompt
     parsed = ParseResult(error="not requested")
     try:
         check_context(messages, config)
-        for attempt in range(2):
+        attempts = 2 if retry_invalid else 1
+        for attempt in range(attempts):
             requests.append({"messages": messages, "params": params})
             completion = client.complete(messages, case_id=case_id, **params)
             responses.append(completion.to_dict())
             status["model_calls"] += 1
             parsed = parse_output(completion.content)
-            if parsed.valid or attempt == 1:
+            if parsed.valid or attempt == attempts - 1:
                 break
             status["retried"] = True
             messages = messages + [{"role": "assistant", "content": completion.content or ""},
@@ -461,26 +465,34 @@ def truncation_reasons(calls: list[dict], context_tokens: int) -> list[str]:
 def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
                config_path: Path, client: ModelClient, run_dir: Path,
                resume: bool = False, overrides: dict | None = None,
-               runtime: dict | None = None, log=None) -> dict:
+               runtime: dict | None = None, log=None, prompt_file: Path | None = None,
+               retry_invalid: bool = True, reviewer: str = "llm_a") -> dict:
     """Review every case of inputs into run_dir. Return summary.json.
+
+    prompt_file replaces the reviewer A system prompt, retry_invalid=False
+    keeps the first answer even when it is invalid, and reviewer names the
+    run in config.json. The cross-check annotators use all three.
 
     overrides records run-time config overrides (for example base_url) as
     {field: {"value", "source"}}; model_config_resolved already includes them.
     runtime is the serving environment (see load_runtime_info), or None."""
-    system_prompt = load_prompt()
+    source = Path(prompt_file) if prompt_file is not None else prompt_path()
+    system_prompt = source.read_text("utf-8")
+    prompt_name = source.name
     prompt_sha = sha256_text(system_prompt)
     config_bytes = Path(config_path).read_bytes()
     record = {
         "run_id": run_dir.name,
-        "reviewer": "llm_a",
+        "reviewer": reviewer,
         "package_version": __version__,
         "model_config": config_raw,
         "model_config_resolved": config.to_dict(),
         "model_config_overrides": overrides or {},
         "model_config_path": str(config_path),
         "model_config_sha256": hashlib.sha256(config_bytes).hexdigest(),
-        "prompt": {"path": f"prompt/{PROMPT_NAME}", "source": str(prompt_path()),
+        "prompt": {"path": f"prompt/{prompt_name}", "source": str(source),
                    "sha256": prompt_sha},
+        "retry_invalid": retry_invalid,
         "dataset": {"split_dir": str(inputs.split_dir), "split": inputs.split_dir.name,
                     "tara_file": str(inputs.tara_file) if inputs.tara_file else None},
         "input_hashes": inputs.hashes,
@@ -497,7 +509,9 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         if not resume:
             raise ReviewerError(f"{run_dir} already exists; pass --resume or another --run-id")
         old = json.loads(config_file.read_text("utf-8"))
-        for key in ("model_config_sha256", "prompt", "input_hashes"):
+        # Runs recorded before retry_invalid existed always retried.
+        old.setdefault("retry_invalid", True)
+        for key in ("model_config_sha256", "prompt", "input_hashes", "retry_invalid"):
             if old.get(key) != record[key]:
                 raise ReviewerError(f"cannot resume {run_dir}: {key} differs from the "
                                     f"recorded run")
@@ -513,21 +527,25 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         record["started_at"] = utc_now()
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "prompt").mkdir(exist_ok=True)
-    (run_dir / "prompt" / PROMPT_NAME).write_text(system_prompt, "utf-8")
+    (run_dir / "prompt" / prompt_name).write_text(system_prompt, "utf-8")
     write_json(config_file, record)
 
     for case_id, tara_text in inputs.cases.items():
         case_dir = run_dir / "cases" / case_id
         status_file = case_dir / "status.json"
         if resume and status_file.exists():
-            if json.loads(status_file.read_text("utf-8")).get("status") == "ok":
+            # Without retry_invalid an invalid answer is final: a resume asks
+            # again only after a failed request.
+            kept = ("ok",) if retry_invalid else ("ok", "invalid_output")
+            old_status = json.loads(status_file.read_text("utf-8")).get("status")
+            if old_status in kept:
                 if log:
-                    log(f"{case_id}: ok (kept)")
+                    log(f"{case_id}: {old_status} (kept)")
                 continue
         if case_dir.exists():
             shutil.rmtree(case_dir)
         status = review_case(case_id, tara_text, inputs, system_prompt, config, client,
-                             case_dir)
+                             case_dir, retry_invalid=retry_invalid)
         if log:
             log(f"{case_id}: {status['status']}, {status['n_findings']} findings"
                 + (f", {status['error']}" if status["error"] else ""))

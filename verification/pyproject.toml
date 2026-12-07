@@ -18,6 +18,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "tara_verification.contract" = ["*.schema.json"]
 "tara_verification.review.llm" = ["prompts/*.txt"]
+"tara_verification.crosscheck" = ["prompts/*.txt"]
 "tara_verification.evaluation" = ["*.json"]
 
 [tool.pytest.ini_options]

@@ -1,0 +1,16 @@
+{
+  "comment": "Cross-check annotator 1: Qwen2.5-14B-Instruct (Q4_K_M GGUF) served by llama-server on Minerva. Not a reviewer under evaluation, and never used as one. model must equal the server's --alias. base_url is set at run time with --base-url. Run with python -m tara_verification.crosscheck annotate.",
+  "backend": "openai",
+  "base_url": null,
+  "model": "qwen2.5-14b-instruct",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": 295,
+  "max_tokens": 4096,
+  "context_tokens": 32768,
+  "timeout_s": 1800,
+  "response_format": "json_schema",
+  "max_retries": 1,
+  "backoff_s": 5.0
+}

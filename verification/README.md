@@ -37,6 +37,11 @@ examples) and the evaluation are implemented. They have only been run with
 the `fake` backend; no real model has been evaluated yet. Reviewer B and the
 hybrid reviewer are not started.
 
+The cross-check tool (`crosscheck/`) is implemented: two annotator models
+label the S- and L-tier cases blind, and the tool compares them with the
+labels. It has only been run with the `fake` backend; no Minerva job for the
+two annotator models exists yet.
+
 ## Implementation
 
 Pipeline (`src/tara_verification/injection/`):
@@ -68,6 +73,10 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
+| `crosscheck/targets.py` | Select the cases to cross-check |
+| `crosscheck/bundle.py` | Write and check the blind bundle |
+| `crosscheck/compare.py` | Compare annotator runs with the labels, check the author's decisions, summarize |
+| `crosscheck/stats.py` | Raw agreement, Cohen's kappa and Gwet's AC1 |
 | `evaluation/metrics.py` | Precision, recall, F1 with Wilson 95% intervals, groups, evidence, tokens, latency |
 | `evaluation/report.py` | `report.md` |
 | `evaluation/issues.py`, `baseline_issues.json` | Known baseline issues per baseline TARA SHA-256 |
@@ -533,6 +542,150 @@ new baseline never uses an old table. Regenerate it after editing
 python -m tara_verification.evaluation.baseline issues
 ```
 
+## Cross-check the S and L labels
+
+No program can confirm the label of an S- or L-tier case. Two annotator
+models from different families, Qwen2.5-14B-Instruct and
+Mistral-Small-3.2-24B-Instruct-2506, each label these cases blind. Neither
+model is, or will be, a reviewer under evaluation. A case where any
+annotator disagrees with the label, or gives no valid result, goes to the
+author.
+
+The cross-check covers:
+
+- cases with an S- or L-tier defect, except `C7`;
+- benign cases made from a hand-written patch.
+
+It skips M-tier cases, whose labels the validator guarantees, and `C7` and
+score-only benign cases, whose labels follow fixed phrase tables.
+
+### Run the cross-check
+
+All commands run from `verification/`. `DATASET` is a generated dataset
+directory, for example `datasets/v1`.
+
+1. Write the blind bundle:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck export --dataset DATASET
+   ```
+
+   The bundle goes to `build/crosscheck-input/` (`--out` to change it). It
+   holds only `cases/<case_id>/` with the TARA and the case's own context.
+   No label, manifest, patch file or split name enters it; the tool checks
+   this and removes the bundle if the check fails. An existing non-empty
+   directory is refused.
+
+2. Run each annotator on the bundle, next to a running model server:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck annotate \
+     --config configs/annotator-qwen2.5-14b.json --run-id qwen \
+     --base-url URL --runtime-info RUNTIME
+   ```
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck annotate \
+     --config configs/annotator-mistral-small-3.2-24b.json --run-id mistral \
+     --base-url URL --runtime-info RUNTIME
+   ```
+
+   `URL` is the server's OpenAI-compatible base URL. `RUNTIME` is the JSON
+   file with the model file, revision and SHA-256, the llama.cpp image and
+   the server arguments, as for reviewer A; compare refuses a real model run
+   without it. This is the reviewer A runner with two differences: it uses
+   the fixed annotator prompt (`crosscheck/prompts/annotator.system.txt`),
+   and it does not ask again after an invalid answer, because temperature 0
+   and a fixed seed give the same answer. A failed request is still retried,
+   also by `--resume`; an invalid answer is kept. The run record has
+   `"reviewer": "annotator"`, and evaluation refuses such a run.
+
+3. Compare both runs with the labels:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck compare --dataset DATASET \
+     --run qwen=runs/qwen --run mistral=runs/mistral \
+     --decisions DECISIONS --out OUT
+   ```
+
+   `DECISIONS` is the author's decisions file, optional until you have
+   one. `OUT` is the directory for `crosscheck.jsonl` and `summary.json`.
+
+The compare step needs exactly two runs. It refuses runs that are not
+annotator runs, runs with another prompt than the annotator prompt, runs
+whose input files differ from the dataset, two runs with the same model,
+and a `--decisions` path that does not exist. It prints one line:
+
+```text
+3 cases: agree 1, disagree 0, both_disagree 2, invalid 0; 2 of 2 decisions pending
+```
+
+### How a case is judged
+
+- An annotator agrees with a defect label when at least one of its findings
+  matches the defect by the evaluation rules (category, and location or an
+  accepted location). Its other findings are only recorded.
+- An annotator agrees with a benign label when it has no finding on an
+  object that the benign edit touched.
+- An annotator has no valid result when its output is invalid, when the
+  parser dropped a malformed finding, or when the run saw signs of
+  truncation. A valid empty list on a defect case is a miss.
+- Case status: `agree` when every annotator agrees; `invalid` when any has
+  no valid result; `both_disagree` when both are valid and neither agrees;
+  `disagree` otherwise. Every status but `agree` needs a decision.
+
+`crosscheck.jsonl` has one row per case: its source (patch ID, or operator
+and location), the label, each annotator's rating and matching finding, the
+status and the decision.
+
+### Record the author's decisions
+
+The decisions file maps case IDs to one of three decisions:
+
+```json
+{"decisions": {"c-6a1e9d": {
+  "decision": "keep",
+  "reason": "The item definition does not specify a retry limit.",
+  "evidence": [{"document": "item_definition", "object_id": "COMP-EBCM",
+                "field": "diagnostic_programming.security_access_retry_policy",
+                "quote": "Not specified", "relation": "quote"}]}}}
+```
+
+- `keep` keeps the label, `change` means the author fixes the label (edit
+  the patch and generate again), and `drop` removes the case.
+- A reason is always required. The only allowed reason to drop is that the
+  label is wrong and cannot be fixed.
+- Evidence is optional, but each item given must resolve in the case's
+  documents. Keeping a `both_disagree` label needs it.
+- A decision for a case that needs none, or for an unknown case, is an
+  error.
+
+### Read the summary
+
+`summary.json` records:
+
+- each annotator's run ID, model, sampling parameters, config and prompt
+  SHA-256, and serving environment (model file and image);
+- per annotator: valid cases and agreement with the label, with a 95%
+  Wilson interval;
+- between the annotators, over the cases where both are valid: n, the
+  number left out as invalid, raw agreement, Cohen's kappa and Gwet's AC1
+  over `contradiction`, `unsupported`, `infeasible` and `none`, and the 2×2
+  match table. Kappa is null when both always give the same single
+  category. This is agreement between two models, not human
+  inter-annotator agreement;
+- the decisions: keep, change, drop and pending, also for `both_disagree`
+  and for `invalid`, and for all cases by the number of annotators that
+  agreed (0, 1 or 2), where `agreed` counts the cases that needed no
+  decision.
+
+A dataset configuration may name the summary with a top-level
+`"crosscheck"`, relative to the repository root. The manifest then holds
+it, with its SHA-256, under `crosscheck`. A summary with pending decisions
+stops the run. The summary belongs to the build
+that was cross-checked; a case whose label was changed has a new case ID in
+the next build.
+
 ## Tests
 
 ```bash
@@ -587,6 +740,7 @@ Injector:
 - Validation checks M-tier rules only. It cannot detect a case that also
   contains an unintended L-tier defect. Whether a hand-written patch really
   holds the defect its label names is up to the author and the cross-check.
+
 - The rule-based reviewer treats a null value as "not assessed" and never
   reports it. It checks only OR gates, because the methodology describes the
   AND rule only in words.
@@ -603,3 +757,14 @@ Injector:
 - Cases of `5ed3ae1` have B1 on `AT-BRK-02-B2`. Matching ignores the field,
   so in such cases the B1 finding counts as detecting any `contradiction`
   defect on that node. Generate new cases from `05c511e`.
+
+Cross-check:
+
+- The annotators are two LLMs and there is one human author. The report
+  must say so.
+- No Minerva job serves the two annotator models yet; `annotate` needs a
+  running server.
+- The annotator prompt starts as a copy of the reviewer A prompt. It is a
+  separate file so that tuning reviewer A on dev does not change it.
+- Each in-scope case may hold one defect. A case with an S- or L-tier
+  defect next to another defect is refused.

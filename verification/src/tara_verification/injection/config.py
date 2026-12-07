@@ -26,6 +26,10 @@ An optional top-level "patches" names a repository-relative directory of
 hand-written patches (patches.py). Each patch goes to the split that holds
 its scenario and joins that split's sample.
 
+An optional top-level "crosscheck" names a repository-relative summary.json
+written by python -m tara_verification.crosscheck compare. The manifest
+records it as it is, with its SHA-256.
+
 Every system names its input revision explicitly, so the same file gives the same dataset after the
 default baseline moves. Keys starting with "_" are comments.
 """
@@ -69,6 +73,7 @@ class DatasetConfig:
     revs: dict[str, str]  # system -> rev
     plans: tuple[SplitPlan, ...]  # in file order: split, then system
     patches: str | None = None  # repository-relative patch directory
+    crosscheck: str | None = None  # repository-relative cross-check summary.json
 
 
 def _keys(d: dict) -> list[str]:
@@ -123,7 +128,7 @@ def load_config(path: Path) -> DatasetConfig:
     if not isinstance(data, dict):
         raise ConfigError(f"{path}: the top level must be an object")
     unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits",
-                               "patches"}
+                               "patches", "crosscheck"}
     if unknown:
         raise ConfigError(f"unknown keys: {sorted(unknown)}")
 
@@ -197,9 +202,14 @@ def load_config(path: Path) -> DatasetConfig:
     unused = sorted(set(revs) - {p.system for p in plans})
     if unused:
         raise ConfigError(f"systems not used by any split: {unused}")
-    patches = data.get("patches")
-    if patches is not None and (not isinstance(patches, str) or not patches
-                                or Path(patches).is_absolute() or ".." in Path(patches).parts):
-        raise ConfigError("patches must be a repository-relative directory")
+    patches = _relative(data.get("patches"), "patches", "directory")
+    crosscheck = _relative(data.get("crosscheck"), "crosscheck", "file")
     return DatasetConfig(name, path.name, hashlib.sha256(raw).hexdigest(), data, revs,
-                         tuple(plans), patches)
+                         tuple(plans), patches, crosscheck)
+
+
+def _relative(value, key: str, kind: str) -> str | None:
+    if value is not None and (not isinstance(value, str) or not value
+                              or Path(value).is_absolute() or ".." in Path(value).parts):
+        raise ConfigError(f"{key} must be a repository-relative {kind}")
+    return value

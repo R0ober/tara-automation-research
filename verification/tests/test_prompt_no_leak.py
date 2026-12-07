@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-PROMPT_DIR = (Path(__file__).resolve().parents[1]
-              / "src/tara_verification/review/llm/prompts")
-PROMPTS = sorted(PROMPT_DIR.glob("*.txt"))
+SRC = Path(__file__).resolve().parents[1] / "src/tara_verification"
+PROMPT_DIRS = (SRC / "review/llm/prompts", SRC / "crosscheck/prompts")
+PROMPTS = sorted((p for d in PROMPT_DIRS for p in d.glob("*.txt")), key=lambda p: p.name)
 
 # Operator codes (C1a, C3, U4 ...), known-issue codes (B1 ...) and rule names (R-REF ...).
 CODE_RE = re.compile(r"\b(?:[CMSLUIB]\d+[a-z]?|R-[A-Z]+)\b")
@@ -24,7 +24,7 @@ TEST_ONLY = ("TS-BRK-02", "TS-BRK-03", "TS-OTA-01", "TS-OTA-03")
 
 
 def test_prompt_files_exist():
-    assert [p.name for p in PROMPTS] == ["reviewer_a.system.txt"]
+    assert [p.name for p in PROMPTS] == ["annotator.system.txt", "reviewer_a.system.txt"]
 
 
 @pytest.mark.parametrize("path", PROMPTS, ids=lambda p: p.name)
