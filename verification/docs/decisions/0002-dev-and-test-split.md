@@ -54,7 +54,12 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   the I quota to the infeasible cases the baseline supports: 8 in dev and
   10 in test. The generated I1 cases, the I2 and I3 template entries and the
   hand patches give no more, because few attack steps have a stated
-  condition or excluded path to break. Near-duplicate
+  condition or excluded path to break. The clean-or-benign quota is set the
+  same way, to 3 in dev and 2 in test: the clean case of each system and
+  the one benign case the baseline yields (dev, `bbw`). Benign cases are
+  limited to one per scenario, and the generator finds a meaning-preserving
+  edit in one scenario only, so test has no benign case and test precision
+  rests on the clean cases and the defect cases. Near-duplicate
   cases never fill it. A near-duplicate is a second case of the same
   operator on the same field of the same scenario, at another step or row;
   for C7, a second case on the same attack step.

@@ -180,8 +180,11 @@ def test_cli_reports_a_bad_patch(repo, tmp_path, capsys):
 def config_with_patches(tmp_path, quota=True) -> Path:
     data = json.loads(V1.read_text())
     data["patches"] = FIXTURES_REL
-    if not quota:
-        for split in data["splits"].values():
+    for split in data["splits"].values():
+        if quota:
+            # v1 has no room for a benign case beyond its own.
+            split["quota"]["clean_or_benign"] += 1
+        else:
             split.pop("quota")
     path = tmp_path / "cfg.json"
     path.write_text(json.dumps(data))
