@@ -76,10 +76,11 @@ SCENARIOS = "threat_scenarios_and_attack_trees"
 SUMMARY = "traceability_and_risk_summary"
 TREATMENT = "proposed_risk_treatment"
 # The H operators of the defect-injection plan (section 4). I2 and I3 come
-# from templates instead.
+# from the entries of templates.py instead, which apply_patch also takes.
 CATEGORY = {"C8": "contradiction", "U2": "unsupported", "U3": "unsupported",
             "U4": "unsupported", "U5": "unsupported", "I4": "infeasible",
             "I5": "infeasible"}
+TEMPLATE_CATEGORY = {"I2": "infeasible", "I3": "infeasible"}
 OPERATORS = (*CATEGORY, "benign")
 TIERS = ("S", "L")
 DEFECT_KEYS = {"patch_id", "system", "operator", "tier", "origin", "policy", "scenario_id",
@@ -158,15 +159,16 @@ def load_patches(directory: Path) -> list[Patch]:
     return out
 
 
-def _shape(data: Any, stem: str) -> list[str]:
-    """Problems with the keys and value types of one patch."""
+def _shape(data: Any, stem: str, operators: tuple[str, ...] = OPERATORS) -> list[str]:
+    """Problems with the keys and value types of one patch. templates.py
+    checks its entries with its own operators."""
     if not isinstance(data, dict):
         return ["the top level must be an object"]
     if data.get("patch_id") != stem:
         return [f"patch_id {data.get('patch_id')!r} must equal the file name {stem!r}"]
     op = data.get("operator")
-    if op not in OPERATORS:
-        return [f"operator {op!r} is not one of {list(OPERATORS)}"]
+    if op not in operators:
+        return [f"operator {op!r} is not one of {list(operators)}"]
     want = BENIGN_KEYS if op == "benign" else DEFECT_KEYS
     problems = []
     if _keys(data) != want:
@@ -360,7 +362,8 @@ def apply_patch(patch: Patch, inputs: Inputs) -> Applied:
         raise PatchError(f"{patch.file}: {exc}") from None
     site = Site(patch.operator, patch.scenario_id, loc["object_id"], loc["field"], site_ptr)
     d = Defect(
-        defect_id="d1", category=CATEGORY[patch.operator], operator=patch.operator,
+        defect_id="d1", category={**CATEGORY, **TEMPLATE_CATEGORY}[patch.operator],
+        operator=patch.operator,
         tier=data["tier"], origin=data["origin"], policy=data["policy"],
         location=Location(patch.scenario_id, loc["object_id"], loc["field"]),
         accepted_locations=tuple(Location(x.get("scenario_id", patch.scenario_id),

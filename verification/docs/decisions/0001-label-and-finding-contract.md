@@ -84,6 +84,7 @@ every label before it is written.
     | C2, C5 summary impact or risk, C5 critical path, C6, U1, U6, I1 | false | false |
     | C5 summary feasibility | true | false (the summary is not an input of the risk lookup) |
     | C7 factor label (propagated) | the step's propagated band differs from its old band | the propagated risk value differs from the old one |
+    | I2, I3 inserted attack step (L tier, local) | false (a scored step above the tree minimum, or an unscored step in a tree without scores, changes no band) | false |
 - Each operator writes its expected new violations by hand, per site. It
   never calls `validate.violations()`, because the validator would then check
   itself. The validator accepts a case only if
@@ -116,6 +117,7 @@ every label before it is written.
     | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
     | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
     | C7 on `attack_potential.<factor>.label`, propagated (L tier) | none |
+    | I2, I3: a new attack step, and the deletion or rewrite of sentences that state the excluded path or the protection (L tier) | none |
 
   A rationale (an impact `justification` or a `scoring_basis`) is missing
   when it is absent, not a string, or, trimmed and in lower case, one of

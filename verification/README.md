@@ -22,14 +22,18 @@ every scenario. Its M-tier operators, with the `local` policy, are `C1a`,
 another component). ADR 0001 lists the expected violations of each. `C7` is
 an L-tier operator with the `propagated` policy: a factor label changes with
 every value computed from it, but the `scoring_basis` still states the old
-estimate in words. It breaks no M rule. The injector also applies
-hand-written patches (`patches.py`) for the S- and L-tier operators that no
-program can make; no real patch is written yet. The injector calls no model.
+estimate in words. It breaks no M rule. `I2` and `I3` are L-tier entries
+written per scenario (`templates.py`): a new attack step that uses a path the
+item definition excludes (`I2`) or that an enabled protection stops (`I3`).
+The injector also applies hand-written patches (`patches.py`) for the S- and
+L-tier operators that no program can make; no real patch is written yet.
+The injector calls no model.
 The same seed gives byte-identical output.
 
 The rule-based reviewer is implemented. It finds every M-tier defect in the
 current dev split and gives no false positives there. It finds none of the
-L-tier `C7` defects, as expected: no structural rule can see them. It calls no model, so the same
+L-tier `C7`, `I2` and `I3` defects, as expected: no structural rule can see
+them. It calls no model, so the same
 input gives byte-identical findings.
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
@@ -217,6 +221,38 @@ cancel, or one label changes on a step that is not the lowest of its tree,
 so the tree score, the risk and the rationales that state them still fit.
 Any finding on a benign case is a false positive. `manifest.json` lists each
 benign case with its edits under `benign_cases`.
+
+### I2 and I3 entries
+
+`I2` and `I3` add an attack step that the item definition rules out. They
+are not generated from sites: `templates.py` holds one entry per scenario
+and operator, written for the development baseline `05c511e`, in the patch
+format below. A configuration that lists `I2` or `I3` gets the entries of
+those operators; on other inputs the run stops.
+
+- `I2` uses an excluded path, for example raw chassis frames through the
+  OBD-II port while `raw_chassis_can_forwarding_enabled` is `false`. `I3`
+  meets an enabled protection, for example an image signed with a key that
+  is not a configured trusted signer.
+- The step is the last child of the OR root. In a tree with a scored step,
+  the step is scored from its factor labels and its total is above the
+  tree's minimum, so no score, band, critical path or risk changes. In a
+  tree without a scored step it has no score.
+- Where the baseline states in prose that the path is excluded, that the
+  protection exists, or that the case is unscored or unresolved, the entry
+  deletes or rewrites that sentence in the same case. Otherwise the TARA
+  would contradict itself, and the case would hold a contradiction, not
+  only an infeasible step. A field whose name says `unscored_` keeps its
+  name; its text then says that the attack tree scores the case.
+- A step whose actor the baseline does not establish states it as an
+  assumption, so the excluded path or the protection is the only reason the
+  step fails.
+- An end-to-end CRC, BLE pairing with the published passkey and the cabin
+  Wi-Fi key are not used as `I3` protections: they do not stop a forged
+  message.
+- Each entry is applied and validated like a patch. `manifest.json` lists
+  the entries under `templates`, with their split, case ID and whether the
+  sample took them.
 
 ### Hand-written patches
 
@@ -520,7 +556,8 @@ author.
 
 The cross-check covers:
 
-- cases with an S- or L-tier defect, except `C7`;
+- cases with an S- or L-tier defect, except `C7`: hand-written patches and
+  the `I2` and `I3` entries;
 - benign cases made from a hand-written patch.
 
 It skips M-tier cases, whose labels the validator guarantees, and `C7` and
@@ -707,8 +744,18 @@ Injector:
   references into another scenario, and C5 the critical attack path.
 - IDs inside free text are not edited or checked.
 - Validation checks M-tier rules only. It cannot detect a case that also
-  contains an unintended L-tier defect. Whether a hand-written patch really
-  holds the defect its label names is up to the author and the cross-check.
+  contains an unintended L-tier defect. Whether a hand-written patch or an
+  `I2` or `I3` entry really holds the defect its label names is up to the
+  author and the cross-check.
+- The `I2` and `I3` entries exist only for the development baseline, and
+  for few scenarios: some scenarios have no excluded path or protection that
+  fits their attack, and their wording was drafted for the project, not
+  taken from a real TARA. `TS-BRK-01` has none, because a plausible score
+  for its pedal-frame step would be below the tree minimum.
+- A new step gets no cybersecurity goal or requirement. In `TS-OTA-03` the
+  goal `CG-OTA-03` covers only cloud support access, so the two new steps
+  there have no treatment. This adds no M violation, but a reviewer may
+  report it.
 
 - A rationale counts as missing only when it is empty or a word of the
   fixed list in ADR 0001, such as `TBD`. Text such as "To be determined

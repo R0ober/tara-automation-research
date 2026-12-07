@@ -76,7 +76,7 @@ def test_operators_take_turns(v1, dev_pool):
         for b in got:
             same_cat = (a[0] == b[0])  # C1a, C2 ... / U1, U6 / I1
             if same_cat and got[a] >= got[b] + 2:
-                assert got[b] == len(distinct[b]), (a, b, got)
+                assert got[b] == len(distinct.get(b, ())), (a, b, got)
 
 
 def test_a_large_quota_takes_every_distinct_case(v1, dev_pool):

@@ -42,8 +42,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .patches import TEMPLATE_CATEGORY
 from .sample import QUOTA_KEYS
-from .sites import OPERATORS
+from .sites import OPERATORS as SITE_OPERATORS
+
+# Site operators, and I2 and I3 from the entries of templates.py.
+OPERATORS = (*SITE_OPERATORS, *TEMPLATE_CATEGORY)
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SYSTEM_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")

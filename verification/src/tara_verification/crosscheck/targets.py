@@ -1,9 +1,10 @@
 """Which cases of a dataset the cross-check covers, and what each must match.
 
 In scope:
-- a case with a defect of tier S or L whose operator is not C7. The label
-  of a C7 case follows from code and the phrase table in stated.py, so it
-  needs no annotator.
+- a case with a defect of tier S or L whose operator is not C7: the cases
+  of hand-written patches and of the I2/I3 entries of templates.py. The
+  label of a C7 case follows from code and the phrase table in stated.py,
+  so it needs no annotator.
 - a benign case made from a hand-written patch (its manifest record has a
   patch_id). Score-only benign cases follow the phrase table in benign.py.
 
@@ -91,8 +92,10 @@ def select(dataset: Path) -> list[Target]:
     """The in-scope cases of a dataset, sorted by case ID."""
     dataset = Path(dataset)
     manifest = read_json(dataset / "manifest.json")
+    # Hand-written patches and I2/I3 template entries name their source.
     patch_of = {r["case_id"]: r["patch_id"]
-                for r in (manifest.get("patches") or {}).get("files", [])
+                for r in [*(manifest.get("patches") or {}).get("files", []),
+                          *(manifest.get("templates") or {}).get("entries", [])]
                 if r.get("case_id") and r.get("selected")}
     benign = {r["case_id"]: r for r in manifest.get("benign_cases", [])}
     labels_dir = dataset / "labels"
