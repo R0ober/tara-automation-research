@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "inventory_mode": "open",
+  "tara_path": "../shared/reference-tara/bbw/reference-tara.json",
+  "architecture_path": "../shared/architecture/bbw/item-definition.json",
+  "changes_path": "experiments/datasets/nvd-bbw/changes.json",
+  "output_path": "output/nvd-enrichment-report.json",
+  "kev_previous_path": "experiments/datasets/enrichment/kev.previous.csv",
+  "kev_path": "experiments/datasets/enrichment/kev.csv",
+  "epss_path": "experiments/datasets/enrichment/raw/epss_scores-current.csv.gz",
+  "attack_bundle_path": "experiments/datasets/enrichment/raw/enterprise-attack.json",
+  "cwe_capec_path": "experiments/datasets/enrichment/tables/cwe_capec.json",
+  "capec_attack_path": "experiments/datasets/enrichment/tables/capec_attack.json",
+  "enrichment_manifest_path": "experiments/datasets/enrichment/manifest.json",
+  "enrichment_retrieved_at": "2026-12-06",
+  "kev_previous_retrieved_at": "2022-04-01"
+}

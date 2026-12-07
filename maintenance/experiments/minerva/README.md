@@ -38,6 +38,29 @@ Optional Slurm environment overrides (for example via `sbatch --export`):
 - `MINERVA_MODEL_ID`: model alias passed to `llama serve` and Pi `models.json`
 - `MINERVA_CTX_SIZE`: context window size (default `16384`)
 
+## Container enrichment job
+
+`enrichment.yaml` runs the deterministic reviewer with KEV, EPSS, and
+relationship context. It needs no GPU and no model assets.
+
+```bash
+apptainer build --force maintenance/experiments/minerva/maintenance-pi.sif maintenance/experiments/minerva/maintenance-pi.def
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/enrichment.yaml
+```
+
+The job uses `config/maintenance.container.json`, which resolves the TARA,
+architecture, change set, six enrichment inputs, the dataset manifest, and both
+retrieval dates relative to `/app/maintenance`. It writes
+`output/nvd-enrichment-report.json` and exits non-zero unless the summary is
+8/5/3/0, `priority_order` lists all eight records, and 24 relationship paths are
+resolved.
+
+Observed on 2026-12-07, Slurm job 318166: completed, self-check passed.
+
+The image copies `maintenance/experiments` from disk, so the gitignored
+`datasets/enrichment/raw/` files are baked in when present. Run
+`experiments/enrichment_fetch.py` before building on a fresh clone.
+
 ## Inspect results
 
 Replace `/path/to/your/run` with the remote run directory printed by `submit.py`:
