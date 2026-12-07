@@ -13,8 +13,9 @@ sampling, one case per near-duplicate key is kept, chosen by the seeded
 shuffle. With too few cases left the category gets fewer than its quota,
 and the record says so.
 
-The clean-or-benign quota is recorded only: each split holds one clean case
-per system and the injector makes no benign cases yet.
+The clean-or-benign quota is filled outside this module: each split holds
+one clean case per system, and run_config adds benign cases (benign.py) up
+to the rest of the quota.
 
 The same pool, quota, operators, seed and split give the same sample.
 """

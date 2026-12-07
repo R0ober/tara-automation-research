@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .. import __version__
 from .known_issues import KNOWN_VIOLATIONS, known_issues
+from .benign import BenignResult, benign_cases
+from .benign import pick as pick_benign
 from .config import DatasetConfig, load_config
 from .load import (
     BASELINE_REV, InputError, Inputs, full_pinned_rev, input_paths, load_inputs, pinned_hashes,
@@ -97,9 +99,10 @@ def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
 
 
 def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], triples: int,
-           seed: int, split: str) -> Generated:
+           seed: int, split: str, benign: list[Case] = ()) -> Generated:
     """The cases of one system in one split: the given single cases, then up
-    to `triples` triple cases built from `pool`, then the clean case."""
+    to `triples` triple cases built from `pool`, then the given benign
+    cases, then the clean case."""
     cases = list(singles)
     rejected = list(s.rejected)
     t = make_triples(inputs, pool, triples, seed, split) if triples else None
@@ -111,6 +114,12 @@ def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], tr
                                    f"increase CASE_ID_LENGTH")
         cases += t.cases
         rejected += t.rejected
+    ids = {c.case_id for c in cases}
+    for c in benign:
+        if c.case_id in ids:
+            raise DatasetError(f"case_id collision: {c.case_id} for a benign case; "
+                               f"increase CASE_ID_LENGTH")
+    cases += benign
     clean = clean_case(inputs, cases, split)
     return Generated([*cases, clean], clean, rejected, s.skipped, s.duplicates, s.counts,
                      t.counts if t is not None else None)
@@ -190,7 +199,7 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     parts: list[Part] = []
     splits: dict[str, dict] = {}
     samples: dict[str, dict] = {}
-    clean_cases = []
+    clean_cases, benign_records = [], []
     by_split: dict[str, list] = {}
     for plan in config.plans:
         by_split.setdefault(plan.split, []).append(plan)
@@ -199,6 +208,9 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                                               list(p.operators), p.seed) for p in plans}
         keep = {p.system: singles[p.system].cases for p in plans}
         pools = dict(keep)
+        benign = {p.system: BenignResult([], [], dict.fromkeys(
+            ("generated", "rejected", "duplicates", "accepted"), 0)) for p in plans}
+        chosen: dict[str, list[Case]] = {p.system: [] for p in plans}
         if plans[0].quota:
             # A split shares its quota, operators and seed over its systems.
             first = plans[0]
@@ -210,11 +222,26 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                 ids = {c.case_id for system, c in picked.selected if system == p.system}
                 keep[p.system] = [c for c in singles[p.system].cases if c.case_id in ids]
                 pools[p.system] = [c for c in singles[p.system].cases if c.case_id not in ids]
+            # Benign cases fill the clean-or-benign quota beyond the clean cases.
+            benign = {p.system: benign_cases(loaded[p.system][0], list(p.scenarios))
+                      for p in plans}
+            pool = [b for p in plans for b in benign[p.system].cases]
+            slots = dict(first.quota)["clean_or_benign"] - len(plans)
+            taken, near = pick_benign(pool, slots, first.seed, split)
+            for b in taken:
+                chosen[b.system].append(b.case)
+                benign_records.append(b.record(split))
+            rec = picked.record
+            rec["available"]["clean_or_benign"] = len(plans) + len(pool) - near
+            rec["selected"]["clean_or_benign"] = len(plans) + len(taken)
+            rec["benign"] = {"pool": len(pool), "near_duplicates": near,
+                             "selected": len(taken)}
         for plan in plans:
             inputs, _ = loaded[plan.system]
             g = finish(inputs, singles[plan.system], keep[plan.system], pools[plan.system],
-                       plan.triples, plan.seed, plan.split)
-            parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
+                       plan.triples, plan.seed, plan.split, chosen[plan.system])
+            parts.append(Part(inputs, plan.split, plan.seed, g.cases,
+                              [*g.rejected, *benign[plan.system].rejected]))
             splits.setdefault(plan.split, {})[plan.system] = {
                 "scenarios": list(plan.scenarios),
                 "operators": list(plan.operators),
@@ -223,6 +250,8 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                 "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
                                          "accepted": 0},
                 "singles": len(keep[plan.system]),
+                "benign": {**benign[plan.system].counts,
+                           "selected": len(chosen[plan.system])},
                 "cases": len(g.cases),
                 "skipped": [s.to_dict() for s in g.skipped],
                 "duplicates": [d.to_dict() for d in g.duplicates],
@@ -240,6 +269,7 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
         "samples": samples,
         "total_cases": sum(len(p.cases) for p in parts),
         "clean_cases": clean_cases,
+        "benign_cases": benign_records,
     }
     check_case_ids(parts)
     write_atomically(out, overwrite, lambda d: write_parts(d, parts, manifest))

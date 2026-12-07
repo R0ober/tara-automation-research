@@ -138,8 +138,8 @@ python -m tara_verification.injection \
   ADR 0002). The sample takes the operators of a category in turn, then the
   scenarios. It keeps one case per operator, scenario and field, so
   near-duplicates never fill the quota. With too few cases a category gets
-  less, and the tool warns. The clean-or-benign count is only recorded:
-  each split holds one clean case per system.
+  less, and the tool warns. The clean-or-benign quota counts the clean case
+  of each system; benign cases fill the rest, one per scenario.
 - Every case holds its own `item-definition.json` and
   `functional-specification.txt`, so one split can mix systems. Labels of all
   splits go to `labels/`. `rejected.jsonl` rows also name the split and the
@@ -193,6 +193,15 @@ clean cases of dev and test never share an ID or a label file. Its findings
 count in the metrics like any case: a finding on it is a false positive
 unless it is a known baseline issue.
 Evaluation also uses them as the baseline findings of the differential view.
+
+A split with a quota may also hold benign cases (`benign.py`): a consistent
+re-estimation of one attack step, with a label of `case_type` `benign` and
+no defects. Factor labels change, and the words of `scoring_basis` that
+state them change with them. Either two labels change so that their scores
+cancel, or one label changes on a step that is not the lowest of its tree,
+so the tree score, the risk and the rationales that state them still fit.
+Any finding on a benign case is a false positive. `manifest.json` lists each
+benign case with its edits under `benign_cases`.
 
 A case directory may also hold its own `item-definition.json` and
 `functional-specification.txt`. A reviewer then uses these files instead of

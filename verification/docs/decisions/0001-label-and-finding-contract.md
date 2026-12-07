@@ -150,6 +150,10 @@ every label before it is written.
   clean case. Labels and
   `manifest.json` are outside the split directory. Both reviewers resolve the
   context with the same function.
+- A benign case changes the baseline consistently and has `case_type`
+  `benign` and no defects; every finding on it is a false positive. Its
+  edits are not in the label, which has no place for them, but in
+  `manifest.json` under `benign_cases`.
 - Reviewer output is a run directory: `config.json` (with `reviewer`,
   `dataset`, `input_hashes` and `cases`), `summary.json`, and per case
   `cases/<case_id>/status.json`, `findings.json` and `evidence.json`. The LLM

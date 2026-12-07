@@ -41,7 +41,7 @@ import json
 import re
 from typing import Any, NamedTuple
 
-from ..contract import Defect, Evidence
+from ..contract import Defect, Edit, Evidence
 from .load import canonical
 
 SUMMARY = "traceability_and_risk_summary"
@@ -700,7 +700,8 @@ def _check_evidence(e: Evidence, mutant: dict, item: dict, spec_text: str) -> st
 
 
 def check_case(base: dict, mutant: dict, item: dict, defects: list[Defect],
-               expected: set[Violation], spec_text: str = "") -> list[str]:
+               expected: set[Violation], spec_text: str = "",
+               benign_edits: tuple[Edit, ...] = ()) -> list[str]:
     """Return the reasons to reject a case (empty if the case is accepted).
 
     expected must come from the hand-written expected_violations() of each
@@ -711,10 +712,12 @@ def check_case(base: dict, mutant: dict, item: dict, defects: list[Defect],
     - A case of only S and L defects (often with policy "propagated"): none.
       These defects break no M rule; a new M violation would let a reviewer
       find them by that violation, and the label's tier would be wrong.
+    - A benign case (no defects, its edits in benign_edits): none, as above.
     """
     problems: list[str] = []
 
-    declared = [e.path for d in defects for e in d.edits]
+    all_edits = [*(e for d in defects for e in d.edits), *benign_edits]
+    declared = [e.path for e in all_edits]
     changed = changed_pointers(base, mutant)
     if len(declared) != len(set(declared)):
         problems.append("declared edits contain duplicate paths")
@@ -722,12 +725,11 @@ def check_case(base: dict, mutant: dict, item: dict, defects: list[Defect],
         problems.append("changed pointers differ from declared edits: "
                         f"undeclared {sorted(changed - set(declared))}, "
                         f"unchanged {sorted(set(declared) - changed)}")
-    for d in defects:
-        for e in d.edits:
-            if _resolve_pointer(base, e.path) != e.before:
-                problems.append(f"edit {e.path}: 'before' does not match the baseline")
-            if _resolve_pointer(mutant, e.path) != e.after:
-                problems.append(f"edit {e.path}: 'after' does not match the case")
+    for e in all_edits:
+        if _resolve_pointer(base, e.path) != e.before:
+            problems.append(f"edit {e.path}: 'before' does not match the baseline")
+        if _resolve_pointer(mutant, e.path) != e.after:
+            problems.append(f"edit {e.path}: 'after' does not match the case")
 
     base_v, mutant_v = violations(base, item), violations(mutant, item)
     new, removed = mutant_v - base_v, base_v - mutant_v

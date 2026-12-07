@@ -21,7 +21,9 @@ from .match import CaseMatch, finding_key, match_case
 
 Z95 = 1.959963984540054
 DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id", "case_type")
-FINDING_GROUPS = ("category", "scenario_id")  # groups that also get precision
+# Groups that also get precision; by case_type, a false positive on a clean or
+# benign case shows under its case type.
+FINDING_GROUPS = ("category", "scenario_id", "case_type")
 
 
 class EvaluationError(Exception):
@@ -173,6 +175,7 @@ def grouped(labels: dict[str, Label], matches: list[CaseMatch]) -> dict:
                 for r in m.findings:
                     if r.outcome == "fp":
                         value = (r.finding["category"] if g == "category"
+                                 else labels[m.case_id].case_type if g == "case_type"
                                  else r.finding["location"]["scenario_id"])
                         acc[value]["fp"] += 1
         table = {}

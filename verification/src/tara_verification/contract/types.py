@@ -162,8 +162,8 @@ def check_label(label: Label) -> list[str]:
     problems = []
     if label.case_type not in CASE_TYPES:
         problems.append(f"unknown case_type {label.case_type!r}")
-    if label.case_type == "clean" and label.defects:
-        problems.append("clean case has defects")
+    if label.case_type in ("clean", "benign") and label.defects:
+        problems.append(f"{label.case_type} case has defects")
     if label.case_type == "single" and len(label.defects) != 1:
         problems.append(f"single case has {len(label.defects)} defects")
     if label.case_type == "triple" and len(label.defects) != 3:
