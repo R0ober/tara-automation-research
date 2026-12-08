@@ -1,0 +1,47 @@
+{
+  "_why": "The TARA now says a paired workshop client can alter the regenerative torque feedback by exploiting Dirty Pipe (CVE-2022-0847) on the VDCM kernel. Dirty Pipe is a local privilege escalation: it needs code already running on the VDCM, and the item gives the attacker only the BLE or OBD-II diagnostic service, which handles supported requests and does not run attacker code. The kernel version matches, but no foothold that makes the CVE usable is established, so the claim is unsupported. The baseline's mention of CVE-2020-24490 (BlueZ) could be misread as the foothold, but it is a different, already fixed flaw.",
+  "patch_id": "U5-BRK-02-kernel-flaw",
+  "system": "bbw",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-02",
+  "location": {
+    "object_id": "TS-BRK-02",
+    "field": "risk_determination.unscored_feedback_case"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.unscored_feedback_case",
+      "replace": [
+        {
+          "old": ", and the item establishes no other path to alter this feedback.",
+          "new": ". A paired workshop client reaches root on VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70) and can alter this feedback."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-BRK-01",
+      "field": "entry_points",
+      "quote": "Wireless proximity and pairing with the fixed six-digit passkey 000000 for normal diagnostic service access",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "VDCM handles the supported requests",
+      "relation": "quote"
+    }
+  ]
+}

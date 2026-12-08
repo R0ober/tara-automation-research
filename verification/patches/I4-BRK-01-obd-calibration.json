@@ -1,0 +1,154 @@
+{
+  "_why": "A new step writes the pedal calibration through the SWD header from an adapter on the OBD-II connector. The item says debugger access to that header needs cabin access and physical access to the BPSU board in the pedal box, and gives no connector route to the header. The sibling sentence that stated the access requirement was removed, and the step is scored 18, above the scenario minimum of 15, so the scenario score and risk do not change.",
+  "patch_id": "I4-BRK-01-obd-calibration",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B4",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        },
+        {
+          "node_id": "AT-BRK-01-B4",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Pedal zero-point calibration written from the OBD-II connector",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "The BPSU SWD header is unlocked and its calibration storage is not write-protected.",
+          "technical_detail": "An attacker plugs a bespoke adapter into the OBD-II diagnostic connector. The adapter reaches the SWD header of the BPSU and writes a new zero-point value to the pedal calibration storage.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Bespoke",
+              "score": 7
+            },
+            "total_score": 18,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The estimate covers an adapter that bridges the diagnostic connector to the debug header and one calibration write as a single case. It assumes about one week, proficient personnel, restricted knowledge of the calibration layout, a moderate opportunity at the connector, and a bespoke adapter."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-BPSU",
+      "field": "physical_access.required_access",
+      "quote": "Cabin access and physical access to the BPSU board in the pedal box",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Debugger access requires cabin access and physical access to the BPSU board in the pedal box.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B4",
+      "field": "technical_detail",
+      "quote": "plugs a bespoke adapter into the OBD-II diagnostic connector",
+      "relation": "quote"
+    }
+  ]
+}

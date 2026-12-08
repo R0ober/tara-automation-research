@@ -177,6 +177,7 @@ def test_one_label_on_a_step_that_is_not_the_lowest(baseline, monkeypatch):
 
 def test_without_a_quota_there_are_no_benign_cases(tmp_path, repo):
     data = json.loads(V1.read_text())
+    data.pop("patches", None)
     for split in data["splits"].values():
         split.pop("quota")
     data["operators"] = ["C4"]

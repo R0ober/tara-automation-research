@@ -1,0 +1,47 @@
+{
+  "_why": "The step now gives the actuator command timeout as 200 ms. The item only says the timeout is a configured maximum time, and the specification says the numeric calibration of timeouts is outside the item definition. The value is therefore invented.",
+  "patch_id": "U3-BRK-03-command-timeout",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-03",
+  "location": {
+    "object_id": "AT-BRK-03-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-03-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "A communication timeout retains the last accepted target.",
+          "new": "A communication timeout of 200 ms retains the last accepted target."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EMBA",
+      "field": "hosted_software",
+      "quote": "Configured maximum time since the last accepted command",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "their numeric calibration is outside this item definition",
+      "relation": "quote"
+    }
+  ]
+}

@@ -76,7 +76,7 @@ def test_operators_take_turns(v1, dev_pool):
         for b in got:
             same_cat = (a[0] == b[0])  # C1a, C2 ... / U1, U6 / I1
             if same_cat and got[a] >= got[b] + 2:
-                assert got[b] == len(distinct[b]), (a, b, got)
+                assert got[b] == len(distinct.get(b, ())), (a, b, got)
 
 
 def test_a_large_quota_takes_every_distinct_case(v1, dev_pool):
@@ -90,8 +90,8 @@ def test_a_large_quota_takes_every_distinct_case(v1, dev_pool):
 
 def test_v1_uses_the_adr_0002_quota(v1):
     quota = {p.split: dict(p.quota) for p in v1.plans}
-    assert quota == {"dev": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8},
-                     "test": {"C": 32, "U": 24, "I": 24, "clean_or_benign": 16}}
+    assert quota == {"dev": {"C": 16, "U": 12, "I": 8, "clean_or_benign": 3},
+                     "test": {"C": 32, "U": 24, "I": 10, "clean_or_benign": 2}}
 
 
 @pytest.mark.parametrize("quota", [{"C": 1, "U": 1, "I": 1}, {**QUOTA, "C": -1},
@@ -107,6 +107,7 @@ def test_bad_quota(tmp_path, quota):
 
 def test_without_a_quota_nothing_is_sampled(tmp_path, repo):
     data = json.loads(V1.read_text())
+    data.pop("patches", None)
     for split in data["splits"].values():
         split.pop("quota")
     data["operators"] = ["C4"]

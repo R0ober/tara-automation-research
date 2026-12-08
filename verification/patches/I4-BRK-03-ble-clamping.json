@@ -1,0 +1,99 @@
+{
+  "_why": "A new step lets an attacker within BLE range put a clamping frame onto the wheel-end bus without touching the wiring. The item says the actuator bus (CONN-BRK-04) is reached only by physical contact with the wheel-well wiring, that wireless proximity alone does not give this access, and that forwarding from the VDCM to the actuators is not modeled. The step is scored 11, above the scenario minimum of 10, so the scenario's score and risk do not change. The rationale wording that counted two paths was updated for three.",
+  "patch_id": "I4-BRK-03-ble-clamping",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-03",
+  "location": {
+    "object_id": "AT-BRK-03-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-03-ROOT",
+      "field": "children",
+      "insert": {
+        "at": 1,
+        "value": {
+          "node_id": "AT-BRK-03-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Clamping target set from within BLE range",
+          "target_component": "COMP-EMBA",
+          "target_interface": "INT-CANFD-ACTUATOR",
+          "vulnerability_reference": "A wheel actuator takes a clamping value without a command MAC or freshness counter.",
+          "technical_detail": "An attacker within BLE range of the vehicle places a clamping frame on the wheel-end bus. The actuator takes the value as its target and holds it until the next accepted command.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 11,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The estimate covers wireless delivery of one clamping frame as a single case. It assumes up to one week, a proficient attacker, restricted knowledge of the frame layout, a moderate opportunity within radio range, and standard equipment."
+        }
+      }
+    },
+    {
+      "object_id": "TS-BRK-03",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [
+        {
+          "old": "Either case can produce",
+          "new": "Each case can produce"
+        },
+        {
+          "old": "The lower of the two path scores is 10.",
+          "new": "The lowest path score is 10."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-BRK-04",
+      "field": "physical_access.required_access",
+      "quote": "Physical contact with the CAN-FD wiring",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Wireless proximity alone does not provide this access.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "VDCM-to-actuator diagnostic forwarding is not modeled.",
+      "relation": "quote"
+    }
+  ]
+}

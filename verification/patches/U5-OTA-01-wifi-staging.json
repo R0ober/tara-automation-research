@@ -1,0 +1,54 @@
+{
+  "_why": "The step now says a cabin Wi-Fi client can replace the staged firmware image by exploiting a dnsmasq flaw (CVE-2020-25681). The item gives only the dnsmasq version and its DHCP and DNS role. It gives no build or validation settings and no link from the resolver to the staged image file, so the CVE is claimed to apply without support.",
+  "patch_id": "U5-OTA-01-wifi-staging",
+  "system": "ota-adas",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-OTA-01",
+  "location": {
+    "object_id": "AT-OTA-01-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-01-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "images without a valid trusted signature.",
+          "new": "images without a valid trusted signature. A cabin Wi-Fi client exploits the dnsmasq flaw (CVE-2020-25681 on 2.82) to replace the staged image on the TCU."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "It uses dnsmasq v2.82 for DHCP and DNS",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-TCU",
+      "field": "hosted_software",
+      "quote": "Downloads firmware to /tmp/ota_update.bin and forwards via DoIP to CGW",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-01-B1",
+      "field": "technical_detail",
+      "quote": "exploits the dnsmasq flaw",
+      "relation": "quote"
+    }
+  ]
+}

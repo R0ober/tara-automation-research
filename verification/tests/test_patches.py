@@ -72,6 +72,7 @@ def test_insert_adds_a_step(bbw, tmp_path):
 @pytest.mark.parametrize("change, message", [
     (lambda d: d.update(operator="C3"), "operator"),
     (lambda d: d.update(tier="M"), "tier must be one of"),
+    (lambda d: d.update(tier="S"), "tier must be one of"),
     (lambda d: d.pop("effect"), "keys must be"),
     (lambda d: d.update(patch_id="other"), "must equal the file name"),
     (lambda d: d["edits"][0].update(after="x"), "exactly one of"),
@@ -179,10 +180,22 @@ def test_cli_reports_a_bad_patch(repo, tmp_path, capsys):
 def config_with_patches(tmp_path, quota=True) -> Path:
     data = json.loads(V1.read_text())
     data["patches"] = FIXTURES_REL
-    if not quota:
-        for split in data["splits"].values():
+    for split in data["splits"].values():
+        if quota:
+            # v1 has no room for a benign case beyond its own.
+            split["quota"]["clean_or_benign"] += 1
+        else:
             split.pop("quota")
     path = tmp_path / "cfg.json"
+    path.write_text(json.dumps(data))
+    return path
+
+
+def v1_without_patches(tmp_path) -> Path:
+    """The v1 configuration without its patch directory."""
+    data = json.loads(V1.read_text())
+    data.pop("patches")
+    path = tmp_path / "v1-no-patches.json"
     path.write_text(json.dumps(data))
     return path
 
@@ -215,7 +228,7 @@ def test_patches_only_compete_for_their_own_category(tmp_path, repo):
     """A patch takes a quota place only by its operator's turn: generated
     singles of other categories stay, and a full category loses at most one
     generated case per selected patch of that category."""
-    run_config(repo=repo, config=load_config(V1), out=tmp_path / "a")
+    run_config(repo=repo, config=load_config(v1_without_patches(tmp_path)), out=tmp_path / "a")
     m = run_config(repo=repo, config=load_config(config_with_patches(tmp_path)),
                    out=tmp_path / "b")
     a, b = labels(tmp_path / "a"), labels(tmp_path / "b")
@@ -397,7 +410,8 @@ def test_a_patch_of_a_system_not_in_the_config(tmp_path, repo, monkeypatch):
 
 
 def test_a_config_without_patches_writes_no_patch_keys(tmp_path, repo):
-    m = run_config(repo=repo, config=load_config(V1), out=tmp_path / "ds")
+    m = run_config(repo=repo, config=load_config(v1_without_patches(tmp_path)),
+                   out=tmp_path / "ds")
     assert "patches" not in m
     assert all("patches" not in part for systems in m["splits"].values()
                for part in systems.values())
@@ -407,5 +421,62 @@ def test_cli_with_a_config(repo, tmp_path, capsys):
     path = config_with_patches(tmp_path)
     assert main(["--repo", str(repo), "--config", str(path)]) == 0
     assert "3 patches apply and validate" in capsys.readouterr().err
-    with pytest.raises(SystemExit):  # v1 names no patch directory
-        main(["--repo", str(repo), "--config", str(V1)])
+    with pytest.raises(SystemExit):  # a configuration without a patch directory
+        main(["--repo", str(repo), "--config", str(v1_without_patches(tmp_path))])
+
+
+STATUS = "Inherent risk remains open for TS-BRK-02 and TS-BRK-04."
+
+
+def metadata_edit(field="assessment_status", old=STATUS,
+                  new="Inherent risk remains open for TS-BRK-02."):
+    return {"object_id": "tara_metadata", "field": field,
+            "replace": [{"old": old, "new": new}]}
+
+
+def test_the_assessment_status_may_name_the_scenario_no_longer(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(metadata_edit())
+    applied = one(tmp_path, data, bbw)
+    status = applied.case.candidate.mutant["tara_metadata"]["assessment_status"]
+    assert "remains open for TS-BRK-02." in status
+    assert "/tara_metadata/assessment_status" in {e.path for e in applied.case.candidate.defect.edits}
+
+
+@pytest.mark.parametrize("edit, message", [
+    (metadata_edit(field="version", old="x", new="y"), "only \\['assessment_status'\\]"),
+])
+def test_other_metadata_fields_are_refused(bbw, tmp_path, edit, message):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(edit)
+    with pytest.raises(PatchError, match=message):
+        one(tmp_path, data, bbw)
+
+
+def test_the_status_must_name_the_patch_scenario(bbw, tmp_path):
+    data = fixture("benign-BRK-04-title")
+    data.update(scenario_id="TS-BRK-01", patch_id="benign-BRK-04-title")
+    data["edits"] = [metadata_edit()]
+    with pytest.raises(PatchError, match="does not name TS-BRK-01"):
+        one(tmp_path, data, bbw)
+
+
+def test_the_metadata_cannot_be_the_location(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(metadata_edit())
+    data["location"] = {"object_id": "tara_metadata", "field": "assessment_status"}
+    with pytest.raises(PatchError, match="not in scenario"):
+        one(tmp_path, data, bbw)
+
+
+def test_the_v1_patches_apply_and_validate(repo, capsys):
+    assert main(["--repo", str(repo), "--config", str(V1)]) == 0
+    assert "patches apply and validate" in capsys.readouterr().err
+
+
+def test_bbw_patches_do_not_use_the_ota_actor_phrase(repo):
+    """The BBW baseline never writes "Actor assumption" (see templates.py)."""
+    for path in sorted((repo / "verification" / "patches").glob("*.json")):
+        data = json.loads(path.read_text())
+        if data["system"] == "bbw":
+            assert "Actor assumption" not in json.dumps(data["edits"]), path.name

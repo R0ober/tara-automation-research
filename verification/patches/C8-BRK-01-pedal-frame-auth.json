@@ -1,0 +1,64 @@
+{
+  "_why": "TS-BRK-01 is about changes to the pedal zero-point calibration through the unlocked SWD debug header, and its goal CG-BRK-01 and the summary row say requirement CSR-BRK-01.2 treats it. The edited requirement now asks for message authentication on the pedal demand frame, which treats the separate chassis-bus message route that the TARA itself calls unscored. The item definition and specification name the SWD header and the calibration storage as the modeled write path, so nothing in the treatment protects the calibration path any more. The residual status text that named the calibration and debug access controls was reworded, because no requirement names them now.",
+  "patch_id": "C8-BRK-01-pedal-frame-auth",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "CSR-BRK-01.2",
+    "field": "description"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-01.2",
+      "field": "description",
+      "replace": [
+        {
+          "old": "Restrict production debug access and permit only authorized updates to pedal zero-point calibration.",
+          "new": "Add a message authentication code and a freshness counter to the pedal demand frame on the chassis bus."
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-01",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "Reassess after verification of the calibration and debug access controls.",
+          "new": "Reassess after verification of the proposed control."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-01",
+      "field": "description",
+      "quote": "Protect pedal zero-point calibration against unauthorized changes.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-BPSU",
+      "field": "physical_access.capability",
+      "quote": "writes to pedal zero-point calibration storage",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "This is the modeled calibration write path",
+      "relation": "quote"
+    }
+  ]
+}

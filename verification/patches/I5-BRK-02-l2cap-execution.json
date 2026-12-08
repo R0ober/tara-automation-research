@@ -1,0 +1,90 @@
+{
+  "_why": "A new step claims code execution on the VDCM through an L2CAP flaw (CVE-2020-12351) in the BLE stack. That flaw is in the Linux kernel and was fixed upstream before 5.10.70, and the item declares the kernel as unmodified upstream Linux 5.10.70, so the BlueZ version alone does not make it exploitable. The step is scored 14, above the scenario minimum of 10, so the scenario score and risk do not change.",
+  "patch_id": "I5-BRK-02-l2cap-execution",
+  "system": "bbw",
+  "operator": "I5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-02",
+  "location": {
+    "object_id": "AT-BRK-02-B3",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "AT-BRK-02-B3",
+      "field": "technical_detail"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-02-ROOT",
+      "field": "children",
+      "insert": {
+        "at": 1,
+        "value": {
+          "node_id": "AT-BRK-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Code execution on the VDCM through the BLE L2CAP stack",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-BLE-DIAG",
+          "vulnerability_reference": "The VDCM runs BlueZ 5.54 on Linux 5.10.70, which has an L2CAP memory corruption flaw (CVE-2020-12351).",
+          "technical_detail": "A wireless client within BLE range of the vehicle sends a crafted L2CAP packet that runs attacker code on the VDCM, which executes the brake blending coordinator as root.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Expert",
+              "score": 6
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 14,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The estimate covers delivery of one crafted packet and code execution as a single case. It assumes up to one week, expert personnel, restricted knowledge of the stack, a moderate opportunity within radio range, and standard equipment."
+        }
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The synthetic kernel baseline is unmodified upstream Linux v5.10.70.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-VDCM",
+      "field": "os.vendor_kernel_modifications",
+      "quote": "false",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-VDCM",
+      "field": "os.kernel_version",
+      "quote": "5.10.70",
+      "relation": "quote"
+    }
+  ]
+}

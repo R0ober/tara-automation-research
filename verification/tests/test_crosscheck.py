@@ -27,6 +27,15 @@ def dataset(tmp_path_factory, repo):
     d = tmp_path_factory.mktemp("xc")
     data = json.loads(V1.read_text())
     data["patches"] = PATCHES
+    # v1 has room for no benign case beyond its own; give the benign fixture
+    # patch a place.
+    for split in data["splits"].values():
+        split["quota"]["clean_or_benign"] += 1
+    # The I2/I3 template cases have their own test below; leaving them out
+    # keeps the fake annotators of these tests at the three patch cases.
+    for spec in (data, *data["splits"].values()):
+        if "operators" in spec:
+            spec["operators"] = [op for op in spec["operators"] if op not in ("I2", "I3")]
     (d / "cfg.json").write_text(json.dumps(data))
     run_config(repo=repo, config=load_config(d / "cfg.json"), out=d / "ds")
     return d / "ds"

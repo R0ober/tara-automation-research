@@ -1,7 +1,8 @@
 {
-  "_comment": "Dataset v1: the dev/test split of ADR 0002, on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Each split keeps the ADR 0002 quota of single cases per category (sample.py); triples are built from the singles the sample leaves out, 4 in dev and 8 in test, split evenly over the systems. C6 is injected only in test (ADR 0002). C7 is an L-tier operator and never part of a triple.",
+  "_comment": "Dataset v1: the dev/test split of ADR 0002, on the development baseline 05c511e. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Each split keeps the ADR 0002 quota (I and clean_or_benign lowered to the cases the baseline supports) of single cases per category (sample.py); triples are built from the singles the sample leaves out, 4 in dev and 8 in test, split evenly over the systems. C6 is injected only in test (ADR 0002). C7 is an L-tier operator and never part of a triple. I2 and I3 come from the entries of injection/templates.py, one per scenario and operator, written for this baseline. Hand patches (verification/patches) are drafted by a model and checked by the author; see the README.",
   "name": "v1",
   "seed": 295,
+  "patches": "verification/patches",
   "operators": [
     "C1a",
     "C1b",
@@ -12,7 +13,9 @@
     "C7",
     "U1",
     "U6",
-    "I1"
+    "I1",
+    "I2",
+    "I3"
   ],
   "systems": {
     "bbw": {
@@ -40,8 +43,8 @@
       "quota": {
         "C": 16,
         "U": 12,
-        "I": 12,
-        "clean_or_benign": 8
+        "I": 8,
+        "clean_or_benign": 3
       }
     },
     "test": {
@@ -66,7 +69,9 @@
         "C7",
         "U1",
         "U6",
-        "I1"
+        "I1",
+        "I2",
+        "I3"
       ],
       "triples": {
         "bbw": 4,
@@ -75,8 +80,8 @@
       "quota": {
         "C": 32,
         "U": 24,
-        "I": 24,
-        "clean_or_benign": 16
+        "I": 10,
+        "clean_or_benign": 2
       }
     }
   }

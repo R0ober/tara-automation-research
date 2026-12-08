@@ -1,0 +1,102 @@
+{
+  "_why": "A new step has the brake ECU apply an AEB request whose deceleration is above the configured range. The item and the specification say the brake ECU accepts only a correctly formatted request within the configured deceleration range. The sibling step's reference to the range check was reworded so that it does not contradict the new step.",
+  "patch_id": "I4-OTA-02-excess-demand",
+  "system": "ota-adas",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Excessive AEB deceleration demand applied by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU verifies no message authentication code on received requests.",
+          "technical_detail": "Actor assumption for this branch: a sender that puts a request with a deceleration above the configured range on CONN-04. The brake ECU applies the demand and records the local reception time.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "hosted_software",
+      "quote": "Accept a correctly formatted request within the configured deceleration range. Apply its demand and record the local reception time. An accepted zero clears AEB demand immediately.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "It accepts a correctly formatted request within the configured deceleration range",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B3",
+      "field": "technical_detail",
+      "quote": "above the configured range",
+      "relation": "quote"
+    }
+  ]
+}

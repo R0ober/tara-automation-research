@@ -22,6 +22,8 @@ from .load import (
 from .operators import Skip, apply, make_context
 from .patches import CATEGORY as PATCH_OPERATORS
 from .patches import Applied, apply_all, load_patches
+from .templates import OPERATORS as TEMPLATE_OPERATORS
+from .templates import template_patches
 from .sample import sample, shortfalls
 from .sites import OPERATORS, enumerate_sites
 from .triple import make_triples
@@ -70,7 +72,9 @@ class Singles:
 
 def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
                      seed: int) -> Singles:
-    """Generate and validate the single cases of one system in one split."""
+    """Generate and validate the single cases of one system in one split.
+    I2 and I3 are not site operators: run_config adds their template cases."""
+    operators = [op for op in operators if op not in TEMPLATE_OPERATORS]
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -166,6 +170,9 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
     # An abbreviated pinned revision is recorded as its full ID, so the labels
     # of one baseline do not depend on how --rev was spelled.
     rev = full_pinned_rev(rev) or rev
+    template_ops = [op for op in operators if op in TEMPLATE_OPERATORS]
+    if template_ops:
+        raise DatasetError(f"{template_ops} come from template entries; use --config")
     inputs, baseline = load_system(repo, system, rev, expected_sha256)
     g = generate(inputs, scenarios, operators, seed, split)
     rec = input_record(inputs, rev, baseline)
@@ -221,15 +228,25 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     unknown = sorted({x.file for x in patches if x.system not in loaded})
     if unknown:
         raise DatasetError(f"patches of a system not in the configuration: {unknown}")
-    # Every patch is applied and validated, also one whose scenario is in no
-    # split: a broken patch always stops the run.
-    all_applied = {system: apply_all([x for x in patches if x.system == system],
+    # I2 and I3 entries (templates.py) of the operators some split asks for.
+    wanted = sorted({op for p in config.plans for op in p.operators
+                     if op in TEMPLATE_OPERATORS})
+    templates = [t for system in loaded
+                 for t in template_patches(loaded[system][0], wanted)]
+    clash = sorted({x.patch_id for x in patches} & {t.patch_id for t in templates})
+    if clash:
+        raise DatasetError(f"patch files reuse template entry IDs: {clash}")
+    # Every patch and entry is applied and validated, also one whose scenario
+    # is in no split: a broken patch always stops the run.
+    all_applied = {system: apply_all([x for x in (*patches, *templates) if x.system == system],
                                      loaded[system][0]) for system in loaded}
     where = {(p.system, ts): p.split for p in config.plans for ts in p.scenarios}
     # A patch whose scenario is in no split is listed with split null.
     patch_records = [{**x.record(), "split": where.get((x.system, x.scenario_id)),
                       "case_id": None, "selected": False} for x in patches]
-    by_patch = {r["patch_id"]: r for r in patch_records}
+    template_records = [{**x.record(), "split": where.get((x.system, x.scenario_id)),
+                         "case_id": None, "selected": False} for x in templates]
+    by_patch = {r["patch_id"]: r for r in (*patch_records, *template_records)}
     parts: list[Part] = []
     splits: dict[str, dict] = {}
     samples: dict[str, dict] = {}
@@ -240,8 +257,11 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     for split, plans in by_split.items():
         singles = {p.system: generate_singles(loaded[p.system][0], list(p.scenarios),
                                               list(p.operators), p.seed) for p in plans}
+        # A template entry joins a split that asks for its operator.
         applied: dict[str, list[Applied]] = {
-            p.system: [a for a in all_applied[p.system] if a.patch.scenario_id in p.scenarios]
+            p.system: [a for a in all_applied[p.system] if a.patch.scenario_id in p.scenarios
+                       and (a.patch.operator not in TEMPLATE_OPERATORS
+                            or a.patch.operator in p.operators)]
             for p in plans}
         for system, found in applied.items():
             ids = {c.case_id for c in singles[system].cases}
@@ -320,11 +340,15 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                 "skipped": [s.to_dict() for s in g.skipped],
                 "duplicates": [d.to_dict() for d in g.duplicates],
             }
-            if config.patches:
-                splits[plan.split][plan.system]["patches"] = {
-                    "applied": len(applied[plan.system]),
-                    "selected": sum(1 for a in applied[plan.system]
-                                    if by_patch[a.patch.patch_id]["selected"])}
+            for key, mine in (("patches", config.patches),
+                              ("templates", template_records)):
+                if mine:
+                    found = [a for a in applied[plan.system]
+                             if (a.patch.operator in TEMPLATE_OPERATORS) == (key == "templates")]
+                    splits[plan.split][plan.system][key] = {
+                        "applied": len(found),
+                        "selected": sum(1 for a in found
+                                        if by_patch[a.patch.patch_id]["selected"])}
             clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
     manifest = {
         "generator": "tara_verification.injection",
@@ -342,6 +366,9 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     }
     if config.patches:
         manifest["patches"] = {"dir": config.patches, "files": patch_records}
+    if template_records:
+        manifest["templates"] = {"module": "tara_verification.injection.templates",
+                                 "entries": template_records}
     if config.crosscheck:
         manifest["crosscheck"] = crosscheck_record(repo, config.crosscheck)
     check_case_ids(parts)
@@ -450,7 +477,8 @@ def main(argv: list[str] | None = None) -> int:
                 + f" (near-duplicates dropped {rec['near_duplicates']})", file=sys.stderr)
             for msg in shortfalls(rec):
                 print(f"warning: {split} sample below quota, {msg}", file=sys.stderr)
-        for r in manifest.get("patches", {}).get("files", []):
+        for r in [*manifest.get("patches", {}).get("files", []),
+                  *manifest.get("templates", {}).get("entries", [])]:
             if r["split"] is None:
                 print(f"warning: patch {r['patch_id']}: {r['system']} {r['scenario_id']} "
                       f"is in no split", file=sys.stderr)

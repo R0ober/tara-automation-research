@@ -1,0 +1,59 @@
+{
+  "_why": "A new attack step claims remote code execution on the TCU through an OpenSSL 3.0.4 RSA flaw (CVE-2022-2274). That flaw only exists in the x86-64 AVX512IFMA RSA code, and the item defines the TCU as an ARM Cortex-A35, so the step cannot be carried out on this hardware. The item definition names both the processor and the OpenSSL role, which is enough for a reviewer to reject the step. The TCU is also the TLS client with server-only authentication, so it does no RSA private-key operation in the handshake either.",
+  "patch_id": "I5-OTA-01-tls-handshake",
+  "system": "ota-adas",
+  "operator": "I5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-OTA-01",
+  "location": {
+    "object_id": "AT-OTA-01-B2",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "AT-OTA-01-B2",
+      "field": "technical_detail"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-01-ROOT",
+      "field": "children",
+      "insert": {
+        "at": 1,
+        "value": {
+          "node_id": "AT-OTA-01-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Code execution in the OTA agent through the TLS session",
+          "target_component": "COMP-TCU",
+          "target_interface": "INT-CELLULAR-WAN",
+          "vulnerability_reference": "The TCU runs OpenSSL 3.0.4, whose RSA implementation has a memory corruption flaw (CVE-2022-2274).",
+          "technical_detail": "The flaw is reached while the OTA agent completes the TLS handshake with the cloud backend on CONN-01. A crafted RSA operation runs attacker code in the agent, which holds the staged image as root.",
+          "attack_potential": null
+        }
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-TCU",
+      "field": "hardware",
+      "quote": "NXP i.MX8QuadXPlus (ARM Cortex-A35)",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-TCU",
+      "field": "hosted_software",
+      "quote": "Provides TLS for the OTA agent connection to the OEM cloud on TCP port 443",
+      "relation": "quote"
+    }
+  ]
+}
