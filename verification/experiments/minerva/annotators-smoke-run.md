@@ -12,9 +12,14 @@ answers four questions:
 
 - Does each model fit on one L4 GPU (24 GB) with a 32,768-token context?
 - How many prompt tokens does the largest case take with each model's
-  tokenizer? The prompt may use at most 32,768 − 4,096 = 28,672.
+  tokenizer? The prompt could use at most 32,768 − 4,096 = 28,672 at
+  the time of the smoke run.
 - Does each model answer in the finding format, or give `invalid_output`?
 - How long does one case take?
+
+The smoke run is done. Both models fit on an L4. After it, the output limit
+went up to 8,192 tokens and Mistral moved to an L40S. The real run follows
+[annotators-crosscheck-run.md](annotators-crosscheck-run.md).
 
 ## Before you start
 

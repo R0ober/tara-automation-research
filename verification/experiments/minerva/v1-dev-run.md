@@ -1,7 +1,7 @@
 # Run reviewer A on the v1 dev split
 
 This is a checklist for one person to run LLM reviewer A with Gemma 3 27B on
-the 38 cases of the v1 dev split and send the results back. It runs two
+the 43 cases of the v1 dev split and send the results back. It runs two
 Minerva jobs: a smoke run on two cases, then the full run. The details of
 each command are in [README.md](README.md); this page gives the order, the
 checks and what to send back.
@@ -61,8 +61,8 @@ python -m tara_verification.injection --repo . \
   --config verification/configs/dataset-v1.json --out verification/datasets/v1
 ```
 
-Four warnings are expected: the dev and test samples are below quota for
-`I` and for `clean_or_benign`. If `verification/datasets/v1` already exists,
+Two warnings are expected: the patches `C8-OTA-02-gateway-image` and
+`benign-BRK-01-access-wording` are not selected. If `verification/datasets/v1` already exists,
 the command stops with "not empty; pass --overwrite"; keep the existing
 dataset or add `--overwrite`.
 
@@ -72,7 +72,7 @@ Check the dev split:
 ls verification/datasets/v1/dev/cases | wc -l
 ```
 
-It should print `38`. Do not commit `verification/datasets/v1`.
+It should print `43`. Do not commit `verification/datasets/v1`.
 
 ## 2. Download the model (once)
 
@@ -158,13 +158,14 @@ any of these holds:
 - a case has `suspected_truncation` true;
 - `tokens.max_prompt_tokens` is above 26,000. The prompt may use at most
   32,768 − 4,096 = 28,672 tokens, because 4,096 are kept for the output;
-- a case's `latency_s` is above 150 seconds. 38 cases would then not fit
-  in the 2-hour limit of `job.sh` with the model load.
+- a case's `latency_s` is above 140 seconds. 43 cases would then take
+  over 100 minutes, too close to the 2-hour limit of `job.sh` with the
+  model load.
 
 A case with status `invalid_output` (the model answered, but not in the
 finding format) is not a reason to stop; note how many.
 
-## 4. Full run: all 38 dev cases
+## 4. Full run: all 43 dev cases
 
 Staging replaces `verification/build/minerva-input/`. Leave out `--cases`:
 

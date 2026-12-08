@@ -633,6 +633,8 @@ directory, for example `datasets/v1`.
 The compare step needs exactly two runs. It refuses runs that are not
 annotator runs, runs with another prompt than the annotator prompt, runs
 whose input files differ from the dataset, two runs with the same model,
+two runs with different settings (temperature, top_p, seed, max_tokens,
+context_tokens, response_format),
 and a `--decisions` path that does not exist. It prints one line:
 
 ```text

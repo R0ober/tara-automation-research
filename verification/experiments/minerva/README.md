@@ -77,7 +77,7 @@ ssh minerva 'squeue --me'
 Keep the remote run directory and job ID that the launcher prints.
 
 The job asks for one L40S (`--partition=long --gres=gpu:L40s:1`, 4 CPUs,
-32 GB RAM). Its time limit is `02:00:00`, a first guess for the 38 v1 dev
+32 GB RAM). Its time limit is `02:00:00`, a first guess for the 43 v1 dev
 cases. After the first full run, set `#SBATCH --time` in `job.sh` from its
 `timing.json`, with 50% headroom. The `short` partition stops jobs at 30
 minutes, so use `long`.
@@ -188,15 +188,16 @@ with the same llama.cpp image and settings as reviewer A and runs
 | `annotate/annotators.json` | repository, revision, files and SHA-256 of each model, and its config |
 | `annotate/stage_annotate.py` | builds `verification/build/minerva-annotate-input/` |
 | `annotate/job.yaml` | submits on one L4 |
-| `annotate/job-l40s.yaml` | submits on one L40S, if a model does not fit on an L4 |
+| `annotate/job-l40s.yaml` | submits on one L40S; Mistral runs here in the cross-check, because it is slow on an L4 |
 | `annotate/annotate.sh` | the job body; staging copies it into the bundle |
 
 Stage the blind bundle of `crosscheck export` with `--bundle`. Before the
 cross-check cases exist, a smoke run stages a few dev cases with
 `--dataset` and `--cases`; follow
-[annotators-smoke-run.md](annotators-smoke-run.md). `--kv-q8` adds an 8-bit
-KV cache with flash attention (`-fa on -ctk q8_0 -ctv q8_0`) to fit a model
-on an L4.
+[annotators-smoke-run.md](annotators-smoke-run.md). For the real run on
+v1, follow [annotators-crosscheck-run.md](annotators-crosscheck-run.md).
+`--kv-q8` adds an 8-bit KV cache with flash attention
+(`-fa on -ctk q8_0 -ctv q8_0`) to fit a model on an L4.
 
 The bundle check of `stage.py` also runs here, and refuses a patch file as
 well. The run record has `"reviewer": "annotator"`. Fetch `output/` as in

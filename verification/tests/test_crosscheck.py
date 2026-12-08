@@ -300,6 +300,16 @@ def test_runs_must_fit_the_dataset(tmp_path, dataset, targets):
         compare(dataset, t, runs, {})
 
 
+def test_runs_must_use_the_same_settings(tmp_path, dataset, targets):
+    runs = annotate(tmp_path, dataset, {"a": {}, "b": {}})
+    config = runs["b"] / "config.json"
+    data = json.loads(config.read_text())
+    data["model_config_resolved"]["max_tokens"] = 8192
+    config.write_text(json.dumps(data))
+    with pytest.raises(CrosscheckError, match="different settings"):
+        compare(dataset, list(targets.values()), runs, {})
+
+
 def test_cli_compare_writes_rows_and_summary(tmp_path, dataset, mixed, capsys):
     runs, u3, *_ = mixed
     decisions = tmp_path / "decisions.json"

@@ -37,6 +37,7 @@ Decisions file (JSON), keyed by case ID:
 from __future__ import annotations
 
 import hashlib
+import json
 from importlib import resources
 from pathlib import Path
 
@@ -103,6 +104,9 @@ def load_annotations(runs: dict[str, Path], dataset: Path,
     models = [r["config"]["model_config_resolved"]["model"] for r in out.values()]
     if len(set(models)) != len(models):
         raise CrosscheckError(f"two runs used the same model: {models}")
+    settings = {name: annotator_record(r)["sampling"] for name, r in out.items()}
+    if len({json.dumps(s, sort_keys=True) for s in settings.values()}) != 1:
+        raise CrosscheckError(f"the runs used different settings: {settings}")
     return out
 
 

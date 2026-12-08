@@ -158,3 +158,39 @@ def test_runtime_json_is_accepted_by_annotate(tmp_path):
         assert runtime["model"]["file"] == f'{model["revision"]}-{first["name"]}'
         assert runtime["model"]["sha256"] == first["sha256"]
         assert len(runtime["model"]["files"]) == len(model["files"])
+
+
+def test_annotators_share_parameters_and_the_v1_cases_fit(tmp_path, repo):
+    """compare refuses two runs with different settings, and a case whose
+    input plus max_tokens exceeds the context is refused, not truncated.
+    The largest v1 case leaves only a few hundred tokens, so a change to the
+    prompt or the cases can fail this test; that is the signal it gives."""
+    from tara_verification.crosscheck.__main__ import prompt_path
+    from tara_verification.crosscheck.bundle import export
+    from tara_verification.crosscheck.targets import select
+    from tara_verification.injection.__main__ import run_config
+    from tara_verification.injection.config import load_config as load_dataset_config
+    from tara_verification.review.llm.client import load_config
+    from tara_verification.review.llm.reviewer_a import (build_messages, estimate_tokens,
+                                                         load_split)
+
+    annotators = json.loads((MINERVA / "annotate" / "annotators.json").read_text())
+    configs = [load_config(repo / "verification" / "configs" / a["config"],
+                           base_url="http://127.0.0.1:1/v1")[0]
+               for name, a in annotators.items() if name != "comment"]
+    shared = {(c.temperature, c.top_p, c.seed, c.max_tokens, c.context_tokens,
+               c.response_format)
+              for c in configs}
+    assert len(configs) == 2 and len(shared) == 1
+
+    out = tmp_path / "ds"
+    run_config(repo=repo, config=load_dataset_config(
+        repo / "verification" / "configs" / "dataset-v1.json"), out=out)
+    export(out, select(out), tmp_path / "bundle")
+    inputs = load_split(tmp_path / "bundle")
+    system = prompt_path().read_text("utf-8")
+    largest = max(estimate_tokens(build_messages(system, inputs.contexts[c].item_text,
+                                                 inputs.contexts[c].spec_text, text))
+                  for c, text in inputs.cases.items())
+    for c in configs:
+        assert largest + c.max_tokens <= c.context_tokens, (c.model, largest)
