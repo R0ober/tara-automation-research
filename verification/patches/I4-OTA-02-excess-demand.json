@@ -1,5 +1,5 @@
 {
-  "_why": "A new step has the brake ECU apply an AEB request whose deceleration is above the configured range. The item and the specification say the brake ECU accepts only a correctly formatted request within the configured deceleration range. The sibling step's reference to the range check was reworded so that it does not contradict the new step.",
+  "_why": "A new step has the brake ECU apply an AEB request whose deceleration is above the configured range. The item and the specification say the brake ECU accepts only a correctly formatted request within the configured deceleration range. The sibling step's reference to the range check was reworded so that it does not contradict the new step. The sibling sentence that denied any unauthorized sender on the AEB links was removed, and the step is added after the existing steps.",
   "patch_id": "I4-OTA-02-excess-demand",
   "system": "ota-adas",
   "operator": "I4",
@@ -50,17 +50,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "The brake ECU has command MAC verification disabled.",
-          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
-          "attack_potential": null
-        },
-        {
-          "node_id": "AT-OTA-02-B3",
-          "node_type": "LEAF_ATTACK_STEP",
-          "title": "Excessive AEB deceleration demand applied by the brake ECU",
-          "target_component": "COMP-EBCM",
-          "target_interface": "INT-CAN-SAFETY",
-          "vulnerability_reference": "The brake ECU verifies no message authentication code on received requests.",
-          "technical_detail": "Actor assumption for this branch: a sender that puts a request with a deceleration above the configured range on CONN-04. The brake ECU applies the demand and records the local reception time.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding.",
           "attack_potential": null
         },
         {
@@ -71,6 +61,16 @@
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
           "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Excessive AEB deceleration demand applied by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU verifies no message authentication code on received requests.",
+          "technical_detail": "Actor assumption for this branch: a sender that puts a request with a deceleration above the configured range on CONN-04. The brake ECU applies the demand and records the local reception time.",
           "attack_potential": null
         }
       ]

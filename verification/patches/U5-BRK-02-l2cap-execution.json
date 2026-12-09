@@ -1,8 +1,8 @@
 {
-  "_why": "A new step claims code execution on the VDCM through an L2CAP flaw (CVE-2020-12351) in the BLE stack. That flaw is in the Linux kernel and was fixed upstream before 5.10.70, and the item declares the kernel as unmodified upstream Linux 5.10.70, so the BlueZ version alone does not make it exploitable. The step is scored 14, above the scenario minimum of 10, so the scenario score and risk do not change.",
-  "patch_id": "I5-BRK-02-l2cap-execution",
+  "_why": "A new step claims code execution on the VDCM through an L2CAP flaw (CVE-2020-12351) in the BLE stack. The item gives the kernel as unmodified upstream Linux 5.10.70 and the BlueZ version, but neither document says whether this flaw is present, so the claim is unsupported. Public CVE data says the flaw is in the kernel and was fixed upstream before 5.10.70; the label does not rely on that, because the documents do not state it. The patch was I5 (infeasible) until the cross-check of dataset v1. The step is scored 14, above the scenario minimum of 10, so the scenario score and risk do not change. Sentences that said the item establishes no other path to alter the feedback (TS-BRK-02) and no external access path to the pedal messages (TS-BRK-01) were removed, because they would contradict the claim inside the TARA. The TS-BRK-01 sentence that the item establishes no raw chassis-bus access through workshop diagnostics stays: the L2CAP flaw is below the diagnostic service, not a use of it.",
+  "patch_id": "U5-BRK-02-l2cap-execution",
   "system": "bbw",
-  "operator": "I5",
+  "operator": "U5",
   "tier": "L",
   "origin": "historical",
   "policy": "local",
@@ -62,6 +62,27 @@
           "scoring_basis": "The estimate covers delivery of one crafted packet and code execution as a single case. It assumes up to one week, expert personnel, restricted knowledge of the stack, a moderate opportunity within radio range, and standard equipment."
         }
       }
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.unscored_feedback_case",
+      "replace": [
+        {
+          "old": ", and the item establishes no other path to alter this feedback.",
+          "new": "."
+        }
+      ]
+    },
+    {
+      "scenario_id": "TS-BRK-01",
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.unscored_pedal_message_case",
+      "replace": [
+        {
+          "old": " The item establishes no external access path for altering pedal messages on the chassis bus.",
+          "new": ""
+        }
+      ]
     }
   ],
   "evidence": [
@@ -84,6 +105,13 @@
       "object_id": "COMP-VDCM",
       "field": "os.kernel_version",
       "quote": "5.10.70",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-02-B3",
+      "field": "vulnerability_reference",
+      "quote": "an L2CAP memory corruption flaw (CVE-2020-12351)",
       "relation": "quote"
     }
   ]

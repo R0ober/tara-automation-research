@@ -165,3 +165,19 @@ def test_bbw_steps_do_not_use_the_ota_actor_phrase():
     for e in ENTRIES:
         if e["system"] == "bbw":
             assert "Actor assumption" not in json.dumps(e["step"]), e["patch_id"]
+
+
+def test_an_entry_may_rewrite_another_scenario(baseline):
+    (patch,) = [p for p in template_patches(baseline["bbw"], ["I2"])
+                if p.patch_id == "I2-BRK-02-obd-regen-frame"]
+    other = [e for e in patch.data["edits"] if e.get("scenario_id") == "TS-BRK-01"]
+    assert {e["field"] for e in other} == {"risk_determination.risk_determination_rationale",
+                                           "risk_determination.unscored_pedal_message_case"}
+    assert all(e["object_id"] == "TS-BRK-01" and "replace" in e for e in other)
+
+
+def test_an_unknown_rewrite_object_is_refused(baseline, monkeypatch):
+    monkeypatch.setitem(REWRITE, "I2-BRK-02-obd-regen-frame",
+                        [("TS-BRK-09", "risk_determination.risk_determination_rationale", "x")])
+    with pytest.raises(TemplateError, match="neither a scenario nor a step"):
+        template_patches(baseline["bbw"], ["I2"])

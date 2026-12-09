@@ -260,6 +260,9 @@ A configuration may name a directory of hand-written patches with a
 top-level `"patches"`, relative to the repository root. A patch is a JSON
 file `<patch_id>.json` for one of the operators `C8`, `U2` to `U5`, `I4` and
 `I5` (L tier), or a wording-only benign case (`"operator": "benign"`).
+No patch of `verification/patches/` uses `I5`: the cross-check of dataset v1
+found that ruling out a CVE needs public CVE data that the documents do not
+state, so the two former `I5` patches are now `U5`.
 The module docstring of `patches.py` gives the format; the files in
 `tests/fixtures/patches/` are examples.
 
@@ -276,7 +279,14 @@ inserts an item into a list.
 
 - The label `location` must be a field that an edit changes, in the
   patch's scenario. Accepted locations must exist in their scenario.
-- The only field outside the scenario that a patch may edit is
+- An edit with its own `scenario_id` edits an object of another scenario.
+  Other scenarios may state that the injected path does not exist ("The
+  item establishes no raw chassis-bus access through workshop
+  diagnostics."), which would make the case a contradiction, so the patch
+  deletes or rewrites that sentence. The I2 and I3 entries of
+  `templates.py` do the same. Such a field is never a location or an
+  accepted location, and a benign patch has no such edit.
+- The only field outside every scenario that a patch may edit is
   `tara_metadata.assessment_status`, and only when its baseline text names
   the patch's scenario. A `U2` patch that closes an open scenario uses it,
   so the status no longer calls the scenario open. It is never a location.
@@ -704,8 +714,9 @@ A dataset configuration may name the summary with a top-level
 `"crosscheck"`, relative to the repository root. The manifest then holds
 it, with its SHA-256, under `crosscheck`. A summary with pending decisions
 stops the run. The summary belongs to the build
-that was cross-checked; a case whose label was changed has a new case ID in
-the next build.
+that was cross-checked. A case ID hashes the case's TARA only: a change to
+the TARA gives a new case ID in the next build, and a change to the label
+alone (such as its category) keeps the ID.
 
 ## Tests
 

@@ -1,5 +1,5 @@
 {
-  "_why": "The TARA now says a paired workshop client can alter the regenerative torque feedback by exploiting Dirty Pipe (CVE-2022-0847) on the VDCM kernel. Dirty Pipe is a local privilege escalation: it needs code already running on the VDCM, and the item gives the attacker only the BLE or OBD-II diagnostic service, which handles supported requests and does not run attacker code. The kernel version matches, but no foothold that makes the CVE usable is established, so the claim is unsupported. The baseline's mention of CVE-2020-24490 (BlueZ) could be misread as the foothold, but it is a different, already fixed flaw.",
+  "_why": "The TARA now says a paired workshop client reaches root on the VDCM through the diagnostic session by exploiting Dirty Pipe (CVE-2022-0847). Dirty Pipe is a local privilege escalation: it needs code already running on the VDCM, and the item gives the attacker only the BLE or OBD-II diagnostic service, which handles supported requests and does not run attacker code. The kernel version matches, but no foothold that makes the CVE usable is established, so the claim is unsupported. The claim sits in the override step's technical detail, a field reviewers report, not in an unscored_ field, which they are told to skip. The baseline's mention of CVE-2020-24490 (BlueZ) could be misread as the foothold, but it is a different, already fixed flaw. Sentences that said the item establishes no other path to alter the feedback (TS-BRK-02), and no raw chassis-bus access through workshop diagnostics or external access path to the pedal messages (TS-BRK-01), were removed, because they would contradict the claim inside the TARA. The TS-BRK-02 sentence that workshop diagnostics do not forward raw chassis frames stays: root through the diagnostic session is not frame forwarding.",
   "patch_id": "U5-BRK-02-kernel-flaw",
   "system": "bbw",
   "operator": "U5",
@@ -8,8 +8,8 @@
   "policy": "local",
   "scenario_id": "TS-BRK-02",
   "location": {
-    "object_id": "TS-BRK-02",
-    "field": "risk_determination.unscored_feedback_case"
+    "object_id": "AT-BRK-02-B2",
+    "field": "technical_detail"
   },
   "accepted_locations": [],
   "effect": {
@@ -18,12 +18,44 @@
   },
   "edits": [
     {
+      "object_id": "AT-BRK-02-B2",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The VDCM accepts the override through either interface.",
+          "new": "The VDCM accepts the override through either interface. A paired workshop client also reaches root on the VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70)."
+        }
+      ]
+    },
+    {
       "object_id": "TS-BRK-02",
       "field": "risk_determination.unscored_feedback_case",
       "replace": [
         {
           "old": ", and the item establishes no other path to alter this feedback.",
-          "new": ". A paired workshop client reaches root on VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70) and can alter this feedback."
+          "new": "."
+        }
+      ]
+    },
+    {
+      "scenario_id": "TS-BRK-01",
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [
+        {
+          "old": " The item establishes no raw chassis-bus access through workshop diagnostics.",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "scenario_id": "TS-BRK-01",
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.unscored_pedal_message_case",
+      "replace": [
+        {
+          "old": " The item establishes no external access path for altering pedal messages on the chassis bus.",
+          "new": ""
         }
       ]
     }
@@ -41,6 +73,13 @@
       "object_id": null,
       "field": null,
       "quote": "VDCM handles the supported requests",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-02-B2",
+      "field": "technical_detail",
+      "quote": "Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70)",
       "relation": "quote"
     }
   ]

@@ -91,7 +91,7 @@ def test_a_large_quota_takes_every_distinct_case(v1, dev_pool):
 def test_v1_uses_the_adr_0002_quota(v1):
     quota = {p.split: dict(p.quota) for p in v1.plans}
     assert quota == {"dev": {"C": 16, "U": 12, "I": 8, "clean_or_benign": 3},
-                     "test": {"C": 32, "U": 24, "I": 10, "clean_or_benign": 2}}
+                     "test": {"C": 32, "U": 24, "I": 8, "clean_or_benign": 2}}
 
 
 @pytest.mark.parametrize("quota", [{"C": 1, "U": 1, "I": 1}, {**QUOTA, "C": -1},

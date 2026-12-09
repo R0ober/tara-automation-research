@@ -480,3 +480,79 @@ def test_bbw_patches_do_not_use_the_ota_actor_phrase(repo):
         data = json.loads(path.read_text())
         if data["system"] == "bbw":
             assert "Actor assumption" not in json.dumps(data["edits"]), path.name
+
+
+CHASSIS = " The item establishes no raw chassis-bus access through workshop diagnostics."
+
+
+def other_scenario_edit(**extra):
+    return {"scenario_id": "TS-BRK-01", "object_id": "TS-BRK-01",
+            "field": "risk_determination.risk_determination_rationale",
+            "replace": [{"old": CHASSIS, "new": ""}], **extra}
+
+
+def test_an_edit_may_delete_a_sentence_of_another_scenario(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(other_scenario_edit())
+    applied = one(tmp_path, data, bbw)
+    mutant = applied.case.candidate.mutant
+    (s,) = [x for x in mutant["threat_scenarios_and_attack_trees"]
+            if x["threat_scenario_id"] == "TS-BRK-01"]
+    assert CHASSIS.strip() not in s["risk_determination"]["risk_determination_rationale"]
+    assert ("/threat_scenarios_and_attack_trees/0/risk_determination/"
+            "risk_determination_rationale") in {e.path for e in applied.case.candidate.defect.edits}
+
+
+@pytest.mark.parametrize("edit, message", [
+    (other_scenario_edit(scenario_id="TS-BRK-09"), "unknown scenario TS-BRK-09"),
+    ({**metadata_edit(), "scenario_id": "TS-BRK-01"}, "only for a scenario object"),
+    ({**metadata_edit(), "scenario_id": "TS-BRK-04"}, "only for a scenario object"),
+    ({"scenario_id": "TS-BRK-04", "object_id": "TS-BRK-04",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [{"old": "x", "new": "y"}]}, "names another scenario"),
+])
+def test_bad_edits_of_another_scenario_are_refused(bbw, tmp_path, edit, message):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(edit)
+    with pytest.raises(PatchError, match=message):
+        one(tmp_path, data, bbw)
+
+
+def test_an_empty_edit_scenario_id_is_a_shape_error(tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(other_scenario_edit(scenario_id=""))
+    write(tmp_path, data)
+    with pytest.raises(PatchError, match="scenario_id must be a non-empty string"):
+        load_patches(tmp_path)
+
+
+def test_another_scenario_cannot_be_the_location(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(other_scenario_edit())
+    data["location"] = {"object_id": "TS-BRK-01",
+                        "field": "risk_determination.risk_determination_rationale"}
+    with pytest.raises(PatchError, match="not in scenario"):
+        one(tmp_path, data, bbw)
+
+
+def test_the_same_field_of_another_scenario_twice_overlaps(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"] += [other_scenario_edit(), other_scenario_edit()]
+    with pytest.raises(PatchError, match="overlaps another edit"):
+        one(tmp_path, data, bbw)
+
+
+def test_an_edit_of_another_scenario_cannot_be_an_accepted_location(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["edits"].append(other_scenario_edit())
+    data["accepted_locations"] = [{"scenario_id": "TS-BRK-01", "object_id": "TS-BRK-01",
+                                   "field": "risk_determination.risk_determination_rationale"}]
+    with pytest.raises(PatchError, match="an edit of another scenario changes"):
+        one(tmp_path, data, bbw)
+
+
+def test_a_benign_patch_edits_no_other_scenario(bbw, tmp_path):
+    data = fixture("benign-BRK-04-title")
+    data["edits"].append(other_scenario_edit())
+    with pytest.raises(PatchError, match="names another scenario of a defect patch"):
+        one(tmp_path, data, bbw)

@@ -16,11 +16,25 @@ that both models fit on an L4. Two of its results change this run:
   Qwen stays on the L4.
 
 With 8,192 output tokens, a case may use at most 32,768 − 8,192 = 24,576
-input tokens. The largest v1 cross-check case is estimated at 24,312, only
-264 below the limit. The check uses this local estimate, not the server's
+input tokens. The largest v1 cross-check case is estimated at 24,269, only
+307 below the limit. The check uses this local estimate, not the server's
 count. A case that does not fit is refused with `ContextLimitError`; it is
 never cut. `tests/test_minerva_annotate.py` fails if a change to the prompt
 or the cases pushes a case over.
+
+## Round 2
+
+Round 1 ran at commit `c561c95`. The author's decisions on it
+(`crosscheck-v1/round-1/`) changed five cases, and removing sentences that
+contradicted the injected steps changed the TARA of four more cases. Those
+9 cases have new case IDs, so round 2 runs both annotators again on all 21
+cases of the new build, with the same configs and prompt.
+
+Follow this checklist on the latest commit of `verification/minerva-runs`,
+with `-r2` added to every run ID, run directory and archive name:
+`qwen-v1-crosscheck-r2`, `mistral-v1-crosscheck-r2` and
+`annotators-crosscheck-r2.tgz`. Keep the round 1 runs; do not overwrite
+them.
 
 ## Before you start
 

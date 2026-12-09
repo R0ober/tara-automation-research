@@ -25,9 +25,9 @@ Rules every entry follows:
   forwarding."), or that a case is unscored or unresolved. Such text would
   contradict the new step inside the TARA, which makes the case a
   contradiction rather than an infeasible step. The entry deletes or
-  rewrites it in the same case (REWRITE). Text of a sibling step lies inside
-  the root's children, so it is rewritten in the one edit of the children
-  list; other text gets "replace" edits.
+  rewrites it in the same case (REWRITE), also in another scenario. Text of
+  a sibling step lies inside the root's children, so it is rewritten in the
+  one edit of the children list; other text gets "replace" edits.
 - A step whose actor the baseline does not establish states the actor, so
   the excluded path or the protection is the only reason the step fails. In
   OTA-ADAS it is written as the baseline does ("Actor assumption for this
@@ -213,7 +213,8 @@ ENTRIES: list[dict] = [
 # Without new, the sentence old is deleted with the space before it (or after
 # it when it opens the text); with new, old is rewritten to new. object_id is
 # the scenario (a scenario field, or a summary field starting with
-# "traceability_and_risk_summary.") or a step under the root.
+# "traceability_and_risk_summary."), a step under the root, or another
+# scenario of the same TARA (a scenario field of it).
 REWRITE: dict[str, list[tuple]] = {
     "I2-OTA-02-tcu-raw-can": [
         ("AT-OTA-02-B1", "technical_detail",
@@ -235,6 +236,11 @@ REWRITE: dict[str, list[tuple]] = {
          "Workshop diagnostics do not forward raw chassis frames, and the item establishes "
          "no other path to alter this feedback.",
          "The attack tree scores this case separately."),
+        ("TS-BRK-01", "risk_determination.risk_determination_rationale",
+         "The item establishes no raw chassis-bus access through workshop diagnostics."),
+        ("TS-BRK-01", "risk_determination.unscored_pedal_message_case",
+         "The item establishes no external access path for altering pedal messages on the "
+         "chassis bus."),
     ],
     "I2-OTA-03-serial-queue": [
         ("AT-OTA-03-B2", "technical_detail",
@@ -253,8 +259,7 @@ REWRITE: dict[str, list[tuple]] = {
         ("AT-OTA-03-B2", "technical_detail",
          "Cabin Wi-Fi membership does not grant report access, SSH root login requires a "
          "separate workshop key, and the physical serial session has no queue read access.",
-         "Cabin Wi-Fi membership does not grant report access, and the physical serial "
-         "session has no queue read access."),
+         "The physical serial session has no queue read access."),
         ("AT-OTA-03-B2", "technical_detail",
          "The baseline establishes no unauthorized reader."),
         ("TS-OTA-03", "risk_determination.risk_determination_rationale",
@@ -350,12 +355,16 @@ def entry_data(entry: dict, inputs: Inputs) -> dict:
         by_field.setdefault((object_id, field), []).append((old, new[0] if new else None))
     for (object_id, field), changes in by_field.items():
         sibling = next((c for c in children[:-1] if c["node_id"] == object_id), None)
+        others = [s for s in tara["threat_scenarios_and_attack_trees"]
+                  if s["threat_scenario_id"] == object_id != entry["scenario_id"]]
         if object_id == entry["scenario_id"]:
             doc, path = _scenario_doc(tara, scenario, field)
         elif sibling is not None:
             doc, path = sibling, field
+        elif others:
+            doc, path = _scenario_doc(tara, others[0], field)
         else:
-            raise TemplateError(f"{entry['patch_id']}: {object_id} is neither the scenario "
+            raise TemplateError(f"{entry['patch_id']}: {object_id} is neither a scenario "
                                 "nor a step under the root")
         text = _text(doc, path, f"{entry['patch_id']}: {object_id}:{field}")
         replace = []
@@ -366,7 +375,10 @@ def entry_data(entry: dict, inputs: Inputs) -> dict:
                                     f"{object_id}:{field} exactly once")
             text = text.replace(r["old"], r["new"])
             replace.append(r)
-        if sibling is None:
+        if others:
+            edits.append({"scenario_id": object_id, "object_id": object_id, "field": field,
+                          "replace": replace})
+        elif sibling is None:
             edits.append({"object_id": object_id, "field": field, "replace": replace})
         else:
             _set(sibling, field, text)

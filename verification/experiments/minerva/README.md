@@ -195,7 +195,8 @@ Stage the blind bundle of `crosscheck export` with `--bundle`. Before the
 cross-check cases exist, a smoke run stages a few dev cases with
 `--dataset` and `--cases`; follow
 [annotators-smoke-run.md](annotators-smoke-run.md). For the real run on
-v1, follow [annotators-crosscheck-run.md](annotators-crosscheck-run.md).
+v1, follow [annotators-crosscheck-run.md](annotators-crosscheck-run.md). The
+author's decisions are in [crosscheck-v1](crosscheck-v1/README.md).
 `--kv-q8` adds an 8-bit KV cache with flash attention
 (`-fa on -ctk q8_0 -ctv q8_0`) to fit a model on an L4.
 

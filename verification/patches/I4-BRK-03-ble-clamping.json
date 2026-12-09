@@ -1,5 +1,5 @@
 {
-  "_why": "A new step lets an attacker within BLE range put a clamping frame onto the wheel-end bus without touching the wiring. The item says the actuator bus (CONN-BRK-04) is reached only by physical contact with the wheel-well wiring, that wireless proximity alone does not give this access, and that forwarding from the VDCM to the actuators is not modeled. The step is scored 11, above the scenario minimum of 10, so the scenario's score and risk do not change. The rationale wording that counted two paths was updated for three.",
+  "_why": "A new step lets an attacker within BLE range put a clamping frame onto the wheel-end bus without touching the wiring. The item says the actuator bus (CONN-BRK-04) is reached only by physical contact with the wheel-well wiring, that wireless proximity alone does not give this access, and that forwarding from the VDCM to the actuators is not modeled. The step is scored 11, above the scenario minimum of 10, so the scenario's score and risk do not change. The sibling sentences that stated the access requirement were removed or reworded, the step is added after the existing steps, and the rationale wording that counted two paths was updated for three.",
   "patch_id": "I4-BRK-03-ble-clamping",
   "system": "bbw",
   "operator": "I4",
@@ -20,9 +20,146 @@
     {
       "object_id": "AT-BRK-03-ROOT",
       "field": "children",
-      "insert": {
-        "at": 1,
-        "value": {
+      "before": [
+        {
+          "node_id": "AT-BRK-03-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to a wheel clamping target",
+          "target_component": "COMP-EMBA",
+          "target_interface": "INT-CANFD-ACTUATOR",
+          "vulnerability_reference": "The wheel actuators do not verify the sender or freshness of normal clamping commands.",
+          "technical_detail": "This case requires physical access to the actuator bus. Each actuator in normal mode uses only its assigned force field. An accepted incorrect value can change braking at that wheel. The next accepted command replaces the target. A communication timeout retains the last accepted target.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 11,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The estimate covers physical access and the command integrity failure together. It retains the prior estimates for time, expertise, knowledge and equipment. It assumes a moderate opportunity because the case requires physical contact with the wheel-end wiring."
+        },
+        {
+          "node_id": "AT-BRK-03-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized pad-service entry during vehicle operation",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM accepts pad-service entry through workshop diagnostics without operation-specific authorization or a vehicle-speed check.",
+          "technical_detail": "Selected actuators retract and stop following normal clamping commands. Other actuators continue their existing operation. Each selected actuator remains at the service position until explicit exit and a subsequent accepted normal command. Commands received during service are discarded.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1d",
+              "score": 0
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 10,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The estimate uses the workshop access, service knowledge and equipment assumptions from TS-BRK-02. It covers access and acceptance of the EBCM routine once."
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-03-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to a wheel clamping target",
+          "target_component": "COMP-EMBA",
+          "target_interface": "INT-CANFD-ACTUATOR",
+          "vulnerability_reference": "The wheel actuators do not verify the sender or freshness of normal clamping commands.",
+          "technical_detail": "Each actuator in normal mode uses only its assigned force field. An accepted incorrect value can change braking at that wheel. The next accepted command replaces the target. A communication timeout retains the last accepted target.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 11,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The estimate covers physical access and the command integrity failure together. It retains the prior estimates for time, expertise, knowledge and equipment. It assumes a moderate opportunity at the wheel-end wiring."
+        },
+        {
+          "node_id": "AT-BRK-03-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized pad-service entry during vehicle operation",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM accepts pad-service entry through workshop diagnostics without operation-specific authorization or a vehicle-speed check.",
+          "technical_detail": "Selected actuators retract and stop following normal clamping commands. Other actuators continue their existing operation. Each selected actuator remains at the service position until explicit exit and a subsequent accepted normal command. Commands received during service are discarded.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1d",
+              "score": 0
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 10,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The estimate uses the workshop access, service knowledge and equipment assumptions from TS-BRK-02. It covers access and acceptance of the EBCM routine once."
+        },
+        {
           "node_id": "AT-BRK-03-B3",
           "node_type": "LEAF_ATTACK_STEP",
           "title": "Clamping target set from within BLE range",
@@ -56,7 +193,7 @@
           },
           "scoring_basis": "The estimate covers wireless delivery of one clamping frame as a single case. It assumes up to one week, a proficient attacker, restricted knowledge of the frame layout, a moderate opportunity within radio range, and standard equipment."
         }
-      }
+      ]
     },
     {
       "object_id": "TS-BRK-03",

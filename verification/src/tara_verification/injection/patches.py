@@ -33,12 +33,16 @@ and check_case() rejects one that does.
 
 An edit names an object of the patch's scenario (the scenario, an attack
 tree node, a goal or a requirement) and a dotted field. A field starting
-with "traceability_and_risk_summary" is the scenario's summary row. One
-field outside the scenario may be edited: object_id "tara_metadata", field
+with "traceability_and_risk_summary" is the scenario's summary row. An edit
+with an optional "scenario_id" of another scenario edits an object of that
+scenario instead: other scenarios may state in prose that the injected path
+does not exist, and such a sentence would turn the case into a
+contradiction, so the patch deletes or rewrites it. One field outside every
+scenario may be edited: object_id "tara_metadata", field
 "assessment_status", and only when its baseline text names the patch's
 scenario (a U2 patch that closes an open scenario must also stop the status
-from calling it open). It cannot be a label location. Each edit takes
-exactly one form:
+from calling it open). Fields outside the patch's scenario cannot be a label
+location. Each edit takes exactly one form:
 
 - "before" and "after": the whole value. "before" must equal the baseline.
 - "replace": a list of {"old", "new"} on a string. Each "old" must occur
@@ -229,10 +233,12 @@ def _edit_shape(e: Any) -> list[str]:
         return [f"needs exactly one of {list(EDIT_FORMS)}"]
     form = forms[0]
     want = {"object_id", "field", form} | ({"before"} if form == "after" else set())
-    if _keys(e) != want:
-        return [f"keys must be {sorted(want)}"]
+    if _keys(e) - {"scenario_id"} != want:
+        return [f"keys must be {sorted(want)}, and optionally scenario_id"]
     if not all(isinstance(e[k], str) and e[k] for k in ("object_id", "field")):
         return ["object_id and field must be non-empty strings"]
+    if "scenario_id" in e and not (isinstance(e["scenario_id"], str) and e["scenario_id"]):
+        return ["scenario_id must be a non-empty string"]
     if form == "replace":
         r = e["replace"]
         if (not isinstance(r, list) or not r
@@ -343,17 +349,30 @@ def apply_patch(patch: Patch, inputs: Inputs) -> Applied:
     mutant = copy.deepcopy(tara)
     edits: list[Edit] = []
     ptrs: list[Pointer] = []
+    outside: list[Pointer] = []  # edits of other scenarios: never a location
     try:
         for i, e in enumerate(data["edits"]):
             where = f"edits[{i}] {e['object_id']}:{e['field']}"
+            other = e.get("scenario_id", patch.scenario_id)
+            if "scenario_id" in e and (other == patch.scenario_id or e["object_id"] == METADATA
+                                       or patch.operator == "benign"):
+                raise PatchError(f"{where}: scenario_id names another scenario of a defect "
+                                 "patch, and only for a scenario object")
             if e["object_id"] == METADATA:
                 ptr = _metadata_pointer(tara, patch.scenario_id, e["field"])
-            else:
+            elif other == patch.scenario_id:
                 ptr = _pointer(tara, objects, patch.scenario_id, e["object_id"], e["field"])
+            else:
+                other_objects = _scenario_objects(tara, other)
+                if other_objects is None:
+                    raise PatchError(f"{where}: unknown scenario {other}")
+                ptr = _pointer(tara, other_objects, other, e["object_id"], e["field"])
             for p in ptrs:
                 if ptr[:len(p)] == p or p[:len(ptr)] == ptr:
                     raise PatchError(f"{where}: overlaps another edit")
             ptrs.append(ptr)
+            if other != patch.scenario_id:
+                outside.append(ptr)
             before = get_at(tara, ptr)
             after = _new_value(before, e, where)
             if after == before:
@@ -378,8 +397,11 @@ def apply_patch(patch: Patch, inputs: Inputs) -> Applied:
     try:
         site_ptr = _location_pointer(mutant, patch.scenario_id, loc, ptrs, edited=True)
         for x in data["accepted_locations"]:
-            _location_pointer(mutant, x.get("scenario_id", patch.scenario_id), x, ptrs,
-                              edited=False)
+            ptr = _location_pointer(mutant, x.get("scenario_id", patch.scenario_id), x, ptrs,
+                                    edited=False)
+            if any(ptr[:len(p)] == p or p[:len(ptr)] == ptr for p in outside):
+                raise PatchError(f"accepted location {x['object_id']}:{x['field']} is a field "
+                                 "that an edit of another scenario changes")
     except PatchError as exc:
         raise PatchError(f"{patch.file}: {exc}") from None
     site = Site(patch.operator, patch.scenario_id, loc["object_id"], loc["field"], site_ptr)

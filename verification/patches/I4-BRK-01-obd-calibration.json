@@ -1,5 +1,5 @@
 {
-  "_why": "A new step writes the pedal calibration through the SWD header from an adapter on the OBD-II connector. The item says debugger access to that header needs cabin access and physical access to the BPSU board in the pedal box, and gives no connector route to the header. The sibling sentence that stated the access requirement was removed, and the step is scored 18, above the scenario minimum of 15, so the scenario score and risk do not change.",
+  "_why": "A new step writes the pedal calibration through the SWD header from an adapter on the OBD-II connector. The item says debugger access to that header needs cabin access and physical access to the BPSU board in the pedal box, and gives no connector route to the header. The sibling sentences that stated or confirmed the access requirement were removed, and the step is scored 18, above the scenario minimum of 15, so the scenario score and risk do not change. The TS-BRK-01 sentence that the item establishes no raw chassis-bus access through workshop diagnostics stays: the step reaches the SWD header, not the chassis bus.",
   "patch_id": "I4-BRK-01-obd-calibration",
   "system": "bbw",
   "operator": "I4",
@@ -89,7 +89,7 @@
             "total_score": 15,
             "feasibility_rating": "Low"
           },
-          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The factor estimates are engineering judgments."
         },
         {
           "node_id": "AT-BRK-01-B4",

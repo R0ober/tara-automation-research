@@ -42,7 +42,10 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   never a reason to change a rule or a prompt.
 - Dataset v1 is frozen before the first LLM run on test: the manifest records
   the SHA-256 of every case and label, the baseline is a tag (ADR 0001), and
-  the test split is not regenerated after that run.
+  the test split is not regenerated after that run. The cross-check
+  annotators of the L labels are not reviewers: their runs on test cases
+  come before the freeze, and a label the author changes after them gives a
+  new build before the first reviewer run on test.
 - Target size per split, if enough cases pass validation:
 
   | Split | C | U | I | Triple | Clean or benign |
@@ -52,9 +55,10 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
 
   With too few valid cases of a kind, the quota goes down. Dataset v1 sets
   the I quota to the infeasible cases the baseline supports: 8 in dev and
-  10 in test. The generated I1 cases, the I2 and I3 template entries and the
+  8 in test. The generated I1 cases, the I2 and I3 template entries and the
   hand patches give no more, because few attack steps have a stated
-  condition or excluded path to break. The clean-or-benign quota is set the
+  condition or excluded path to break. Test had 10 until the cross-check
+  moved its two I5 patches to U5. The clean-or-benign quota is set the
   same way, to 3 in dev and 2 in test: the clean case of each system and
   the one benign case the baseline yields (dev, `bbw`). Benign cases are
   limited to one per scenario, and the generator finds a meaning-preserving
@@ -72,8 +76,8 @@ scenario keeps both systems, and scored and open scenarios, in both splits.
   test scenarios. The test split measures unseen defects in seen documents,
   not review of an unseen system.
 - With 24 cases of a kind, one miss moves recall by about 4 percentage points,
-  so reports give confidence intervals. With 10 I cases in test, one miss
-  moves the I recall by 10 points, so I recall is reported only with its
+  so reports give confidence intervals. With 8 I cases in test, one miss
+  moves the I recall by 12.5 points, so I recall is reported only with its
   interval.
 - A split holds cases of both systems, so the dataset uses per-case context
   (ADR 0001, dataset layout), and one clean case per system, which gives the
