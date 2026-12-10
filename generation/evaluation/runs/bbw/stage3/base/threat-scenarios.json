@@ -1,0 +1,1118 @@
+{
+  "item_id": "AUTO-BBW-01",
+  "input_sha256": "b073fa91e25a112acc307ac25effef75f632d2e9f9d9b768b108944647ef8893",
+  "consolidated_inventory_sha256": "4a0ca8055ccaf92c13b32494facb199da81660fea9ba7a346b0300ed99024abb",
+  "candidate_inventory_sha256": "dbf28782e4dd92071ad836251b4b0297bb0c10efad35d2760200b61b364fc076",
+  "review_status": "unreviewed",
+  "assets": [
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:1",
+      "name": "CAN 0x080 Pedal Travel Demand signal",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-01:1:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:1",
+          "description": "The integrity of the CAN 0x080 Pedal_Travel_Demand signal is compromised in transit on the Chassis CAN-FD bus: a forged or modified frame is accepted by the VDCM as genuine driver demand. The bus provides only CRC-8 error detection (no MAC, no freshness, AUTOSAR SecOC disabled), and the VDCM brake blending coordinator does not verify a MAC or freshness counter for pedal demand, so a correctly formatted frame with a valid CRC-8, demand_valid true, and travel within 0-100% is indistinguishable from a genuine BPSU transmission. The VDCM then acts on a false driver demand, producing unintended braking at highway speed or missing/insufficient braking during an emergency stop.",
+          "assumptions": [
+            "The forged/modified frame must satisfy the VDCM acceptance checks (valid CRC-8, demand_valid true, travel 0-100%); because no MAC or freshness counter is verified, these checks do not bind the frame to a genuine BPSU source or to a fresh transmission, so a crafted frame can pass.",
+            "DS-BRK-03 (uneven wheel braking) and DS-BRK-04 (actuator damage) are not linked: the supplied claim covers the total pedal demand signal, not wheel-level allocation or actuator firmware integrity; propagation to those would depend on downstream EBCM/EMBA behavior not evidenced in the supplied claims.",
+            "Availability of the signal (e.g., message loss/timeout causing pedal-derived demand to fall to zero) is a separate property not covered by the supplied integrity claims and is not modeled here."
+          ],
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/pedal_demand_mac_verification_enabled"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/pedal_demand_freshness_counter_verification_enabled"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/pedal_demand_acceptance"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-01:1",
+              "function_id": "FUNC-BRK-01",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "Acting on a false driver demand directly produces the 'unintended braking at highway speed' or 'insufficient braking during an emergency stop' described in DS-BRK-01, which can cause a collision and serious injury or death."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-01:1:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:1",
+          "description": "The integrity of the driver pedal demand consumed by the Brake Torque Blending & Dynamic Allocation function (FUNC-BRK-02) is compromised: the function uses a corrupted or forged pedal demand value in its computation. Because the pedal demand input is not authenticated (no MAC or freshness protection on the bus and no MAC/freshness verification in the VDCM), the blending computation (friction torque demand = max(0, driver demand - credited regenerative contribution)) yields an incorrect total braking demand. The function then transmits a wrong friction torque request to the EBCM, so the combined regenerative and friction braking is insufficient to achieve the required deceleration.",
+          "assumptions": [
+            "The damage link assumes the incorrect demand is underestimated, yielding insufficient friction braking; an overestimated demand would instead risk unintended/excessive braking (closer to DS-BRK-01) and is not the focus of this claim.",
+            "This scenario attributes the fault to the integrity of the pedal demand input to the blending function; the outgoing SOME/IP friction torque request over the TSN Ethernet link (without TLS/IPsec) is a separate channel not covered by the supplied claim.",
+            "DS-BRK-03 (uneven wheel braking) and DS-BRK-04 (actuator damage) are not linked: the supplied claim covers the total demand computation, not wheel-level distribution or actuator firmware; whether a wrong total request leads to uneven wheel braking depends on EBCM allocation behavior not evidenced in the supplied claims."
+          ],
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/friction_torque_demand"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/pedal_demand_acceptance"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:1",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "An incorrect total braking demand and a wrong (underestimated) friction torque request to the EBCM result in insufficient combined regenerative and friction braking, matching DS-BRK-02, which can prevent the vehicle from achieving the required deceleration and cause a collision and serious injury or death."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:2",
+      "name": "BPSU pedal zero-point calibration data",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-01:2:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:2",
+          "description": "The BPSU pedal zero-point calibration data is tampered with, shifting the zero-point offset used to normalize the two redundant Hall-effect pedal travel sensor readings. As a result, the driver pedal demand (CAN ID 0x080) produced by FUNC-BRK-01 is systematically offset from the driver's true pedal input: the reported travel is either lower than the actual pedal position (under-demand) or higher (over-demand). Because the offset is applied consistently to both sensors, the BPSU range/agreement validity check still passes and the offset demand is transmitted as demand_valid=true. The corrupted demand propagates to FUNC-BRK-02 (Brake Torque Blending & Dynamic Allocation), which computes an incorrect total braking demand and friction torque request, producing insufficient braking during an emergency stop, unintended braking at highway speed, insufficient combined regenerative and friction braking, and insufficient wheel braking.",
+          "assumptions": [
+            "The zero-point offset is applied consistently to both redundant Hall-effect sensors, so the BPSU range and agreement checks (valid_demand_rule) still pass and the offset demand is marked demand_valid=true and transmitted; the CRC-8 on CAN 0x080 detects transmission errors but not a consistent offset introduced at the source.",
+            "The calibration offset is large enough to be functionally significant, i.e., it changes the resulting braking demand beyond the system's tolerance.",
+            "DS-BRK-04 (/assets/3/damage_scenarios/0) is NOT linked: a corrupted pedal demand offset does not cause loss of anti-lock braking or physical damage to brake actuators, so that damage scenario is not supported by this threat event.",
+            "The 'uneven' aspect of DS-BRK-03 is not directly supported by a uniform pedal zero-point offset; only the 'insufficient wheel braking' aspect is linked."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/calibration_eeprom_write_protected"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/capability"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/operational_parameters/valid_demand_rule"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-01:2",
+              "function_id": "FUNC-BRK-01",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "FUNC-BRK-01 directly produces the driver pedal demand signal (ASSET-BRK-01). A zero-point offset makes the reported pedal travel lower than the driver's actual input, yielding insufficient braking during an emergency stop, or higher, yielding unintended braking at highway speed - precisely the failure modes described in DS-BRK-01."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "The corrupted pedal demand is the input to FUNC-BRK-02, which computes the total braking demand and coordinates regenerative torque with the RIC. An offset demand yields an insufficient total braking demand, so the combined regenerative and friction braking cannot achieve the required deceleration, as described in DS-BRK-02."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "FUNC-BRK-02 sends the remaining friction torque request to the EBCM, which commands the wheel calipers (ASSET-BRK-03). An offset demand produces an offset friction torque request, causing insufficient wheel braking and increased stopping distance, as described in DS-BRK-03. Only the 'insufficient' aspect is supported; the 'uneven' aspect is not, because the zero-point offset is uniform across the pedal and does not by itself create a per-wheel imbalance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:3",
+      "name": "BPSU pedal sensing firmware",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-01:3:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-01:3",
+          "description": "The integrity of the BPSU pedal sensing firmware (pedal_feel_and_travel_encoder) is compromised: the firmware that samples the two redundant Hall-effect pedal travel sensors and computes the pedal travel demand is modified - either its computation logic or its pedal zero-point calibration storage - through the unlocked SWD debug header on the BPSU board (no debug authentication required). The modified firmware then emits an incorrect Pedal_Travel_Demand (CAN ID 0x080). Because the E2E CRC-8 is generated by the same modified firmware and the VDCM performs no MAC or freshness verification of the pedal demand, the corrupted demand still passes the VDCM acceptance checks (valid CRC, demand_valid true, 0-100% range) and is acted upon as the driver's braking demand. Functionally this yields an incorrect driver braking demand: an under-reported demand gives insufficient braking during an emergency stop, an over-reported or offset demand gives unintended braking at highway speed, and a reduced demand lowers the total regenerative-plus-friction braking target.",
+          "assumptions": [
+            "Physical access to the BPSU board in the pedal box is achievable (e.g., servicing, theft, or a compromised supply chain) and the SWD header is reachable without debug authentication.",
+            "The modified firmware still emits a correctly formatted CAN ID 0x080 with a valid E2E CRC-8 (computed by the same modified firmware) and demand_valid true, so the VDCM accepts it; the VDCM performs no MAC or freshness verification of the pedal demand.",
+            "DS-BRK-03 (uneven wheel braking / loss of directional control) is NOT linked: the pedal demand is a single scalar that sets overall braking magnitude, not per-wheel distribution; uneven wheel braking would require a fault in the per-wheel allocation (EBCM/caliper actuators), which is outside this asset's scope. Uncertainty: a grossly wrong demand could increase stopping distance, but that magnitude effect is already captured by DS-BRK-01/02.",
+            "DS-BRK-04 (loss of ABS / actuator damage) is NOT linked: the BPSU pedal sensing firmware does not control anti-lock braking or the caliper actuators; those are governed by the EBCM firmware (ASSET-BRK-04). No direct causal path from this firmware to ABS loss or actuator damage is identified."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/name"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/jtag_swd_debug_port_locked"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/calibration_eeprom_write_protected"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/capability"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/debug_authentication_required"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/pedal_demand_mac_verification_enabled"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/pedal_demand_acceptance"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/friction_torque_demand"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-01:3",
+              "function_id": "FUNC-BRK-01",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "The pedal travel demand (CAN ID 0x080) is the driver's braking demand. A firmware-modified demand that under-reports pedal travel produces insufficient braking during an emergency stop, while an over-reported or offset demand produces unintended braking at highway speed - the exact DS-BRK-01 consequence."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "The VDCM brake_blending_coordinator sets friction_torque_demand = max(0, driver demand - credited regenerative contribution). An under-reported pedal demand lowers the total requested braking, so the combined regenerative and friction braking cannot reach the required deceleration - the DS-BRK-02 consequence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:2",
+      "name": "CAN 0x1A0 Regenerative Torque Status signal",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-02:2:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:2",
+          "description": "Integrity of the CAN 0x1A0 Regen_Torque_Status signal is lost such that the achieved_regenerative_torque value received by the VDCM over-states the regenerative torque actually delivered by the RIC. Because the brake_blending_coordinator verifies only a CRC-8 (no MAC, no freshness counter, no independent deceleration cross-check), the inflated value is accepted and credited. The friction torque demand is then computed as max(0, driver demand - credited regen) and is lower than required, so the combined regenerative and friction braking is insufficient to achieve the required deceleration.",
+          "assumptions": [
+            "Assumes the received 0x1A0 value does not reflect the RIC's actually delivered torque (forged or corrupted) yet still carries a valid CRC-8; CRC-8 is error detection only, not integrity protection, so a valid CRC does not guarantee the value is genuine.",
+            "Assumes the brake_blending_coordinator acceptance logic is as configured: CRC-8 only, with MAC, freshness, and independent deceleration checks disabled.",
+            "The coordinator's timeout fallback (credit zero when feedback is absent) mitigates loss/absence of the signal but does NOT protect against a present, CRC-valid forged value, which is the integrity case modeled here."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/1"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:2",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "DS-BRK-01 (insufficient braking during an emergency stop): the same over-credit reduces total braking below the driver's demand, so during an emergency stop the vehicle brakes insufficiently, risking a collision."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "DS-BRK-02 (direct): the asset IS the regenerative torque feedback. Over-crediting it lowers the friction torque request, so the combined regenerative + friction braking cannot achieve the required deceleration - exactly the described damage."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-02:2:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:2",
+          "description": "Integrity of the CAN 0x1A0 Regen_Torque_Status signal is lost such that the achieved_regenerative_torque value received by the VDCM under-states the regenerative torque actually delivered by the RIC (e.g., reports zero or a low value). Because only a CRC-8 is verified, the understated value is accepted and credited. The coordinator then credits less regen than is actually being applied and requests more friction braking than required, producing unintended or excessive friction braking (e.g., at highway speed) that disturbs vehicle dynamics.",
+          "assumptions": [
+            "Assumes the received 0x1A0 value under-states the delivered regenerative torque while still carrying a valid CRC-8.",
+            "Assumes the brake_blending_coordinator acceptance logic is as configured (CRC-8 only, no MAC/freshness/independent deceleration check)."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/1"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:2",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "DS-BRK-01 (unintended braking at highway speed): under-crediting regen makes the coordinator request more friction braking than the driver demanded, causing unintended/excess friction braking that can lead to a collision."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:3",
+      "name": "SOME/IP BrakeTorqueRequest over TSN Ethernet",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-02:3:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:3",
+          "description": "The SOME/IP BrakeTorqueRequest that the VDCM transmits to the EBCM over the TSN Ethernet link is altered in transit, so the friction torque value the EBCM receives no longer matches the value the VDCM derived from the driver's braking demand and the credited regenerative torque. Because the link carries no MACsec/IPsec/SecOC protection and the EBCM does not verify SecOC freshness, the EBCM accepts the altered request and applies an incorrect friction clamping force. A reduced request leaves the vehicle unable to achieve the required deceleration; an increased request causes unintended braking.",
+          "assumptions": [
+            "The DS-BRK-03 link is indirect: this asset carries a single total friction torque request, and the per-wheel distribution is computed downstream by the EBCM. Only the 'insufficient wheel braking / increased stopping distance' aspect of DS-BRK-03 is supported; the 'uneven wheel braking / loss of directional control' aspect is not directly supported by this asset.",
+            "DS-BRK-04 (loss of anti-lock braking or physical actuator damage) is not linked: a corrupted torque request does not by itself disable the EBCM's wheel-slip control loop or physically damage the caliper actuators.",
+            "The EBCM's acceptance of the altered request assumes no independent plausibility or range check on the SOME/IP demand beyond what is recorded; the record shows secoc_freshness_counter_enabled is false but does not specify additional validation."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/encrypted"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/1/security_configuration"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:3",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            },
+            {
+              "source_candidate_id": "FUNC-BRK-03:2",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "DS-BRK-01: A reduced request during an emergency stop yields insufficient braking; an increased or spurious request yields unintended braking at highway speed."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "DS-BRK-02: The VDCM credits the reported regenerative torque and transmits only the remaining friction torque. If that request is reduced in transit, the friction contribution falls below the required remainder, so the combined regenerative and friction braking cannot achieve the required deceleration."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "DS-BRK-03: A reduced friction demand leads the EBCM to compute lower per-wheel clamping force commands, producing insufficient wheel braking and increased stopping distance."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-02:3:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:3",
+          "description": "A diagnostic IO-control (UDS 0x2F) brake override is accepted by the VDCM while the vehicle is moving, without requiring security access. The override causes the VDCM to transmit a BrakeTorqueRequest that does not reflect the driver's braking demand, so the EBCM applies an incorrect friction clamping force. If the override suppresses the request, the vehicle cannot achieve the required deceleration; if it asserts a request, unintended braking occurs.",
+          "assumptions": [
+            "The record does not specify the exact mechanism by which the UDS 0x2F IO-control override alters the transmitted SOME/IP BrakeTorqueRequest; this scenario assumes the override can change the friction torque value the VDCM sends to the EBCM.",
+            "This event is fundamentally an authorization/authenticity concern (an unauthorized override) that manifests as an integrity loss of the transmitted request, since the value no longer matches the driver's intended demand; it is therefore mapped to the integrity claim FUNC-BRK-02:3.",
+            "DS-BRK-04 (loss of anti-lock braking or physical actuator damage) is not linked: the override affects the total friction demand, not the wheel-slip control loop or the actuator hardware."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            },
+            {
+              "element_id": "FUNC-BRK-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:3",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "DS-BRK-01: A suppressed request during an emergency stop yields insufficient braking; an asserted request yields unintended braking at highway speed."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "DS-BRK-02: If the override suppresses or reduces the friction torque request, the friction contribution falls below the required remainder after the credited regenerative torque, so the combined braking cannot achieve the required deceleration."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "DS-BRK-03: A reduced friction demand leads the EBCM to compute lower per-wheel clamping force commands, producing insufficient wheel braking and increased stopping distance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:4",
+      "name": "VDCM brake blending coordinator software",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-02:4:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-02:4",
+          "description": "The integrity of the VDCM brake blending coordinator software (brake_blending_coordinator, COMP-VDCM /components/1/hosted_software/2) is compromised so that its torque blending and dynamic allocation calculations no longer yield a correct braking demand. The software derives the friction torque demand as max(0, driver demand - credited regenerative contribution) (COMP-VDCM /components/1/hosted_software/2/operational_parameters/friction_torque_demand) from the pedal demand (CAN 0x080) and regenerative feedback (CAN 0x1A0) on the chassis bus (CONN-BRK-02 /connections/1), and transmits the result as the SOME/IP BrakeTorqueRequest to the EBCM over the TSN Ethernet link (CONN-BRK-03 /connections/2). With the calculation corrupted, the transmitted demand is wrong: if under-estimated, the vehicle cannot reach the required deceleration (insufficient braking in an emergency stop, or insufficient combined regenerative + friction braking); if over-estimated, the vehicle brakes harder than the driver intends (unintended braking at highway speed).",
+          "assumptions": [
+            "The per-wheel clamping-force allocation and anti-lock braking are performed by the EBCM's abs_esc_clamping_controller (COMP-EBCM /components/3/hosted_software/1), which receives a single total friction torque request from the VDCM and emits the four-wheel CAN 0x040 command (CONN-BRK-04 /connections/3). The VDCM blending software's modeled operational parameters contain only a total friction_torque_demand with no per-wheel distribution. DS-BRK-03 (uneven per-wheel braking) is therefore NOT directly supported by this integrity claim and is left unlinked (empty for that link); any effect would be indirect, via the EBCM allocating an already-wrong total demand.",
+            "DS-BRK-04 (loss of anti-lock braking or physical damage to brake actuators) concerns the EBCM/EMBA firmware and actuator hardware, not the VDCM blending software; a corrupted blending calculation does not cause loss of ABS or physical actuator damage, so it is left unlinked (empty for that link).",
+            "Uncertainty: the function name 'Brake Torque Blending & Dynamic Allocation' and the claim rationale ('dynamic allocation calculations') suggest a possible VDCM-side allocation role, but the item's modeled operational parameters and the EBCM's wheel-slip PID indicate allocation is downstream in the EBCM. If the VDCM actually performs per-wheel distribution not captured in the item definition, DS-BRK-03 could become a supported link; this is not verifiable from the supplied architecture."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/friction_torque_demand"
+            },
+            {
+              "element_id": "FUNC-BRK-02",
+              "pointer": "/item_definition/functions/1"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-02:4",
+              "function_id": "FUNC-BRK-02",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "The VDCM emits the vehicle's total friction braking demand (COMP-VDCM /components/1/hosted_software/2/operational_parameters/friction_torque_demand) as the BrakeTorqueRequest over CONN-BRK-03 /connections/2. A corrupted blending calculation makes this demand wrong: an under-estimated demand produces insufficient braking during an emergency stop, and an over-estimated demand produces unintended braking at highway speed - precisely the harm described by DS-BRK-01."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "FUNC-BRK-02 (FUNC-BRK-02 /item_definition/functions/1) blends regenerative and friction braking by crediting the RIC's reported regenerative torque against the driver demand (COMP-VDCM /components/1/hosted_software/2/operational_parameters/friction_torque_demand). A corrupted blend (e.g., over-credited regeneration or under-applied driver demand) lowers the combined regenerative + friction braking below the required deceleration, which is the harm described by DS-BRK-02. ASSET-BRK-02 (regen feedback + friction request, parent COMP-VDCM) is the direct asset of this function."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1",
+      "name": "CAN 0x040 Target Clamping Force command",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1",
+          "description": "A spoofed or tampered CAN 0x040 Target Clamping Force frame carrying a reduced or zero per-wheel force value is accepted by the EMBA actuators while a driver braking demand is active. Because the EMBA servo tracks only the last accepted 0x040 value for its wheel, the actuators apply an insufficient clamping force, so the vehicle decelerates less than demanded, increasing the stopping distance or failing to stop in an emergency.",
+          "assumptions": [
+            "The spoofed per-wheel value lies within the configured force range, so the EMBA acceptance rule accepts it and it becomes the force target.",
+            "The VDCM regenerative blending does not detect or compensate for the reduced friction force, so the combined deceleration is not restored (uncertainty: the regen share and any closed-loop correction are not modeled in the supplied item).",
+            "The EBCM's own 0x040 transmission is not protected by SecOC or a MAC, so a frame of identical format is indistinguishable to the EMBA."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/command_acceptance"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/command_authentication_mac"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/secoc_freshness_counter_enabled"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:1",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "The claim's integrity loss directly produces 'insufficient braking during an emergency stop': a spoofed low/zero 0x040 force value during a braking demand leaves the EMBA applying less clamping force than the EBCM commanded, so the vehicle cannot achieve the demanded deceleration, matching DS-BRK-01's collision/injury consequence."
+            },
+            {
+              "pointer": "/assets/1/damage_scenarios/0",
+              "damage_id": "DS-BRK-02",
+              "source_asset_id": "ASSET-BRK-02",
+              "rationale": "The 0x040 frame is the friction-braking realization of the blended braking demand. If the friction component is spoofed low, the combined regenerative-plus-friction deceleration can fall below the required value. Link is indirect: the VDCM regenerative blending (FUNC-BRK-02) is driven by the 0x1A0/SOME-IP request, not by the applied 0x040 force, so whether the combined total is actually insufficient depends on the regen share at the moment of the event."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "ASSET-BRK-03 (the 0x040 command) is the asset to which DS-BRK-03 is attached in the architecture. A spoofed reduced force value yields 'insufficient wheel braking', increasing stopping distance exactly as DS-BRK-03 describes."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1",
+          "description": "A spoofed or tampered CAN 0x040 frame carrying an excessive per-wheel force value is accepted by the EMBA actuators when no braking is demanded (e.g., steady highway cruising). The actuators drive the ball-screw to press the pads against the rotors, producing an unintended braking force that decelerates the vehicle without driver input.",
+          "assumptions": [
+            "The spoofed value is within the configured force range so it is accepted; values above the configured maximum are rejected by the acceptance rule and would not change the force target.",
+            "No higher-level interlock (e.g., a vehicle-speed or driver-demand check) exists in the EMBA command path; the acceptance rule is purely format- and range-based."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/command_acceptance"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:1",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "DS-BRK-01 explicitly names 'unintended braking at highway speed' as a damaging condition. A spoofed high 0x040 force value with no braking demand causes exactly this: the EMBA applies clamping force the driver did not request, matching the scenario's collision/injury consequence."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1:scenario:3",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1",
+          "description": "A spoofed or tampered CAN 0x040 frame carrying unequal per-wheel force values is accepted by the four EMBA instances. Because each actuator reads only its own assigned field (front_left, front_right, rear_left, rear_right) and the frame is a single shared message, the actuators apply different clamping forces across the axle(s), producing uneven wheel braking and a yaw moment that degrades directional control.",
+          "assumptions": [
+            "The EBCM's normal allocation would have produced balanced or intentionally modulated per-wheel values; the spoofed frame replaces that allocation with an unbalanced one.",
+            "The EMBA instances have no cross-check against a peer actuator's force, so an unbalanced set is applied as-is."
+          ],
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3"
+            },
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3/messages/0/payload_fields"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:1",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "DS-BRK-03 names 'uneven ... wheel braking' as causing 'loss of directional control'. A single 0x040 frame with divergent per-wheel fields is the direct functional mechanism for uneven clamping force, so the damage link is direct."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1:scenario:4",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:1",
+          "description": "A spoofed or tampered CAN 0x040 frame holds a fixed or excessive force value that overrides the EBCM's wheel-slip (anti-lock) modulation. Since the EBCM implements wheel-slip control by adjusting the 0x040 command and the EMBA tracks only the last accepted value, the spoofed frame suppresses the ABS modulation, allowing a wheel to lock and removing anti-lock braking behavior.",
+          "assumptions": [
+            "The EBCM's wheel-slip control is realized by modulating the 0x040 command (per the FUNC-BRK-03 description); if ABS were enforced locally in the EMBA firmware instead, this override would not occur (uncertainty: the EMBA firmware description does not state a local slip limit).",
+            "Sustained maximum clamping force is bounded by the configured force range and the motor-current limit, so physical actuator damage from the spoofed command alone is not established; the 'damaged actuators require replacement' part of DS-BRK-04 is therefore not asserted."
+          ],
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/command_acceptance"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/force_control"
+            },
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:1",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/3/damage_scenarios/0",
+              "damage_id": "DS-BRK-04",
+              "source_asset_id": "ASSET-BRK-04",
+              "rationale": "DS-BRK-04's first clause, 'loss of anti-lock braking ... can reduce braking performance and vehicle stability', is matched: a spoofed 0x040 that bypasses the EBCM's wheel-slip modulation removes the ABS function at the actuator level. The 'damage to brake actuators / replacement' clause of the same scenario is not clearly supported by a spoofed command alone and is treated as uncertain."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3",
+      "name": "EBCM clamping force controller software",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3",
+          "description": "Integrity loss in the EBCM clamping force controller software corrupts the per-wheel clamping force allocation, so the four wheel values transmitted in CAN ID 0x040 are uneven or wrong relative to the braking demand. Functionally, the four wheel actuators receive mismatched or inadequate clamping force, producing uneven or insufficient wheel braking.",
+          "assumptions": [
+            "The EMBA wheel actuators faithfully apply the commanded force per wheel (actuator integrity assumed intact), so the uneven/insufficient braking originates in the EBCM command, not the actuator.",
+            "The upstream friction braking demand delivered over the TSN Ethernet link is correct; the corruption is localized to the EBCM per-wheel allocation computation."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/0/role"
+            },
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3/messages/0/payload_fields"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:3",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "The software's output is the per-wheel clamping force command (four wheel fields in CAN 0x040). Corruption of the per-wheel allocation yields uneven or insufficient per-wheel braking, which is exactly the initiating condition of DS-BRK-03 (loss of directional control or increased stopping distance -> collision, serious injury or death)."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3",
+          "description": "Integrity loss corrupts the clamping force magnitude computation, so the total braking force produced is too low (insufficient braking) or spurious (unintended braking when no braking demand is present). Functionally, the vehicle either fails to decelerate as demanded or brakes without driver intent.",
+          "assumptions": [
+            "The upstream friction demand is correct; the corruption is in the EBCM force-magnitude computation, not in the demand signal.",
+            "DS-BRK-02 (insufficient combined regenerative and friction braking) is NOT directly supported by this asset: the regenerative blending is performed upstream by the VDCM brake_blending_coordinator, and the EBCM produces only the friction portion. An integrity loss here could contribute to insufficient friction braking but is not the primary cause of the combined-braking shortfall, so it is not linked."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/0/role"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:3",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "The software computes clamping force from the received braking demand. Corruption of that magnitude computation can yield insufficient total force (insufficient braking during an emergency stop) or spurious force (unintended braking at highway speed), matching both branches of DS-BRK-01 (collision -> serious injury or death)."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3:scenario:3",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:3",
+          "description": "Integrity loss corrupts the wheel-slip PID loop, degrading or disabling the anti-lock braking function that modulates clamping force to prevent wheel lockup. Functionally, the controller no longer regulates wheel slip correctly during hard braking.",
+          "assumptions": [
+            "The link to DS-BRK-04 is via its 'loss of anti-lock braking' branch only; the 'damage to brake actuators' branch (requiring actuator replacement) is not a direct consequence of this software's integrity loss and is not claimed here."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/0/role"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:3",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/3/damage_scenarios/0",
+              "damage_id": "DS-BRK-04",
+              "source_asset_id": "ASSET-BRK-04",
+              "rationale": "The software 'executes wheel-slip PID loop', which is the core of the anti-lock braking function. Corruption of that loop causes loss of anti-lock braking, matching the 'loss of anti-lock braking' branch of DS-BRK-04 (reduced braking performance and vehicle stability -> collision, serious injury or death)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:4",
+      "name": "EMBA caliper piston servo driver software",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:4:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:4",
+          "description": "Integrity loss in the caliper piston servo driver software's force-tracking path: the motor actuation the software generates no longer corresponds to the clamping force value assigned to its wheel instance in the CAN ID 0x040 command, so the brake pads are pressed against the rotor with a force different from the per-wheel demand (less than commanded, more than commanded, or a force retained/applied when none is currently commanded). Functionally, the wheel's friction braking no longer matches the assigned clamping force command. Consequence: uneven or insufficient wheel braking (loss of directional control or increased stopping distance), and, depending on the direction of the deviation, insufficient braking during an emergency stop or unintended braking at highway speed.",
+          "assumptions": [
+            "The integrity loss is confined to the servo driver software's conversion of the assigned CAN ID 0x040 clamping force value into motor actuation; upstream command generation (EBCM / FUNC-BRK-02) is assumed correct.",
+            "The four EMBA instances share this software and configuration; the loss may affect one or all instances. Uneven braking (DS-BRK-03) is most directly implied when a subset of wheels is affected; a uniform deviation across all wheels still contributes to DS-BRK-01 and to the 'insufficient' aspect of DS-BRK-03.",
+            "DS-BRK-02 (insufficient combined regenerative and friction braking) was considered but not linked: this asset produces only friction braking, and DS-BRK-02's initiating condition is the VDCM's blending/allocation of regenerative and friction torque (ASSET-BRK-02 / FUNC-BRK-02), not the actuator. The servo driver's under-actuation could contribute, but the primary causal asset is the blending function, so the link is not directly supported by this asset's integrity claim.",
+            "DS-BRK-04 (loss of anti-lock braking or damage to brake actuators) was considered but not linked: the claim's consequence is a functional actuation-command mismatch, not a loss of the ABS function (which resides in the EBCM) nor confirmed physical damage to the actuators. A severe integrity loss that drives the motor out of its safe envelope could in principle damage the actuator, but this is not established by the supplied claim or evidence and is treated as an uncertainty."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/command_acceptance"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/force_control"
+            },
+            {
+              "element_id": "ASSET-BRK-03",
+              "pointer": "/assets/2/cybersecurity_properties"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:4",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "If the mismatch reduces the force during a high-demand stop, the wheel provides insufficient braking during an emergency stop; if the mismatch produces a spurious or excessive force (e.g., a stale non-zero target retained after a command timeout), the vehicle brakes without driver demand at highway speed. Both are initiating conditions of DS-BRK-01."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "The servo driver's actuation no longer matching the assigned per-wheel clamping force command means the affected wheel brakes with a different force than its neighbors or than demanded, i.e., uneven or insufficient wheel braking, which is the initiating condition of DS-BRK-03 (loss of directional control or increased stopping distance)."
+            }
+          ]
+        },
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:4:scenario:2",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:4",
+          "description": "Integrity loss in the servo driver software's force authority: the active motor-current limit under which the servo regulates force no longer reflects the intended limit, so the maximum clamping force the actuator can develop is reduced (or no longer bounded as designed). Even when the servo faithfully tracks the assigned clamping force command, it cannot deliver the commanded force because the available force authority has changed. Consequence: the affected wheel develops less friction braking than commanded, producing insufficient (and, if only some wheels are affected, uneven) wheel braking and insufficient braking during an emergency stop.",
+          "assumptions": [
+            "The integrity loss is in the force-authority parameter (active motor-current limit) used by the servo's force regulation; the command itself is assumed correct and in range.",
+            "The current limit is modeled as overrideable via a manufacturer-specific UDS service with no security access and no vehicle-speed interlock; the scenario assumes the limit ends up different from the intended value, without specifying how.",
+            "DS-BRK-02 and DS-BRK-04 were considered but not linked for the same reasons as in the force-tracking scenario: DS-BRK-02's primary causal asset is the VDCM blending function, and DS-BRK-04's initiating conditions (loss of ABS / physical actuator damage) are not established by this asset's integrity claim."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/max_clamping_current_limiter_overrideable_via_uds"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/force_control"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/diagnostic_services/0"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:4",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/0/damage_scenarios/0",
+              "damage_id": "DS-BRK-01",
+              "source_asset_id": "ASSET-BRK-01",
+              "rationale": "With reduced force authority the affected wheel cannot develop the required braking force during an emergency stop, i.e., insufficient braking during an emergency stop, an initiating condition of DS-BRK-01."
+            },
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "A reduced force authority means the affected wheel cannot reach its commanded clamping force, so it brakes less than the other wheels and less than demanded, i.e., insufficient (and uneven) wheel braking, the initiating condition of DS-BRK-03."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:5",
+      "name": "EMBA motor current limit configuration",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:5:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:5",
+          "description": "Integrity of the EMBA motor-current-limit configuration is lost when the active motor-current limit of an addressed caliper actuator instance is raised above the configured safe maximum via the manufacturer-specific UDS motor-current-limit adjustment service, which requires no security access and has no vehicle-speed interlock. The caliper piston servo driver for that wheel can then regulate clamping force under the raised limit and apply clamping force beyond the configured safe maximum. Because the adjustment targets a single addressed instance, the affected wheel can develop more clamping force than the other three wheels, producing uneven wheel braking; and driving the ball-screw servo and motor-driver stage beyond the safe maximum can physically damage the actuator.",
+          "assumptions": [
+            "The raised motor-current limit enables the servo to apply clamping force beyond the configured safe maximum (per the integrity claim rationale). The excessive force manifests when a clamping force command is applied to the addressed instance; the exact relationship between the raised current limit and the command acceptance range (operational_parameters.command_force_range) is not fully specified in the record.",
+            "DS-BRK-01 (/assets/0/damage_scenarios/0) is NOT linked: the current-limit change alone does not command a clamping force (the force target is set by CAN ID 0x040 commands, a separate asset), and raising the limit does not reduce braking capability, so 'insufficient braking' is not a direct consequence. 'Unintended braking at highway speed' would additionally require a malicious or erroneous force command outside this asset's scope.",
+            "DS-BRK-02 (/assets/1/damage_scenarios/0) is NOT linked: raising the friction-braking motor-current limit does not reduce the vehicle's combined regenerative and friction deceleration capability, so it is not a plausible consequence of this integrity loss.",
+            "Reachability of the diagnostic service via its request_connection (CONN-BRK-04) and whether the raised limit persists across power cycles are not modeled in the inspected record; the analysis assumes the adjustment takes effect on the addressed instance while the vehicle is in normal mode."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/max_clamping_current_limiter_overrideable_via_uds"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/diagnostic_services/0"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:5",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "The UDS adjustment's target_scope is the single addressed COMP-EMBA instance (diagnostic_services/0), so raising its motor-current limit lets that wheel's servo apply clamping force beyond the configured safe maximum while the other three wheels remain capped at the safe maximum. This wheel-to-wheel braking imbalance is the 'uneven wheel braking' condition that can cause loss of directional control or increased stopping distance."
+            },
+            {
+              "pointer": "/assets/3/damage_scenarios/0",
+              "damage_id": "DS-BRK-04",
+              "source_asset_id": "ASSET-BRK-04",
+              "rationale": "With the active motor-current limit raised, the servo can drive the 48V BLDC ball-screw mechanism and external motor-driver stage beyond the configured safe maximum clamping force. Operating these actuator components beyond their safe maximum is the 'damage to brake actuators' condition that reduces braking performance and can require actuator replacement, preventing vehicle use."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:6",
+      "name": "EBCM firmware image",
+      "status": "completed",
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "completed",
+          "error": null
+        }
+      ],
+      "scenarios": [
+        {
+          "threat_id": "AUTO-BBW-01:asset:FUNC-BRK-03:6:scenario:1",
+          "asset_id": "AUTO-BBW-01:asset:FUNC-BRK-03:6",
+          "description": "A downgraded (older) EBCM firmware image is activated on the Electronic Brake Control Module. Because rollback protection is disabled and older compatible images are accepted after programming authorization, an older firmware version can be installed and run even though a newer version is available. If the older version's clamping-force computation or wheel-slip (anti-lock) control logic differs from the current version, the EBCM's per-wheel clamping-force commands and anti-lock braking behavior are altered, potentially producing uneven or insufficient wheel braking and degraded anti-lock braking.",
+          "assumptions": [
+            "The downgraded firmware image is validly signed by the configured trusted firmware signer, so it passes the signature verification required by the image activation rule; the integrity loss arises from the absence of rollback protection rather than from a signature bypass.",
+            "The older firmware version contains clamping-force computation or wheel-slip control logic that differs from (and is inferior to) the current version, such that activation changes braking behavior.",
+            "DS-BRK-01 (insufficient braking during an emergency stop) and DS-BRK-02 (insufficient combined regenerative and friction braking) are not directly linked because their primary assets are the driver pedal demand signal (ASSET-BRK-01) and the regenerative/friction torque request (ASSET-BRK-02), which are produced upstream by the BPSU and VDCM rather than by the EBCM firmware; any effect on these would be indirect, via the altered clamping-force output.",
+            "The 'maliciously signed' path mentioned in the claim is not directly supported by the cited evidence: the image activation rule rejects images not signed by the trusted signer, so a maliciously signed image would be rejected unless the trusted signer key is compromised (a separate, unmodeled threat)."
+          ],
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/rollback_protection_enabled"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/older_image_policy"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/image_activation_rule"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/0"
+            }
+          ],
+          "requirements": [
+            {
+              "source_candidate_id": "FUNC-BRK-03:6",
+              "function_id": "FUNC-BRK-03",
+              "security_property": "integrity"
+            }
+          ],
+          "damage_links": [
+            {
+              "pointer": "/assets/2/damage_scenarios/0",
+              "damage_id": "DS-BRK-03",
+              "source_asset_id": "ASSET-BRK-03",
+              "rationale": "The EBCM firmware computes the per-wheel clamping-force commands that drive the four wheel actuators (FUNC-BRK-03; abs_esc_clamping_controller sends all four wheel clamping-force values in CAN ID 0x040). A downgraded firmware with altered clamping-force computation can produce uneven or insufficient clamping forces across the wheels, directly causing the 'uneven or insufficient wheel braking' damage (DS-BRK-03)."
+            },
+            {
+              "pointer": "/assets/3/damage_scenarios/0",
+              "damage_id": "DS-BRK-04",
+              "source_asset_id": "ASSET-BRK-04",
+              "rationale": "The EBCM firmware (ASSET-BRK-04) hosts the abs_esc_clamping_controller that executes the wheel-slip (anti-lock) PID control loop. A downgraded firmware can degrade or disable this control, causing the 'loss of anti-lock braking' damage (DS-BRK-04)."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

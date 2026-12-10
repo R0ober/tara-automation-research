@@ -2,11 +2,13 @@
 
 import sqlite3
 from contextlib import closing
+from unittest.mock import patch
 
 import fake_minerva
 import pytest
 
-from generation.launcher import pipeline
+from generation.launcher import jobs, minerva, pipeline
+from infrastructure.minerva import submit
 
 
 def test_runs_the_three_jobs_in_order_with_the_right_inputs(fake, tmp_path, capsys):
@@ -75,3 +77,18 @@ def test_attack_paths_resume_from_the_partial_database(fake, tmp_path):
     assert cluster.resumed
     with closing(sqlite3.connect(stage2 / "scenarios.db")) as db:
         assert db.execute("SELECT status FROM attack_tree_passes").fetchall() == [("completed",)]
+
+
+def test_extra_slurm_options_are_added_to_every_job(tmp_path):
+    source = tmp_path / "item-definition.json"
+    source.write_bytes(b"{}")
+    sent = {}
+    with (
+        patch.object(submit, "create_run_directory", lambda: "/remote/run"),
+        patch.object(submit, "upload_job", lambda *args: None),
+        patch.object(submit, "submit_job", lambda remote_dir, options: sent.setdefault("options", options) and "7"),
+        patch.object(minerva, "EXTRA_SLURM_OPTIONS", ["--exclude=europa"]),
+    ):
+        run = minerva.submit_job(jobs.SCENARIOS_JOB, [source], verbose=False)
+    assert run.job_id == "7"
+    assert sent["options"] == (*jobs.SCENARIOS_JOB.slurm_options, "--exclude=europa")

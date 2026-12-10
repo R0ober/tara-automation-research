@@ -358,6 +358,7 @@ def main() -> int:
         action="store_true",
         help="Instead of adding runs, retry the unfinished trees of runs that did not complete.",
     )
+    parser.add_argument("--exclude-nodes", help="Keep jobs off these Minerva nodes, comma-separated (e.g. europa).")
     parser.add_argument("--output-root", type=Path, default=RUNS_ROOT, help=argparse.SUPPRESS)
     parser.add_argument("--verbose", action="store_true", help="Show all file transfers.")
     args = parser.parse_args()
@@ -372,6 +373,9 @@ def main() -> int:
         parser.error("--resume works on existing runs. Leave out --item and --stage2-dir.")
     if args.item and not args.item.is_file():
         parser.error(f"Expected an item definition at {args.item}")
+
+    if args.exclude_nodes:
+        minerva.EXTRA_SLURM_OPTIONS.append(f"--exclude={args.exclude_nodes}")
 
     folder = args.output_root / args.experiment / MODE_FOLDERS[args.mode]
     base = folder / "base"

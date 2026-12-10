@@ -27,6 +27,8 @@ ACTIVE_SLURM_STATES = {
 POLL_INTERVAL_S = 15
 # Slurm accounting can lag behind a new job. Give up after this many polls without a record.
 MAX_MISSING_POLLS = 20
+# Extra sbatch options for every job, for example ["--exclude=europa"] while a node is broken.
+EXTRA_SLURM_OPTIONS: list[str] = []
 
 
 @dataclass(frozen=True)
@@ -89,7 +91,7 @@ def submit_job(job: jobs.JobSpec, sources: list[Path], verbose: bool) -> RemoteR
         (staging / "operation").write_text(job.operation)
         submit.upload_job(remote_dir, IMAGE, staging, JOB_SCRIPT, verbose)
 
-    job_id = submit.submit_job(remote_dir, options=job.slurm_options)
+    job_id = submit.submit_job(remote_dir, options=(*job.slurm_options, *EXTRA_SLURM_OPTIONS))
     print(f"Submitted  Slurm job {job_id} for {job.operation}", flush=True)
     return RemoteRun(dir=remote_dir, job_id=job_id)
 
