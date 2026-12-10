@@ -36,6 +36,9 @@ with `-r2` added to every run ID, run directory and archive name:
 `annotators-crosscheck-r2.tgz`. Keep the round 1 runs; do not overwrite
 them.
 
+Both rounds are done; the author's decisions are in
+[crosscheck-v1](crosscheck-v1/README.md).
+
 ## Before you start
 
 1. Do "Before you start" and step 1 (generate v1) of

@@ -1,0 +1,509 @@
+{
+  "annotators": {
+    "qwen": {
+      "run_id": "qwen-v1-crosscheck-r2",
+      "model": "qwen2.5-14b-instruct",
+      "backend": "openai",
+      "sampling": {
+        "temperature": 0,
+        "top_p": null,
+        "seed": 295,
+        "max_tokens": 8192,
+        "context_tokens": 32768,
+        "response_format": "json_schema"
+      },
+      "model_config_sha256": "da51acadab5a5a7f40a038481a65b68589823e86825e5b5c2fa2ea819c1f8b0e",
+      "prompt_sha256": "70e1b4e719862c3ae97ffb1416b54c8d73b439626392bfc0d90fea2989fcb20c",
+      "runtime": {
+        "model": {
+          "file": "b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+          "sha256": "a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68",
+          "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+          "revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+          "files": [
+            {
+              "file": "qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+              "sha256": "a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68"
+            },
+            {
+              "file": "qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf",
+              "sha256": "21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae"
+            },
+            {
+              "file": "qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf",
+              "sha256": "c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976"
+            }
+          ]
+        },
+        "llama_image": {
+          "file": "llama-cli-b12648-cuda.sif",
+          "source": "docker://ghcr.io/ggml-org/llama.cpp@sha256:66444ea1e3ea17bff9338524b0e78004f2507de6e9cc39b2fb02897a1ccd9429",
+          "sha256": "15f432846f0e339a7a655917f958c462766e7b9fbb955c4090598a1d70ff03dd"
+        },
+        "gpu": {
+          "index": "2",
+          "name": "NVIDIA L4",
+          "memory_total": "23034 MiB",
+          "driver_version": "595.112.07",
+          "uuid": "GPU-73f9ba48-ea35-6a89-25e9-cc69dff09e23"
+        },
+        "gpu_allocation": {
+          "slurm_job_gpus": "2",
+          "cuda_visible_devices": "2"
+        },
+        "gpu_processes_after_load": [
+          {
+            "gpu_uuid": "GPU-73f9ba48-ea35-6a89-25e9-cc69dff09e23",
+            "pid": "2791421",
+            "process_name": "/app/llama",
+            "used_memory": "14670 MiB"
+          }
+        ],
+        "server_args": [
+          "serve",
+          "--model",
+          "/models/b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+          "--alias",
+          "qwen2.5-14b-instruct",
+          "--device",
+          "CUDA0",
+          "--gpu-layers",
+          "99",
+          "--threads",
+          "4",
+          "--ctx-size",
+          "32768",
+          "--parallel",
+          "1",
+          "--temp",
+          "0",
+          "--repeat-penalty",
+          "1.0",
+          "--jinja",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "54839"
+        ],
+        "server_props": {
+          "default_generation_settings": {
+            "params": {
+              "seed": 4294967295,
+              "temperature": 0.0,
+              "dynatemp_range": 0.0,
+              "dynatemp_exponent": 1.0,
+              "top_k": 40,
+              "top_p": 0.949999988079071,
+              "min_p": 0.05000000074505806,
+              "top_n_sigma": -1.0,
+              "xtc_probability": 0.0,
+              "xtc_threshold": 0.10000000149011612,
+              "typical_p": 1.0,
+              "repeat_last_n": 64,
+              "repeat_penalty": 1.0,
+              "presence_penalty": 0.0,
+              "frequency_penalty": 0.0,
+              "dry_multiplier": 0.0,
+              "dry_base": 1.75,
+              "dry_allowed_length": 2,
+              "dry_penalty_last_n": 64,
+              "mirostat": 0,
+              "mirostat_tau": 5.0,
+              "mirostat_eta": 0.10000000149011612,
+              "adaptive_target": -1.0,
+              "adaptive_decay": 0.8999999761581421,
+              "max_tokens": -1,
+              "n_predict": -1,
+              "n_keep": 0,
+              "n_discard": 0,
+              "ignore_eos": false,
+              "stream": false,
+              "n_probs": 0,
+              "min_keep": 0,
+              "chat_format": "Content-only",
+              "reasoning_format": "none",
+              "reasoning_in_content": false,
+              "generation_prompt": "",
+              "samplers": [
+                "penalties",
+                "dry",
+                "top_n_sigma",
+                "top_k",
+                "typ_p",
+                "top_p",
+                "min_p",
+                "xtc",
+                "temperature"
+              ],
+              "speculative.types": "none",
+              "timings_per_token": false,
+              "post_sampling_probs": false,
+              "backend_sampling": false,
+              "lora": []
+            },
+            "n_ctx": 32768
+          },
+          "total_slots": 1,
+          "model_alias": "qwen2.5-14b-instruct",
+          "model_ftype": "Q4_K - Medium",
+          "model_path": "/models/b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+          "modalities": {
+            "vision": false,
+            "video": false,
+            "audio": false
+          },
+          "media_marker": "<__media_Qiu0V5kw1PhpofWbekvb5RdUdpKgWhBE__>",
+          "endpoint_slots": true,
+          "endpoint_props": false,
+          "endpoint_metrics": false,
+          "ui": true,
+          "ui_settings": {},
+          "chat_template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0]['content'] }}\n    {%- else %}\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0]['content'] + '<|im_end|>\\n' }}\n    {%- else %}\n        {{- '<|im_start|>system\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) or (message.role == \"assistant\" and not message.tool_calls) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '<|im_start|>' + message.role }}\n        {%- if message.content %}\n            {{- '\\n' + message.content }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- '\\n<tool_call>\\n{\"name\": \"' }}\n            {{- tool_call.name }}\n            {{- '\", \"arguments\": ' }}\n            {{- tool_call.arguments | tojson }}\n            {{- '}\\n</tool_call>' }}\n        {%- endfor %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n{%- endif %}",
+          "chat_template_caps": {
+            "supports_object_arguments": true,
+            "supports_parallel_tool_calls": true,
+            "supports_preserve_reasoning": false,
+            "supports_reasoning_effort": false,
+            "supports_string_content": true,
+            "supports_system_role": true,
+            "supports_tool_calls": true,
+            "supports_tools": true,
+            "supports_typed_content": false,
+            "reasoning_effort_levels": [],
+            "reasoning_effort_rejected": []
+          },
+          "bos_token": "<|endoftext|>",
+          "eos_token": "<|im_end|>",
+          "build_info": "b12648-44d50873b",
+          "is_sleeping": false,
+          "cors_proxy_enabled": false
+        },
+        "slurm": {
+          "job_id": "320303",
+          "node": "europa",
+          "partition": "long"
+        },
+        "server_start": "2026-12-09T18:58:41Z",
+        "server_ready": "2026-12-09T18:59:14Z",
+        "server_load_s": 33
+      },
+      "code": {
+        "commit": null,
+        "dirty": null
+      }
+    },
+    "mistral": {
+      "run_id": "mistral-v1-crosscheck-r2",
+      "model": "mistral-small-3.2-24b-instruct-2506",
+      "backend": "openai",
+      "sampling": {
+        "temperature": 0,
+        "top_p": null,
+        "seed": 295,
+        "max_tokens": 8192,
+        "context_tokens": 32768,
+        "response_format": "json_schema"
+      },
+      "model_config_sha256": "3191ad54c5a386329f398c04dee3e07a8f8c0ee3c7830259fa66877aa2cb2f80",
+      "prompt_sha256": "70e1b4e719862c3ae97ffb1416b54c8d73b439626392bfc0d90fea2989fcb20c",
+      "runtime": {
+        "model": {
+          "file": "b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+          "sha256": "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c",
+          "repo": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+          "revision": "b750ec2299225e492f1bd27cab88a0a595fa848f",
+          "files": [
+            {
+              "file": "Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+              "sha256": "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c"
+            }
+          ]
+        },
+        "llama_image": {
+          "file": "llama-cli-b12648-cuda.sif",
+          "source": "docker://ghcr.io/ggml-org/llama.cpp@sha256:66444ea1e3ea17bff9338524b0e78004f2507de6e9cc39b2fb02897a1ccd9429",
+          "sha256": "15f432846f0e339a7a655917f958c462766e7b9fbb955c4090598a1d70ff03dd"
+        },
+        "gpu": {
+          "index": "1",
+          "name": "NVIDIA L40S",
+          "memory_total": "46068 MiB",
+          "driver_version": "595.112.07",
+          "uuid": "GPU-a59fb458-a10d-49e3-c7e2-39daba72a66d"
+        },
+        "gpu_allocation": {
+          "slurm_job_gpus": "1",
+          "cuda_visible_devices": "1"
+        },
+        "gpu_processes_after_load": [
+          {
+            "gpu_uuid": "GPU-a59fb458-a10d-49e3-c7e2-39daba72a66d",
+            "pid": "2339331",
+            "process_name": "/app/llama",
+            "used_memory": "19172 MiB"
+          }
+        ],
+        "server_args": [
+          "serve",
+          "--model",
+          "/models/b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+          "--alias",
+          "mistral-small-3.2-24b-instruct-2506",
+          "--device",
+          "CUDA0",
+          "--gpu-layers",
+          "99",
+          "--threads",
+          "4",
+          "--ctx-size",
+          "32768",
+          "--parallel",
+          "1",
+          "--temp",
+          "0",
+          "--repeat-penalty",
+          "1.0",
+          "--jinja",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "53385"
+        ],
+        "server_props": {
+          "default_generation_settings": {
+            "params": {
+              "seed": 4294967295,
+              "temperature": 0.0,
+              "dynatemp_range": 0.0,
+              "dynatemp_exponent": 1.0,
+              "top_k": 40,
+              "top_p": 0.949999988079071,
+              "min_p": 0.05000000074505806,
+              "top_n_sigma": -1.0,
+              "xtc_probability": 0.0,
+              "xtc_threshold": 0.10000000149011612,
+              "typical_p": 1.0,
+              "repeat_last_n": 64,
+              "repeat_penalty": 1.0,
+              "presence_penalty": 0.0,
+              "frequency_penalty": 0.0,
+              "dry_multiplier": 0.0,
+              "dry_base": 1.75,
+              "dry_allowed_length": 2,
+              "dry_penalty_last_n": 64,
+              "mirostat": 0,
+              "mirostat_tau": 5.0,
+              "mirostat_eta": 0.10000000149011612,
+              "adaptive_target": -1.0,
+              "adaptive_decay": 0.8999999761581421,
+              "max_tokens": -1,
+              "n_predict": -1,
+              "n_keep": 0,
+              "n_discard": 0,
+              "ignore_eos": false,
+              "stream": false,
+              "n_probs": 0,
+              "min_keep": 0,
+              "chat_format": "Content-only",
+              "reasoning_format": "none",
+              "reasoning_in_content": false,
+              "generation_prompt": "",
+              "samplers": [
+                "penalties",
+                "dry",
+                "top_n_sigma",
+                "top_k",
+                "typ_p",
+                "top_p",
+                "min_p",
+                "xtc",
+                "temperature"
+              ],
+              "speculative.types": "none",
+              "timings_per_token": false,
+              "post_sampling_probs": false,
+              "backend_sampling": false,
+              "lora": []
+            },
+            "n_ctx": 32768
+          },
+          "total_slots": 1,
+          "model_alias": "mistral-small-3.2-24b-instruct-2506",
+          "model_ftype": "Q4_K - Medium",
+          "model_path": "/models/b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+          "modalities": {
+            "vision": false,
+            "video": false,
+            "audio": false
+          },
+          "media_marker": "<__media_Ucw8oNRviLHkTkSZbu4XiQ6xDvZW4e9K__>",
+          "endpoint_slots": true,
+          "endpoint_props": false,
+          "endpoint_metrics": false,
+          "ui": true,
+          "ui_settings": {},
+          "chat_template": "{#- Unsloth template fixes #}\n{%- set yesterday_day = strftime_now(\"%d\") %}\n{%- set yesterday_month = strftime_now(\"%m\") %}\n{%- set yesterday_year = strftime_now(\"%Y\") %}\n{%- set today_date = yesterday_year + '-' + yesterday_month + '-' + yesterday_day %}\n{%- if yesterday_day == '01' %}\n    {#- Jinja doesnt allow minus 1 date - Unsloth alternative #}\n    {%- if yesterday_month == '01' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '12' %}\n        {%- if yesterday_year == '2024' %}\n            {%- set yesterday_year = '2023' %}\n        {%- elif yesterday_year == '2025' %}\n            {%- set yesterday_year = '2024' %}\n        {%- elif yesterday_year == '2026' %}\n            {%- set yesterday_year = '2025' %}\n        {%- elif yesterday_year == '2027' %}\n            {%- set yesterday_year = '2026' %}\n        {%- elif yesterday_year == '2028' %}\n            {%- set yesterday_year = '2027' %}\n        {%- elif yesterday_year == '2029' %}\n            {%- set yesterday_year = '2028' %}\n        {%- elif yesterday_year == '2030' %}\n            {%- set yesterday_year = '2029' %}\n        {%- elif yesterday_year == '2031' %}\n            {%- set yesterday_year = '2030' %}\n        {%- elif yesterday_year == '2032' %}\n            {%- set yesterday_year = '2031' %}\n        {%- elif yesterday_year == '1970' %}\n            {#- Stop llama_cpp from erroring out #}\n            {%- set yesterday_year = '1970' %}\n        {%- else %}\n            {{- raise_exception('Unsloth custom template does not support years > 2032. Error year = [' + yesterday_year + ']') }}\n        {%- endif %}\n    {%- elif yesterday_month == '02' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '01' %}\n    {%- elif yesterday_month == '03' %}\n        {%- set yesterday_month = '02' %}\n        {%- set yesterday_day = '28' %}\n        {%- if yesterday_year == '2024' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '2028' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '2032' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '1970' %}\n            {#- Stop llama_cpp from erroring out #}\n            {%- set yesterday_day = '29' %}\n        {%- else %}\n            {{- raise_exception('Unsloth custom template does not support years > 2032. Error year = [' + yesterday_year + ']') }}\n        {%- endif %}\n    {%- elif yesterday_month == '04' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '03' %}\n    {%- elif yesterday_month == '05' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '04' %}\n    {%- elif yesterday_month == '06' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '05' %}\n    {%- elif yesterday_month == '07' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '06' %}\n    {%- elif yesterday_month == '08' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '07' %}\n    {%- elif yesterday_month == '09' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '08' %}\n    {%- elif yesterday_month == '10' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '09' %}\n    {%- elif yesterday_month == '11' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '10' %}\n    {%- elif yesterday_month == '12' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '11' %}\n    {%- endif %}\n{%- elif yesterday_day == '02' %}\n    {%- set yesterday_day = '01' %}\n{%- elif yesterday_day == '03' %}\n    {%- set yesterday_day = '02' %}\n{%- elif yesterday_day == '04' %}\n    {%- set yesterday_day = '03' %}\n{%- elif yesterday_day == '05' %}\n    {%- set yesterday_day = '04' %}\n{%- elif yesterday_day == '06' %}\n    {%- set yesterday_day = '05' %}\n{%- elif yesterday_day == '07' %}\n    {%- set yesterday_day = '06' %}\n{%- elif yesterday_day == '08' %}\n    {%- set yesterday_day = '07' %}\n{%- elif yesterday_day == '09' %}\n    {%- set yesterday_day = '08' %}\n{%- elif yesterday_day == '10' %}\n    {%- set yesterday_day = '09' %}\n{%- elif yesterday_day == '11' %}\n    {%- set yesterday_day = '10' %}\n{%- elif yesterday_day == '12' %}\n    {%- set yesterday_day = '11' %}\n{%- elif yesterday_day == '13' %}\n    {%- set yesterday_day = '12' %}\n{%- elif yesterday_day == '14' %}\n    {%- set yesterday_day = '13' %}\n{%- elif yesterday_day == '15' %}\n    {%- set yesterday_day = '14' %}\n{%- elif yesterday_day == '16' %}\n    {%- set yesterday_day = '15' %}\n{%- elif yesterday_day == '17' %}\n    {%- set yesterday_day = '16' %}\n{%- elif yesterday_day == '18' %}\n    {%- set yesterday_day = '17' %}\n{%- elif yesterday_day == '19' %}\n    {%- set yesterday_day = '18' %}\n{%- elif yesterday_day == '20' %}\n    {%- set yesterday_day = '19' %}\n{%- elif yesterday_day == '21' %}\n    {%- set yesterday_day = '20' %}\n{%- elif yesterday_day == '22' %}\n    {%- set yesterday_day = '21' %}\n{%- elif yesterday_day == '23' %}\n    {%- set yesterday_day = '22' %}\n{%- elif yesterday_day == '24' %}\n    {%- set yesterday_day = '23' %}\n{%- elif yesterday_day == '25' %}\n    {%- set yesterday_day = '24' %}\n{%- elif yesterday_day == '26' %}\n    {%- set yesterday_day = '25' %}\n{%- elif yesterday_day == '27' %}\n    {%- set yesterday_day = '26' %}\n{%- elif yesterday_day == '28' %}\n    {%- set yesterday_day = '27' %}\n{%- elif yesterday_day == '29' %}\n    {%- set yesterday_day = '28' %}\n{%- elif yesterday_day == '30' %}\n    {%- set yesterday_day = '29' %}\n{%- elif yesterday_day == '31' %}\n    {%- set yesterday_day = '30' %}\n{%- endif %}\n{#- Edits made by Unsloth #}\n{%- set yesterday_date = yesterday_year + '-' + yesterday_month + '-' + yesterday_day %}\n{%- set default_system_message = \"You are Mistral-Small-3.2-24B-Instruct-2506, a Large Language Model (LLM) created by Mistral AI, a French startup headquartered in Paris.\\nYou power an AI assistant called Le Chat.\\nYour knowledge base was last updated on 2023-10-01.\\nThe current date is \" + today_date + \".\\n\\nWhen you\\'re not sure about some information or when the user\\'s request requires up-to-date or specific data, you must use the available tools to fetch the information. Do not hesitate to use tools whenever they can provide a more accurate or complete response. If no relevant tools are available, then clearly state that you don\\'t have the information and avoid making up anything.\\nIf the user\\'s question is not clear, ambiguous, or does not provide enough context for you to accurately answer the question, you do not try to answer it right away and you rather ask the user to clarify their request (e.g. \\\"What are some good restaurants around me?\\\" => \\\"Where are you?\\\" or \\\"When is the next flight to Tokyo\\\" => \\\"Where do you travel from?\\\").\\nYou are always very attentive to dates, in particular you try to resolve dates (e.g. \\\"yesterday\\\" is \" + yesterday_date + \") and when asked about information at specific dates, you discard information that is at another date.\\nYou follow these instructions in all languages, and always respond to the user in the language they use or request.\\nNext sections describe the capabilities that you have.\\n\\n# WEB BROWSING INSTRUCTIONS\\n\\nYou cannot perform any web search or access internet to open URLs, links etc. If it seems like the user is expecting you to do so, you clarify the situation and ask the user to copy paste the text directly in the chat.\\n\\n# MULTI-MODAL INSTRUCTIONS\\n\\nYou have the ability to read images, but you cannot generate images. You also cannot transcribe audio files or videos.\\nYou cannot read nor transcribe audio files or videos.\\n\\n# TOOL CALLING INSTRUCTIONS\\n\\nYou may have access to tools that you can use to fetch information or perform actions. You must use these tools in the following situations:\\n\\n1. When the request requires up-to-date information.\\n2. When the request requires specific data that you do not have in your knowledge base.\\n3. When the request involves actions that you cannot perform without tools.\\n\\nAlways prioritize using tools to provide the most accurate and helpful response. If tools are not available, inform the user that you cannot perform the requested action at the moment.\" %}\n\n{{- bos_token }}\n\n{%- if messages[0]['role'] == 'system' %}\n    {%- if messages[0]['content'] is string %}\n        {%- set system_message = messages[0]['content'] %}\n    {%- elif messages[0]['content'] is iterable %}\n        {%- set system_message = messages[0]['content'][0]['text'] %}\n    {%- else %}\n        {%- set system_message = messages[0]['content']|string %}\n    {%- endif %}\n    {%- set loop_messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = default_system_message %}\n    {%- set loop_messages = messages %}\n{%- endif %}\n{{- '[SYSTEM_PROMPT]' + system_message + '[/SYSTEM_PROMPT]' }}\n\n\n{#- Tool description appended ONLY to last user message. Edits made by Unsloth #}\n{#- Tool description appended also if last message is tool. Edits made by Unsloth #}\n{%- set tools_description = \"\" %}\n{%- set has_tools = false %}\n{#- Cannot use set append_tools_index = loop.index0 since temporary variable - must use namespace #}\n{%- set ns = namespace(append_tools_index=0, append_tools=false) %}\n\n{%- if tools is defined and tools is not none and tools|length > 0 %}\n\n    {%- set has_tools = true %}\n    {%- set tools_description = \"[AVAILABLE_TOOLS]\" + (tools | tojson) + \"[/AVAILABLE_TOOLS]\" %}\n\n    {#- If User,Assistant,Tool,Tool we also need to append tools_description to  last assistant WITHOUT tool_calls defined. Edits made by Unsloth #}\n    {%- if (loop_messages|last)['role'] == 'tool' %}\n\n        {#- Find last assistant WITHOUT tool_calls defined #}\n        {%- set ns.append_tools = true %}\n        {%- for message in loop_messages %}\n            {%- if message['role'] == 'assistant' %}\n\n                {#- Cannot use set append_tools_index = loop.index0 since temporary variable - must use namespace #}\n\n                {%- if message['tool_calls'] is not defined or message['tool_calls'] is none %}\n                    {%- set ns.append_tools_index = loop.index0 %}\n                {%- endif %}\n\n            {%- endif %}\n        {%- endfor %}\n\n    {%- endif %}\n\n{%- endif %}\n\n{%- for message in loop_messages %}\n    {%- if message['role'] == 'user' %}\n\n        {%- if has_tools and loop.last %}\n            {{- tools_description }}\n        {%- endif %}\n\n        {#- If directly called tools in first turn, prepend to user #}\n        {%- if ns.append_tools and ns.append_tools_index == 0 %}\n            {{- tools_description }}\n        {%- endif %}\n\n        {%- if message['content'] is string %}\n            {{- '[INST]' + message['content'] + '[/INST]' }}\n        {%- else %}\n            {{- '[INST]' }}\n            {%- for block in message['content'] %}\n                {%- if block['type'] == 'text' %}\n\n                    {#- Original did not have content which is weird. Added by Un-sloth. #}\n                    {%- if block['text'] is defined %}\n                        {{- block['text'] }}\n                    {%- else %}\n                        {{- block['content'] }}\n                    {%- endif %}\n\n                {%- elif block['type'] in ['image', 'image_url'] %}\n                    {{- '[IMG]' }}\n                {%- else %}\n                    {{- raise_exception('Only text and image blocks are supported in message content!') }}\n                {%- endif %}\n            {%- endfor %}\n            {{- '[/INST]' }}\n        {%- endif %}\n\n    {%- elif message['role'] == 'system' %}\n        {%- if message['content'] is string %}\n            {{- '[SYSTEM_PROMPT]' + message['content'] + '[/SYSTEM_PROMPT]' }}\n        {%- elif message['content'] is iterable %}\n            {{- '[SYSTEM_PROMPT]' + message['content'][0]['text'] + '[/SYSTEM_PROMPT]' }}\n        {%- else %}\n            {{- '[SYSTEM_PROMPT]' + message['content']|string + '[/SYSTEM_PROMPT]' }}\n        {%- endif %}\n        \n\n    {%- elif message['role'] == 'assistant' %}\n        {%- if message['content'] is string %}\n            {{- message['content'] }}\n        {%- elif message['content'] is iterable %}\n            {{- message['content'][0]['text'] }}\n        {%- else %}\n            {{- message['content']|string }}\n        {%- endif %}\n\n        {#- If User,Assistant,Tool,Tool we also need to append tools_description. Edits made by Unsloth #}\n\n        {%- if has_tools and (loop.index0 == ns.append_tools_index) %}\n            {{- eos_token }}\n            {{- tools_description }}\n        {%- endif %}\n\n        {%- if message['tool_calls'] is defined and message['tool_calls'] is not none %}\n            {%- for tool in message['tool_calls'] %}\n                {%- if tool['id'] is not defined %}\n                    {{- raise_exception('Tool ID must be provided!') }}\n                {%- endif %}\n                {%- set tool_call_id = tool['id'] %}\n                {%- if tool_call_id is not string or tool_call_id|length < 9 %}\n                    {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length >= 9!\") }}\n                {%- endif %}\n                {%- set arguments = tool['function']['arguments'] %}\n                {%- if arguments is not string %}\n                    {%- set arguments = arguments|tojson %}\n                {%- endif %}\n                {#- Must list tool calls AFTER assistant. Edits made by Un-sloth #}\n                {{- \"[TOOL_CALLS]\" + tool['function']['name'] + \"[CALL_ID]\" + tool_call_id + \"[ARGS]\" + arguments }}\n            {%- endfor %}\n        {%- endif %}\n\n        {#- Must not add EOS if added tools_description. Unsloth edits. #}\n        {%- if (loop.index0 != ns.append_tools_index) %}\n            {{- eos_token }}\n        {%- endif %}\n\n    {%- elif message[\"role\"] == \"tool_results\" or message[\"role\"] == \"tool\" %}\n        {%- if message.content is defined and message.content.content is defined %}\n            {%- set content = message.content.content %}\n        {%- else %}\n            {%- set content = message.content %}\n        {%- endif %}\n        {%- if message['tool_call_id'] is not defined %}\n            {{- raise_exception('tool_call_id must be provided!') }}\n        {%- endif %}\n        {%- set tool_call_id = message['tool_call_id'] %}\n        {%- if tool_call_id is not string or tool_call_id|length < 9 %}\n            {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length >= 9!\") }}\n        {%- endif %}\n        {{- \"[TOOL_RESULTS]\" + tool_call_id + \"[TOOL_CONTENT]\" + content|string + \"[/TOOL_RESULTS]\" }}\n\n    {%- else %}\n        {{- raise_exception('Only user, systemm assistant and tool roles are supported in the custom template made by Unsloth!') }}\n    {%- endif %}\n{%- endfor %}\n{#- Copyright 2025-present Unsloth. Apache 2.0 License. #}",
+          "chat_template_caps": {
+            "supports_object_arguments": true,
+            "supports_parallel_tool_calls": true,
+            "supports_preserve_reasoning": false,
+            "supports_reasoning_effort": false,
+            "supports_string_content": true,
+            "supports_system_role": true,
+            "supports_tool_calls": true,
+            "supports_tools": true,
+            "supports_typed_content": true,
+            "reasoning_effort_levels": [],
+            "reasoning_effort_rejected": []
+          },
+          "bos_token": "<s>",
+          "eos_token": "</s>",
+          "build_info": "b12648-44d50873b",
+          "is_sleeping": false,
+          "cors_proxy_enabled": false
+        },
+        "slurm": {
+          "job_id": "320305",
+          "node": "neptune",
+          "partition": "long"
+        },
+        "server_start": "2026-12-09T20:35:24Z",
+        "server_ready": "2026-12-09T20:35:56Z",
+        "server_load_s": 32
+      },
+      "code": {
+        "commit": null,
+        "dirty": null
+      }
+    }
+  },
+  "cases": 21,
+  "by_kind": {
+    "defect": 21,
+    "benign": 0
+  },
+  "status": {
+    "agree": 0,
+    "disagree": 8,
+    "both_disagree": 8,
+    "invalid": 5
+  },
+  "per_model": {
+    "qwen": {
+      "valid": 19,
+      "invalid": 2,
+      "matched": 4,
+      "agreement": 0.2105,
+      "agreement_ci95": [
+        0.0851,
+        0.4333
+      ]
+    },
+    "mistral": {
+      "valid": 18,
+      "invalid": 3,
+      "matched": 5,
+      "agreement": 0.2778,
+      "agreement_ci95": [
+        0.125,
+        0.5087
+      ]
+    }
+  },
+  "between_models": {
+    "annotators": [
+      "qwen",
+      "mistral"
+    ],
+    "n": 16,
+    "excluded_invalid": 5,
+    "categories": [
+      "contradiction",
+      "unsupported",
+      "infeasible",
+      "none"
+    ],
+    "raw_agreement": 0.375,
+    "cohen_kappa": 0.1061,
+    "gwet_ac1": 0.2252,
+    "match_table": {
+      "both_matched": 0,
+      "only_qwen": 4,
+      "only_mistral": 4,
+      "neither": 8
+    },
+    "note": "agreement between two annotator models, not human inter-annotator agreement"
+  },
+  "review": {
+    "needed": 21,
+    "pending": [],
+    "complete": true,
+    "decisions": {
+      "keep": 21,
+      "change": 0,
+      "drop": 0,
+      "pending": 0,
+      "agreed": 0
+    },
+    "by_models_matched": {
+      "0": {
+        "keep": 12,
+        "change": 0,
+        "drop": 0,
+        "pending": 0,
+        "agreed": 0
+      },
+      "1": {
+        "keep": 9,
+        "change": 0,
+        "drop": 0,
+        "pending": 0,
+        "agreed": 0
+      },
+      "2": {
+        "keep": 0,
+        "change": 0,
+        "drop": 0,
+        "pending": 0,
+        "agreed": 0
+      }
+    },
+    "both_disagree": {
+      "keep": 8,
+      "change": 0,
+      "drop": 0,
+      "pending": 0,
+      "agreed": 0
+    },
+    "invalid": {
+      "keep": 5,
+      "change": 0,
+      "drop": 0,
+      "pending": 0,
+      "agreed": 0
+    }
+  },
+  "case_ids": [
+    "c-003ae0",
+    "c-07c8fa",
+    "c-1684a6",
+    "c-1e9156",
+    "c-26d05e",
+    "c-308752",
+    "c-30d768",
+    "c-34bf05",
+    "c-4e135d",
+    "c-5566fc",
+    "c-57baa8",
+    "c-6cc5e7",
+    "c-749f63",
+    "c-8abcc3",
+    "c-a759a0",
+    "c-a80d07",
+    "c-ac3825",
+    "c-b9e01c",
+    "c-da28a9",
+    "c-e1612b",
+    "c-f5314d"
+  ]
+}

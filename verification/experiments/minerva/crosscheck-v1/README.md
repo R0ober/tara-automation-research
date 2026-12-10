@@ -34,6 +34,29 @@ IDs in the next build.
 
 ## Round 2
 
-Round 2 runs both annotators again on all 21 cross-check cases of the new
-build. Its decisions and summary go in `round-2/`, and the v1 dataset
-config names that summary.
+Round 2 ran both annotators again on all 21 cross-check cases of the build
+at commit `5fb196d`, with the same configs and prompt.
+
+- `round-2/summary.json`: agreement, kappa and AC1, and the decisions. The
+  v1 dataset config names this file, so the manifest records it.
+- `round-2/decisions.json`: the 12 cases whose content did not change keep
+  their round 1 decisions. Claude Sonnet drafted the 9 new ones, Claude
+  Opus reviewed them independently, and the author decided.
+
+All 21 labels are kept. The weakest is `c-34bf05` (I4): the documents say
+the brake ECU accepts requests within the configured deceleration range,
+but no sentence says it rejects others. Round 1 kept its predecessor
+`c-2bd80e` on the same grounds.
+
+## Notes for reading the results
+
+- No case has both annotators agreeing with the label, in either round.
+  Most disagreements put the finding at the right place but call an
+  infeasible step unsupported.
+- Some matches have the right category and place but a wrong reason.
+- The baseline TARAs already name other CVEs (`CVE-2020-24490`,
+  `CVE-2020-25681`). An annotator that reports those does not match an
+  injected CVE claim.
+- The annotators run at temperature 0 with a fixed seed, but 5 of the 24
+  results on the 12 unchanged cases differed between the rounds, so the
+  agreement figures vary by a few cases from run to run.

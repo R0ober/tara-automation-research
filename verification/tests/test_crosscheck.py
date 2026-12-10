@@ -27,6 +27,8 @@ def dataset(tmp_path_factory, repo):
     d = tmp_path_factory.mktemp("xc")
     data = json.loads(V1.read_text())
     data["patches"] = PATCHES
+    # The v1 summary belongs to the real v1 build, not to this one.
+    data.pop("crosscheck", None)
     # v1 has room for no benign case beyond its own; give the benign fixture
     # patch a place.
     for split in data["splits"].values():
