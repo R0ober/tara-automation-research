@@ -1,10 +1,10 @@
 {
   "run": "run-06",
   "mode": "stage3",
-  "state": "running",
+  "state": "completed",
   "started_at": "2026-12-06T15:42:57Z",
   "git": {
-    "commit": "2eaa068e6e83dc49cfd0b84d8ae0dd16e19acb64",
+    "commit": "0f23c5e33781a5f143c7801b55c54fd278e0748b",
     "uncommitted_changes": false
   },
   "resumed": [
@@ -16,8 +16,23 @@
         "completed": 15,
         "failed": 3
       }
+    },
+    {
+      "error": "Stage 3 job 318132 finished with 1 failed tree(s).",
+      "finished_at": "2026-12-07T12:57:51Z",
+      "trees": {
+        "threat_scenarios": 22,
+        "completed": 21,
+        "failed": 1
+      },
+      "slurm_job": "318132"
     }
   ],
-  "step": "stage3",
-  "resumed_at": "2026-12-07T11:42:49Z"
+  "resumed_at": "2026-12-09T09:36:19Z",
+  "finished_at": "2026-12-09T10:34:36Z",
+  "trees": {
+    "threat_scenarios": 22,
+    "completed": 22,
+    "failed": 0
+  }
 }

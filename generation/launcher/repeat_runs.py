@@ -38,7 +38,9 @@ Running the command again adds runs after the last one. It refuses when the
 client image, job script, model, chat settings or inputs differ from the
 manifest, because the new runs would not be comparable with the old ones.
 A failed run is kept. Its status.json says which step failed, and the trees
-it did finish still count as data.
+it did finish still count as data. Add --resume to retry only the unfinished
+trees of runs that got through Stage 2; the earlier outcome stays in the
+run's status.json under "resumed".
 """
 
 import argparse
@@ -228,13 +230,37 @@ def stage3_run(run: Path, base: Path, verbose: bool, status: dict) -> None:
         keep_partial_trees(run)
 
 
-def execute(run: Path, mode: str, work: Callable[[dict], None]) -> dict:
+def resume_run(run: Path, stage1_dir: Path, verbose: bool, status: dict) -> None:
+    """Retries only the trees of ``run`` that failed or never ran. Completed trees are kept."""
+    status["step"] = "stage3"
+    try:
+        pipeline.run_attack_paths(run, verbose, resume_from=run / "scenarios.db", stage1_dir=stage1_dir)
+    finally:
+        keep_partial_trees(run)
+
+
+def can_resume(run: Path) -> bool:
+    """True for a run that got through Stage 2 but has trees left to make."""
+    status = json.loads((run / "status.json").read_text(encoding="utf-8"))
+    trees = count_trees(run / "scenarios.db") if status.get("step") == "stage3" else None
+    return status.get("state") != "completed" and bool(trees) and trees["completed"] < trees["threat_scenarios"]
+
+
+def execute(run: Path, mode: str, work: Callable[[dict], None], *, resume: bool = False) -> dict:
     """Runs one run and records its outcome in status.json, whatever happens.
 
     ``work`` gets the status dict and sets ``step`` as it goes. After a
-    failure, ``step`` says which stage failed.
+    failure, ``step`` says which stage failed. When ``resume`` is set, the
+    earlier outcome is kept in the ``resumed`` list, oldest first, so the
+    first attempt's failures still count in the evaluation.
     """
     status = {"run": run.name, "mode": mode, "state": "running", "started_at": now(), "git": git_state()}
+    if resume:
+        previous = json.loads((run / "status.json").read_text(encoding="utf-8"))
+        attempt = {key: previous[key] for key in ("error", "finished_at", "trees", "slurm_job") if key in previous}
+        status["started_at"] = previous.get("started_at", status["started_at"])
+        status["resumed"] = [*previous.get("resumed", []), attempt]
+        status["resumed_at"] = now()
     write_json(run / "status.json", status)
     say(run.name, "started")
     try:
@@ -327,6 +353,11 @@ def main() -> int:
     parser.add_argument("--parallel", type=int, default=3, help="Runs in flight at once (default 3).")
     parser.add_argument("--item", type=Path, help="Item definition to review and run (full, or a new stage3 base).")
     parser.add_argument("--stage2-dir", type=Path, help="stage3: an existing Stage 2 folder to use as the base.")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Instead of adding runs, retry the unfinished trees of runs that did not complete.",
+    )
     parser.add_argument("--output-root", type=Path, default=RUNS_ROOT, help=argparse.SUPPRESS)
     parser.add_argument("--verbose", action="store_true", help="Show all file transfers.")
     args = parser.parse_args()
@@ -337,6 +368,8 @@ def main() -> int:
         parser.error("--experiment must be a plain folder name.")
     if args.item and args.stage2_dir:
         parser.error("Pass --item or --stage2-dir, not both.")
+    if args.resume and (args.item or args.stage2_dir):
+        parser.error("--resume works on existing runs. Leave out --item and --stage2-dir.")
     if args.item and not args.item.is_file():
         parser.error(f"Expected an item definition at {args.item}")
 
@@ -346,7 +379,23 @@ def main() -> int:
         check_image_is_current()
         setup = describe_setup()
 
-        if args.mode == "full":
+        if args.resume:
+            manifest = folder / "manifest.json"
+            if not manifest.is_file():
+                parser.error(f"No runs to resume in {folder}.")
+            open_experiment(folder, {"mode": args.mode, **setup})
+            stage1_dirs = {}
+            for run in sorted(path for path in folder.iterdir() if RUN_NAME.match(path.name)):
+                if can_resume(run):
+                    stage1_dirs[run] = base if args.mode == "stage3" else run
+            if not stage1_dirs:
+                print(f"Nothing to resume in {folder}.", flush=True)
+                return 0
+            runs = list(stage1_dirs)
+            tasks = {
+                run: (lambda status, run=run: resume_run(run, stage1_dirs[run], args.verbose, status)) for run in runs
+            }
+        elif args.mode == "full":
             if not args.item:
                 parser.error("full needs --item.")
             item = review_and_submit.approve_item(args.item)
@@ -379,9 +428,10 @@ def main() -> int:
     except (ValueError, RuntimeError, OSError, sqlite3.Error, subprocess.SubprocessError) as error:
         parser.exit(1, f"Could not start the runs: {error}\n")
 
-    print(f"Runs {runs[0].name} to {runs[-1].name} in {folder}", flush=True)
+    action = "Resuming" if args.resume else "Starting"
+    print(f"{action} {', '.join(run.name for run in runs)} in {folder}", flush=True)
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
-        futures = [pool.submit(execute, run, args.mode, task) for run, task in tasks.items()]
+        futures = [pool.submit(execute, run, args.mode, task, resume=args.resume) for run, task in tasks.items()]
         results = [future.result() for future in as_completed(futures)]
 
     results.sort(key=lambda status: status["run"])

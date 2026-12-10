@@ -164,3 +164,31 @@ def test_an_image_older_than_the_code_is_refused(fake, tmp_path):
     with patch.object(repeat_runs, "SOURCE", tmp_path / "src"):
         with pytest.raises(ValueError, match="Rebuild"):
             repeat_runs.check_image_is_current()
+
+
+def test_resume_retries_only_unfinished_runs_and_keeps_the_first_attempt(fake, run_cli, tmp_path):
+    cluster = fake()
+    assert run_cli("stage3", "--item", "ITEM", "--runs", "1") == 0
+    cluster.final_states["attack_paths"] = "FAILED"
+    assert run_cli("stage3", "--runs", "1") == 1
+    folder = tmp_path / "runs/exp/stage3"
+    first_attempt = status_of(folder / "run-02")
+    # The fake completes every tree, so make run-02 look like it has one left to do.
+    with closing(sqlite3.connect(folder / "run-02/scenarios.db")) as db, db:
+        db.execute("UPDATE attack_tree_passes SET status='failed', error='x'")
+
+    cluster.final_states.clear()
+    submitted = len(cluster.submitted)
+    assert run_cli("stage3", "--resume") == 0
+
+    assert len(cluster.submitted) == submitted + 1
+    assert cluster.resumed
+    status = status_of(folder / "run-02")
+    assert status["state"] == "completed"
+    assert status["trees"]["completed"] == 1
+    assert status["resumed"][0]["trees"] == first_attempt["trees"]
+    assert status["started_at"] == first_attempt["started_at"]
+    assert "FAILED" in status["resumed"][0]["error"]
+    assert status_of(folder / "run-01").get("resumed") is None
+    assert run_cli("stage3", "--resume") == 0
+    assert len(cluster.submitted) == submitted + 1

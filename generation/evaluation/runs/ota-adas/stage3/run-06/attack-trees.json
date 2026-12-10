@@ -2532,9 +2532,181 @@
       ],
       "damage_links": [],
       "asset_name": "Telematics Control Unit (TCU)",
-      "tree_status": "failed",
-      "tree_error": "ModelAnswerError: Expected a ReviewTree response.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "OEM backend receives falsified or missing diagnostic/telemetry reports from the TCU, causing loss of integrity in the telemetry pipeline: remote diagnostics, fleet monitoring, and fault detection operate on corrupted or missing data, leading to incorrect maintenance decisions or missed critical faults.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "The threat event assumes an attacker has achieved control of the TCU; the specific compromise path (e.g., via CONN-06/INT-OBD2-DEBUG or CONN-03) is an attack procedure intentionally omitted by the scenario."
+            ]
+          },
+          {
+            "node_id": "G-OR-MAIN",
+            "parent_node_id": "ROOT",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Attacker tampers with or suppresses the diagnostic and telemetry reports that FUNC-02 collects and uploads to the OEM backend. Tampering and suppression are alternative ways to achieve the integrity loss.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "G-AND-TAMPER",
+            "parent_node_id": "G-OR-MAIN",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "Falsified telemetry reports reach the OEM backend: the attacker modifies report contents on the TCU AND the modified reports are uploaded over CONN-01 and ingested by the backend.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "G-OR-SUPPRESS",
+            "parent_node_id": "G-OR-MAIN",
+            "node_type": "OR_GATE",
+            "sequence_order": 1,
+            "description": "Attacker suppresses telemetry report delivery so the OEM backend fails to receive reports. Stopping the upload service, exhausting the persistent report queue, or blocking the cellular upload path are alternative suppression methods.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "ASSET-03",
+              "pointer": "/assets/2/local_retention"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "L-TAMPER-MODIFY",
+            "parent_node_id": "G-AND-TAMPER",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Using control of the TCU, the attacker alters diagnostic trouble codes, vehicle health logs, or GPS coordinates in the queued telemetry reports held in the TCU's persistent storage before they are uploaded to the OEM backend.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "ASSET-03",
+              "pointer": "/assets/2/local_read_access"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The item confirms the TCU root account has local read access to the report queue and the TCU runs a general-purpose Linux OS (Automotive Grade Linux). Given TCU control (assumed), modifying queued report data in persistent storage is a straightforward local operation."
+            },
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "L-TAMPER-UPLOAD",
+            "parent_node_id": "G-AND-TAMPER",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The TCU uploads the modified reports to the OEM backend over CONN-01; because the link uses server-only TLS with no client certificate authentication, the backend cannot authenticate the reporting client and the falsified reports are ingested as genuine.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "CONN-01 is confirmed to use server-only TLS with no mTLS client authentication, so the backend has no documented means to verify the identity of the reporting TCU. The upload is the TCU's normal operation, so falsified reports flow through the standard, trusted ingestion path."
+            },
+            "assumptions": [
+              "The OEM backend performs no additional per-report integrity verification (e.g., signed reports) beyond TLS transport security; this is not documented in the item."
+            ]
+          },
+          {
+            "node_id": "L-SUPP-STOP-SVC",
+            "parent_node_id": "G-OR-SUPPRESS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "The attacker stops or disables the TCU's telemetry upload service, halting the collection/upload cycle of FUNC-02 so no reports reach the OEM backend.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "With control of the TCU (assumed), stopping a local user-space service on a Linux-based ECU is a routine operation; the item confirms the upload is performed by TCU-side software over CONN-01."
+            },
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "L-SUPP-FILL-QUEUE",
+            "parent_node_id": "G-OR-SUPPRESS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The attacker fills the TCU's persistent report queue so that, per the confirmed queue-full policy, the oldest pending reports are discarded to make room for the newest and are never uploaded to the OEM backend.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "ASSET-03",
+              "pointer": "/assets/2/local_retention"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The item explicitly confirms that when the queue is full the oldest pending report is discarded. With TCU control (assumed), the attacker can write filler entries into the persistent queue to force genuine reports to be dropped."
+            },
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          },
+          {
+            "node_id": "L-SUPP-BLOCK-LINK",
+            "parent_node_id": "G-OR-SUPPRESS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "The attacker disables or blocks the TCU's cellular upload path (CONN-01), preventing telemetry reports from being delivered to the OEM backend.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The attacker can disable the cellular modem/radio from the TCU (assumed control), but the item confirms the TCU retries unacknowledged uploads, so reports are delayed rather than permanently lost unless the queue is also manipulated; the effect is temporary suppression of delivery."
+            },
+            "assumptions": [
+              "Attacker has achieved control of the TCU (scenario assumption; specific compromise path intentionally omitted)."
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:3:scenario:1",
@@ -3592,9 +3764,132 @@
         }
       ],
       "asset_name": "Central Gateway ECU (COMP-CGW)",
-      "tree_status": "failed",
-      "tree_error": "ModelAnswerError: Expected a ReviewTree response.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "Unintended automatic braking (DS-02): the compromised CGW's AEB forwarding function relays forged or altered AEB deceleration requests from the ADAS input (CONN-05) onto the chassis safety bus (CONN-04); the EBCM actuates hydraulic braking without a valid ADAS request, which at highway speed can cause a rear-end collision.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Assumes the attacker has achieved control of the CGW's AEB forwarding logic; the specific intrusion method is out of scope for this functional-level scenario.",
+              "Assumes the EBCM executes the deceleration request received on CONN-04 without independent verification, consistent with SecOC being disabled on CONN-04."
+            ]
+          },
+          {
+            "node_id": "G1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All required: the attacker controls the CGW's AEB forwarding logic, injects an invalid AEB deceleration request onto CONN-04, and the EBCM accepts the request and actuates hydraulic braking.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker achieves control of the CGW's AEB forwarding logic (the CONN-05 to CONN-04 relay of AEB deceleration requests).",
+            "component_id": "COMP-CGW",
+            "entry_point": null,
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The scenario assumes control of the CGW's AEB forwarding logic has already been achieved, so if the assumption holds this step is trivially satisfied. The specific intrusion method is out of scope; the item does not confirm a concrete path, though the CGW's weak configuration (vlan_isolation_enabled false, uds_0x27_security_access_required_for_routing false) suggests control is plausible."
+            },
+            "assumptions": [
+              "Assumes the attacker has achieved control of the CGW's AEB forwarding logic; the specific intrusion method is out of scope for this functional-level scenario and is not confirmed by the item."
+            ]
+          },
+          {
+            "node_id": "G2",
+            "parent_node_id": "G1",
+            "node_type": "OR_GATE",
+            "sequence_order": 1,
+            "description": "Attacker injects an invalid AEB deceleration request onto CONN-04 via the compromised CGW (alternatives: forge a new request, or alter a legitimate ADAS request in transit).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L2",
+            "parent_node_id": "G2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Forge a new AEB deceleration request (CAN ID 0x120) and relay it over CONN-04 to the EBCM.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "CONN-04 carries raw CAN frames (ID 0x120) with no authentication (AUTOSAR SecOC disabled), so once the CGW is controlled the attacker can emit a correctly formatted CAN ID 0x120 frame within the configured deceleration range; there is no MAC or signature to defeat."
+            },
+            "assumptions": [
+              "The forged frame must be correctly formatted and within the EBCM's configured deceleration range to be accepted; the specific range value is not stated in the item."
+            ]
+          },
+          {
+            "node_id": "L3",
+            "parent_node_id": "G2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Alter a legitimate ADAS AEB request in transit at the CGW (modify the deceleration value) and relay the modified frame over CONN-04 to the EBCM.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "FUNC-03 states the CGW relays each ADAS request once over CONN-04 to the EBCM, so a controlled CGW can modify the deceleration value in transit; CONN-04 has no SecOC MAC to detect the alteration."
+            },
+            "assumptions": [
+              "The altered frame must remain correctly formatted and within the EBCM's configured deceleration range to be accepted; the specific range value is not stated in the item."
+            ]
+          },
+          {
+            "node_id": "L4",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "EBCM accepts the forged or altered CAN ID 0x120 deceleration request and actuates hydraulic braking without independent verification.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The EBCM's brake_torque_controller actuates hydraulic brake valves based on CAN ID 0x120 deceleration messages and accepts correctly formatted requests within the configured deceleration range; secoc_mac_verification is false, so no independent verification of the request occurs."
+            },
+            "assumptions": [
+              "Assumes the EBCM executes the deceleration request received on CONN-04 without independent verification; the item confirms secoc_mac_verification is false on the EBCM's brake controller."
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:2",
@@ -3796,9 +4091,299 @@
         }
       ],
       "asset_name": "Electronic Brake Control Module (COMP-EBCM)",
-      "tree_status": "failed",
-      "tree_error": "ModelAnswerError: Expected a ReviewTree response.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "Unintended hard stop (DS-02): a deceleration request that does not correspond to a valid, current AEB activation is accepted and applied by the ASIL-D EBCM, actuating the hydraulic brake valves with no legitimate emergency-braking need; at highway speed this can cause a rear-end collision and serious injury or death.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "ASSET-02",
+              "pointer": "/assets/1/damage_scenarios/0"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-1",
+            "parent_node_id": "ROOT",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "A deceleration demand without a valid, current AEB activation is applied by the EBCM, via (a) a forged CAN ID 0x120 frame injected directly on the Chassis & Safety CAN-FD bus, (b) a forged AEB request injected on the ADAS request input and relayed by the CGW, or (c) compromised EBCM firmware actuating the valves.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-CAN",
+            "parent_node_id": "G-OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "A forged CAN ID 0x120 deceleration frame is injected directly onto the Chassis & Safety CAN-FD bus (CONN-04) and accepted by the EBCM.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CAN-ACCESS",
+            "parent_node_id": "G-AND-CAN",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker gains access to the Chassis & Safety CAN-FD bus (e.g., physical tap or a compromised bus participant) so forged frames can be placed on CONN-04, which carries raw CAN frames (ID 0x120) with no authentication (AUTOSAR SecOC disabled).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "INT-CAN-SAFETY",
+              "pointer": "/interfaces/5"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "The item does not confirm any attacker path to the internal safety CAN bus (INT-CAN-SAFETY is internal_bus with endpoints only COMP-CGW and COMP-EBCM); it would require physical access to the bus or a separately compromised bus participant."
+            },
+            "assumptions": [
+              "The item does not confirm an attacker path to CONN-04; the scenario assumes a deceleration request can reach the EBCM on the safety CAN bus via another bus participant or an external path, given the connection has no authentication."
+            ]
+          },
+          {
+            "node_id": "L-CAN-FRAME",
+            "parent_node_id": "G-AND-CAN",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker transmits a correctly formatted CAN ID 0x120 deceleration frame within the configured range; the EBCM brake_torque_controller accepts and applies the demand (secoc_mac_verification is false and the bus is unauthenticated), holding the demand until the configured reception interval expires.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Given bus access, crafting a correctly formatted CAN ID 0x120 frame within the configured range is trivial; the EBCM accepts and applies it because SecOC MAC verification is disabled and CONN-04 is unauthenticated."
+            },
+            "assumptions": [
+              "The forged demand lies within the EBCM's configured deceleration range (the range value is not specified in the item)."
+            ]
+          },
+          {
+            "node_id": "G-AND-ADAS",
+            "parent_node_id": "G-OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 1,
+            "description": "A forged AEB deceleration request is injected onto the ADAS deceleration request input (CONN-05), relayed by the CGW over CONN-04, and accepted by the EBCM.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-ADAS-ACCESS",
+            "parent_node_id": "G-AND-ADAS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker gains access to the ADAS deceleration request input (CONN-05 / INT-ADAS-REQUEST) between the ADAS controller and the CGW, the input the CGW forwards to the safety bus for AEB deceleration requests.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "INT-ADAS-REQUEST",
+              "pointer": "/interfaces/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "CONN-05/INT-ADAS-REQUEST is an internal bus between COMP-ADAS and COMP-CGW; the item does not confirm any attacker injection point on it."
+            },
+            "assumptions": [
+              "The item does not confirm an attacker path to CONN-05; the scenario assumes a deceleration request can reach the EBCM without a valid, current AEB activation via another bus participant or an external path."
+            ]
+          },
+          {
+            "node_id": "L-ADAS-RELAY",
+            "parent_node_id": "G-AND-ADAS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker sends a forged AEB deceleration request; the CGW relays each request once over CONN-04 to the EBCM (forwarding rule for AEB deceleration requests), and the EBCM accepts and applies it without verifying origin or authenticity (SecOC disabled).",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Given access to the ADAS request input, the CGW relays AEB deceleration requests over CONN-04 without authentication and the EBCM accepts any correctly formatted in-range request, so no further bypass is needed."
+            },
+            "assumptions": [
+              "The forged demand lies within the EBCM's configured deceleration range (the range value is not specified in the item)."
+            ]
+          },
+          {
+            "node_id": "G-AND-ECU",
+            "parent_node_id": "G-OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "The EBCM firmware is compromised via unauthenticated UDS/DoIP through the CGW, and the malicious firmware actuates the hydraulic brake valves without a valid AEB request.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-TCU",
+            "parent_node_id": "G-AND-ECU",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Attacker gains control of the TCU, the in-vehicle Ethernet participant that can reach the CGW's DoIP router over CONN-03 (plaintext DoIP over TCP 13400, no MACsec/IPsec).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "CONN-03",
+              "pointer": "/connections/2/authenticated"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-OBD2",
+            "parent_node_id": "G-OR-TCU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker connects to the physical TCU maintenance console at the vehicle diagnostic connector; the manufacturer-specific UART serial console requires no login credential, yielding access to the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": {
+              "element_id": "CONN-06",
+              "pointer": "/connections/5/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The serial console requires no login credential, so access is straightforward once the attacker is physically at the diagnostic connector."
+            },
+            "assumptions": [
+              "The attacker has physical access to the vehicle's diagnostic connector."
+            ]
+          },
+          {
+            "node_id": "L-WIFI",
+            "parent_node_id": "G-OR-TCU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker joins the cabin Wi-Fi access point (WPA2 pre-shared key) and logs in to the TCU over SSH as root using the workshop SSH key authorized on the TCU (root login enabled on port 22).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": {
+              "element_id": "CONN-02",
+              "pointer": "/connections/1/ssh_maintenance"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "Requires knowing the cabin Wi-Fi WPA2 pre-shared key and possessing the workshop SSH key authorized for root login on the TCU."
+            },
+            "assumptions": [
+              "The attacker knows the WPA2 pre-shared key and possesses the workshop SSH key authorized for root login on the TCU."
+            ]
+          },
+          {
+            "node_id": "L-CELLULAR",
+            "parent_node_id": "G-OR-TCU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Attacker exploits the TCU over the cellular OTA & telemetry link (HTTPS/TLS 1.2 with server-only TLS, no mTLS client authentication) to gain code execution on the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "Requires an exploitable vulnerability in the TCU's TLS/OTA stack (e.g., openssl 3.0.4); the item does not confirm any such vulnerability, and the link is server-only TLS."
+            },
+            "assumptions": [
+              "The TCU's TLS/OTA stack has an exploitable vulnerability - not confirmed by the item."
+            ]
+          },
+          {
+            "node_id": "L-UDS-FLASH",
+            "parent_node_id": "G-AND-ECU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker sends a UDS flash request over DoIP (TCP 13400) from the TCU; the CGW forwards diagnostic requests supported by COMP-EBCM to CONN-04 without client authorization (raw CAN forwarding disabled, UDS 0x27 security access not required), and the EBCM accepts flash programming with no credential check (uds_flash_programming_locked: false, credential_check_required: false).",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/0"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Given TCU control, the CGW forwards EBCM-supported diagnostic requests to the safety bus without client authorization, and the EBCM's UDS flash programming requires no credential check and is not locked."
+            },
+            "assumptions": []
+          },
+          {
+            "node_id": "L-ACTIVATION",
+            "parent_node_id": "G-AND-ECU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "The malicious image passes the EBCM firmware activation checks (complete image required, target identity match required, trusted firmware signature required) and is activated on the EBCM.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_activation"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "The EBCM rejects activation unless the image is complete, matches the target identity, and carries a trusted firmware signature; the attacker would need the OEM's trusted signing key, which the item does not confirm is obtainable."
+            },
+            "assumptions": [
+              "The attacker has obtained or compromised the OEM's trusted firmware signing key so the malicious image passes the trusted_firmware_signature_required activation check - not confirmed by the item."
+            ]
+          },
+          {
+            "node_id": "L-ACTUATE",
+            "parent_node_id": "G-AND-ECU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 3,
+            "description": "The malicious EBCM firmware actuates the hydraulic brake valves, producing an unintended hard stop without a valid, current AEB activation.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Once malicious firmware runs on the ASIL-D brake controller, it has direct control of the hydraulic brake valve actuation that the brake_torque_controller normally performs."
+            },
+            "assumptions": []
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:2",
@@ -3873,9 +4458,169 @@
         }
       ],
       "asset_name": "Electronic Brake Control Module (COMP-EBCM)",
-      "tree_status": "pending",
+      "tree_status": "completed",
       "tree_error": null,
-      "attack_tree": null
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "The EBCM's brake control software (brake_torque_controller) is corrupted or replaced with an invalid version, compromising the integrity of the ASIL-D brake controller; AEB actuation is then lost or degraded, emergency braking may be unavailable when needed, and the vehicle may be rendered unusable.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G1-AND",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All required conditions: the attacker can send UDS diagnostic/flash requests to the CGW's DoIP endpoint on the in-vehicle Ethernet, the CGW forwards them to the EBCM over the Chassis & Safety CAN-FD bus without security access or client authorization, the EBCM accepts an unauthenticated flash write of an invalid image, and the resulting invalid/corrupted image causes loss of brake function.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G2-OR",
+            "parent_node_id": "G1-AND",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Alternative ways for the attacker to obtain the ability to send UDS diagnostic/flash requests to the CGW's DoIP endpoint (DoIP over TCP 13400) on the in-vehicle Ethernet link.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1-OTA",
+            "parent_node_id": "G2-OR",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Deliver a malicious firmware image to the TCU via the cellular OTA link; the TCU's ota_agent_daemon (verify_firmware_signature=false, runs_as_root) downloads it to /tmp/ota_update.bin and forwards it via DoIP to the CGW.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The TCU's ota_agent_daemon does not verify firmware signatures and runs as root, so a malicious image delivered through the OTA channel is forwarded to the CGW via DoIP without verification; however, the attacker must first compromise the OEM cloud backend or MITM the server-only TLS session (no mTLS), which the item does not confirm."
+            },
+            "assumptions": [
+              "The attacker can compromise the OEM cloud backend or MITM the server-only TLS session to deliver a malicious OTA image; the item does not confirm either."
+            ]
+          },
+          {
+            "node_id": "L2-WIFI",
+            "parent_node_id": "G2-OR",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Compromise the TCU via the cabin Wi-Fi access point (WPA2 pre-shared key) and SSH root login (workshop SSH key), then send DoIP flash requests to the CGW over the in-vehicle Ethernet.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": {
+              "element_id": "CONN-02",
+              "pointer": "/connections/1/ssh_maintenance"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The cabin Wi-Fi AP exposes SSH on TCP 22 with root login enabled, giving full TCU control and direct access to the in-vehicle Ethernet; however, access requires the WPA2 pre-shared key and an authorized workshop SSH key, which the item does not confirm the attacker possesses."
+            },
+            "assumptions": [
+              "The attacker obtains the cabin Wi-Fi WPA2 pre-shared key and an authorized workshop SSH key; the item does not confirm availability of either."
+            ]
+          },
+          {
+            "node_id": "L3-UART",
+            "parent_node_id": "G2-OR",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Access the TCU's physical UART maintenance console at the vehicle diagnostic connector (no login credential required) and send DoIP flash requests to the CGW over the in-vehicle Ethernet.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": {
+              "element_id": "CONN-06",
+              "pointer": "/connections/5/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The physical UART maintenance console requires no login credential, so console access yields direct TCU control and access to the in-vehicle Ethernet; however, it requires physical access to the vehicle diagnostic connector, which the item does not confirm."
+            },
+            "assumptions": [
+              "The attacker has physical access to the vehicle diagnostic connector; the item does not confirm this."
+            ]
+          },
+          {
+            "node_id": "L4-FWD",
+            "parent_node_id": "G1-AND",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The CGW's doip_uds_router forwards the attacker's UDS flash programming request from the in-vehicle Ethernet (CONN-03) to the Chassis & Safety CAN-FD bus (CONN-04) without UDS 0x27 security access or client authorization.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/0"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The item confirms the CGW's doip_uds_router does not require UDS 0x27 security access for routing (uds_0x27_security_access_required_for_routing=false) and the CONN-03 to CONN-04 forwarding rule does not require client authorization (client_authorization_required_for_forwarding=false), so diagnostic requests on the in-vehicle Ethernet are forwarded toward the EBCM."
+            },
+            "assumptions": [
+              "Scenario assumption: diagnostic and flash-programming access to the EBCM can be reached over the Chassis & Safety CAN-FD bus via the CGW's DoIP-to-CAN routing, which does not require UDS security access or client authorization for forwarding; the item confirms the CGW routing configuration but not end-to-end reachability of the EBCM's flash services."
+            ]
+          },
+          {
+            "node_id": "L5-FLASH",
+            "parent_node_id": "G1-AND",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Issue UDS flash programming services (request download, transfer data, exit transfer program) to the EBCM over the unauthenticated Chassis & Safety CAN-FD bus, writing a corrupted or invalid image to the EBCM's flash without any credential check.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_programming/credential_check_required"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The item confirms the EBCM's UDS flash programming is not locked (uds_flash_programming_locked=false) and firmware programming does not require a credential check (credential_check_required=false), and CONN-04 carries unauthenticated UDS on CAN (ISO 15765-2) with SecOC disabled, so flash write services can be issued directly to the EBCM."
+            },
+            "assumptions": [
+              "The EBCM's UDS flash programming services are among the 'diagnostic requests supported by COMP-EBCM' covered by the CGW forwarding rule; the item confirms the EBCM's flash programming is unlocked but does not enumerate the specific UDS services."
+            ]
+          },
+          {
+            "node_id": "L6-ACT",
+            "parent_node_id": "G1-AND",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 3,
+            "description": "Trigger firmware activation (e.g., ECU reset); the EBCM's activation checks (trusted firmware signature, complete image, target identity match) reject the invalid candidate image or leave the active image corrupted, so the EBCM loses brake_torque_controller function (brick) and AEB actuation is lost or degraded.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_activation"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The EBCM requires a trusted firmware signature, complete image, and target identity match at activation and rejects a failing candidate image, so a clean malicious replacement is limited; however, per the scenario assumption, a corruption/brick outcome that results in loss of function is not precluded, and the net availability impact is uncertain."
+            },
+            "assumptions": [
+              "Scenario assumption: the EBCM's firmware activation checks (trusted signature, complete image, target identity match) may reject an invalid image at activation; this limits a clean 'malicious replacement' but does not preclude a corruption/brick outcome that results in loss of function. The net availability impact is therefore uncertain."
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:1",
@@ -3932,9 +4677,165 @@
         }
       ],
       "asset_name": "Chassis & Safety CAN-FD Bus (CONN-04)",
-      "tree_status": "pending",
+      "tree_status": "completed",
       "tree_error": null,
-      "attack_tree": null
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "Forged ID 0x120 AEB deceleration request injected on the unauthenticated Chassis & Safety CAN-FD bus (CONN-04) is accepted by the EBCM, which applies the demanded deceleration, causing unintended automatic braking (DS-02).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "A1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All conditions required for the forged AEB request to cause unintended braking: the attacker can transmit on CONN-04, injects a valid forged ID 0x120 frame, the EBCM accepts it without MAC verification, and applies the deceleration.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "B1",
+            "parent_node_id": "A1",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "The attacker gains the ability to transmit frames on the Chassis & Safety CAN-FD bus (CONN-04) via one of several alternative access paths.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1",
+            "parent_node_id": "B1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Physical access: the attacker connects a CAN-FD transceiver to the Chassis & Safety CAN-FD bus (CONN-04) and transmits raw ID 0x120 frames.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/medium"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "Requires physical access to the safety-critical Chassis & Safety CAN-FD bus, an internal bus not normally exposed to an attacker; connecting a transceiver requires opening the vehicle and locating the bus."
+            },
+            "assumptions": [
+              "The attacker has physical access to the Chassis & Safety CAN-FD bus (CONN-04) and can connect a CAN-FD transceiver to it."
+            ]
+          },
+          {
+            "node_id": "L2",
+            "parent_node_id": "B1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Compromised in-vehicle ECU: the attacker compromises an ECU connected to CONN-04 (e.g., COMP-CGW) and uses it as a platform to inject ID 0x120 frames onto the bus.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/source_component"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "Requires compromising an in-vehicle ECU on the bus (e.g., CGW); the CGW's doip_uds_router has no VLAN isolation and no UDS security access for routing, which eases exploitation, but compromising an internal ECU is non-trivial."
+            },
+            "assumptions": [
+              "The attacker can compromise an in-vehicle ECU connected to CONN-04 (e.g., COMP-CGW) and use it to inject frames onto the bus."
+            ]
+          },
+          {
+            "node_id": "L3",
+            "parent_node_id": "B1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Diagnostic access: the attacker uses UDS on CAN (ISO 15765-2) available on CONN-04 to transmit ID 0x120 frames to the EBCM.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "UDS on CAN (ISO 15765-2) is available on CONN-04 and the EBCM's UDS flash programming is unlocked (uds_flash_programming_locked: false, credential_check_required: false), so diagnostic access can be used to transmit frames; requires reaching the diagnostic connector."
+            },
+            "assumptions": [
+              "The attacker has diagnostic access to the EBCM via UDS on CAN (ISO 15765-2) on CONN-04."
+            ]
+          },
+          {
+            "node_id": "L4",
+            "parent_node_id": "A1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The attacker crafts and injects a forged ID 0x120 AEB deceleration request that is correctly formatted and within the EBCM's configured deceleration range, so it is accepted per the aeb_request_acceptance rule.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the attacker can transmit on the bus, crafting a correctly formatted ID 0x120 frame within the configured deceleration range is straightforward since the frame ID and format are known from the architecture."
+            },
+            "assumptions": [
+              "The forged ID 0x120 request is within the EBCM's configured deceleration range so it is accepted per the aeb_request_acceptance rule."
+            ]
+          },
+          {
+            "node_id": "L5",
+            "parent_node_id": "A1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "The EBCM accepts the forged frame as a valid AEB request because the bus is unauthenticated (AUTOSAR SecOC disabled) and the brake_torque_controller does not verify SecOC MACs (secoc_mac_verification: false).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The EBCM's brake_torque_controller does not verify SecOC MACs (secoc_mac_verification: false) and the bus is unauthenticated (AUTOSAR SecOC disabled), so a correctly formatted frame is accepted as valid with no additional effort."
+            },
+            "assumptions": []
+          },
+          {
+            "node_id": "L6",
+            "parent_node_id": "A1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 3,
+            "description": "The EBCM's brake_torque_controller actuates the hydraulic brake valves and applies the demanded deceleration, causing unintended automatic braking (e.g., at highway speed).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Once the forged request is accepted, the brake_torque_controller applies the demanded deceleration by design (actuates hydraulic brake valves based on CAN ID 0x120 messages), so the unintended braking follows automatically."
+            },
+            "assumptions": []
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:2",
@@ -3991,9 +4892,115 @@
         }
       ],
       "asset_name": "Chassis & Safety CAN-FD Bus (CONN-04)",
-      "tree_status": "pending",
+      "tree_status": "completed",
       "tree_error": null,
-      "attack_tree": null
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "A replayed, correctly formatted zero-demand ID 0x120 AEB request frame is accepted by the EBCM and immediately clears the AEB demand, making automatic emergency braking unavailable when needed; the vehicle may then collide at a higher speed (DS-02).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All of the following steps must occur for the replayed zero-demand frame to clear the AEB demand.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker captures ID 0x120 AEB request frames on the Chassis & Safety CAN-FD bus (CONN-04), including a zero-demand frame.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/encrypted"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "If the scenario assumption holds (the attacker can capture ID 0x120 frames on the bus), this step is straightforward: the Chassis & Safety CAN-FD bus is unencrypted (CONN-04 encrypted=false), so sniffing frames is trivial. The main difficulty is capturing a valid zero-demand frame, which requires that such a frame is actually transmitted (e.g., on AEB disengagement) - a timing dependency."
+            },
+            "assumptions": [
+              "The attacker can capture ID 0x120 frames on the bus (scenario assumption)."
+            ]
+          },
+          {
+            "node_id": "L2",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker replays the captured zero-demand ID 0x120 frame onto the Chassis & Safety CAN-FD bus (CONN-04).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the scenario assumption holds (the attacker can replay ID 0x120 frames on the bus), this step is trivial: the bus is unauthenticated (CONN-04 authenticated=None, AUTOSAR SecOC disabled), so injecting a captured frame is not blocked by any MAC or authentication check. The replayed frame is byte-identical to a legitimate frame."
+            },
+            "assumptions": [
+              "The attacker can replay ID 0x120 frames on the bus (scenario assumption)."
+            ]
+          },
+          {
+            "node_id": "L3",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "The EBCM accepts the replayed zero-demand frame because it performs no authentication on AEB requests (SecOC disabled).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The EBCM performs no authentication on AEB requests (COMP-EBCM secoc_mac_verification=false; CONN-04 authenticated=None). Per the aeb_request_acceptance rule, the EBCM accepts any correctly formatted request within the configured deceleration range. A replayed frame is correctly formatted, so it is accepted."
+            },
+            "assumptions": [
+              "The replayed zero-demand frame is correctly formatted and within the configured deceleration range, so it is accepted by the EBCM per the aeb_request_acceptance rule (scenario assumption)."
+            ]
+          },
+          {
+            "node_id": "L4",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 3,
+            "description": "The accepted zero-demand frame immediately clears the AEB demand, making automatic emergency braking unavailable when needed.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Per the aeb_request_acceptance rule, 'An accepted zero clears AEB demand immediately.' This is deterministic system behavior: once the zero-demand frame is accepted, the AEB demand is cleared with no further conditions."
+            },
+            "assumptions": []
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:5:scenario:1",
@@ -4054,9 +5061,150 @@
         }
       ],
       "asset_name": "ADAS deceleration request input (CONN-05)",
-      "tree_status": "pending",
+      "tree_status": "completed",
       "tree_error": null,
-      "attack_tree": null
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:5:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "The AEB deceleration request is tampered with in transit on the ADAS deceleration request input (CONN-05) between the ADAS controller (COMP-ADAS) and the central gateway (COMP-CGW). The gateway forwards the modified request onto the chassis & safety CAN-FD bus (CONN-04) and the EBCM applies a brake demand that no longer reflects the ADAS controller's decision, so the vehicle brakes at the wrong intensity — unintended automatic braking or an absent/insufficient AEB demand (DS-02).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4"
+            },
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "The EBCM applies a brake demand that no longer reflects the ADAS controller's decision: the tampered request is relayed from CONN-05 to the chassis & safety CAN-FD bus (CONN-04) and accepted/applied by the EBCM. All three sub-steps (tampering, gateway forwarding, EBCM acceptance) are required.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-1",
+            "parent_node_id": "G-AND-1",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "The AEB deceleration request is tampered with in transit on CONN-05 between COMP-ADAS and COMP-CGW: the requested deceleration value is altered, a spurious request is introduced, or a legitimate request is suppressed or zeroed. Any one of these methods suffices.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-ALTER",
+            "parent_node_id": "G-OR-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Alter the requested deceleration value in transit on CONN-05 so the CGW receives a deceleration value different from the one the ADAS controller sent.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Assuming the attacker can access CONN-05, altering the deceleration value in transit is a straightforward modification of the message field. The EBCM applies the altered value as long as it remains within the configured deceleration range and is correctly formatted; out-of-range or malformed requests are rejected rather than applied."
+            },
+            "assumptions": [
+              "The item does not confirm how the attacker reaches CONN-05: INT-ADAS-REQUEST has exposure 'internal_bus' and states no integrity protection, so the scenario assumes the request can be modified between COMP-ADAS and COMP-CGW."
+            ]
+          },
+          {
+            "node_id": "L-INJECT",
+            "parent_node_id": "G-OR-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Inject a spurious AEB deceleration request onto CONN-05 so the CGW receives and forwards a request the ADAS controller never sent.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "Assuming the attacker can access CONN-05, injecting a spurious AEB deceleration request requires crafting a correctly formatted request (CAN ID 0x120) with a value within the configured deceleration range so the EBCM accepts it. This is harder than a simple value alteration because the attacker must construct a valid message, though the message format and the EBCM's acceptance criteria are observable on the bus."
+            },
+            "assumptions": [
+              "The item does not confirm how the attacker reaches CONN-05: INT-ADAS-REQUEST has exposure 'internal_bus' and states no integrity protection, so the scenario assumes the request can be modified between COMP-ADAS and COMP-CGW."
+            ]
+          },
+          {
+            "node_id": "L-SUPPRESS",
+            "parent_node_id": "G-OR-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Suppress (drop) or zero a legitimate AEB deceleration request in transit on CONN-05 so the intended AEB demand is not applied.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Assuming the attacker can access CONN-05, dropping a legitimate AEB deceleration request or zeroing its value is straightforward. An accepted zero clears the AEB demand immediately; a dropped request leaves the EBCM holding the last accepted demand until the configured timeout, after which the AEB demand is cleared. Either way, automatic emergency braking becomes unavailable when needed."
+            },
+            "assumptions": [
+              "The item does not confirm how the attacker reaches CONN-05: INT-ADAS-REQUEST has exposure 'internal_bus' and states no integrity protection, so the scenario assumes the request can be modified between COMP-ADAS and COMP-CGW."
+            ]
+          },
+          {
+            "node_id": "L-FORWARD",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The CGW forwards the tampered AEB deceleration request from CONN-05 to the chassis & safety CAN-FD bus (CONN-04) per its forwarding rule, without integrity verification or client authorization.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The CGW has an explicit forwarding rule from CONN-05 to CONN-04 scoped to 'AEB deceleration request' with no integrity verification or client authorization, so any request received on CONN-05 (including a tampered or zeroed one) is relayed onto the chassis & safety CAN-FD bus by design."
+            },
+            "assumptions": [
+              "For a purely suppressed (dropped) request, the CGW has nothing to forward; the resulting absent AEB demand then arises from the EBCM's hold-until-timeout and clear-on-timeout behavior rather than from forwarding."
+            ]
+          },
+          {
+            "node_id": "L-EBCM",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "The EBCM accepts the tampered request (CAN ID 0x120) and applies the corresponding brake demand, or clears the AEB demand immediately on an accepted zero (or on request timeout for a suppressed request).",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The EBCM's brake_torque_controller accepts any correctly formatted request within the configured deceleration range and applies its demand, with SecOC MAC verification disabled (secoc_mac_verification: false); an accepted zero clears the AEB demand immediately. A tampered in-range request is therefore applied without any integrity check."
+            },
+            "assumptions": []
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,18 +1,28 @@
 {
   "run": "run-09",
   "mode": "stage3",
-  "state": "failed",
+  "state": "completed",
   "started_at": "2026-12-07T00:05:16Z",
   "git": {
-    "commit": "2eaa068e6e83dc49cfd0b84d8ae0dd16e19acb64",
+    "commit": "0f23c5e33781a5f143c7801b55c54fd278e0748b",
     "uncommitted_changes": false
   },
-  "step": "stage3",
-  "error": "RuntimeError: Stage 3 ended in FAILED. See /data/users/karhu/tara-demo/run-2026-12-07_01-05-17-sLH8e7WV/slurm-317712.log. Resume from /home/robin/Documents/workspace/Tara/generation/evaluation/runs/ota-adas/stage3/run-09/attack-paths.partial.db.",
-  "finished_at": "2026-12-07T05:37:49Z",
+  "resumed": [
+    {
+      "error": "RuntimeError: Stage 3 ended in FAILED. See /data/users/karhu/tara-demo/run-2026-12-07_01-05-17-sLH8e7WV/slurm-317712.log. Resume from /home/robin/Documents/workspace/Tara/generation/evaluation/runs/ota-adas/stage3/run-09/attack-paths.partial.db.",
+      "finished_at": "2026-12-07T05:37:49Z",
+      "trees": {
+        "threat_scenarios": 22,
+        "completed": 21,
+        "failed": 1
+      }
+    }
+  ],
+  "resumed_at": "2026-12-09T09:36:19Z",
+  "finished_at": "2026-12-09T10:32:05Z",
   "trees": {
     "threat_scenarios": 22,
-    "completed": 21,
-    "failed": 1
+    "completed": 22,
+    "failed": 0
   }
 }

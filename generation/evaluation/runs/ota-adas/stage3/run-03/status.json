@@ -1,7 +1,7 @@
 {
   "run": "run-03",
   "mode": "stage3",
-  "state": "running",
+  "state": "completed",
   "started_at": "2026-12-06T10:51:53Z",
   "git": {
     "commit": "2eaa068e6e83dc49cfd0b84d8ae0dd16e19acb64",
@@ -18,6 +18,13 @@
       }
     }
   ],
-  "step": "stage3",
-  "resumed_at": "2026-12-07T11:17:51Z"
+  "resumed_at": "2026-12-07T11:17:51Z",
+  "finished_at": "2026-12-07T13:58:26Z",
+  "trees": {
+    "threat_scenarios": 22,
+    "completed": 22,
+    "failed": 0
+  },
+  "slurm_job": "318111",
+  "note": "Downloaded after the job finished; the local script had stopped."
 }

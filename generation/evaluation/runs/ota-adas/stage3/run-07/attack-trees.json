@@ -2899,9 +2899,136 @@
       ],
       "damage_links": [],
       "asset_name": "Cellular OTA & Telemetry Link (CONN-01)",
-      "tree_status": "failed",
-      "tree_error": "ModelAnswerError: Expected a ReviewTree response.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "An external actor obtains the contents of the OTA firmware image while it is in transit on the external cellular link CONN-01 from the OEM backend to the TCU; the confidentiality of the in-transit firmware image is lost.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/purpose"
+            },
+            "feasibility": null,
+            "assumptions": [
+              "The architecture declares CONN-01 encrypted (HTTPS / TLS 1.2), so interception is not directly evidenced; the scenario assumes the confidentiality protection is bypassed.",
+              "No supplied damage scenario covers disclosure of the OTA firmware image, so no damage link is asserted; ASSET-01's declared properties are Integrity and Authenticity only."
+            ]
+          },
+          {
+            "node_id": "G1-AND-INTERCEPT",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All required: the attacker holds a position to observe the cellular traffic, bypasses the TLS 1.2 confidentiality protection on CONN-01, and captures the OTA image data during the TCU's download session.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1-POSITION",
+            "parent_node_id": "G1-AND-INTERCEPT",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Gain a network position to observe traffic on the external 4G/5G cellular path between the TCU and the OEM backend (e.g., carrier/ISP-level tap or rogue base station).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": {
+              "element_id": "INT-CELLULAR-WAN",
+              "pointer": "/interfaces/0/exposure"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The link is an external WAN (4G LTE / 5G cellular), so a network-level observation position is plausible, but it requires access to carrier/ISP infrastructure or a rogue base station outside the vehicle; the architecture only confirms external exposure, not a specific interception point."
+            },
+            "assumptions": [
+              "The attacker can obtain a network observation position on the 4G/5G path; the architecture confirms only that INT-CELLULAR-WAN has external_wan exposure and does not confirm any specific interception position."
+            ]
+          },
+          {
+            "node_id": "G2-OR-BYPASS",
+            "parent_node_id": "G1-AND-INTERCEPT",
+            "node_type": "OR_GATE",
+            "sequence_order": 1,
+            "description": "Alternative means of bypassing the TLS 1.2 confidentiality protection on CONN-01 so the OTA download traffic can be read.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L2-TLS-VULN",
+            "parent_node_id": "G2-OR-BYPASS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Exploit a vulnerability in the TLS 1.2 protocol or in the TCU's openssl 3.0.4 implementation (which provides TLS for the OTA agent connection on TCP 443) to recover session keys and decrypt the OTA download traffic.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/0"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "TLS 1.2 with openssl 3.0.4 is a current, well-vetted implementation; bypassing it requires a specific unpatched vulnerability or protocol weakness, and the architecture confirms no such vulnerability exists."
+            },
+            "assumptions": [
+              "A suitable, exploitable vulnerability in TLS 1.2 or openssl 3.0.4 exists; the architecture does not confirm any specific vulnerability.",
+              "The scenario assumes the declared TLS confidentiality protection is bypassed; the item only declares the link encrypted (TLS 1.2)."
+            ]
+          },
+          {
+            "node_id": "L3-MITM-CA",
+            "parent_node_id": "G2-OR-BYPASS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Mitigate the TCU's HTTPS session by presenting a server certificate signed by a CA trusted by the TCU; CONN-01 uses server-only TLS with no mTLS client certificate authentication, so the TCU does not authenticate the attacker's position.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/authenticated"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "Although the absence of mTLS removes client-side authentication, the attacker still needs a certificate signed by a CA in the TCU's trust store (or a trust-store compromise); the architecture does not confirm the trust store configuration or the absence of certificate pinning."
+            },
+            "assumptions": [
+              "The TCU's TLS trust store accepts a server certificate the attacker can obtain (no certificate pinning to the OEM CA); the architecture does not confirm the trust store configuration."
+            ]
+          },
+          {
+            "node_id": "L4-CAPTURE",
+            "parent_node_id": "G1-AND-INTERCEPT",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Capture the OTA image data during the TCU's HTTPS download session; the firmware image traverses CONN-01 as part of the OTA update (FUNC-01).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": {
+              "element_id": "ASSET-01",
+              "pointer": "/assets/0/associated_connections/0"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "The OTA firmware image demonstrably traverses CONN-01 during updates (CONN-01 purpose: TCU downloads OTA images; ASSET-01 associated with CONN-01), so once the traffic is observable and decryptable, capturing the image data is straightforward."
+            },
+            "assumptions": [
+              "An OTA update occurs while the attacker's interception position and decryption capability are active; the image traverses CONN-01 only during the download session."
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1:scenario:1",

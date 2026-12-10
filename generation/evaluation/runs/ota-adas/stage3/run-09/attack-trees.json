@@ -3898,9 +3898,215 @@
         }
       ],
       "asset_name": "Central Gateway ECU (COMP-CGW)",
-      "tree_status": "failed",
-      "tree_error": "ValueError: L3-EXTRACT-CRED: '/components/2/hosted_software/2/security_configuration': The pointer does not lead to an existing value.",
-      "attack_tree": null
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 0,
+            "description": "Attacker-controlled AEB forwarding function of the Central Gateway ECU (COMP-CGW) drops valid AEB deceleration requests from the ADAS controller on CONN-05 so they never reach the EBCM on CONN-04; automatic emergency braking is unavailable when needed (DS-01, DS-02).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "All required: the attacker controls the CGW's AEB forwarding logic, AEB is active with deceleration requests in transit on CONN-05, and the compromised logic drops the requests before relaying them to CONN-04.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-2",
+            "parent_node_id": "G-AND-1",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Alternative paths by which the attacker achieves control of the CGW's AEB forwarding logic (CONN-05 to CONN-04 relay).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-3",
+            "parent_node_id": "G-OR-2",
+            "node_type": "AND_GATE",
+            "sequence_order": 0,
+            "description": "Malicious CGW firmware via the OTA update path (FUNC-01): attacker gains root on the TCU and then delivers a malicious CGW image over DoIP on CONN-03.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-4",
+            "parent_node_id": "G-AND-3",
+            "node_type": "OR_GATE",
+            "sequence_order": 0,
+            "description": "Alternative ways for the attacker to gain root on the TCU (COMP-TCU).",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-TCU-WIFI",
+            "parent_node_id": "G-OR-4",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 0,
+            "description": "Attacker joins the cabin Wi-Fi access point (CONN-02) and logs in to the TCU over SSH as root; root login is enabled on TCP port 22 and requires only the workshop SSH key authorized on the TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": {
+              "element_id": "CONN-02",
+              "pointer": "/connections/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the attacker holds the WPA2 pre-shared key and the authorized workshop SSH key (assumed), SSH root login is explicitly enabled on the TCU's Wi-Fi interface, so gaining root is a straightforward network login."
+            },
+            "assumptions": [
+              "Attacker knows the cabin Wi-Fi WPA2 pre-shared key",
+              "Attacker holds the workshop SSH key authorized for root login on the TCU"
+            ]
+          },
+          {
+            "node_id": "L-TCU-OBD2",
+            "parent_node_id": "G-OR-4",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Attacker connects to the physical TCU maintenance console (CONN-06) at the vehicle diagnostic connector; the manufacturer-specific UART serial console requires no login credential.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": {
+              "element_id": "CONN-06",
+              "pointer": "/connections/5"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the attacker has physical access to the diagnostic connector (assumed), the serial console requires no login credential, giving direct console access to the TCU with no further exploitation."
+            },
+            "assumptions": [
+              "Attacker has physical access to the vehicle diagnostic connector (OBD2)"
+            ]
+          },
+          {
+            "node_id": "L-OTA-FW",
+            "parent_node_id": "G-AND-3",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "Using root on the TCU, the attacker abuses ota_agent_daemon (runs as root, verify_firmware_signature: false, hardcoded UDS seed/key 0xDEADBEEF) to deliver a malicious CGW firmware image over plaintext, unauthenticated DoIP on CONN-03 (FUNC-01); the CGW must accept and activate the image.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "Low",
+              "rationale": "Even with TCU root, delivery over CONN-03 is easy (plaintext DoIP, no authentication, TCU-side signature verification disabled), but CGW firmware activation requires a complete image, target identity match, and a trusted firmware signature and rejects activation on check failure; the attacker must forge a trusted signature or compromise the OEM cloud signing infrastructure, which is a high bar."
+            },
+            "assumptions": [
+              "Attacker can produce a CGW image carrying a trusted firmware signature (signature forgery or OEM cloud signing compromise), since COMP-CGW requires trusted_firmware_signature_required and rejects activation on check failure"
+            ]
+          },
+          {
+            "node_id": "L-UDS",
+            "parent_node_id": "G-OR-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "From a position on CONN-03, the attacker sends UDS/DoIP requests to the CGW's doip_uds_router, which routes diagnostics to the CAN-FD bus without UDS 0x27 security access, without VLAN isolation, and without client authorization, to manipulate the AEB forwarding behavior.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/hosted_software/0/security_configuration"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The DoIP/UDS router enforces no 0x27 security access, no VLAN isolation, and no client authorization for forwarding, and CONN-03 is plaintext and unauthenticated, so if the attacker has a position on CONN-03 and a UDS service exists that can alter AEB forwarding (assumed, not confirmed by the item), exploitation is straightforward; the unconfirmed service capability keeps this at Medium."
+            },
+            "assumptions": [
+              "Attacker has a position on CONN-03 (e.g., via a compromised TCU) to send DoIP/UDS to the CGW",
+              "A UDS service exists on the CGW that can alter the AEB forwarding behavior; the item does not confirm such a service"
+            ]
+          },
+          {
+            "node_id": "L-DIRECT",
+            "parent_node_id": "G-OR-2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "Attacker achieves control of the CGW's AEB forwarding logic by an unspecified method, as assumed by the scenario (the specific intrusion method is out of scope for this functional-level scenario).",
+            "component_id": "COMP-CGW",
+            "entry_point": null,
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "The scenario assumes control is already achieved without specifying the method; the item confirms no direct external interface to the CGW (only CONN-03 from the TCU, CONN-04 to the EBCM, and CONN-05 from the ADAS controller), so the true difficulty of the unspecified method is unknown and is rated Medium under the assumption."
+            },
+            "assumptions": [
+              "Scenario assumption: the attacker has achieved control of the CGW's AEB forwarding logic; the specific intrusion method is out of scope and not confirmed by the item"
+            ]
+          },
+          {
+            "node_id": "L-DROP",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 1,
+            "description": "The compromised CGW AEB forwarding logic drops the valid AEB deceleration requests received from COMP-ADAS on CONN-05 (INT-ADAS-REQUEST) so they are never relayed once over CONN-04 to COMP-EBCM.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "If the attacker controls the AEB forwarding logic, dropping is trivial: the forwarding rule relays each CONN-05 request once to CONN-04, and the compromised logic simply does not relay; CONN-04 is unauthenticated with SecOC disabled, so the missing frames are not detected."
+            },
+            "assumptions": [
+              "Attacker control of the AEB forwarding logic (per the scenario assumption) permits selective suppression of the relayed AEB requests"
+            ]
+          },
+          {
+            "node_id": "L-AEB-ACTIVE",
+            "parent_node_id": "G-AND-1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 2,
+            "description": "AEB is active: COMP-ADAS periodically sends the requested deceleration to COMP-CGW over CONN-05 while AEB is active, so valid deceleration requests are in transit to be dropped.",
+            "component_id": "COMP-ADAS",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            },
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Normal operation requires no attacker effort: per FUNC-03, while AEB is active the ADAS controller periodically sends the requested deceleration to the CGW over CONN-05, so requests are in transit whenever emergency braking is needed."
+            },
+            "assumptions": [
+              "The AEB function is active at the time of the attack (a runtime condition, not an architectural fact confirmed by the item)"
+            ]
+          }
+        ]
+      }
     },
     {
       "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3:scenario:1",
