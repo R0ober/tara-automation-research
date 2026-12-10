@@ -119,3 +119,38 @@ git commit -m "eval: add <experiment> runs"
 ```
 
 Each run is about 0.5 MB.
+
+## Metrics
+
+`metrics.py` measures the two metrics that need no judge. Each check writes
+one CSV to `generation/evaluation/results/`, covering every experiment (folder
+of `run-NN`) under `--runs-root`:
+
+```bash
+python3 -m generation.evaluation.metrics consistency   # results/consistency.csv
+python3 -m generation.evaluation.metrics hallucination # results/hallucination.csv
+python3 -m generation.evaluation.metrics all --runs-root generation/evaluation/runs/bbw
+```
+
+Only completed trees count. Each tree is expanded into its attack paths: an
+OR_GATE gives alternatives, an AND_GATE joins its children in `sequence_order`.
+A path is its ordered list of leaf `(component_id, entry_point)` steps.
+
+- **consistency.csv**: one row per threat per pair of runs.
+  - `path_jaccard` compares whole paths.
+  - `step_jaccard` compares the set of steps only.
+- **hallucination.csv**: one row per tree.
+  - `invalid_transitions` counts consecutive steps between two components
+    that share no interface or connection in the item definition.
+  - `invalid_transitions_strict` also counts a move where the second step's
+    entry point isn't an interface the two components share.
+  - `unknown_components` and `undeclared_entry_points` stay at 0, because
+    Stage 3 already rejects those.
+
+`metrics.ipynb` recomputes both CSVs and plots them with seaborn. It needs
+pandas, seaborn and Jupyter:
+
+```bash
+pip install -e "./generation[analysis]"    # or, without touching a venv:
+(cd generation/evaluation && uv run --no-project --with jupyter --with pandas --with seaborn jupyter lab metrics.ipynb)
+```

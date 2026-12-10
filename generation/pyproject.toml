@@ -26,6 +26,8 @@ dev = [
 ]
 # Rebuilding the ISO index from the PDF: pip install -e "./generation[seed]"
 seed = ["pymupdf>=1.24"]
+# Plotting the evaluation metrics (evaluation/metrics.ipynb): pip install -e "./generation[analysis]"
+analysis = ["pandas>=2", "seaborn>=0.13", "jupyter"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
