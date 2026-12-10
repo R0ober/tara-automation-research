@@ -1,0 +1,242 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2",
+      "description": "A corrupted or malicious CGW firmware image is installed and activated through the OTA update function, corrupting the gateway's routing and forwarding logic. As a result, the CGW fails to relay ADAS automatic-emergency-braking deceleration requests from the ADAS controller to the brake ECU over the safety CAN bus, leaving automatic emergency braking unavailable when needed.",
+      "assumptions": [
+        "COMP-CGW forwarding_rules/1 (CONN-05 to CONN-04) is the only path by which AEB deceleration requests reach the EBCM; there is no alternate route around the gateway.",
+        "The integrity loss occurs despite the CGW's trusted_firmware_signature_required activation check (e.g., a validly signed but malicious image, or a bypass of the check). The TCU's ota_agent_daemon does not verify the firmware signature (verify_firmware_signature: false) and CONN-03 is unauthenticated plaintext DoIP, so the image can be altered before it reaches the CGW.",
+        "DS-03 (timestamped GPS/telemetry disclosure) is NOT linked to this asset or claim: the CGW firmware does not handle GPS or telemetry logs (those belong to the TCU, ASSET-03, and CONN-01), so loss of CGW firmware integrity does not cause that privacy damage."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "CONN-03",
+          "pointer": "/connections/2/authenticated"
+        },
+        {
+          "element_id": "CONN-05",
+          "pointer": "/connections/4/target_component"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/source_component"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:2",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "The CGW is the sole gateway that relays AEB deceleration requests from the ADAS controller (CONN-05) to the EBCM (CONN-04), per COMP-CGW forwarding_rules/1. If the corrupted firmware's forwarding logic fails to relay these requests, the EBCM never receives them and cannot actuate braking. This is the 'loss of gateway function' that DS-01 describes as preventing emergency braking when needed.",
+          "description": null
+        }
+      ],
+      "asset_name": "CGW firmware",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "A corrupted or malicious CGW firmware image is installed and activated through FUNC-01 OTA, corrupting CGW routing/forwarding logic so AEB requests are not relayed from CONN-05 to CONN-04.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The threat scenario assumes the CGW is the only relay path for AEB requests to the EBCM.",
+              "The threat scenario assumes the CGW trusted firmware signature check is either satisfied by a validly signed malicious image or bypassed."
+            ]
+          },
+          {
+            "node_id": "G1",
+            "parent_node_id": null,
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "All required conditions: attacker influences the CGW image, CGW accepts programming, activation checks pass, and corrupted firmware disables AEB forwarding.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G2",
+            "parent_node_id": null,
+            "node_type": "OR_GATE",
+            "sequence_order": 3,
+            "description": "Alternative ways to alter or replace the CGW firmware image before CGW activation; ota_agent_daemon has verify_firmware_signature false and CONN-03 is unauthenticated plaintext DoIP.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 4,
+            "description": "Use a compromised OEM cloud/nginx backend to serve a malicious CGW image over CONN-01.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The OEM cloud/nginx backend is compromised or the attacker has cloud credentials; the item does not confirm a specific cloud vulnerability."
+            ]
+          },
+          {
+            "node_id": "L2",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Gain TCU root via cabin Wi-Fi SSH and modify the CGW image before it is forwarded over CONN-03.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker obtains the WPA2 pre-shared key and an authorized workshop SSH key for TCU root login."
+            ]
+          },
+          {
+            "node_id": "L3",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "Gain TCU access via the physical OBD2 UART console and modify the CGW image or OTA agent.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker has physical access to the vehicle diagnostic connector."
+            ]
+          },
+          {
+            "node_id": "L4",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 7,
+            "description": "MITM CONN-03 to alter the CGW image in plaintext DoIP traffic.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker can access or tap the in-vehicle automotive Ethernet segment carrying CONN-03."
+            ]
+          },
+          {
+            "node_id": "L5",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Authorize CGW firmware programming by presenting the fixed programming credential.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker either uses the legitimate TCU OTA flow or obtains the fixed credential, e.g. the hardcoded UDS seed key 0xDEADBEEF in ota_agent_daemon."
+            ]
+          },
+          {
+            "node_id": "G3",
+            "parent_node_id": null,
+            "node_type": "OR_GATE",
+            "sequence_order": 9,
+            "description": "Alternative ways for the malicious or corrupted CGW image to pass COMP-CGW firmware_activation checks.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The candidate image is complete and matches the CGW target identity, satisfying COMP-CGW firmware_activation complete_image_required and target_identity_match_required.",
+              "The scenario assumes integrity loss occurs despite trusted_firmware_signature_required, either via a validly signed malicious image or a bypass."
+            ]
+          },
+          {
+            "node_id": "L6",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 10,
+            "description": "Present a malicious CGW image with a valid OEM firmware signature.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker obtains the OEM firmware signing key or an OEM insider signs the malicious image."
+            ]
+          },
+          {
+            "node_id": "L7",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 11,
+            "description": "Bypass CGW trusted firmware signature verification.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "CGW signature verification has an exploitable implementation flaw or can otherwise be bypassed."
+            ]
+          },
+          {
+            "node_id": "L8",
+            "parent_node_id": null,
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 12,
+            "description": "Corrupted CGW firmware fails to relay AEB deceleration requests from CONN-05 to CONN-04.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ADAS-REQUEST",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The installed image specifically corrupts or disables the CONN-05-to-CONN-04 AEB forwarding logic.",
+              "COMP-CGW forwarding_rules/1 is the only path by which AEB requests reach COMP-EBCM; there is no alternate route around the gateway."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

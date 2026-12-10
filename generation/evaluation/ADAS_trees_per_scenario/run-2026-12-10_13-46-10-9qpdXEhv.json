@@ -1,0 +1,243 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4",
+      "description": "The fixed UDS seed/key programming credential is hardcoded in the TCU OTA agent daemon, so its confidentiality depends on the TCU software not being exposed. A threat event in which this credential is disclosed (e.g., via compromise of the TCU or extraction from its software image) breaks that confidentiality. Because the CGW firmware-programming authorization rule requires only verification of this fixed credential, an attacker who obtains it can authorize firmware programming of the CGW. A malicious or defective CGW image that is activated can disable or corrupt gateway function, including forwarding of AEB deceleration requests from the ADAS controller to the brake bus, which can prevent emergency braking when needed and render the vehicle unusable.",
+      "assumptions": [
+        "The CGW firmware activation requires a trusted firmware signature (trusted_firmware_signature_required: true) and rejects activation on check failure. Therefore, for a malicious image to actually run, the attacker must also supply a trustedly signed image or bypass the signature check. This is a key uncertainty that limits the directness of the damage link.",
+        "The fixed credential is the sole authorization for CGW firmware programming, per the authorization rule and credential_check_required: true.",
+        "The EBCM enforces no credential check (credential_check_required: false, uds_flash_programming_locked: false) and the CGW forwards EBCM diagnostic requests without client authorization, so the credential effectively also enables EBCM programming."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/credential_check_required"
+        },
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/0"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:4",
+          "function_id": "FUNC-01",
+          "security_property": "confidentiality",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "Unauthorized CGW firmware programming can cause loss of gateway function. The CGW forwards AEB deceleration requests (CONN-05 to CONN-04) and routes diagnostics, so a compromised or corrupted gateway can prevent emergency braking when needed, leading to a collision with serious injury or death, and can also prevent vehicle use. The architecture further indicates the credential effectively also enables EBCM programming, because the EBCM enforces no credential check and the CGW forwards EBCM diagnostic requests without client authorization, extending the potential loss of function to the brake ECU.",
+          "description": null
+        }
+      ],
+      "asset_name": "TCU UDS seed/key programming credential",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "Disclosure of the hardcoded TCU UDS seed/key enables unauthorized CGW or EBCM firmware compromise, causing loss of gateway or brake function and AEB availability.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G_MAIN",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "All required: disclose the fixed UDS seed/key and compromise CGW or EBCM firmware.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G_CRED",
+            "parent_node_id": "G_MAIN",
+            "node_type": "OR_GATE",
+            "sequence_order": 3,
+            "description": "Disclose the fixed UDS seed/key from the TCU OTA agent daemon.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L_WIFI_SSH",
+            "parent_node_id": "G_CRED",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 4,
+            "description": "Access TCU root over cabin Wi-Fi SSH and read the hardcoded credential from ota_agent_daemon.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Item confirms SSH root login is enabled on INT-WIFI-AP and requires an authorized workshop SSH key; if the attacker has the WPA2 PSK and key, root access and credential extraction are straightforward."
+            },
+            "assumptions": [
+              "Attacker has the WPA2 pre-shared key, an authorized workshop SSH key, and is within cabin Wi-Fi range."
+            ]
+          },
+          {
+            "node_id": "L_OBD2_SERIAL",
+            "parent_node_id": "G_CRED",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Access the TCU serial console via the physical OBD2 debug connector and read the hardcoded credential.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Item confirms the serial console requires no login credential; with physical access to the diagnostic connector, console access and credential extraction are straightforward."
+            },
+            "assumptions": [
+              "Attacker has physical access to the TCU diagnostic connector."
+            ]
+          },
+          {
+            "node_id": "G_TARGET",
+            "parent_node_id": "G_MAIN",
+            "node_type": "OR_GATE",
+            "sequence_order": 6,
+            "description": "Compromise CGW or EBCM firmware using the disclosed credential and a trustedly activatable image.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G_CGW",
+            "parent_node_id": "G_TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 7,
+            "description": "Unauthorized CGW firmware compromise: prepare an activatable image and program/activate the CGW.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L_CGW_IMAGE",
+            "parent_node_id": "G_CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Prepare a malicious or defective CGW image that satisfies CGW activation checks.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "Item confirms CGW activation requires a complete image, target identity match, and trusted firmware signature; if the attacker can obtain a trusted signature or bypass the check, image preparation is moderate."
+            },
+            "assumptions": [
+              "Attacker can obtain a trusted CGW firmware signature or bypass trusted_firmware_signature_required, and can satisfy complete_image_required and target_identity_match_required."
+            ]
+          },
+          {
+            "node_id": "L_CGW_PROGRAM",
+            "parent_node_id": "G_CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 9,
+            "description": "Program and activate the CGW over DoIP using the disclosed fixed UDS seed/key credential.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Item confirms CGW firmware programming accepts the fixed TCU-held credential and CONN-03 is unauthenticated plaintext DoIP; with credential, image, and reachability, programming is direct."
+            },
+            "assumptions": [
+              "Attacker can reach COMP-CGW over CONN-03, for example via a compromised TCU, and has the disclosed credential and prepared image."
+            ]
+          },
+          {
+            "node_id": "G_EBCM",
+            "parent_node_id": "G_TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 10,
+            "description": "Unauthorized EBCM firmware compromise: prepare an activatable image and program/activate the EBCM via CGW forwarding.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Scenario assumption: the disclosed credential effectively enables EBCM programming, although the item shows EBCM credential_check_required is false."
+            ]
+          },
+          {
+            "node_id": "L_EBCM_IMAGE",
+            "parent_node_id": "G_EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 11,
+            "description": "Prepare a malicious or defective EBCM image that satisfies EBCM activation checks.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "Medium",
+              "rationale": "Item confirms EBCM activation requires a complete image, target identity match, and trusted firmware signature; if the attacker can obtain a trusted signature or bypass the check, image preparation is moderate."
+            },
+            "assumptions": [
+              "Attacker can obtain a trusted EBCM firmware signature or bypass trusted_firmware_signature_required, and can satisfy complete_image_required and target_identity_match_required."
+            ]
+          },
+          {
+            "node_id": "L_EBCM_PROGRAM",
+            "parent_node_id": "G_EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 12,
+            "description": "Program and activate the EBCM by sending UDS flash requests through CGW forwarding to the safety CAN-FD bus.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": {
+              "feasibility_rating": "High",
+              "rationale": "Item confirms EBCM firmware programming has no credential check, uds_flash_programming_locked is false, and CGW forwards EBCM diagnostic requests without client authorization; with CONN-03 reachability, this is direct if the scenario assumption holds."
+            },
+            "assumptions": [
+              "Attacker can reach CONN-03 and CGW forwards EBCM diagnostic/flash requests without client authorization; scenario assumption that the disclosed credential effectively enables EBCM programming although the item shows EBCM credential_check_required false."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

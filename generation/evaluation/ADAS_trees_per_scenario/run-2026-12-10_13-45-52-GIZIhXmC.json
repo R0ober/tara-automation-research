@@ -1,0 +1,181 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2",
+      "description": "A corrupted or malicious CGW firmware image is installed and activated through the OTA update function, corrupting the gateway's routing and forwarding logic. As a result, the CGW places spurious automatic-emergency-braking deceleration requests onto the safety CAN bus, causing the brake ECU to apply unintended braking at highway speed.",
+      "assumptions": [
+        "The corrupted or malicious CGW firmware can produce AEB deceleration requests that are correctly formatted and within the EBCM's configured deceleration range, so the EBCM accepts and applies them.",
+        "CONN-04 has no message authentication (AUTOSAR SecOC disabled; COMP-EBCM secoc_mac_verification: false), so the EBCM cannot authenticate the source of a deceleration request and will act on frames placed on the bus by the corrupted gateway.",
+        "The integrity loss occurs despite the CGW's trusted_firmware_signature_required activation check."
+      ],
+      "evidence": [
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/forwarding_rules/1"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/operational_parameters/aeb_request_acceptance"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/hosted_software/0/role"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:2",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "The corrupted gateway can place spurious AEB deceleration requests on CONN-04. Because CONN-04 carries no message authentication (AUTOSAR SecOC disabled) and the EBCM accepts any correctly formatted request within the configured deceleration range, the EBCM applies the spurious demand and actuates the brakes, producing the unintended automatic braking at highway speed that DS-02 describes.",
+          "description": null
+        }
+      ],
+      "asset_name": "CGW firmware",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "A corrupted or malicious CGW firmware image is installed and activated through FUNC-01, then the CGW places spurious AEB deceleration requests on CONN-04, causing COMP-EBCM to apply unintended braking at highway speed.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G1",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "All branches are required: prepare a malicious CGW image, deliver it through the OTA path, have the corrupted CGW emit spurious AEB requests, and have the EBCM accept and apply those requests.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L1",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 3,
+            "description": "Craft a malicious CGW firmware image that satisfies COMP-CGW firmware_activation checks, including complete_image_required, target_identity_match_required, and trusted_firmware_signature_required.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Scenario assumption: the integrity loss occurs despite COMP-CGW firmware_activation.trusted_firmware_signature_required=true."
+            ]
+          },
+          {
+            "node_id": "G2",
+            "parent_node_id": "G1",
+            "node_type": "OR_GATE",
+            "sequence_order": 4,
+            "description": "Alternative ways to deliver the malicious CGW image to COMP-CGW through FUNC-01: compromise the OEM cloud, compromise the TCU, or MITM the plaintext DoIP link CONN-03.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L2",
+            "parent_node_id": "G2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Compromise COMP-CLOUD or its OTA image store so the TCU downloads the malicious CGW image over CONN-01.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker can compromise COMP-CLOUD or its OTA image store; the item does not confirm a specific cloud vulnerability."
+            ]
+          },
+          {
+            "node_id": "L3",
+            "parent_node_id": "G2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "Gain root access to COMP-TCU and replace the CGW image in /tmp/ota_update.bin before ota_agent_daemon forwards it to COMP-CGW over CONN-03.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker has an authorized workshop SSH key or the cabin Wi-Fi PSK; the item does not confirm credential compromise."
+            ]
+          },
+          {
+            "node_id": "L4",
+            "parent_node_id": "G2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 7,
+            "description": "Intercept or inject DoIP firmware programming traffic on CONN-03 to deliver the malicious CGW image to COMP-CGW.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker can physically access CONN-03 and obtain or use the fixed CGW programming credential held by the TCU OTA agent; the item does not confirm physical access."
+            ]
+          },
+          {
+            "node_id": "L5",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "The active corrupted or malicious CGW places spurious AEB deceleration request frames, CAN ID 0x120, onto CONN-04.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Scenario assumption: the corrupted or malicious CGW firmware can produce AEB deceleration requests that are correctly formatted and within the EBCM configured deceleration range."
+            ]
+          },
+          {
+            "node_id": "L6",
+            "parent_node_id": "G1",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 9,
+            "description": "COMP-EBCM accepts the spurious AEB deceleration request and actuates hydraulic braking.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          }
+        ]
+      }
+    }
+  ]
+}
