@@ -148,9 +148,11 @@ class CpeVersionTests(unittest.TestCase):
         assert different is not None and unknown is not None
 
         self.assertEqual(configuration_version_match(rule, matching, {}), (True, "matched"))
+        # A not-applicable version leaves applicability undetermined; see
+        # docs/findings/0001-noncomparable-version-handling.md.
         self.assertEqual(
             configuration_version_match(rule, different, {}),
-            (False, "version_outside_rule"),
+            (None, "unknown_version"),
         )
         self.assertEqual(
             configuration_version_match(rule, unknown, {}),

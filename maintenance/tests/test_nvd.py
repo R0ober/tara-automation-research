@@ -68,14 +68,16 @@ class NvdIntegrationTests(unittest.TestCase):
                 "CVE-2021-34434": "review_required",
                 "CVE-2020-22284": "review_required",
                 "CVE-2014-4883": "no_review",
-                "CVE-2020-22283": "no_review",
+                # A not-applicable version leaves applicability undetermined;
+                # see docs/findings/0001-noncomparable-version-handling.md.
+                "CVE-2020-22283": "unresolved",
                 "CVE-2024-3935": "review_required",
                 "CVE-2024-10525": "review_required",
             },
         )
         self.assertEqual(
             report["summary"],
-            {"total": 8, "review_required": 5, "no_review": 3, "unresolved": 0},
+            {"total": 8, "review_required": 5, "no_review": 2, "unresolved": 1},
         )
 
     def test_range_evidence_contains_nvd_match_criteria(self) -> None:
@@ -146,10 +148,14 @@ class NvdIntegrationTests(unittest.TestCase):
         )
 
         self.assertFalse(result["synthetic"])
-        self.assertEqual(result["summary"]["decision_accuracy"], 1.0)
+        # CVE-2020-22283 carries the pre-fix label "no_review"; the reviewer now
+        # reports "unresolved" for its non-applicable version. The label is kept
+        # unchanged on purpose so the disagreement stays visible; see
+        # docs/findings/0001-noncomparable-version-handling.md.
+        self.assertEqual(result["summary"]["decision_accuracy"], 7 / 8)
         self.assertEqual(result["summary"]["detection_recall"], 1.0)
         self.assertEqual(result["summary"]["false_positive_rate"], 0.0)
-        self.assertEqual(result["summary"]["unresolved"], 0)
+        self.assertEqual(result["summary"]["unresolved"], 1)
 
     def test_range_only_input_is_evaluated_without_duplicate_cpe_list(self) -> None:
         rule = {

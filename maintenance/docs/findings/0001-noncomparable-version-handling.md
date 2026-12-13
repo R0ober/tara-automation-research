@@ -1,6 +1,6 @@
 # Finding 0001: non-comparable version markers yield contradictory applicability
 
-Status: Open
+Status: Fixed; validated on held-out Set B
 
 Date: 2026-12-13
 
@@ -51,3 +51,36 @@ records.
 Set A is the pre-registered evaluation and MUST NOT be re-scored after the fix.
 The report states both numbers: the pre-fix result on Set A and the post-fix
 result on Set B.
+
+## Fix
+
+`configuration_version_match` now returns `(None, "unknown_version")` when the
+rule's version is the non-comparable marker `-`; previously it returned a
+negative match. A matching product rule with a non-comparable version therefore
+contributes `UNKNOWN`, and the configuration cannot yield `NOT_APPLICABLE` on
+that rule alone.
+
+## Validation on the held-out set
+
+Set B (32 cases, drawn from records not used in Set A, annotated independently
+before the fix) was scored twice:
+
+| | recall | FPR | abstentions | errors |
+| --- | --- | --- | --- | --- |
+| pre-fix | 1.00 | 3/18 = 0.17 | 9 | 12 |
+| post-fix | 1.00 | 3/18 = 0.17 | 10 | 11 |
+
+Exactly one case changed: EV-032, a controlled `-` case, moved from `no_review`
+to `undecidable`, matching the reference. No case regressed.
+
+Set A is **not** re-scored. Its pre-fix numbers remain the reported result for
+that set.
+
+## Remaining abstentions (separate issue)
+
+Eight cases in Set B have the reference at `no_review` and the tool at
+`undecidable`. Every one of them combines an excluded vulnerable-product rule
+with a platform criterion naming software absent from the inventory
+(`linux_kernel:-`, `debian:10.0`). Under open-inventory semantics that absence
+is unknown, so the configuration cannot be decided. This is a policy question
+about platform criteria, not the `-` handling covered here.

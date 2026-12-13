@@ -1,0 +1,36 @@
+# Per-case comparison
+
+| case | stratum | reference | tool | error | evidence |
+| --- | --- | --- | --- | --- | --- |
+| EV-001 | S5 | review_required | review_required | none | yes |
+| EV-002 | S4 | undecidable | undecidable | none | no |
+| EV-003 | S5 | no_review | no_review | none | yes |
+| EV-004 | S3 | no_review | no_review | none | no |
+| EV-005 | S3 | no_review | no_review | none | no |
+| EV-006 | S1 | review_required | review_required | none | yes |
+| EV-007 | S1 | review_required | review_required | none | yes |
+| EV-008 | S3 | no_review | no_review | none | no |
+| EV-009 | S3 | no_review | undecidable | wrong_resolution | no |
+| EV-010 | S1 | review_required | review_required | none | yes |
+| EV-011 | S5 | no_review | review_required | false_alarm | yes |
+| EV-012 | S5 | review_required | review_required | none | yes |
+| EV-013 | S5 | no_review | review_required | false_alarm | yes |
+| EV-014 | S5 | no_review | review_required | false_alarm | yes |
+| EV-015 | S5 | review_required | review_required | none | yes |
+| EV-016 | S1 | review_required | review_required | none | yes |
+| EV-017 | S5 | review_required | review_required | none | yes |
+| EV-018 | S3 | no_review | undecidable | wrong_resolution | no |
+| EV-019 | S1 | no_review | undecidable | wrong_resolution | no |
+| EV-020 | S5 | no_review | undecidable | wrong_resolution | no |
+| EV-021 | S1 | review_required | review_required | none | yes |
+| EV-022 | S1 | review_required | review_required | none | yes |
+| EV-023 | S5 | review_required | review_required | none | yes |
+| EV-024 | S3 | no_review | no_review | none | no |
+| EV-025 | S5 | review_required | review_required | none | yes |
+| EV-026 | S5 | no_review | undecidable | wrong_resolution | no |
+| EV-027 | S3 | no_review | no_review | none | no |
+| EV-028 | S3 | no_review | undecidable | wrong_resolution | no |
+| EV-029 | S5 | no_review | no_review | none | yes |
+| EV-030 | S3 | no_review | undecidable | wrong_resolution | no |
+| EV-031 | S3 | no_review | undecidable | wrong_resolution | no |
+| EV-032 | S4 | undecidable | no_review | wrong_resolution | no |
