@@ -111,6 +111,35 @@ def validate_change(change: JsonObject) -> None:
                         raise ValueError(f"{field} must be a string")
 
 
+ALL_CPE_PARTS = frozenset(("a", "o", "h"))
+
+
+def authoritative_parts(architecture: JsonObject, inventory_mode: str) -> frozenset[str]:
+    """Return the CPE parts for which an absent product is a definitive negative.
+
+    Completeness is a property of the artifact, not of a global switch: the item
+    definition declares which categories it enumerates exhaustively. Closed mode
+    keeps its existing meaning and treats every part as authoritative.
+    """
+
+    if inventory_mode == "closed":
+        return ALL_CPE_PARTS
+    item = architecture.get("item_definition", {})
+    declaration = item.get("software_inventory") if isinstance(item, dict) else None
+    if not isinstance(declaration, dict):
+        return frozenset()
+    parts = declaration.get("authoritative_parts")
+    if parts is None:
+        return frozenset()
+    if not isinstance(parts, list) or any(
+        not isinstance(part, str) or part not in ALL_CPE_PARTS for part in parts
+    ):
+        raise ValueError(
+            "software_inventory.authoritative_parts must list CPE parts from 'a', 'o', 'h'"
+        )
+    return frozenset(parts)
+
+
 def validate_closed_architecture(architecture: JsonObject) -> None:
     """Validate the explicit declaration and every in-scope inventory container."""
 
@@ -144,7 +173,10 @@ def validate_closed_architecture(architecture: JsonObject) -> None:
 
 
 def evaluate(
-    configurations: list[JsonObject], inventory: list[JsonObject], inventory_mode: str
+    configurations: list[JsonObject],
+    inventory: list[JsonObject],
+    inventory_mode: str,
+    authoritative: frozenset[str] = frozenset(),
 ) -> Evaluation:
     """Evaluate every normalized expression without short-circuiting evidence."""
 
@@ -167,7 +199,8 @@ def evaluate(
             rule_evidence = []
             for rule in node["cpe_match"]:
                 expression, evidence = _evaluate_rule(
-                    rule, config_index, node_index, parsed_inventory, inventory_mode
+                    rule, config_index, node_index, parsed_inventory,
+                    inventory_mode, authoritative,
                 )
                 rule_expressions.append(expression)
                 rule_evidence.append(evidence)
@@ -281,6 +314,7 @@ def _evaluate_rule(
     node_index: int,
     inventory: list[tuple[JsonObject, CPEBinding]],
     inventory_mode: str,
+    authoritative: frozenset[str] = frozenset(),
 ) -> tuple[Expression, JsonObject]:
     identity = (config_index, node_index, rule["cpe_index"])
     binding = parse_cpe23(rule["criteria"])
@@ -347,15 +381,13 @@ def _evaluate_rule(
         elif entry_expressions:
             result, reason = "FALSE", "version_outside_rule"
         else:
-            # A platform criterion (vulnerable: false) names software the item
-            # must run on. If that software is absent from the inventory, the
-            # item does not run on that platform, so the configuration cannot
-            # apply. Vulnerable-product criteria keep the open-inventory
-            # behaviour, where absence is unknown rather than negative.
-            if inventory_mode == "open" and rule.get("vulnerable", True):
-                result, reason = "UNKNOWN", "no_compatible_product"
-            else:
+            # Absence is a definitive negative only for categories the artifact
+            # declares exhaustive. Everywhere else it stays unknown.
+            part = binding.key[0] if binding is not None else None
+            if part in authoritative:
                 result, reason = "FALSE", "no_compatible_product"
+            else:
+                result, reason = "UNKNOWN", "no_compatible_product"
     else:
         result = "UNKNOWN"
 

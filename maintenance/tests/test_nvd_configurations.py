@@ -57,6 +57,7 @@ def cpe23(
 WIDGET = cpe23()
 LINUX = cpe23(part="o", vendor="linux", product="linux_kernel", version="5.10")
 ABSENT = cpe23(vendor="other", product="absent")
+ABSENT_OS = cpe23(part="o", vendor="debian", product="debian_linux", version="10.0")
 
 
 def software(installed_cpe: str, descriptive_version: str = "1.0") -> JsonObject:
@@ -539,9 +540,8 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
             )
         )
         open_result = evaluate(missing_platform)
-        # A platform the inventory does not contain is a negative platform, in
-        # open mode too; see the specification's rule 4 and finding 0002.
-        self.assert_applicability(open_result, "NOT_APPLICABLE", "no_review")
+        # Without an authority declaration, absence stays unknown.
+        self.assert_applicability(open_result, "UNKNOWN", "unresolved")
         self.assertEqual(open_result["evidence"]["matched_components"], [])
         closed_result = evaluate(
             missing_platform,
@@ -597,9 +597,7 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
                 "negated",
             ),
             (
-                # A platform rule whose product is absent from the inventory is
-                # FALSE, so the sibling disqualifies with a definite reason.
-                "absent platform sibling",
+                "unknown node sibling",
                 change(
                     configuration(
                         node(rule(WIDGET), rule(ABSENT, vulnerable=False), operator="AND")
@@ -608,7 +606,7 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
                 architecture(),
                 "open",
                 "node",
-                "node_false",
+                "node_unknown",
             ),
             (
                 "false configuration sibling",
@@ -678,17 +676,7 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
         )
         cases = (
             ("unknown vulnerable", unknown_vulnerable, architecture(), "open", "UNKNOWN", None),
-            (
-                # The platform sibling is now definitively FALSE, but the
-                # vulnerable rule itself is TRUE, so the OR stays
-                # unsupported-true per the specification's platform-only rule.
-                "absent platform AND branch",
-                unknown_and_platform,
-                architecture(),
-                "open",
-                "UNKNOWN",
-                "node_false",
-            ),
+            ("unknown AND platform", unknown_and_platform, architecture(), "open", "UNKNOWN", "node_unknown"),
             (
                 "definitive false AND platform",
                 false_and_platform,
@@ -1454,32 +1442,44 @@ class AdapterAndDeterminismAcceptanceTests(ConfigurationAcceptanceTestCase):
 if __name__ == "__main__":
     unittest.main()
 
-class PlatformOutsideInventoryTests(unittest.TestCase):
-    def test_platform_criterion_absent_from_inventory_is_not_applicable(self) -> None:
-        """A platform the item does not run on makes the configuration inapplicable."""
+class AuthorityDeclarationTests(unittest.TestCase):
+    def assert_applicability(self, recommendation, applicability, decision):
+        self.assertEqual(recommendation["evidence"]["applicability"], applicability)
+        self.assertEqual(recommendation["decision"], decision)
 
-        change = single_rule_change(cpe23(version="*"))
-        change["configurations"][0]["nodes"].append(
-            {
-                "node_index": 1,
-                "operator": "AND",
-                "negate": False,
-                "cpe_match": [
-                    {
-                        "cpe_index": 0,
-                        "vulnerable": False,
-                        "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
-                        "match_criteria_id": "00000000-0000-0000-0000-000000000001",
-                    }
-                ],
-            }
-        )
-        recommendation = evaluate(change)
+    def declared(self, parts: list[str]) -> dict:
+        item = architecture(declare=False)
+        item["item_definition"]["software_inventory"] = {
+            "authoritative_parts": parts,
+        }
+        return item
+
+    def test_declared_operating_system_absence_is_negative(self) -> None:
+        input_change = change(configuration(node(rule(ABSENT_OS, vulnerable=False))))
+        result = evaluate(input_change, architecture_document=self.declared(["o"]))
+        self.assert_applicability(result, "NOT_APPLICABLE", "no_review")
+
+    def test_undeclared_category_absence_stays_unknown(self) -> None:
+        input_change = change(configuration(node(rule(ABSENT, vulnerable=False))))
+        result = evaluate(input_change, architecture_document=self.declared(["o"]))
+        self.assert_applicability(result, "UNKNOWN", "unresolved")
         rule_evidence = {
             (item["config_index"], item["node_index"], item["cpe_index"]): item
-            for item in recommendation["evidence"]["configuration_evaluation"][
-                "configurations"
-            ][0]["nodes"][1]["rules"]
+            for item in result["evidence"]["configuration_evaluation"]["configurations"][0][
+                "nodes"
+            ][0]["rules"]
         }
-        self.assertEqual(rule_evidence[(0, 1, 0)]["result"], "FALSE")
-        self.assertEqual(rule_evidence[(0, 1, 0)]["reason"], "no_compatible_product")
+        self.assertEqual(rule_evidence[(0, 0, 0)]["reason"], "no_compatible_product")
+
+    def test_invalid_declaration_is_input_error(self) -> None:
+        from tara_maintenance.baseline import InputError
+
+        item = architecture(declare=False)
+        item["item_definition"]["software_inventory"] = {
+            "authoritative_parts": ["x"],
+        }
+        with self.assertRaises(InputError):
+            evaluate(
+                change(configuration(node(rule(WIDGET)))),
+                architecture_document=item,
+            )

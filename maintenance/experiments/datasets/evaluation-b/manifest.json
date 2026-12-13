@@ -30,5 +30,14 @@
     "S5": 13,
     "S6": 0
   },
-  "total": 32
+  "total": 32,
+  "derived_artifacts": [
+    {
+      "artifact": "architecture-with-os-authority",
+      "path": "architecture-declared.json",
+      "derived_from": "../shared/architecture/bbw/item-definition.json",
+      "transform": "software_inventory.authoritative_parts = ['o'] added",
+      "sha256": "b832f0efa55584543939eab3f7443d07176bea75c704f9fa2e07993a30cd35df"
+    }
+  ]
 }

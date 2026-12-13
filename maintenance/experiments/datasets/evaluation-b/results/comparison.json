@@ -43,5 +43,45 @@
     "EV-030",
     "EV-031"
   ],
-  "note": "Set A is not re-scored. The remaining abstentions all concern exclusions where a platform criterion names software absent from the inventory; open-inventory semantics treat absence as unknown. That is a separate policy question, not part of finding 0001."
+  "note": "Set A is not re-scored. The remaining abstentions all concern exclusions where a platform criterion names software absent from the inventory; open-inventory semantics treat absence as unknown. That is a separate policy question, not part of finding 0001.",
+  "model_stage": {
+    "artifact": "architecture-declared.json (authoritative_parts: ['o'])",
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "unresolved": 4,
+    "errors": 5,
+    "remaining_disagreements": {
+      "EV-011": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-013": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-014": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-020": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "undecidable",
+        "error": "wrong_resolution"
+      },
+      "EV-026": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "undecidable",
+        "error": "wrong_resolution"
+      }
+    },
+    "note": "Descriptive, not confirmatory: the policy was chosen after Set B was scored. The six cases fixed are the distribution-scoped records; the two remaining abstentions are unknown component identifiers, which are the same absence question applied to component changes."
+  }
 }

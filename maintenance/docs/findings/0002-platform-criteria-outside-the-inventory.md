@@ -1,52 +1,74 @@
-# Finding 0002: criteria outside the inventory, and why platform rules are not enough
+# Finding 0002: absence from the inventory is a per-category claim
 
-Status: Platform part decided; vulnerable-product part open
+Status: Model defined; declaration pending on the shared artifact
 
 Date: 2026-12-13
 
-## Decision taken
+## Symptom
 
-The item definition is treated as authoritative for **platform** criteria. A rule
-with `vulnerable: false` whose product is absent from the inventory evaluates to
-`FALSE` in both inventory modes: an item that does not list the platform does not
-run on it. The configuration specification's rule 4 was revised accordingly.
-
-## Why this does not resolve the abstentions
-
-Set B still abstains on eight records with the reference at `no_review`. Their
-shape, for example CVE-2019-8922:
+Eight records in Set B are reported `undecidable` where the reference says
+`no_review`. Example, CVE-2019-8922:
 
 ```
-configuration 1 (AND):  bluez:*            vulnerable=true   -> FALSE (range)
-                        linux:kern          vulnerable=false  -> UNKNOWN before, FALSE now
-configuration 2:        debian:debian_linux:10.0  vulnerable=true  -> UNKNOWN
+configuration 1 (AND):  bluez:*                  vulnerable=true   -> FALSE (range excluded)
+                        linux:linux_kernel       vulnerable=false  -> platform, absent
+configuration 2:        debian:debian_linux:10.0 vulnerable=true   -> absent product
 ```
 
-Configurations are alternatives. Configuration 1 is now definitively false, but
-configuration 2 names a *vulnerable product* that the inventory does not contain;
-under open-inventory semantics its absence is unknown, so the aggregate stays
-`UNKNOWN` and the record is reported as undecidable.
+Configurations are alternatives. Configuration 1 is definitively false, but
+configuration 2 names a product the inventory does not contain, so the aggregate
+stays `UNKNOWN`.
 
-Treating absence as "not used" for vulnerable products would turn these eight
-into `no_review`, but it also means a CVE for any component the inventory omits
-is dismissed silently. That is the failure mode this subproject exists to avoid.
+## Root cause
 
-## Options
+The tool compressed "how much does the artifact know?" into one global switch
+(`inventory_mode`), and that switch then decided what absence means. But
+knowledge is not global:
 
-1. **Declare the inventory complete** and run in `closed` mode. This is the
-   sanctioned mechanism and needs no semantic change. It requires the architecture
-   to declare `complete_for_item` and `product_aliases_resolved`; the current
-   reference item definition declares neither, so the generation track would have
-   to add them.
-2. **Make absence negative in open mode for vulnerable products as well.** This
-   collapses the open/closed distinction and changes the default safety posture.
-   It requires a specification revision, updated acceptance tests, and a clear
-   statement in the report that the inventory is assumed complete.
-3. **Keep open-inventory semantics** and report the eight abstentions as a known
-   limitation with their cause.
+| Category | Artifact states it? | Absence means |
+| --- | --- | --- |
+| Operating system (`part=o`) | yes, per component | not our platform |
+| Listed third-party libraries (`part=a`) | yes, for the listed entries | not used |
+| Unlisted / transitive libraries (`part=a`) | no | unknown |
+| Hardware (`part=h`) | partially | unknown |
 
-## Status of the code
+`debian:10.0` and an unlisted library both hit the same "absent" branch, so any
+single policy is wrong for one of them. An earlier intermediate fix keyed on the
+rule kind (`vulnerable: false`) and was equally a heuristic; it changed no
+decision in Set B because every abstaining record carries a *vulnerable* product
+for an absent distribution.
 
-The platform-rule change is implemented and tested. On Set B it changed no
-decision, because every abstaining record also carries a vulnerable criterion for
-an absent product. The choice between the three options is deliberately left open.
+## Decision
+
+Completeness is declared by the artifact and consumed per rule:
+
+```json
+"item_definition": {
+  "software_inventory": {
+    "authoritative_parts": ["o"]
+  }
+}
+```
+
+- Absence of a rule whose CPE part is declared authoritative is `FALSE`.
+- Absence in any other part remains `UNKNOWN`.
+- A validated closed inventory declares every part authoritative and keeps its
+  existing requirements.
+- Without the field, nothing is authoritative and behaviour is unchanged.
+
+Open inventory and closed inventory are no longer two policies; they are the two
+ends of one declaration. The specification's rule 4 was rewritten accordingly.
+
+## What this does not resolve
+
+A record scoped only to a distribution can still describe a defect that is also
+present in the upstream library we ship. The authority declaration answers "is
+this our platform", not "does the vulnerability class apply to our build". That
+question remains `UNKNOWN` unless an upstream-scoped record exists, and it is
+reported as such rather than guessed.
+
+## Declaration ownership
+
+`authoritative_parts` belongs in the shared reference item definition and should
+be added by the generation track. Until it is, the evaluation uses a derived copy
+of the artifact that adds the declaration, disclosed in the dataset manifest.
