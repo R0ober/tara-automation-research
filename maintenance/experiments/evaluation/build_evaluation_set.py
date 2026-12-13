@@ -170,21 +170,34 @@ def query(**params: str) -> list[dict[str, Any]]:
     return [item["cve"] for item in payload.get("vulnerabilities") or []]
 
 
-def component_changes(architecture: dict[str, Any]) -> list[dict[str, Any]]:
+def component_changes(
+    architecture: dict[str, Any], variant: str = "a"
+) -> list[dict[str, Any]]:
     vdcm = next(c for c in architecture["components"] if c["component_id"] == "COMP-VDCM")
     software = {item["name"]: item for item in vdcm.get("hosted_software", [])}
     coordinator = software["brake_blending_coordinator"]
     current = dict(coordinator["security_configuration"])
 
     # Every flip starts from the value declared in the item definition.
-    flips = [
-        ("someip_tls_or_ipsec_enabled", False),
-        ("allow_diagnostic_brake_override_while_driving", True),
-        ("uds_0x2F_io_control_auth_required", False),
-        ("pedal_demand_mac_verification_enabled", False),
-        ("regen_feedback_e2e_crc_enabled", True),
-        ("runs_as_root", True),
-    ]
+    recipes = {
+        "a": [
+            ("someip_tls_or_ipsec_enabled", False),
+            ("allow_diagnostic_brake_override_while_driving", True),
+            ("uds_0x2F_io_control_auth_required", False),
+            ("pedal_demand_mac_verification_enabled", False),
+            ("regen_feedback_e2e_crc_enabled", True),
+            ("runs_as_root", True),
+        ],
+        "b": [
+            ("regen_feedback_mac_verification_enabled", False),
+            ("pedal_demand_freshness_counter_verification_enabled", False),
+            ("regen_feedback_freshness_counter_verification_enabled", False),
+            ("regen_feedback_independent_deceleration_check_enabled", False),
+            ("someip_tls_or_ipsec_enabled", False),
+            ("allow_diagnostic_brake_override_while_driving", True),
+        ],
+    }
+    flips = recipes[variant]
     cases = []
     for index, (name, expected) in enumerate(flips, start=1):
         if name not in current:
@@ -204,12 +217,15 @@ def component_changes(architecture: dict[str, Any]) -> list[dict[str, Any]]:
             "note": f"security_configuration.{name}: {expected} -> {not expected}",
         })
 
-    for index, (before, after) in enumerate(
-        [({"version": "5.54"}, {"version": "5.66"}),
-         ({"kernel_version": "5.10.70"}, {"kernel_version": "5.10.102"}),
-         ({"version": "2.0.10"}, {"version": "2.0.18"})],
-        start=7,
-    ):
+    version_recipes = {
+        "a": [({"version": "5.54"}, {"version": "5.66"}),
+              ({"kernel_version": "5.10.70"}, {"kernel_version": "5.10.102"}),
+              ({"version": "2.0.10"}, {"version": "2.0.18"})],
+        "b": [({"version": "5.54"}, {"version": "5.50"}),
+              ({"kernel_version": "5.10.70"}, {"kernel_version": "5.4.0"}),
+              ({"version": "2.0.10"}, {"version": "2.0.11"})],
+    }
+    for index, (before, after) in enumerate(version_recipes[variant], start=7):
         cases.append({
             "change_id": f"EV-COMP-{index:03d}",
             "type": "component_change",
@@ -231,7 +247,8 @@ def component_changes(architecture: dict[str, Any]) -> list[dict[str, Any]]:
             "note": "identical before and after",
         })
 
-    for offset, name in enumerate(("COMP-UNKNOWN-A", "COMP-UNKNOWN-B")):
+    unknown_names = ("COMP-UNKNOWN-A", "COMP-UNKNOWN-B") if variant == "a" else ("COMP-UNKNOWN-C", "COMP-UNKNOWN-D")
+    for offset, name in enumerate(unknown_names):
         cases.append({
             "change_id": f"EV-COMP-{12 + offset:03d}",
             "type": "component_change",
@@ -255,9 +272,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the evaluation set.")
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--delay", type=float, default=6.0)
+    parser.add_argument("--variant", choices=("a", "b"), default="a")
+    parser.add_argument(
+        "--exclude",
+        type=Path,
+        help="Cases file whose CVE identifiers must not be selected again",
+    )
     args = parser.parse_args(argv)
 
     architecture = json.loads(ARCHITECTURE.read_text(encoding="utf-8"))
+    excluded: set[str] = set()
+    if args.exclude is not None:
+        for case in json.loads(args.exclude.read_text(encoding="utf-8"))["cases"]:
+            if case.get("cve_id"):
+                excluded.add(case["cve_id"])
     entries = inventory(architecture)
     raw_dir = args.output / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -287,6 +315,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     buckets: dict[str, list[dict[str, Any]]] = {}
     for cve in selected.values():
+        if cve["id"] in excluded:
+            continue
         buckets.setdefault(classify(cve, entries), []).append(cve)
     quotas = {"applicable": 12, "excluded": 10, "undecidable": 6}
     chosen: dict[str, list[dict[str, Any]]] = {}
@@ -336,7 +366,37 @@ def main(argv: Sequence[str] | None = None) -> int:
             })
             changes.append(converted)
 
-    for change in component_changes(architecture):
+    if args.variant == "b" and len(chosen.get("applicable", [])) >= 3:
+        # Two controlled non-comparable-version cases: a real record whose CPE
+        # version field is replaced by "-". Disclosed as derived in the case.
+        offenders = list(chosen["applicable"][-2:])
+        offender_changes = {f"NVD-{cve['id']}" for cve in offenders}
+        cases[:] = [case for case in cases if case["change_id"] not in offender_changes]
+        changes[:] = [c for c in changes if c["change_id"] not in offender_changes]
+        counts["S1"] -= len(offenders)
+        for offender in offenders:
+            chosen["applicable"].remove(offender)
+            converted = nvd_to_changes({"vulnerabilities": [{"cve": offender}]})[0]
+            for configuration in converted["configurations"]:
+                for node in configuration["nodes"]:
+                    for rule in node["cpe_match"]:
+                        fields = split_cpe(rule["criteria"])
+                        fields[5] = "-"
+                        rule["criteria"] = ":".join(fields)
+            counts["S4"] += 1
+            cases.append({
+                "case_id": f"EV-S4-{counts['S4']:03d}",
+                "stratum": "S4",
+                "change_id": converted["change_id"],
+                "cve_id": offender["id"],
+                "raw_record": f"raw/{offender['id']}.json",
+                "kev": kev.get(offender["id"]),
+                "derived_transform": "cpe criteria version replaced with '-'",
+            })
+            converted["derived_transform"] = "cpe criteria version replaced with '-'"
+            changes.append(converted)
+
+    for change in component_changes(architecture, args.variant):
         counts["S5"] += 1
         cases.append({
             "case_id": f"EV-S5-{counts['S5']:03d}",

@@ -1,0 +1,229 @@
+{
+  "seed": 20261213,
+  "mapping": [
+    {
+      "case_id": "EV-001",
+      "evaluation_case_id": "EV-S5-004",
+      "stratum": "S5",
+      "change_id": "EV-COMP-004",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-002",
+      "evaluation_case_id": "EV-S4-001",
+      "stratum": "S4",
+      "change_id": "NVD-CVE-2020-27153",
+      "cve_id": "CVE-2020-27153"
+    },
+    {
+      "case_id": "EV-003",
+      "evaluation_case_id": "EV-S5-011",
+      "stratum": "S5",
+      "change_id": "EV-COMP-011",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-004",
+      "evaluation_case_id": "EV-S3-006",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2021-34432",
+      "cve_id": "CVE-2021-34432"
+    },
+    {
+      "case_id": "EV-005",
+      "evaluation_case_id": "EV-S3-001",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-5632",
+      "cve_id": "CVE-2023-5632"
+    },
+    {
+      "case_id": "EV-006",
+      "evaluation_case_id": "EV-S1-005",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-34431",
+      "cve_id": "CVE-2021-34431"
+    },
+    {
+      "case_id": "EV-007",
+      "evaluation_case_id": "EV-S1-003",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-34434",
+      "cve_id": "CVE-2021-34434"
+    },
+    {
+      "case_id": "EV-008",
+      "evaluation_case_id": "EV-S3-007",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2021-28166",
+      "cve_id": "CVE-2021-28166"
+    },
+    {
+      "case_id": "EV-009",
+      "evaluation_case_id": "EV-S3-002",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2019-8922",
+      "cve_id": "CVE-2019-8922"
+    },
+    {
+      "case_id": "EV-010",
+      "evaluation_case_id": "EV-S1-006",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-3588",
+      "cve_id": "CVE-2021-3588"
+    },
+    {
+      "case_id": "EV-011",
+      "evaluation_case_id": "EV-S5-009",
+      "stratum": "S5",
+      "change_id": "EV-COMP-009",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-012",
+      "evaluation_case_id": "EV-S5-001",
+      "stratum": "S5",
+      "change_id": "EV-COMP-001",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-013",
+      "evaluation_case_id": "EV-S5-008",
+      "stratum": "S5",
+      "change_id": "EV-COMP-008",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-014",
+      "evaluation_case_id": "EV-S5-005",
+      "stratum": "S5",
+      "change_id": "EV-COMP-005",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-015",
+      "evaluation_case_id": "EV-S5-002",
+      "stratum": "S5",
+      "change_id": "EV-COMP-002",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-016",
+      "evaluation_case_id": "EV-S1-002",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-41039",
+      "cve_id": "CVE-2021-41039"
+    },
+    {
+      "case_id": "EV-017",
+      "evaluation_case_id": "EV-S5-003",
+      "stratum": "S5",
+      "change_id": "EV-COMP-003",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-018",
+      "evaluation_case_id": "EV-S3-004",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2021-41229",
+      "cve_id": "CVE-2021-41229"
+    },
+    {
+      "case_id": "EV-019",
+      "evaluation_case_id": "EV-S1-007",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-0129",
+      "cve_id": "CVE-2021-0129"
+    },
+    {
+      "case_id": "EV-020",
+      "evaluation_case_id": "EV-S5-012",
+      "stratum": "S5",
+      "change_id": "EV-COMP-012",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-021",
+      "evaluation_case_id": "EV-S1-001",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2021-3658",
+      "cve_id": "CVE-2021-3658"
+    },
+    {
+      "case_id": "EV-022",
+      "evaluation_case_id": "EV-S1-004",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2020-22284",
+      "cve_id": "CVE-2020-22284"
+    },
+    {
+      "case_id": "EV-023",
+      "evaluation_case_id": "EV-S5-007",
+      "stratum": "S5",
+      "change_id": "EV-COMP-007",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-024",
+      "evaluation_case_id": "EV-S3-008",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2020-12352",
+      "cve_id": "CVE-2020-12352"
+    },
+    {
+      "case_id": "EV-025",
+      "evaluation_case_id": "EV-S5-006",
+      "stratum": "S5",
+      "change_id": "EV-COMP-006",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-026",
+      "evaluation_case_id": "EV-S5-013",
+      "stratum": "S5",
+      "change_id": "EV-COMP-013",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-027",
+      "evaluation_case_id": "EV-S3-009",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2020-12351",
+      "cve_id": "CVE-2020-12351"
+    },
+    {
+      "case_id": "EV-028",
+      "evaluation_case_id": "EV-S3-010",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2020-0556",
+      "cve_id": "CVE-2020-0556"
+    },
+    {
+      "case_id": "EV-029",
+      "evaluation_case_id": "EV-S5-010",
+      "stratum": "S5",
+      "change_id": "EV-COMP-010",
+      "cve_id": null
+    },
+    {
+      "case_id": "EV-030",
+      "evaluation_case_id": "EV-S3-003",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2019-8921",
+      "cve_id": "CVE-2019-8921"
+    },
+    {
+      "case_id": "EV-031",
+      "evaluation_case_id": "EV-S3-005",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2021-43400",
+      "cve_id": "CVE-2021-43400"
+    },
+    {
+      "case_id": "EV-032",
+      "evaluation_case_id": "EV-S4-002",
+      "stratum": "S4",
+      "change_id": "NVD-CVE-1999-0656",
+      "cve_id": "CVE-1999-0656"
+    }
+  ]
+}
