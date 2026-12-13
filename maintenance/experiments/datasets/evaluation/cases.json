@@ -195,22 +195,6 @@
     {
       "case_id": "EV-S4-002",
       "stratum": "S4",
-      "change_id": "NVD-CVE-2000-0506",
-      "cve_id": "CVE-2000-0506",
-      "raw_record": "raw/CVE-2000-0506.json",
-      "kev": null
-    },
-    {
-      "case_id": "EV-S4-003",
-      "stratum": "S4",
-      "change_id": "NVD-CVE-1999-0431",
-      "cve_id": "CVE-1999-0431",
-      "raw_record": "raw/CVE-1999-0431.json",
-      "kev": null
-    },
-    {
-      "case_id": "EV-S4-004",
-      "stratum": "S4",
       "change_id": "NVD-CVE-1999-0524",
       "cve_id": "CVE-1999-0524",
       "raw_record": "raw/CVE-1999-0524.json",
@@ -223,7 +207,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.secoc_mac_verification_enabled: False -> True"
+      "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
     },
     {
       "case_id": "EV-S5-002",
@@ -232,7 +216,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.secoc_mac_verification_enabled: True -> False"
+      "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
     },
     {
       "case_id": "EV-S5-003",
@@ -241,7 +225,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+      "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
     },
     {
       "case_id": "EV-S5-004",
@@ -250,7 +234,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
+      "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
     },
     {
       "case_id": "EV-S5-005",
@@ -259,7 +243,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
+      "note": "security_configuration.regen_feedback_e2e_crc_enabled: True -> False"
     },
     {
       "case_id": "EV-S5-006",
@@ -268,7 +252,7 @@
       "cve_id": null,
       "raw_record": null,
       "kev": null,
-      "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+      "note": "security_configuration.runs_as_root: True -> False"
     },
     {
       "case_id": "EV-S5-007",

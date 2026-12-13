@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-13T09:12:40Z",
+  "built_at": "2026-12-13T10:03:06Z",
   "artifacts": [
     {
       "artifact": "tara",
@@ -14,21 +14,21 @@
     {
       "artifact": "cases",
       "path": "cases.json",
-      "sha256": "9acd6572d9db48f66176ff0f7f48cdc994f91bb7f63aae5bc4f686d0518bd766"
+      "sha256": "ca4069b26034346868085d98ba7966fd2d8564df1dae44e5bfc5a4f961c841ec"
     },
     {
       "artifact": "changes",
       "path": "changes.json",
-      "sha256": "7ca5bd0cf06ea74d0e394de47b9440e982369d731328443ae0287145ad941ee3"
+      "sha256": "9564c55ff7d6ae840ee251322ba91d1816bc9ae266c30bb63b8e316a2a922b87"
     }
   ],
   "strata": {
     "S1": 11,
     "S2": 1,
     "S3": 10,
-    "S4": 4,
+    "S4": 2,
     "S5": 13,
     "S6": 1
   },
-  "total": 40
+  "total": 38
 }

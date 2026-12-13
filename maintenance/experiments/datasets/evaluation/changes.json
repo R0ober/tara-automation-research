@@ -1891,259 +1891,6 @@
       "weaknesses": []
     },
     {
-      "change_id": "NVD-CVE-2000-0506",
-      "type": "vulnerability",
-      "cve_id": "CVE-2000-0506",
-      "configurations": [
-        {
-          "config_index": 0,
-          "negate": false,
-          "nodes": [
-            {
-              "node_index": 0,
-              "operator": "OR",
-              "negate": false,
-              "cpe_match": [
-                {
-                  "cpe_index": 0,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0:*:*:*:*:*:*:*",
-                  "match_criteria_id": "96A6EE7E-C79C-4B25-AFF0-C6638CB3C99A"
-                },
-                {
-                  "cpe_index": 1,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.30:*:*:*:*:*:*:*",
-                  "match_criteria_id": "29AC849E-7D4E-4C00-8BD0-672F413A80B5"
-                },
-                {
-                  "cpe_index": 2,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.33:*:*:*:*:*:*:*",
-                  "match_criteria_id": "FC91B71A-2456-4410-9633-CF5870027D96"
-                },
-                {
-                  "cpe_index": 3,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.34:*:*:*:*:*:*:*",
-                  "match_criteria_id": "92555500-16EB-4F76-B2C7-61A00A1AC722"
-                },
-                {
-                  "cpe_index": 4,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.35:*:*:*:*:*:*:*",
-                  "match_criteria_id": "B03D22C9-94C6-4AC5-AAD0-15F06BCC5CA7"
-                },
-                {
-                  "cpe_index": 5,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.36:*:*:*:*:*:*:*",
-                  "match_criteria_id": "541B4ED8-E970-4C67-B5AF-7DE5B7F754D1"
-                },
-                {
-                  "cpe_index": 6,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.37:*:*:*:*:*:*:*",
-                  "match_criteria_id": "1E55F8A8-1ABD-4760-9074-353BBAEE005B"
-                },
-                {
-                  "cpe_index": 7,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.38:*:*:*:*:*:*:*",
-                  "match_criteria_id": "F873503F-C6E2-4AC2-859E-9431FE0FA0A3"
-                },
-                {
-                  "cpe_index": 8,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.1:*:*:*:*:*:*:*",
-                  "match_criteria_id": "5E4A2912-12AC-4DF1-8023-A0B7DBE9A866"
-                },
-                {
-                  "cpe_index": 9,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.0:*:*:*:*:*:*:*",
-                  "match_criteria_id": "146F7A77-A950-4CAD-BDA9-C239696F569D"
-                },
-                {
-                  "cpe_index": 10,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.10:*:*:*:*:*:*:*",
-                  "match_criteria_id": "AA3D3E03-0ABE-4325-AD67-BA8EA16B6DBE"
-                },
-                {
-                  "cpe_index": 11,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.12:*:*:*:*:*:*:*",
-                  "match_criteria_id": "0EEF4480-D50B-464C-AE39-A12455DBC99F"
-                },
-                {
-                  "cpe_index": 12,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.13:*:*:*:*:*:*:*",
-                  "match_criteria_id": "6BBFD0DB-0A18-4545-9B4B-697AAC11E9C5"
-                },
-                {
-                  "cpe_index": 13,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.14:*:*:*:*:*:*:*",
-                  "match_criteria_id": "15928E10-7D41-45B2-87D6-8AA10190A8EB"
-                },
-                {
-                  "cpe_index": 14,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:*:*:*:*:*:*:*",
-                  "match_criteria_id": "C18E13C4-F42D-4168-B25E-544E1549C46B"
-                },
-                {
-                  "cpe_index": 15,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:pre16:*:*:*:*:*:*",
-                  "match_criteria_id": "1C4B2ABB-0283-4532-9E29-B37BFF5FDFB7"
-                },
-                {
-                  "cpe_index": 16,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15_pre20:*:*:*:*:*:*:*",
-                  "match_criteria_id": "C4DADA29-DCD3-44C4-9BDB-B881D6FCE3A3"
-                },
-                {
-                  "cpe_index": 17,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:*:*:*:*:*:*:*",
-                  "match_criteria_id": "F0DB9B7C-3608-44E3-AE47-D231D1F7B8EC"
-                },
-                {
-                  "cpe_index": 18,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:pre5:*:*:*:*:*:*",
-                  "match_criteria_id": "2C1A26C1-8FE6-4E4E-802E-C989D6823FB2"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "source": "NVD",
-      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2000-0506",
-      "summary": "The \"capabilities\" feature in Linux before 2.2.16 allows local users to cause a denial of service or gain privileges by setting the capabilities to prevent a setuid program from dropping privileges, aka the \"Linux kernel setuid/setcap vulnerability.\"",
-      "published": "2000-06-09T04:00:00.000",
-      "last_modified": "2026-06-16T21:51:52.870",
-      "vulnerability_status": "Modified",
-      "source_snapshot": {
-        "snapshot_id": null,
-        "sha256": null,
-        "api_timestamp": null,
-        "api_url": null
-      },
-      "weaknesses": []
-    },
-    {
-      "change_id": "NVD-CVE-1999-0431",
-      "type": "vulnerability",
-      "cve_id": "CVE-1999-0431",
-      "configurations": [
-        {
-          "config_index": 0,
-          "negate": false,
-          "nodes": [
-            {
-              "node_index": 0,
-              "operator": "OR",
-              "negate": false,
-              "cpe_match": [
-                {
-                  "cpe_index": 0,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
-                  "match_criteria_id": "B02C3FC5-70D5-4471-9B87-C23DE94D7C1D",
-                  "version_end_including": "2.2.3"
-                },
-                {
-                  "cpe_index": 1,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.1.89:*:*:*:*:*:*:*",
-                  "match_criteria_id": "15004105-9A55-4592-96D6-3FF539EC7513"
-                },
-                {
-                  "cpe_index": 2,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.0:*:*:*:*:*:*:*",
-                  "match_criteria_id": "146F7A77-A950-4CAD-BDA9-C239696F569D"
-                },
-                {
-                  "cpe_index": 3,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.10:*:*:*:*:*:*:*",
-                  "match_criteria_id": "AA3D3E03-0ABE-4325-AD67-BA8EA16B6DBE"
-                },
-                {
-                  "cpe_index": 4,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.12:*:*:*:*:*:*:*",
-                  "match_criteria_id": "0EEF4480-D50B-464C-AE39-A12455DBC99F"
-                },
-                {
-                  "cpe_index": 5,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.13:*:*:*:*:*:*:*",
-                  "match_criteria_id": "6BBFD0DB-0A18-4545-9B4B-697AAC11E9C5"
-                },
-                {
-                  "cpe_index": 6,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.14:*:*:*:*:*:*:*",
-                  "match_criteria_id": "15928E10-7D41-45B2-87D6-8AA10190A8EB"
-                },
-                {
-                  "cpe_index": 7,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:*:*:*:*:*:*:*",
-                  "match_criteria_id": "C18E13C4-F42D-4168-B25E-544E1549C46B"
-                },
-                {
-                  "cpe_index": 8,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:pre16:*:*:*:*:*:*",
-                  "match_criteria_id": "1C4B2ABB-0283-4532-9E29-B37BFF5FDFB7"
-                },
-                {
-                  "cpe_index": 9,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15_pre20:*:*:*:*:*:*:*",
-                  "match_criteria_id": "C4DADA29-DCD3-44C4-9BDB-B881D6FCE3A3"
-                },
-                {
-                  "cpe_index": 10,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:*:*:*:*:*:*:*",
-                  "match_criteria_id": "F0DB9B7C-3608-44E3-AE47-D231D1F7B8EC"
-                },
-                {
-                  "cpe_index": 11,
-                  "vulnerable": true,
-                  "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:pre6:*:*:*:*:*:*",
-                  "match_criteria_id": "4BD794C6-11F5-4A2B-9A3C-E03069A1526B"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "source": "NVD",
-      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-1999-0431",
-      "summary": "Linux 2.2.3 and earlier allow a remote attacker to perform an IP fragmentation attack, causing a denial of service.",
-      "published": "1999-03-01T05:00:00.000",
-      "last_modified": "2026-06-16T21:48:22.873",
-      "vulnerability_status": "Modified",
-      "source_snapshot": {
-        "snapshot_id": null,
-        "sha256": null,
-        "api_timestamp": null,
-        "api_url": null
-      },
-      "weaknesses": []
-    },
-    {
       "change_id": "NVD-CVE-1999-0524",
       "type": "vulnerability",
       "cve_id": "CVE-1999-0524",
@@ -2281,121 +2028,6 @@
           "regen_feedback_independent_deceleration_check_enabled": false,
           "pedal_demand_e2e_crc_enabled": true,
           "pedal_demand_mac_verification_enabled": false,
-          "pedal_demand_freshness_counter_verification_enabled": false,
-          "secoc_mac_verification_enabled": false
-        }
-      },
-      "after": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": false,
-          "pedal_demand_freshness_counter_verification_enabled": false,
-          "secoc_mac_verification_enabled": true
-        }
-      },
-      "source": "derived from the reference architecture",
-      "note": "security_configuration.secoc_mac_verification_enabled: False -> True"
-    },
-    {
-      "change_id": "EV-COMP-002",
-      "type": "component_change",
-      "component_id": "COMP-VDCM",
-      "before": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": false,
-          "pedal_demand_freshness_counter_verification_enabled": false,
-          "secoc_mac_verification_enabled": true
-        }
-      },
-      "after": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": false,
-          "pedal_demand_freshness_counter_verification_enabled": false,
-          "secoc_mac_verification_enabled": false
-        }
-      },
-      "source": "derived from the reference architecture",
-      "note": "security_configuration.secoc_mac_verification_enabled: True -> False"
-    },
-    {
-      "change_id": "EV-COMP-003",
-      "type": "component_change",
-      "component_id": "COMP-VDCM",
-      "before": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": false,
-          "pedal_demand_freshness_counter_verification_enabled": false
-        }
-      },
-      "after": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": true,
-          "pedal_demand_freshness_counter_verification_enabled": false
-        }
-      },
-      "source": "derived from the reference architecture",
-      "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
-    },
-    {
-      "change_id": "EV-COMP-004",
-      "type": "component_change",
-      "component_id": "COMP-VDCM",
-      "before": {
-        "security_configuration": {
-          "runs_as_root": true,
-          "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": true,
-          "uds_0x2F_io_control_auth_required": false,
-          "regen_feedback_e2e_crc_enabled": true,
-          "regen_feedback_mac_verification_enabled": false,
-          "regen_feedback_freshness_counter_verification_enabled": false,
-          "regen_feedback_independent_deceleration_check_enabled": false,
-          "pedal_demand_e2e_crc_enabled": true,
-          "pedal_demand_mac_verification_enabled": false,
           "pedal_demand_freshness_counter_verification_enabled": false
         }
       },
@@ -2418,7 +2050,44 @@
       "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
     },
     {
-      "change_id": "EV-COMP-005",
+      "change_id": "EV-COMP-002",
+      "type": "component_change",
+      "component_id": "COMP-VDCM",
+      "before": {
+        "security_configuration": {
+          "runs_as_root": true,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": true,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": true,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": false,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "after": {
+        "security_configuration": {
+          "runs_as_root": true,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": false,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": true,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": false,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "source": "derived from the reference architecture",
+      "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+    },
+    {
+      "change_id": "EV-COMP-003",
       "type": "component_change",
       "component_id": "COMP-VDCM",
       "before": {
@@ -2455,7 +2124,7 @@
       "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
     },
     {
-      "change_id": "EV-COMP-006",
+      "change_id": "EV-COMP-004",
       "type": "component_change",
       "component_id": "COMP-VDCM",
       "before": {
@@ -2477,7 +2146,81 @@
         "security_configuration": {
           "runs_as_root": true,
           "someip_tls_or_ipsec_enabled": false,
-          "allow_diagnostic_brake_override_while_driving": false,
+          "allow_diagnostic_brake_override_while_driving": true,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": true,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": true,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "source": "derived from the reference architecture",
+      "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+    },
+    {
+      "change_id": "EV-COMP-005",
+      "type": "component_change",
+      "component_id": "COMP-VDCM",
+      "before": {
+        "security_configuration": {
+          "runs_as_root": true,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": true,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": true,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": false,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "after": {
+        "security_configuration": {
+          "runs_as_root": true,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": true,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": false,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": false,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "source": "derived from the reference architecture",
+      "note": "security_configuration.regen_feedback_e2e_crc_enabled: True -> False"
+    },
+    {
+      "change_id": "EV-COMP-006",
+      "type": "component_change",
+      "component_id": "COMP-VDCM",
+      "before": {
+        "security_configuration": {
+          "runs_as_root": true,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": true,
+          "uds_0x2F_io_control_auth_required": false,
+          "regen_feedback_e2e_crc_enabled": true,
+          "regen_feedback_mac_verification_enabled": false,
+          "regen_feedback_freshness_counter_verification_enabled": false,
+          "regen_feedback_independent_deceleration_check_enabled": false,
+          "pedal_demand_e2e_crc_enabled": true,
+          "pedal_demand_mac_verification_enabled": false,
+          "pedal_demand_freshness_counter_verification_enabled": false
+        }
+      },
+      "after": {
+        "security_configuration": {
+          "runs_as_root": false,
+          "someip_tls_or_ipsec_enabled": false,
+          "allow_diagnostic_brake_override_while_driving": true,
           "uds_0x2F_io_control_auth_required": false,
           "regen_feedback_e2e_crc_enabled": true,
           "regen_feedback_mac_verification_enabled": false,
@@ -2489,7 +2232,7 @@
         }
       },
       "source": "derived from the reference architecture",
-      "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+      "note": "security_configuration.runs_as_root: True -> False"
     },
     {
       "change_id": "EV-COMP-007",

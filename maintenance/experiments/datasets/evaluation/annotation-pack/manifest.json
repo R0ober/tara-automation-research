@@ -1,11 +1,11 @@
 {
   "pack_version": "1.0",
-  "cases": 40,
+  "cases": 38,
   "seed": 20261213,
   "artifacts": [
     {
       "path": "annotation-sheet.json",
-      "sha256": "b1b75b84537e09e6c9ec39744e8dd4a9e80fe3af47b0de52df220380eb6b35d8"
+      "sha256": "5cb8d571eb21bf43894f942a772f84838bfc8a1a5b97f06135d761284bdc8959"
     },
     {
       "path": "context/reference-tara.json",

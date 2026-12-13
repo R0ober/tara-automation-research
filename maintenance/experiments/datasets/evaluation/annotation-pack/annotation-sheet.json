@@ -4,54 +4,6 @@
     {
       "case_id": "EV-001",
       "change": {
-        "change_id": "NVD-CVE-2023-51594",
-        "type": "vulnerability",
-        "cve_id": "CVE-2023-51594",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51594",
-        "summary": "BlueZ OBEX Library Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of OBEX protocol parameters. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20937.",
-        "published": "2024-05-03T03:16:20.123",
-        "last_modified": "2026-06-17T06:41:17.230",
-        "vulnerability_status": "Analyzed",
-        "weaknesses": [
-          {
-            "id": "CWE-125",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-002",
-      "change": {
         "change_id": "NVD-CVE-2023-0809",
         "type": "vulnerability",
         "cve_id": "CVE-2023-0809",
@@ -103,152 +55,7 @@
       }
     },
     {
-      "case_id": "EV-003",
-      "change": {
-        "change_id": "NVD-CVE-2023-27349",
-        "type": "vulnerability",
-        "cve_id": "CVE-2023-27349",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-27349",
-        "summary": "BlueZ Audio Profile AVRCP Improper Validation of Array Index Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a write past the end of an allocated buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19908.",
-        "published": "2024-05-03T02:15:13.140",
-        "last_modified": "2026-06-17T05:44:50.817",
-        "vulnerability_status": "Modified",
-        "weaknesses": [
-          {
-            "id": "CWE-129",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-004",
-      "change": {
-        "change_id": "EV-COMP-002",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false,
-            "secoc_mac_verification_enabled": true
-          }
-        },
-        "after": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false,
-            "secoc_mac_verification_enabled": false
-          }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.secoc_mac_verification_enabled: True -> False"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-005",
-      "change": {
-        "change_id": "NVD-CVE-2024-8805",
-        "type": "vulnerability",
-        "cve_id": "CVE-2024-8805",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.77:*:*:*:*:*:*:*",
-                    "match_criteria_id": "55E1D2F1-2073-4451-8D1A-A60DDD0E2ABD"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8805",
-        "summary": "BlueZ HID over GATT Profile Improper Access Control Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. Authentication is not required to exploit this vulnerability.\n\nThe specific flaw exists within the implementation of the HID over GATT Profile. The issue results from the lack of authorization prior to allowing access to functionality. An attacker can leverage this vulnerability to execute code in the context of the current user. Was ZDI-CAN-25177.",
-        "published": "2024-11-22T21:15:18.660",
-        "last_modified": "2026-06-17T08:23:20.237",
-        "vulnerability_status": "Modified",
-        "weaknesses": [
-          {
-            "id": "CWE-284",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-006",
+      "case_id": "EV-002",
       "change": {
         "change_id": "NVD-CVE-2023-51596",
         "type": "vulnerability",
@@ -296,34 +103,11 @@
       }
     },
     {
-      "case_id": "EV-007",
+      "case_id": "EV-003",
       "change": {
-        "change_id": "EV-COMP-010",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "state": "unchanged"
-        },
-        "after": {
-          "state": "unchanged"
-        },
-        "source": "derived from the reference architecture",
-        "note": "identical before and after"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-008",
-      "change": {
-        "change_id": "NVD-CVE-2023-50229",
+        "change_id": "NVD-CVE-2023-44431",
         "type": "vulnerability",
-        "cve_id": "CVE-2023-50229",
+        "cve_id": "CVE-2023-44431",
         "configurations": [
           {
             "config_index": 0,
@@ -337,10 +121,8 @@
                   {
                     "cpe_index": 0,
                     "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "C96CCF8B-7E76-4B4B-BAE5-535D88AC1956",
-                    "version_start_including": "5.66",
-                    "version_end_excluding": "5.70"
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
+                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
                   }
                 ]
               }
@@ -348,14 +130,14 @@
           }
         ],
         "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50229",
-        "summary": "BlueZ Phone Book Access Profile Heap-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of the Phone Book Access profile. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length heap-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-20936.",
-        "published": "2024-05-03T03:16:11.680",
-        "last_modified": "2026-06-17T06:39:20.690",
-        "vulnerability_status": "Modified",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-44431",
+        "summary": "BlueZ Audio Profile AVRCP Stack-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length stack-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19909.",
+        "published": "2024-05-03T03:15:57.980",
+        "last_modified": "2026-06-17T06:27:38.413",
+        "vulnerability_status": "Analyzed",
         "weaknesses": [
           {
-            "id": "CWE-122",
+            "id": "CWE-121",
             "kind": "Secondary"
           }
         ]
@@ -369,7 +151,7 @@
       }
     },
     {
-      "case_id": "EV-009",
+      "case_id": "EV-004",
       "change": {
         "change_id": "NVD-CVE-2023-28366",
         "type": "vulnerability",
@@ -419,7 +201,350 @@
       }
     },
     {
+      "case_id": "EV-005",
+      "change": {
+        "change_id": "EV-COMP-007",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "version": "5.54"
+        },
+        "after": {
+          "version": "5.66"
+        },
+        "source": "derived from the reference architecture",
+        "note": "version: 5.54 -> 5.66"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-006",
+      "change": {
+        "change_id": "EV-COMP-003",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "after": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": true,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "source": "derived from the reference architecture",
+        "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-007",
+      "change": {
+        "change_id": "EV-COMP-002",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "after": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": false,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "source": "derived from the reference architecture",
+        "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-008",
+      "change": {
+        "change_id": "NVD-CVE-2023-51594",
+        "type": "vulnerability",
+        "cve_id": "CVE-2023-51594",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
+                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51594",
+        "summary": "BlueZ OBEX Library Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of OBEX protocol parameters. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20937.",
+        "published": "2024-05-03T03:16:20.123",
+        "last_modified": "2026-06-17T06:41:17.230",
+        "vulnerability_status": "Analyzed",
+        "weaknesses": [
+          {
+            "id": "CWE-125",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-009",
+      "change": {
+        "change_id": "NVD-CVE-2023-50229",
+        "type": "vulnerability",
+        "cve_id": "CVE-2023-50229",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
+                    "match_criteria_id": "C96CCF8B-7E76-4B4B-BAE5-535D88AC1956",
+                    "version_start_including": "5.66",
+                    "version_end_excluding": "5.70"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50229",
+        "summary": "BlueZ Phone Book Access Profile Heap-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of the Phone Book Access profile. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length heap-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-20936.",
+        "published": "2024-05-03T03:16:11.680",
+        "last_modified": "2026-06-17T06:39:20.690",
+        "vulnerability_status": "Modified",
+        "weaknesses": [
+          {
+            "id": "CWE-122",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
       "case_id": "EV-010",
+      "change": {
+        "change_id": "NVD-CVE-2023-51592",
+        "type": "vulnerability",
+        "cve_id": "CVE-2023-51592",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
+                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51592",
+        "summary": "BlueZ Audio Profile AVRCP parse_media_folder Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20854.",
+        "published": "2024-05-03T03:16:19.747",
+        "last_modified": "2026-06-17T06:41:16.990",
+        "vulnerability_status": "Analyzed",
+        "weaknesses": [
+          {
+            "id": "CWE-125",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-011",
+      "change": {
+        "change_id": "EV-COMP-012",
+        "type": "component_change",
+        "component_id": "COMP-UNKNOWN-A",
+        "before": {
+          "state": "absent"
+        },
+        "after": {
+          "state": "present"
+        },
+        "source": "derived from the reference architecture",
+        "note": "component outside the reference architecture"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-012",
+      "change": {
+        "change_id": "NVD-CVE-2024-8376",
+        "type": "vulnerability",
+        "cve_id": "CVE-2024-8376",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:eclipse:mosquitto:*:*:*:*:*:*:*:*",
+                    "match_criteria_id": "427A4001-C682-433E-A653-B13B770BF193",
+                    "version_end_excluding": "2.0.19"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8376",
+        "summary": "In Eclipse Mosquitto up to version 2.0.18a, an attacker can achieve memory leaking, segmentation fault or heap-use-after-free by sending specific sequences of \"CONNECT\", \"DISCONNECT\", \"SUBSCRIBE\", \"UNSUBSCRIBE\" and \"PUBLISH\" packets.",
+        "published": "2024-10-11T16:15:14.860",
+        "last_modified": "2026-06-17T08:22:27.800",
+        "vulnerability_status": "Analyzed",
+        "weaknesses": [
+          {
+            "id": "CWE-401",
+            "kind": "Primary"
+          },
+          {
+            "id": "CWE-416",
+            "kind": "Primary"
+          },
+          {
+            "id": "CWE-755",
+            "kind": "Primary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-013",
       "change": {
         "change_id": "NVD-CVE-2023-51580",
         "type": "vulnerability",
@@ -467,55 +592,7 @@
       }
     },
     {
-      "case_id": "EV-011",
-      "change": {
-        "change_id": "NVD-CVE-2023-44431",
-        "type": "vulnerability",
-        "cve_id": "CVE-2023-44431",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-44431",
-        "summary": "BlueZ Audio Profile AVRCP Stack-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length stack-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19909.",
-        "published": "2024-05-03T03:15:57.980",
-        "last_modified": "2026-06-17T06:27:38.413",
-        "vulnerability_status": "Analyzed",
-        "weaknesses": [
-          {
-            "id": "CWE-121",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-012",
+      "case_id": "EV-014",
       "change": {
         "change_id": "NVD-CVE-2022-39176",
         "type": "vulnerability",
@@ -603,7 +680,309 @@
       }
     },
     {
-      "case_id": "EV-013",
+      "case_id": "EV-015",
+      "change": {
+        "change_id": "NVD-CVE-2024-8805",
+        "type": "vulnerability",
+        "cve_id": "CVE-2024-8805",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.77:*:*:*:*:*:*:*",
+                    "match_criteria_id": "55E1D2F1-2073-4451-8D1A-A60DDD0E2ABD"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8805",
+        "summary": "BlueZ HID over GATT Profile Improper Access Control Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. Authentication is not required to exploit this vulnerability.\n\nThe specific flaw exists within the implementation of the HID over GATT Profile. The issue results from the lack of authorization prior to allowing access to functionality. An attacker can leverage this vulnerability to execute code in the context of the current user. Was ZDI-CAN-25177.",
+        "published": "2024-11-22T21:15:18.660",
+        "last_modified": "2026-06-17T08:23:20.237",
+        "vulnerability_status": "Modified",
+        "weaknesses": [
+          {
+            "id": "CWE-284",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-016",
+      "change": {
+        "change_id": "NVD-CVE-2022-39177",
+        "type": "vulnerability",
+        "cve_id": "CVE-2022-39177",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
+                    "match_criteria_id": "8207A8CC-FF6D-44A1-B3A1-197B3568161F",
+                    "version_end_excluding": "5.59"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "config_index": 1,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:canonical:ubuntu_linux:18.04:*:*:*:lts:*:*:*",
+                    "match_criteria_id": "23A7C53F-B80F-4E6A-AFA9-58EEA84BE11D"
+                  },
+                  {
+                    "cpe_index": 1,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:canonical:ubuntu_linux:20.04:*:*:*:lts:*:*:*",
+                    "match_criteria_id": "902B8056-9E37-443B-8905-8AA93E2447FB"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "config_index": 2,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
+                    "match_criteria_id": "07B237A9-69A3-4A9C-9DA0-4E06BD37AE73"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-39177",
+        "summary": "BlueZ before 5.59 allows physically proximate attackers to cause a denial of service because malformed and invalid capabilities can be processed in profiles/audio/avdtp.c.",
+        "published": "2022-09-02T04:15:11.477",
+        "last_modified": "2026-06-17T04:57:51.413",
+        "vulnerability_status": "Modified",
+        "weaknesses": []
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-017",
+      "change": {
+        "change_id": "NVD-CVE-2023-27349",
+        "type": "vulnerability",
+        "cve_id": "CVE-2023-27349",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
+                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-27349",
+        "summary": "BlueZ Audio Profile AVRCP Improper Validation of Array Index Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a write past the end of an allocated buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19908.",
+        "published": "2024-05-03T02:15:13.140",
+        "last_modified": "2026-06-17T05:44:50.817",
+        "vulnerability_status": "Modified",
+        "weaknesses": [
+          {
+            "id": "CWE-129",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-018",
+      "change": {
+        "change_id": "NVD-CVE-2023-51589",
+        "type": "vulnerability",
+        "cve_id": "CVE-2023-51589",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
+                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51589",
+        "summary": "BlueZ Audio Profile AVRCP parse_media_element Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20853.",
+        "published": "2024-05-03T03:16:19.230",
+        "last_modified": "2026-06-17T06:41:16.620",
+        "vulnerability_status": "Analyzed",
+        "weaknesses": [
+          {
+            "id": "CWE-125",
+            "kind": "Secondary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-019",
+      "change": {
+        "change_id": "EV-COMP-008",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "kernel_version": "5.10.70"
+        },
+        "after": {
+          "kernel_version": "5.10.102"
+        },
+        "source": "derived from the reference architecture",
+        "note": "kernel_version: 5.10.70 -> 5.10.102"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-020",
+      "change": {
+        "change_id": "EV-COMP-004",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "after": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": true,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "source": "derived from the reference architecture",
+        "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-021",
       "change": {
         "change_id": "NVD-CVE-1999-0524",
         "type": "vulnerability",
@@ -729,7 +1108,7 @@
       }
     },
     {
-      "case_id": "EV-014",
+      "case_id": "EV-022",
       "change": {
         "change_id": "NVD-CVE-2020-24490",
         "type": "vulnerability",
@@ -804,598 +1183,19 @@
       }
     },
     {
-      "case_id": "EV-015",
-      "change": {
-        "change_id": "NVD-CVE-2023-51592",
-        "type": "vulnerability",
-        "cve_id": "CVE-2023-51592",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51592",
-        "summary": "BlueZ Audio Profile AVRCP parse_media_folder Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20854.",
-        "published": "2024-05-03T03:16:19.747",
-        "last_modified": "2026-06-17T06:41:16.990",
-        "vulnerability_status": "Analyzed",
-        "weaknesses": [
-          {
-            "id": "CWE-125",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-016",
-      "change": {
-        "change_id": "NVD-CVE-2024-8376",
-        "type": "vulnerability",
-        "cve_id": "CVE-2024-8376",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:eclipse:mosquitto:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "427A4001-C682-433E-A653-B13B770BF193",
-                    "version_end_excluding": "2.0.19"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8376",
-        "summary": "In Eclipse Mosquitto up to version 2.0.18a, an attacker can achieve memory leaking, segmentation fault or heap-use-after-free by sending specific sequences of \"CONNECT\", \"DISCONNECT\", \"SUBSCRIBE\", \"UNSUBSCRIBE\" and \"PUBLISH\" packets.",
-        "published": "2024-10-11T16:15:14.860",
-        "last_modified": "2026-06-17T08:22:27.800",
-        "vulnerability_status": "Analyzed",
-        "weaknesses": [
-          {
-            "id": "CWE-401",
-            "kind": "Primary"
-          },
-          {
-            "id": "CWE-416",
-            "kind": "Primary"
-          },
-          {
-            "id": "CWE-755",
-            "kind": "Primary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-017",
-      "change": {
-        "change_id": "NVD-CVE-2022-39177",
-        "type": "vulnerability",
-        "cve_id": "CVE-2022-39177",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "8207A8CC-FF6D-44A1-B3A1-197B3568161F",
-                    "version_end_excluding": "5.59"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "config_index": 1,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:canonical:ubuntu_linux:18.04:*:*:*:lts:*:*:*",
-                    "match_criteria_id": "23A7C53F-B80F-4E6A-AFA9-58EEA84BE11D"
-                  },
-                  {
-                    "cpe_index": 1,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:canonical:ubuntu_linux:20.04:*:*:*:lts:*:*:*",
-                    "match_criteria_id": "902B8056-9E37-443B-8905-8AA93E2447FB"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "config_index": 2,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
-                    "match_criteria_id": "07B237A9-69A3-4A9C-9DA0-4E06BD37AE73"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-39177",
-        "summary": "BlueZ before 5.59 allows physically proximate attackers to cause a denial of service because malformed and invalid capabilities can be processed in profiles/audio/avdtp.c.",
-        "published": "2022-09-02T04:15:11.477",
-        "last_modified": "2026-06-17T04:57:51.413",
-        "vulnerability_status": "Modified",
-        "weaknesses": []
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-018",
-      "change": {
-        "change_id": "EV-COMP-005",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "after": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": true,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-019",
-      "change": {
-        "change_id": "NVD-CVE-2023-51589",
-        "type": "vulnerability",
-        "cve_id": "CVE-2023-51589",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:5.66:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6C2EBB50-D125-411C-84DB-4E5EFEDCFA6B"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51589",
-        "summary": "BlueZ Audio Profile AVRCP parse_media_element Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20853.",
-        "published": "2024-05-03T03:16:19.230",
-        "last_modified": "2026-06-17T06:41:16.620",
-        "vulnerability_status": "Analyzed",
-        "weaknesses": [
-          {
-            "id": "CWE-125",
-            "kind": "Secondary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-020",
-      "change": {
-        "change_id": "NVD-CVE-2022-0204",
-        "type": "vulnerability",
-        "cve_id": "CVE-2022-0204",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "92791467-35A3-4E92-AEDC-1E3751013EE8",
-                    "version_end_excluding": "5.63"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "config_index": 1,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:fedoraproject:fedora:35:*:*:*:*:*:*:*",
-                    "match_criteria_id": "80E516C0-98A4-4ADE-B69F-66A772E2BAAA"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "config_index": 2,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
-                    "match_criteria_id": "07B237A9-69A3-4A9C-9DA0-4E06BD37AE73"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0204",
-        "summary": "A heap overflow vulnerability was found in bluez in versions prior to 5.63. An attacker with local network access could pass specially crafted files causing an application to halt or crash, leading to a denial of service.",
-        "published": "2022-03-10T17:44:55.230",
-        "last_modified": "2026-06-17T04:20:08.667",
-        "vulnerability_status": "Modified",
-        "weaknesses": [
-          {
-            "id": "CWE-119",
-            "kind": "Secondary"
-          },
-          {
-            "id": "CWE-190",
-            "kind": "Primary"
-          }
-        ]
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-021",
-      "change": {
-        "change_id": "EV-COMP-008",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "kernel_version": "5.10.70"
-        },
-        "after": {
-          "kernel_version": "5.10.102"
-        },
-        "source": "derived from the reference architecture",
-        "note": "kernel_version: 5.10.70 -> 5.10.102"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-022",
-      "change": {
-        "change_id": "EV-COMP-001",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false,
-            "secoc_mac_verification_enabled": false
-          }
-        },
-        "after": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false,
-            "secoc_mac_verification_enabled": true
-          }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.secoc_mac_verification_enabled: False -> True"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
       "case_id": "EV-023",
       "change": {
-        "change_id": "NVD-CVE-2000-0506",
-        "type": "vulnerability",
-        "cve_id": "CVE-2000-0506",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0:*:*:*:*:*:*:*",
-                    "match_criteria_id": "96A6EE7E-C79C-4B25-AFF0-C6638CB3C99A"
-                  },
-                  {
-                    "cpe_index": 1,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.30:*:*:*:*:*:*:*",
-                    "match_criteria_id": "29AC849E-7D4E-4C00-8BD0-672F413A80B5"
-                  },
-                  {
-                    "cpe_index": 2,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.33:*:*:*:*:*:*:*",
-                    "match_criteria_id": "FC91B71A-2456-4410-9633-CF5870027D96"
-                  },
-                  {
-                    "cpe_index": 3,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.34:*:*:*:*:*:*:*",
-                    "match_criteria_id": "92555500-16EB-4F76-B2C7-61A00A1AC722"
-                  },
-                  {
-                    "cpe_index": 4,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.35:*:*:*:*:*:*:*",
-                    "match_criteria_id": "B03D22C9-94C6-4AC5-AAD0-15F06BCC5CA7"
-                  },
-                  {
-                    "cpe_index": 5,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.36:*:*:*:*:*:*:*",
-                    "match_criteria_id": "541B4ED8-E970-4C67-B5AF-7DE5B7F754D1"
-                  },
-                  {
-                    "cpe_index": 6,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.37:*:*:*:*:*:*:*",
-                    "match_criteria_id": "1E55F8A8-1ABD-4760-9074-353BBAEE005B"
-                  },
-                  {
-                    "cpe_index": 7,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.0.38:*:*:*:*:*:*:*",
-                    "match_criteria_id": "F873503F-C6E2-4AC2-859E-9431FE0FA0A3"
-                  },
-                  {
-                    "cpe_index": 8,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.1:*:*:*:*:*:*:*",
-                    "match_criteria_id": "5E4A2912-12AC-4DF1-8023-A0B7DBE9A866"
-                  },
-                  {
-                    "cpe_index": 9,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.0:*:*:*:*:*:*:*",
-                    "match_criteria_id": "146F7A77-A950-4CAD-BDA9-C239696F569D"
-                  },
-                  {
-                    "cpe_index": 10,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.10:*:*:*:*:*:*:*",
-                    "match_criteria_id": "AA3D3E03-0ABE-4325-AD67-BA8EA16B6DBE"
-                  },
-                  {
-                    "cpe_index": 11,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.12:*:*:*:*:*:*:*",
-                    "match_criteria_id": "0EEF4480-D50B-464C-AE39-A12455DBC99F"
-                  },
-                  {
-                    "cpe_index": 12,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.13:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6BBFD0DB-0A18-4545-9B4B-697AAC11E9C5"
-                  },
-                  {
-                    "cpe_index": 13,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.14:*:*:*:*:*:*:*",
-                    "match_criteria_id": "15928E10-7D41-45B2-87D6-8AA10190A8EB"
-                  },
-                  {
-                    "cpe_index": 14,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:*:*:*:*:*:*:*",
-                    "match_criteria_id": "C18E13C4-F42D-4168-B25E-544E1549C46B"
-                  },
-                  {
-                    "cpe_index": 15,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:pre16:*:*:*:*:*:*",
-                    "match_criteria_id": "1C4B2ABB-0283-4532-9E29-B37BFF5FDFB7"
-                  },
-                  {
-                    "cpe_index": 16,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15_pre20:*:*:*:*:*:*:*",
-                    "match_criteria_id": "C4DADA29-DCD3-44C4-9BDB-B881D6FCE3A3"
-                  },
-                  {
-                    "cpe_index": 17,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:*:*:*:*:*:*:*",
-                    "match_criteria_id": "F0DB9B7C-3608-44E3-AE47-D231D1F7B8EC"
-                  },
-                  {
-                    "cpe_index": 18,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:pre5:*:*:*:*:*:*",
-                    "match_criteria_id": "2C1A26C1-8FE6-4E4E-802E-C989D6823FB2"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2000-0506",
-        "summary": "The \"capabilities\" feature in Linux before 2.2.16 allows local users to cause a denial of service or gain privileges by setting the capabilities to prevent a setuid program from dropping privileges, aka the \"Linux kernel setuid/setcap vulnerability.\"",
-        "published": "2000-06-09T04:00:00.000",
-        "last_modified": "2026-06-16T21:51:52.870",
-        "vulnerability_status": "Modified",
-        "weaknesses": []
+        "change_id": "EV-COMP-010",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "state": "unchanged"
+        },
+        "after": {
+          "state": "unchanged"
+        },
+        "source": "derived from the reference architecture",
+        "note": "identical before and after"
       },
       "label": {
         "decision": null,
@@ -1408,9 +1208,9 @@
     {
       "case_id": "EV-024",
       "change": {
-        "change_id": "NVD-CVE-2024-3935",
+        "change_id": "NVD-CVE-2024-10525",
         "type": "vulnerability",
-        "cve_id": "CVE-2024-3935",
+        "cve_id": "CVE-2024-10525",
         "configurations": [
           {
             "config_index": 0,
@@ -1425,8 +1225,8 @@
                     "cpe_index": 0,
                     "vulnerable": true,
                     "criteria": "cpe:2.3:a:eclipse:mosquitto:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "B65EE48E-6ADF-41D6-B103-5B48B8EC9699",
-                    "version_start_including": "2.0.0",
+                    "match_criteria_id": "9BB81397-7EC9-43AF-A667-8BFC80BB65E4",
+                    "version_start_including": "1.3.2",
                     "version_end_excluding": "2.0.19"
                   }
                 ]
@@ -1435,14 +1235,18 @@
           }
         ],
         "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3935",
-        "summary": "In Eclipse Mosquito, versions from 2.0.0 through 2.0.18, if a Mosquitto broker is configured to create an outgoing bridge connection, and that bridge connection has an incoming topic configured that makes use of topic remapping, then if the remote connection sends a crafted PUBLISH packet to the broker a double free will occur with a subsequent crash of the broker.",
-        "published": "2024-10-30T12:15:03.090",
-        "last_modified": "2026-06-17T07:45:30.607",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-10525",
+        "summary": "In Eclipse Mosquitto, from version 1.3.2 through 2.0.18, if a malicious broker sends a crafted SUBACK packet with no reason codes, a client using libmosquitto may make out of bounds memory access when acting in its on_subscribe callback. This affects the mosquitto_sub and mosquitto_rr clients.",
+        "published": "2024-10-30T12:15:02.787",
+        "last_modified": "2026-06-17T06:55:51.720",
         "vulnerability_status": "Modified",
         "weaknesses": [
           {
-            "id": "CWE-415",
+            "id": "CWE-122",
+            "kind": "Secondary"
+          },
+          {
+            "id": "CWE-787",
             "kind": "Primary"
           }
         ]
@@ -1457,53 +1261,6 @@
     },
     {
       "case_id": "EV-025",
-      "change": {
-        "change_id": "EV-COMP-006",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "after": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": false,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-026",
       "change": {
         "change_id": "NVD-CVE-2023-3592",
         "type": "vulnerability",
@@ -1552,7 +1309,7 @@
       }
     },
     {
-      "case_id": "EV-027",
+      "case_id": "EV-026",
       "change": {
         "change_id": "EV-COMP-011",
         "type": "component_change",
@@ -1575,106 +1332,43 @@
       }
     },
     {
-      "case_id": "EV-028",
+      "case_id": "EV-027",
       "change": {
-        "change_id": "NVD-CVE-1999-0431",
-        "type": "vulnerability",
-        "cve_id": "CVE-1999-0431",
-        "configurations": [
-          {
-            "config_index": 0,
-            "negate": false,
-            "nodes": [
-              {
-                "node_index": 0,
-                "operator": "OR",
-                "negate": false,
-                "cpe_match": [
-                  {
-                    "cpe_index": 0,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "B02C3FC5-70D5-4471-9B87-C23DE94D7C1D",
-                    "version_end_including": "2.2.3"
-                  },
-                  {
-                    "cpe_index": 1,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.1.89:*:*:*:*:*:*:*",
-                    "match_criteria_id": "15004105-9A55-4592-96D6-3FF539EC7513"
-                  },
-                  {
-                    "cpe_index": 2,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.0:*:*:*:*:*:*:*",
-                    "match_criteria_id": "146F7A77-A950-4CAD-BDA9-C239696F569D"
-                  },
-                  {
-                    "cpe_index": 3,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.10:*:*:*:*:*:*:*",
-                    "match_criteria_id": "AA3D3E03-0ABE-4325-AD67-BA8EA16B6DBE"
-                  },
-                  {
-                    "cpe_index": 4,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.12:*:*:*:*:*:*:*",
-                    "match_criteria_id": "0EEF4480-D50B-464C-AE39-A12455DBC99F"
-                  },
-                  {
-                    "cpe_index": 5,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.13:*:*:*:*:*:*:*",
-                    "match_criteria_id": "6BBFD0DB-0A18-4545-9B4B-697AAC11E9C5"
-                  },
-                  {
-                    "cpe_index": 6,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.14:*:*:*:*:*:*:*",
-                    "match_criteria_id": "15928E10-7D41-45B2-87D6-8AA10190A8EB"
-                  },
-                  {
-                    "cpe_index": 7,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:*:*:*:*:*:*:*",
-                    "match_criteria_id": "C18E13C4-F42D-4168-B25E-544E1549C46B"
-                  },
-                  {
-                    "cpe_index": 8,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15:pre16:*:*:*:*:*:*",
-                    "match_criteria_id": "1C4B2ABB-0283-4532-9E29-B37BFF5FDFB7"
-                  },
-                  {
-                    "cpe_index": 9,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.15_pre20:*:*:*:*:*:*:*",
-                    "match_criteria_id": "C4DADA29-DCD3-44C4-9BDB-B881D6FCE3A3"
-                  },
-                  {
-                    "cpe_index": 10,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:*:*:*:*:*:*:*",
-                    "match_criteria_id": "F0DB9B7C-3608-44E3-AE47-D231D1F7B8EC"
-                  },
-                  {
-                    "cpe_index": 11,
-                    "vulnerable": true,
-                    "criteria": "cpe:2.3:o:linux:linux_kernel:2.2.16:pre6:*:*:*:*:*:*",
-                    "match_criteria_id": "4BD794C6-11F5-4A2B-9A3C-E03069A1526B"
-                  }
-                ]
-              }
-            ]
+        "change_id": "EV-COMP-001",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
           }
-        ],
-        "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-1999-0431",
-        "summary": "Linux 2.2.3 and earlier allow a remote attacker to perform an IP fragmentation attack, causing a denial of service.",
-        "published": "1999-03-01T05:00:00.000",
-        "last_modified": "2026-06-16T21:48:22.873",
-        "vulnerability_status": "Modified",
-        "weaknesses": []
+        },
+        "after": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": true,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "source": "derived from the reference architecture",
+        "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
       },
       "label": {
         "decision": null,
@@ -1685,7 +1379,7 @@
       }
     },
     {
-      "case_id": "EV-029",
+      "case_id": "EV-028",
       "change": {
         "change_id": "NVD-CVE-2022-0847",
         "type": "vulnerability",
@@ -2386,7 +2080,7 @@
       }
     },
     {
-      "case_id": "EV-030",
+      "case_id": "EV-029",
       "change": {
         "change_id": "NVD-CVE-2022-3637",
         "type": "vulnerability",
@@ -2435,57 +2129,102 @@
       }
     },
     {
+      "case_id": "EV-030",
+      "change": {
+        "change_id": "NVD-CVE-2022-0204",
+        "type": "vulnerability",
+        "cve_id": "CVE-2022-0204",
+        "configurations": [
+          {
+            "config_index": 0,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:bluez:bluez:*:*:*:*:*:*:*:*",
+                    "match_criteria_id": "92791467-35A3-4E92-AEDC-1E3751013EE8",
+                    "version_end_excluding": "5.63"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "config_index": 1,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:fedoraproject:fedora:35:*:*:*:*:*:*:*",
+                    "match_criteria_id": "80E516C0-98A4-4ADE-B69F-66A772E2BAAA"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "config_index": 2,
+            "negate": false,
+            "nodes": [
+              {
+                "node_index": 0,
+                "operator": "OR",
+                "negate": false,
+                "cpe_match": [
+                  {
+                    "cpe_index": 0,
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
+                    "match_criteria_id": "07B237A9-69A3-4A9C-9DA0-4E06BD37AE73"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "source": "NVD",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0204",
+        "summary": "A heap overflow vulnerability was found in bluez in versions prior to 5.63. An attacker with local network access could pass specially crafted files causing an application to halt or crash, leading to a denial of service.",
+        "published": "2022-03-10T17:44:55.230",
+        "last_modified": "2026-06-17T04:20:08.667",
+        "vulnerability_status": "Modified",
+        "weaknesses": [
+          {
+            "id": "CWE-119",
+            "kind": "Secondary"
+          },
+          {
+            "id": "CWE-190",
+            "kind": "Primary"
+          }
+        ]
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
       "case_id": "EV-031",
       "change": {
-        "change_id": "EV-COMP-009",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "version": "2.0.10"
-        },
-        "after": {
-          "version": "2.0.18"
-        },
-        "source": "derived from the reference architecture",
-        "note": "version: 2.0.10 -> 2.0.18"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-032",
-      "change": {
-        "change_id": "EV-COMP-012",
-        "type": "component_change",
-        "component_id": "COMP-UNKNOWN-A",
-        "before": {
-          "state": "absent"
-        },
-        "after": {
-          "state": "present"
-        },
-        "source": "derived from the reference architecture",
-        "note": "component outside the reference architecture"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-033",
-      "change": {
-        "change_id": "NVD-CVE-2024-10525",
+        "change_id": "NVD-CVE-2024-3935",
         "type": "vulnerability",
-        "cve_id": "CVE-2024-10525",
+        "cve_id": "CVE-2024-3935",
         "configurations": [
           {
             "config_index": 0,
@@ -2500,8 +2239,8 @@
                     "cpe_index": 0,
                     "vulnerable": true,
                     "criteria": "cpe:2.3:a:eclipse:mosquitto:*:*:*:*:*:*:*:*",
-                    "match_criteria_id": "9BB81397-7EC9-43AF-A667-8BFC80BB65E4",
-                    "version_start_including": "1.3.2",
+                    "match_criteria_id": "B65EE48E-6ADF-41D6-B103-5B48B8EC9699",
+                    "version_start_including": "2.0.0",
                     "version_end_excluding": "2.0.19"
                   }
                 ]
@@ -2510,18 +2249,14 @@
           }
         ],
         "source": "NVD",
-        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-10525",
-        "summary": "In Eclipse Mosquitto, from version 1.3.2 through 2.0.18, if a malicious broker sends a crafted SUBACK packet with no reason codes, a client using libmosquitto may make out of bounds memory access when acting in its on_subscribe callback. This affects the mosquitto_sub and mosquitto_rr clients.",
-        "published": "2024-10-30T12:15:02.787",
-        "last_modified": "2026-06-17T06:55:51.720",
+        "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3935",
+        "summary": "In Eclipse Mosquito, versions from 2.0.0 through 2.0.18, if a Mosquitto broker is configured to create an outgoing bridge connection, and that bridge connection has an incoming topic configured that makes use of topic remapping, then if the remote connection sends a crafted PUBLISH packet to the broker a double free will occur with a subsequent crash of the broker.",
+        "published": "2024-10-30T12:15:03.090",
+        "last_modified": "2026-06-17T07:45:30.607",
         "vulnerability_status": "Modified",
         "weaknesses": [
           {
-            "id": "CWE-122",
-            "kind": "Secondary"
-          },
-          {
-            "id": "CWE-787",
+            "id": "CWE-415",
             "kind": "Primary"
           }
         ]
@@ -2535,7 +2270,7 @@
       }
     },
     {
-      "case_id": "EV-034",
+      "case_id": "EV-032",
       "change": {
         "change_id": "NVD-CVE-2022-3563",
         "type": "vulnerability",
@@ -2584,9 +2319,9 @@
       }
     },
     {
-      "case_id": "EV-035",
+      "case_id": "EV-033",
       "change": {
-        "change_id": "EV-COMP-003",
+        "change_id": "EV-COMP-005",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -2610,17 +2345,87 @@
             "someip_tls_or_ipsec_enabled": false,
             "allow_diagnostic_brake_override_while_driving": true,
             "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": false,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "source": "derived from the reference architecture",
+        "note": "security_configuration.regen_feedback_e2e_crc_enabled: True -> False"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-034",
+      "change": {
+        "change_id": "EV-COMP-006",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "security_configuration": {
+            "runs_as_root": true,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
             "regen_feedback_e2e_crc_enabled": true,
             "regen_feedback_mac_verification_enabled": false,
             "regen_feedback_freshness_counter_verification_enabled": false,
             "regen_feedback_independent_deceleration_check_enabled": false,
             "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
+            "pedal_demand_freshness_counter_verification_enabled": false
+          }
+        },
+        "after": {
+          "security_configuration": {
+            "runs_as_root": false,
+            "someip_tls_or_ipsec_enabled": false,
+            "allow_diagnostic_brake_override_while_driving": true,
+            "uds_0x2F_io_control_auth_required": false,
+            "regen_feedback_e2e_crc_enabled": true,
+            "regen_feedback_mac_verification_enabled": false,
+            "regen_feedback_freshness_counter_verification_enabled": false,
+            "regen_feedback_independent_deceleration_check_enabled": false,
+            "pedal_demand_e2e_crc_enabled": true,
+            "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
         },
         "source": "derived from the reference architecture",
-        "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+        "note": "security_configuration.runs_as_root: True -> False"
+      },
+      "label": {
+        "decision": null,
+        "affected_tara_elements": [],
+        "reason_class": null,
+        "confidence": null,
+        "note": null
+      }
+    },
+    {
+      "case_id": "EV-035",
+      "change": {
+        "change_id": "EV-COMP-009",
+        "type": "component_change",
+        "component_id": "COMP-VDCM",
+        "before": {
+          "version": "2.0.10"
+        },
+        "after": {
+          "version": "2.0.18"
+        },
+        "source": "derived from the reference architecture",
+        "note": "version: 2.0.10 -> 2.0.18"
       },
       "label": {
         "decision": null,
@@ -2632,76 +2437,6 @@
     },
     {
       "case_id": "EV-036",
-      "change": {
-        "change_id": "EV-COMP-004",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": false,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "after": {
-          "security_configuration": {
-            "runs_as_root": true,
-            "someip_tls_or_ipsec_enabled": true,
-            "allow_diagnostic_brake_override_while_driving": true,
-            "uds_0x2F_io_control_auth_required": false,
-            "regen_feedback_e2e_crc_enabled": true,
-            "regen_feedback_mac_verification_enabled": false,
-            "regen_feedback_freshness_counter_verification_enabled": false,
-            "regen_feedback_independent_deceleration_check_enabled": false,
-            "pedal_demand_e2e_crc_enabled": true,
-            "pedal_demand_mac_verification_enabled": false,
-            "pedal_demand_freshness_counter_verification_enabled": false
-          }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-037",
-      "change": {
-        "change_id": "EV-COMP-007",
-        "type": "component_change",
-        "component_id": "COMP-VDCM",
-        "before": {
-          "version": "5.54"
-        },
-        "after": {
-          "version": "5.66"
-        },
-        "source": "derived from the reference architecture",
-        "note": "version: 5.54 -> 5.66"
-      },
-      "label": {
-        "decision": null,
-        "affected_tara_elements": [],
-        "reason_class": null,
-        "confidence": null,
-        "note": null
-      }
-    },
-    {
-      "case_id": "EV-038",
       "change": {
         "change_id": "EV-COMP-013",
         "type": "component_change",
@@ -2724,7 +2459,7 @@
       }
     },
     {
-      "case_id": "EV-039",
+      "case_id": "EV-037",
       "change": {
         "change_id": "NVD-CVE-2020-22283",
         "type": "vulnerability",
@@ -2772,7 +2507,7 @@
       }
     },
     {
-      "case_id": "EV-040",
+      "case_id": "EV-038",
       "change": {
         "change_id": "NVD-CVE-2023-50230",
         "type": "vulnerability",

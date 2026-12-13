@@ -103,8 +103,9 @@ def rule_matches(rule: dict[str, Any], installed: str) -> bool | None:
         return None
     exact = fields[5]
     if exact not in {"*", "-"} and not any(key.startswith("version") for key in rule):
-        target = version_tuple(exact)
-        return None if target is None else current == target
+        # An exact CPE version is a textual identifier; equality decides it even
+        # when the version is not numeric (for example "2.2.15_pre20").
+        return installed_parts[5] == exact
     checks = (
         ("versionStartIncluding", lambda bound: current >= bound),
         ("versionEndIncluding", lambda bound: current <= bound),
@@ -173,30 +174,35 @@ def component_changes(architecture: dict[str, Any]) -> list[dict[str, Any]]:
     vdcm = next(c for c in architecture["components"] if c["component_id"] == "COMP-VDCM")
     software = {item["name"]: item for item in vdcm.get("hosted_software", [])}
     coordinator = software["brake_blending_coordinator"]
-    security = dict(coordinator.get("security_configuration") or {})
-    cases = []
+    current = dict(coordinator["security_configuration"])
 
-    def flip(name: str, index: int, before: bool, after: bool) -> None:
-        entry = dict(security)
-        entry[name] = after
-        original = dict(security)
-        original[name] = before
+    # Every flip starts from the value declared in the item definition.
+    flips = [
+        ("someip_tls_or_ipsec_enabled", False),
+        ("allow_diagnostic_brake_override_while_driving", True),
+        ("uds_0x2F_io_control_auth_required", False),
+        ("pedal_demand_mac_verification_enabled", False),
+        ("regen_feedback_e2e_crc_enabled", True),
+        ("runs_as_root", True),
+    ]
+    cases = []
+    for index, (name, expected) in enumerate(flips, start=1):
+        if name not in current:
+            raise SystemExit(f"security_configuration has no key {name!r}")
+        if current[name] is not expected:
+            raise SystemExit(f"{name} is {current[name]!r} in the architecture, "
+                             f"expected {expected!r}")
+        after = dict(current)
+        after[name] = not expected
         cases.append({
             "change_id": f"EV-COMP-{index:03d}",
             "type": "component_change",
             "component_id": "COMP-VDCM",
-            "before": {"security_configuration": original},
-            "after": {"security_configuration": entry},
+            "before": {"security_configuration": dict(current)},
+            "after": {"security_configuration": after},
             "source": "derived from the reference architecture",
-            "note": f"security_configuration.{name}: {before} -> {after}",
+            "note": f"security_configuration.{name}: {expected} -> {not expected}",
         })
-
-    flip("secoc_mac_verification_enabled", 1, False, True)
-    flip("secoc_mac_verification_enabled", 2, True, False)
-    flip("pedal_demand_mac_verification_enabled", 3, False, True)
-    flip("someip_tls_or_ipsec_enabled", 4, False, True)
-    flip("uds_0x2F_io_control_auth_required", 5, False, True)
-    flip("allow_diagnostic_brake_override_while_driving", 6, True, False)
 
     for index, (before, after) in enumerate(
         [({"version": "5.54"}, {"version": "5.66"}),
