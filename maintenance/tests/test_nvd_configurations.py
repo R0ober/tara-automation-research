@@ -539,7 +539,9 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
             )
         )
         open_result = evaluate(missing_platform)
-        self.assert_applicability(open_result, "UNKNOWN", "unresolved")
+        # A platform the inventory does not contain is a negative platform, in
+        # open mode too; see the specification's rule 4 and finding 0002.
+        self.assert_applicability(open_result, "NOT_APPLICABLE", "no_review")
         self.assertEqual(open_result["evidence"]["matched_components"], [])
         closed_result = evaluate(
             missing_platform,
@@ -595,7 +597,9 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
                 "negated",
             ),
             (
-                "unknown node sibling",
+                # A platform rule whose product is absent from the inventory is
+                # FALSE, so the sibling disqualifies with a definite reason.
+                "absent platform sibling",
                 change(
                     configuration(
                         node(rule(WIDGET), rule(ABSENT, vulnerable=False), operator="AND")
@@ -604,7 +608,7 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
                 architecture(),
                 "open",
                 "node",
-                "node_unknown",
+                "node_false",
             ),
             (
                 "false configuration sibling",
@@ -673,20 +677,33 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
             )
         )
         cases = (
-            ("unknown vulnerable", unknown_vulnerable, architecture(), "open", None),
-            ("unknown AND platform", unknown_and_platform, architecture(), "open", "node_unknown"),
+            ("unknown vulnerable", unknown_vulnerable, architecture(), "open", "UNKNOWN", None),
+            (
+                # The platform sibling is now definitively FALSE, but the
+                # vulnerable rule itself is TRUE, so the OR stays
+                # unsupported-true per the specification's platform-only rule.
+                "absent platform AND branch",
+                unknown_and_platform,
+                architecture(),
+                "open",
+                "UNKNOWN",
+                "node_false",
+            ),
             (
                 "definitive false AND platform",
                 false_and_platform,
                 architecture(declaration=COMPLETE, declare=True),
                 "closed",
+                "UNKNOWN",
                 "node_false",
             ),
         )
-        for name, input_change, item, mode, reason in cases:
+        for name, input_change, item, mode, decision, reason in cases:
             with self.subTest(name=name):
                 result = evaluate(input_change, architecture_document=item, inventory_mode=mode)
-                self.assert_applicability(result, "UNKNOWN", "unresolved")
+                self.assert_applicability(
+                    result, decision, "no_review" if decision == "NOT_APPLICABLE" else "unresolved"
+                )
                 details = evaluation(result)
                 self.assertTrue(details["platform_matches"])
                 self.assertEqual(details["positive_vulnerable_rules"], [])
@@ -1436,3 +1453,33 @@ class AdapterAndDeterminismAcceptanceTests(ConfigurationAcceptanceTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class PlatformOutsideInventoryTests(unittest.TestCase):
+    def test_platform_criterion_absent_from_inventory_is_not_applicable(self) -> None:
+        """A platform the item does not run on makes the configuration inapplicable."""
+
+        change = single_rule_change(cpe23(version="*"))
+        change["configurations"][0]["nodes"].append(
+            {
+                "node_index": 1,
+                "operator": "AND",
+                "negate": False,
+                "cpe_match": [
+                    {
+                        "cpe_index": 0,
+                        "vulnerable": False,
+                        "criteria": "cpe:2.3:o:debian:debian_linux:10.0:*:*:*:*:*:*:*",
+                        "match_criteria_id": "00000000-0000-0000-0000-000000000001",
+                    }
+                ],
+            }
+        )
+        recommendation = evaluate(change)
+        rule_evidence = {
+            (item["config_index"], item["node_index"], item["cpe_index"]): item
+            for item in recommendation["evidence"]["configuration_evaluation"][
+                "configurations"
+            ][0]["nodes"][1]["rules"]
+        }
+        self.assertEqual(rule_evidence[(0, 1, 0)]["result"], "FALSE")
+        self.assertEqual(rule_evidence[(0, 1, 0)]["reason"], "no_compatible_product")

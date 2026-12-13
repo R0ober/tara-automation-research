@@ -347,8 +347,15 @@ def _evaluate_rule(
         elif entry_expressions:
             result, reason = "FALSE", "version_outside_rule"
         else:
-            result = "UNKNOWN" if inventory_mode == "open" else "FALSE"
-            reason = "no_compatible_product"
+            # A platform criterion (vulnerable: false) names software the item
+            # must run on. If that software is absent from the inventory, the
+            # item does not run on that platform, so the configuration cannot
+            # apply. Vulnerable-product criteria keep the open-inventory
+            # behaviour, where absence is unknown rather than negative.
+            if inventory_mode == "open" and rule.get("vulnerable", True):
+                result, reason = "UNKNOWN", "no_compatible_product"
+            else:
+                result, reason = "FALSE", "no_compatible_product"
     else:
         result = "UNKNOWN"
 

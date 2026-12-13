@@ -329,8 +329,13 @@ rule is aggregated across those entries as follows:
 2. Otherwise, if any compatible entry is `UNKNOWN`, the rule is `UNKNOWN`.
 3. Otherwise, if at least one compatible entry exists and all are `FALSE`, the
    rule is `FALSE` with version-exclusion evidence.
-4. If no compatible entry exists, the rule is `UNKNOWN` in open mode and `FALSE`
-   only in a validated closed mode.
+4. If no compatible entry exists, the result depends on the rule kind. A
+   vulnerable rule is `UNKNOWN` in open mode and `FALSE` only in a validated
+   closed mode. A platform rule (`vulnerable: false`) is `FALSE` in both modes:
+   an item whose inventory does not contain the platform does not run on that
+   platform, and treating the absence as unknown would leave every record that
+   names a foreign operating system permanently unresolved. This assumes the
+   inventory is authoritative for platform criteria; see finding 0002.
 
 The rule-level `reason` is deterministic. An intrinsic identity/version failure
 uses its §7.1 reason before inventory evaluation. Open absence and validated
