@@ -1,0 +1,46 @@
+{
+  "runs": [
+    "labels-model-a.json",
+    "labels-model-b.json"
+  ],
+  "annotator": "language model, two independent sessions",
+  "cases": 38,
+  "decision_agreement": 0.947,
+  "cohen_kappa": 0.904,
+  "kappa_bootstrap_95": [
+    0.745,
+    1.0
+  ],
+  "decision_disagreements": [
+    {
+      "case_id": "EV-020",
+      "a": "review_required",
+      "b": "no_review",
+      "adjudicated": "review_required",
+      "reason": "TS-BRK-01's unscored_pedal_message_case asserts the VDCM does not verify the pedal sender; enabling MAC makes that statement false."
+    },
+    {
+      "case_id": "EV-022",
+      "a": "no_review",
+      "b": "review_required",
+      "adjudicated": "no_review",
+      "reason": "The NVD record's kernel entries are non-vulnerable platform constraints, not affected ranges; nothing contradicts the TARA citation."
+    }
+  ],
+  "reason_class_disagreements": [
+    {
+      "case_id": "EV-021",
+      "a": "unknown_applicability",
+      "b": "insufficient_information",
+      "adjudicated": "unknown_applicability"
+    },
+    {
+      "case_id": "EV-037",
+      "a": "unknown_applicability",
+      "b": "insufficient_information",
+      "adjudicated": "unknown_applicability"
+    }
+  ],
+  "confidence_disagreements": 13,
+  "note": "Kappa measures agreement between two runs of the same model, not expert agreement."
+}

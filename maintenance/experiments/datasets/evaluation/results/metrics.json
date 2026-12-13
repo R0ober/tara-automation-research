@@ -1,0 +1,113 @@
+{
+  "cases": 38,
+  "missing_predictions": [],
+  "overall": {
+    "recall": 1.0,
+    "fpr": 0.2631578947368421,
+    "tp": 17,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 5,
+    "tn": 14,
+    "unresolved": 3,
+    "cases": 38
+  },
+  "strict": {
+    "recall": 1.0,
+    "fpr": 0.2631578947368421,
+    "tp": 17,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 5,
+    "tn": 14,
+    "unresolved": 3,
+    "cases": 38
+  },
+  "bootstrap_95": {
+    "strict_recall": [
+      1.0,
+      1.0
+    ],
+    "fpr": [
+      0.0625,
+      0.4782608695652174
+    ]
+  },
+  "by_stratum": {
+    "S1": {
+      "recall": 1.0,
+      "fpr": null,
+      "tp": 11,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "unresolved": 0,
+      "cases": 11
+    },
+    "S2": {
+      "recall": null,
+      "fpr": 1.0,
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 1,
+      "tn": 0,
+      "unresolved": 0,
+      "cases": 1
+    },
+    "S3": {
+      "recall": null,
+      "fpr": 0.0,
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 10,
+      "unresolved": 0,
+      "cases": 10
+    },
+    "S4": {
+      "recall": null,
+      "fpr": null,
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "unresolved": 1,
+      "cases": 2
+    },
+    "S5": {
+      "recall": 1.0,
+      "fpr": 0.5,
+      "tp": 5,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 4,
+      "tn": 4,
+      "unresolved": 2,
+      "cases": 13
+    },
+    "S6": {
+      "recall": 1.0,
+      "fpr": null,
+      "tp": 1,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "unresolved": 0,
+      "cases": 1
+    }
+  },
+  "evidence_support_rate": 1.0,
+  "confusion": {
+    "no_review->no_review": 12,
+    "no_review->review_required": 5,
+    "no_review->undecidable": 2,
+    "review_required->review_required": 17,
+    "undecidable->no_review": 1,
+    "undecidable->undecidable": 1
+  }
+}
