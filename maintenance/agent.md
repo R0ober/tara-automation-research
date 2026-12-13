@@ -109,7 +109,8 @@ to the actual command.
 - Preserve raw NVD snapshots, source URLs, hashes, and the NVD non-endorsement
   notice. Use offline snapshots in tests; do not require network access.
 - Review `ROADMAP.md` before expanding applicability, NVD Boolean semantics,
-  incremental feeds, or OpenCTI integration.
+  or incremental feeds. OpenCTI is out of scope under ADR 0006; reconsider it
+  only through a new ADR and specification.
 - Before implementing full NVD applicability, read
   `docs/specs/nvd-configuration-semantics.md`. Do not introduce a `children`
   field or other semantics absent from the official API 2.0 schema.

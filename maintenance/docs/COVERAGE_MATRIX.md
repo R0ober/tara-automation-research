@@ -61,4 +61,4 @@ real records do not cover.
 | Dataset and artifact hash verification | Dataset manifest | Raw and derived-table hashes verified; mismatch rejected | Covered |
 | NVD CISA/KEV disagreement | Synthetic mismatch | Both retained; `kev.cisa_disagreement` reports fields | Covered |
 | Enrichment absent | No enrichment inputs | Byte-identical baseline report | Covered |
-| OpenCTI relationship adapter | OpenCTI test instance | Provenance-preserving adapter evaluation | Roadmap, not covered |
+| OpenCTI relationship adapter | Not applicable | Offline KEV/EPSS/ATT&CK route selected; reconsider only through a new ADR and specification | Out of scope (ADR 0006) |

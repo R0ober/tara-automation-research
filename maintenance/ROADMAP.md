@@ -1,199 +1,188 @@
 # Maintenance roadmap
 
-## Current baseline
+## Current direction
 
-The repository contains a deterministic component-change and vulnerability
-review baseline, a Pi/DeepSeek agent interface, local configuration isolation,
-and synthetic smoke experiments. The current open-data set contains eight raw
-NVD CVE API 2.0 snapshots with source URLs, timestamps, and SHA-256 hashes; the
-first experiment used four.
+Audited against `main` at `6322149` (PR #44) on 2026-12-07. The maintenance
+route is offline-first and deterministic:
 
-NVD notice: this product uses data from the NVD API but is not endorsed or
-certified by the NVD.
+1. Normalize frozen NVD snapshots without losing source provenance.
+2. Evaluate component changes, vulnerability applicability, and explicit
+   previous/current CVE snapshot pairs.
+3. Optionally attach frozen KEV, EPSS, and `CWE -> CAPEC -> ATT&CK` context.
+4. Produce review recommendations and an optional TARA overlay for human
+   approval; never rewrite attack trees or risk ratings automatically.
 
-## Findings from the initial NVD experiment (pre-PR #9 TARA)
+The Python engine remains authoritative. Pi is an invocation and explanation
+interface, not a second decision engine.
 
-The initial exact-CPE-only pipeline produced one `review_required` and three
-`unresolved` decisions:
+### OpenCTI decision
 
-- CVE-2020-22284 exactly matches lwIP 2.1.2 and is not in the TARA.
-- CVE-2022-0847 uses a wildcard Linux-kernel CPE and version ranges. NVD's
-  `5.8 <= version < 5.10.102` range includes the reference kernel 5.10.70.
-- CVE-2021-34434 uses a wildcard Mosquitto CPE and an inclusive range that
-  includes the reference Mosquitto 2.0.10.
-- CVE-2020-12351 is already referenced by the TARA, but NVD's current listed
-  ranges do not include kernel 5.10.70. This is a reference-data/applicability
-  conflict that needs review, not silent suppression or a claim that NVD proves
-  the whole item is unaffected.
+PR #40 and [ADR 0006](docs/decisions/0006-kev-epss-and-relationship-context.md)
+replaced the previous OpenCTI platform route with opt-in, frozen offline
+snapshots. OpenCTI deployment, GraphQL/STIX ingestion, OpenCTI credentials,
+markings, general relationship graphs, and NVD/OpenCTI deduplication are **out
+of scope**, not pending milestones.
 
-The initial adapter preserved vulnerable CPE rules but did not evaluate version
-ranges. It also flattened NVD configurations, which is insufficient for full
-Boolean applicability semantics.
+The offline route is not a feature-equivalent OpenCTI replacement. It supplies
+specific vulnerability and technique context without operating a threat-
+intelligence platform. Reconsidering OpenCTI requires a new ADR and
+specification, concrete relationship requirements that the offline sources do
+not meet, and a reproducible evaluation against the current offline baseline.
 
-## Iteration status: P0 implemented and verified
+## Delivered baseline
 
-The current implementation now supports CPE part/vendor/product matching,
-wildcard versions, all four numeric range boundaries, matched-rule evidence,
-same-product version exclusions, and existing-TARA conflict review. Nonnumeric
-comparisons remain unresolved. The four NVD records produce three
-`review_required` and one `no_review`, with zero unresolved decisions.
+### Applicability and existing-CVE updates
 
-The real-data evaluation agrees with all four manually reviewed labels. The
-DeepSeek/Pi NVD scenario also passed three independent sessions after the
-quality gate was corrected to accept wildcard CPEs from range evidence. These
-results do not close the P1/P2 items below.
+- CPE part/vendor/product matching, wildcard versions, numeric/dotted version
+  ranges, all four range boundaries, matched-rule evidence, and conservative
+  handling of unsupported or nonnumeric comparisons.
+- Official NVD configurations/nodes/cpeMatch structure, AND/OR/negation,
+  three-valued evaluation, vulnerable/platform witnesses, and open/closed
+  inventory modes.
+- Existing-TARA conflict review and explicit previous/current NVD snapshot
+  comparison for `lastModified`, status, CVSS, CISA fields, descriptions, and
+  configurations, including before/after evidence.
+- Deterministic reports and reviewed-TARA overlays that preserve the original
+  artifact. Removing `maintenance_review` reconstructs the input TARA.
 
-## Audit iteration: correctness boundaries
+Nonnumeric versions, product aliases, full CPE 2.3 attribute matching, and
+automatic NVD history discovery remain open; they are not part of the delivered
+claims above.
 
-The follow-up audit reproduced and fixed four cases that were not covered by
-the earlier metrics:
+### Offline enrichment
 
-- A range supplied without a duplicate `affected_cpes` entry was ignored. Range
-  CPEs are now evaluated directly.
-- An unknown component combined with an excluded known-product version could
-  incorrectly produce `no_review`. Any remaining unknown applicability now
-  prevents that negative decision.
-- A valid NVD record without CPE configurations now uses
-  `applicability_unknown` and produces `unresolved` instead of failing input
-  validation.
-- Malformed NVD vulnerability entries now produce `InputError` instead of an
-  attribute-access exception.
+- KEV and EPSS loaders with frozen-snapshot manifests and artifact hashes.
+- `CWE -> CAPEC -> ATT&CK` paths from versioned mapping tables and an ATT&CK
+  STIX bundle; unresolved hops are counted rather than guessed.
+- Enrichment is annotation by default. The only enrichment decision trigger is
+  a KEV `absent -> present` transition on an applicable CVE with an on-target
+  TARA reference. EPSS affects only `priority_order`.
+- Without enrichment inputs, the baseline report is unchanged. Enrichment only
+  annotates CVEs already present in the change set; it does not discover new
+  CVEs.
 
-These fixes close the observed defects, not the broader P1/P2 limitations.
-No open P0 defect is claimed solely from the current test pass; independent
-review and adversarial configuration tests remain required.
+The recorded eight-record ablation found no decision change from relationship
+context. Its shadow counterfactual would have incorrectly reviewed two
+version-excluded CVEs. This is evidence for the current rule on this dataset,
+not proof that relationship context has no value in general.
 
-Independent review added six further corrections: explicit
-`applicability_unknown` now participates in negative-decision guards;
-unresolved evidence is accepted by the structural evidence metric; external
-evaluation data rejects duplicate IDs before indexing; the Pi CPE gate accepts
-unresolved identifiers and strips sentence punctuation; the model-facing tool
-description includes range support; and neither reports nor TARA overlays can
-overwrite any input artifact.
+### Execution and verification
 
-Remaining lower-priority engineering work includes atomic multi-file output for
-users who request both a report and a TARA overlay in one command.
+- Standalone Python CLIs, configuration isolation, Pi/DeepSeek integration,
+  and synthetic/real-data evaluation commands.
+- A GPU-free Minerva job for the deterministic enriched reviewer (PR #44).
+  The gitignored raw enrichment artifacts must be fetched before building a
+  fresh container image.
+- Reverified on 2026-12-07: 293 Python tests and 14 Node tests passed; the
+  synthetic evaluation remained 12/12 with two `unresolved`, and the selected
+  real NVD evaluation remained 8/8 with 5 `review_required`, 3 `no_review`,
+  and 0 `unresolved`.
 
-## P0: Correct vulnerability applicability
+The eight real records and twelve synthetic cases are regression data, not an
+independent benchmark or evidence of broad real-world accuracy. The tracked
+NVD update pairs are synthetic/derived, and the previous KEV snapshot is a
+documented reconstruction rather than captured history.
 
-### Version-aware matching
+## P0: Continuous maintenance coverage
 
-- Match CPE part, vendor, and product independently of a wildcard version.
-- Evaluate start/end including/excluding ranges for numeric and dotted versions.
-- Keep nonnumeric or ambiguous version comparisons unresolved rather than
-  guessing.
-- Return the exact matched range and `matchCriteriaId` as evidence.
-- Distinguish a positive match, a same-product version exclusion, and an unknown
-  product mapping.
+The current fetcher requires explicit CVE IDs, update detection requires an
+explicit snapshot pair, and enrichment cannot add missing CVEs. A run therefore
+does not establish that all relevant new or modified vulnerabilities were seen.
 
-Acceptance: real NVD regression tests cover CVE-2022-0847, CVE-2021-34434,
-CVE-2020-22284, and the CVE-2020-12351 version exclusion; boundary tests cover
-all four range operators.
+- Add NVD API 2.0 incremental retrieval with `lastModStartDate` and
+  `lastModEndDate`, sequential requests, configurable delays, and optional
+  `NVD_API_KEY`.
+- Persist every raw response, API timestamp, source URL, and SHA-256 hash.
+  Make retrieval-window boundaries, pagination, overlap, and retry behavior
+  deterministic and inspectable.
+- Pair current records with explicit prior snapshots without silently
+  inventing history. Keep the existing offline explicit-pair workflow.
+- Validate retrieved documents against the official NVD JSON schema in a
+  separate schema-test workflow.
 
-Status: implemented for numeric/dotted versions and verified by unit tests plus
-the eight offline NVD snapshots. Full NVD Boolean configuration semantics are
-now implemented and verified under P1 below.
+Acceptance: frozen multi-page fixtures demonstrate discovery of new and
+modified CVEs, correct previous/current pairing, stable ordering, and no
+duplicate recommendations. Incomplete windows, schema failures, missing
+history, and hash mismatches fail explicitly without partial output.
 
-### Existing-TARA conflicts
+## P0: Independent evaluation and operational metrics
 
-- Do not suppress an existing CVE when current applicability evidence conflicts
-  with the existing attack reference.
-- Require analyst review for that conflict and include both NVD and TARA
-  evidence.
-- Do not treat a missing product mapping as proof that a component is patched.
-
-Acceptance: a CVE already in the TARA can produce `review_required` when the
-same product's installed version is outside all supplied vulnerable ranges.
-
-Status: implemented for same-product version exclusion conflicts and covered
-by a synthetic-TARA regression. The current shared TARA has no CVE references.
-Content-update detection remains open.
-
-## P1: Trustworthy open-data maintenance
-
-### Preserve NVD configuration semantics
-
-- Represent configurations, nodes, AND/OR operators, and negation instead of
-  flattening all vulnerable CPEs into one list.
-- Separate vulnerable products from platform/environment requirements.
-- Add adversarial fixtures where flattening creates a false applicability match.
-
-Specification: [NVD configuration semantics](docs/specs/nvd-configuration-semantics.md)
-defines the official configurations/nodes/cpeMatch structure, three-valued
-operators, open/closed inventories, evidence, decision mapping, and 28
-acceptance tests. The official API 2.0 schema has no node `children` field;
-do not implement invented child-node semantics.
-
-Status: implemented and verified. The adapter preserves the official structure,
-the deterministic evaluator covers the 28 acceptance tests, open inventory is
-the default, and closed inventory requires explicit completeness evidence.
-Verification: 152 Python tests, 11 Node tests, 12/12 synthetic cases, 8/8 real
-NVD cases, and 3/3 Pi sessions in each scenario. The eight real decisions remain
-5 `review_required`, 3 `no_review`, and 0 `unresolved`.
-
-### Detect updates to existing CVEs
-
-- Store previous NVD snapshots and compare `lastModified`, status, CVSS, CISA
-  fields, descriptions, and applicability rules.
-- Define review policy for each changed field; do not automatically recalculate
-  ISO/SAE 21434 risk from CVSS.
-- Keep source and before/after evidence for every review recommendation.
-Specification: [NVD existing-CVE update detection](docs/specs/nvd-update-detection.md)
-defines explicit snapshot pairing, monitored-field equivalence, field-level
-review policy, before/after evidence, decision precedence, and 28 acceptance
-tests. Status: implemented and verified with ADR 0005, strict change validation,
-eight synthetic snapshot pairs, output-safety tests, and Pi update compaction.
-Verification: 231 Python tests, 13 Node tests, 12/12 synthetic cases, 8/8 real
-NVD cases, 3/3 Pi sessions in each scenario, and an end-to-end
-diff-to-reviewed-TARA smoke. The update pairs are synthetic/derived, not
-independent or actual NVD history.
-
-### Independent evaluation data
-
-- The selected set now contains eight records covering existing-CVE,
-  unaffected-version, N/A-CPE, exact-CPE, range, and feature-precondition cases.
-- Expand further with stratified component, version, unknown-product, nested
-  configuration, and malformed/awaiting-analysis records.
+- Expand beyond the selected eight NVD records with stratified component,
+  version, unknown-product, nested-configuration, malformed, and
+  awaiting-analysis cases.
 - Obtain independent analyst labels; do not derive expected labels solely from
-  the implementation rules.
-- Report unresolved separately and publish per-case errors with metrics. Add a
-  strict metric view where unresolved counts as an error for operational use.
+  implementation rules. Add actual NVD history where available instead of
+  relying only on synthetic/derived update pairs.
+- Keep `unresolved` visible and add a strict operational metric where an
+  unresolved required-review case counts as an error. Do not change the meaning
+  of the existing recall metric silently.
+- Repeat KEV/EPSS/relationship ablations on the expanded data. Use captured
+  historical KEV snapshots when available and label reconstructions as
+  synthetic.
 
-## P1: Reproducible ingestion
+Acceptance: publish per-case decisions, evidence support, unresolved counts,
+strict errors, and label provenance. Report enrichment decision changes and
+relationship-path coverage separately; aggregate accuracy alone cannot close
+this item.
 
-- Support offline raw snapshots as the default test input.
-- Add incremental NVD retrieval using `lastModStartDate` and `lastModEndDate`.
-- Keep sequential requests, configurable delays, optional `NVD_API_KEY`, response
-  hashes, and API timestamps. Follow NVD's published rate-limit guidance.
-- Validate snapshots against the official NVD JSON schema in a separate schema
-  test workflow.
+## P1: Applicability and update completeness
 
-## P2: OpenCTI and threat-intelligence context
+- Define conservative handling for nonnumeric versions, product aliases, and
+  unsupported CPE 2.3 attributes. Unknown evidence must not become
+  `no_review`.
+- Add explicit update policies for currently unmonitored fields, including
+  references, weaknesses, tags, `affected`, publication metadata,
+  vendor/evaluator comments, source identifiers, and SSVC where relevant.
+- Preserve the distinction between `no_monitored_change` and an unchanged full
+  NVD record. Do not infer ISO/SAE 21434 risk changes from CVSS, EPSS, or KEV.
 
-- Add an optional OpenCTI GraphQL/STIX adapter after a test instance is
-  available. OpenCTI is an integration platform, not a static public CVE file.
-- Configure `OPENCTI_URL` and `OPENCTI_TOKEN` only in ignored local config or an
-  external secret store.
-- Map vulnerability objects to the same maintenance change contract and retain
-  OpenCTI IDs, STIX IDs, markings, sources, and relationships as evidence.
-- Deduplicate NVD and OpenCTI records by CVE without discarding provenance.
-- Evaluate whether relationship/context data changes review decisions; do not
-  assume that aggregation alone improves accuracy.
+Acceptance: adversarial fixtures cover each newly supported comparison and
+update field, preserve provenance and decision precedence, and demonstrate
+behavior on independent real records before broad accuracy claims are made.
 
-## P2: Enrichment and reasoning
+## P1: Output and reproducible operations
 
-- Add CISA KEV and EPSS snapshots as separate evidence sources.
+- Make report writes atomic and define transaction behavior when both a report
+  and a TARA overlay are requested. A later failure must not leave a new report
+  beside a stale overlay or expose a partial JSON document.
+- Preserve existing input-overwrite protection, deterministic bytes, file
+  permissions, and complete pre-output validation.
+- Make fresh-clone enrichment/container setup reproducible: fetch and verify
+  raw artifacts before the image build and fail clearly when they are absent.
+- Record enriched Pi agent sessions and manually review their compacted
+  outputs. The existing GPU-free Minerva job covers only the deterministic
+  path.
+
+Acceptance: injected failures at each write stage leave either the complete old
+output set or the complete new output set; a clean-checkout setup follows one
+documented fetch/check/build/run sequence; enriched agent results preserve all
+recommendations and authoritative report paths.
+
+## P2: Enrichment and attack-path research
+
+- Evaluate whether KEV transitions and EPSS ordering improve analyst triage on
+  independent data. Do not add decision triggers without a controlled ablation.
 - Investigate existing attack-path impact and previously unidentified
-  cross-component chains.
-- Keep deterministic applicability results separate from LLM interpretation.
-- Require human approval for any actual TARA rewrite or risk-rating change.
+  cross-component chains using explicit architecture and TARA evidence.
+- Treat indirect `CWE -> CAPEC -> ATT&CK` paths as generic technique context,
+  not proof of exploitation or feasibility. Report unresolved hops and the path
+  cap alongside results.
+- Keep deterministic applicability separate from LLM interpretation and
+  require human approval for every actual TARA or risk-rating change.
+
+Acceptance: publish datasets, baselines, counterfactuals, per-case changes, and
+negative results. Relationship volume or a higher EPSS score alone is not an
+acceptance criterion.
 
 ## Engineering gates for each iteration
 
-1. Preserve raw source evidence and provenance.
+1. Preserve raw source evidence, provenance, deterministic ordering, and
+   conservative unknown handling.
 2. Add consumer-visible regression tests before closing a discovered failure.
 3. Run all Python and Node tests plus offline synthetic and NVD experiments.
 4. Update `README.md`, `experiments/README.md`, and `CHANGELOG.md` when behavior
    or commands change.
-5. Keep credentials, local configuration, generated reports, and model event
-   streams out of Git.
+5. Update `ROADMAP.md`, the relevant ADR/specification, and
+   `docs/COVERAGE_MATRIX.md` in the same PR as any scope or architecture change.
+6. Keep credentials, local configuration, generated reports, raw downloads
+   intended to be fetched, and model event streams out of Git.
