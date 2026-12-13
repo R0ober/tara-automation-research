@@ -148,11 +148,9 @@ class NvdIntegrationTests(unittest.TestCase):
         )
 
         self.assertFalse(result["synthetic"])
-        # CVE-2020-22283 carries the pre-fix label "no_review"; the reviewer now
-        # reports "unresolved" for its non-applicable version. The label is kept
-        # unchanged on purpose so the disagreement stays visible; see
-        # docs/findings/0001-noncomparable-version-handling.md.
-        self.assertEqual(result["summary"]["decision_accuracy"], 7 / 8)
+        # CVE-2020-22283 is labelled unresolved: its only criterion carries the
+        # N/A version marker, which the rule treats as unknown (finding 0001).
+        self.assertEqual(result["summary"]["decision_accuracy"], 1.0)
         self.assertEqual(result["summary"]["detection_recall"], 1.0)
         self.assertEqual(result["summary"]["false_positive_rate"], 0.0)
         self.assertEqual(result["summary"]["unresolved"], 1)

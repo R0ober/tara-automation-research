@@ -336,8 +336,8 @@ field. Non-object differences use the field name `value`.
 | CVE transitions to `Rejected` with a reference anywhere in the TARA | `review_required` | The invalid/rejected reference needs reconciliation even if applicability is unknown. |
 | Same-product installed version is outside all supplied vulnerable ranges | `no_review` | A new CVE has positive version-exclusion evidence. |
 | Existing TARA CVE conflicts with same-product version exclusion | `review_required` | Current evidence and the attack reference need analyst reconciliation. |
-| Configuration evaluation is `UNKNOWN` (including open-inventory absence) | `unresolved` | Applicability evidence is incomplete or unsupported, except for the explicit Rejected-reference conflict above. |
-| New CVE is `NOT_APPLICABLE` (including validated closed-inventory absence) | `no_review` | Negative applicability is supported by the supplied inventory and configuration evidence. |
+| Configuration evaluation is `UNKNOWN` (including absence in a category the artifact does not declare exhaustive) | `unresolved` | Applicability evidence is incomplete or unsupported, except for the explicit Rejected-reference conflict above. |
+| New CVE is `NOT_APPLICABLE` (including absence in a category declared exhaustive, or validated closed-inventory absence) | `no_review` | Negative applicability is supported by the supplied inventory and configuration evidence. |
 | Existing TARA CVE is `NOT_APPLICABLE` | `review_required` | Current negative evidence conflicts with the attack reference. |
 | Known component has different before/after states | `review_required` | Existing and missing attack chains may need review. |
 | Known component has identical before/after states | `no_review` | There is no effective state change. |
