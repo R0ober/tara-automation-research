@@ -355,3 +355,31 @@ def test_the_committed_v1_is_frozen():
     assert {rec["tag"] for rec in m["inputs"].values()} == {"baseline-v1"}
     assert m["code"]["dirty"] is False
     assert m["config"]["sha256"] == hashlib.sha256(V1.read_bytes()).hexdigest()
+
+
+# Pin of the test split of v1 (ADR 0002): its cases, their labels, the
+# manifest entries of its benign cases and the known violations of each
+# system. Update the digest only for a regeneration before the first reviewer
+# run on test, and say why in the commit; after that run it must never change.
+V1_TEST_DIGEST = "60c67879d70749450906bf373ded23676670c8e8112dc091984d6e70e34bb35c"
+
+
+def v1_test_digest() -> str:
+    import hashlib
+    from tara_verification.injection.write import file_hashes
+    dataset = V1.parents[1] / "datasets" / "v1"
+    files = file_hashes(dataset)
+    labels = {f"labels/{p.split('/')[2]}.json" for p in files if p.startswith("test/cases/")}
+    assert len(labels) == 74
+    rows = sorted((p, h) for p, h in files.items() if p.startswith("test/") or p in labels)
+    m = json.loads((dataset / "manifest.json").read_text())
+    benign = sorted((b for b in m["benign_cases"] if b.get("split") == "test"),
+                    key=lambda b: b["case_id"])
+    known = {s: rec.get("known_violations") for s, rec in sorted(m["inputs"].items())}
+    text = "".join(f"{p} {h}\n" for p, h in rows)
+    text += json.dumps({"benign": benign, "known_violations": known}, sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def test_the_v1_test_split_is_pinned():
+    assert v1_test_digest() == V1_TEST_DIGEST

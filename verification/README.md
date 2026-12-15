@@ -177,6 +177,9 @@ python -m tara_verification.injection \
 - Dataset v1 is frozen and committed in `verification/datasets/v1`. Regenerate
   it only before the first reviewer run on test, from committed code. After
   that run the test split never changes (ADR 0002).
+  `test_the_v1_test_split_is_pinned` pins a digest of the test cases, their
+  labels and their manifest entries, so a regeneration that changes test
+  fails until the digest is updated.
 - The same configuration gives byte-identical output, apart from `code` in
   the manifest. The dataset is written to a new directory beside `--out` and
   moved into place at the end, so a failed run leaves an old dataset as it

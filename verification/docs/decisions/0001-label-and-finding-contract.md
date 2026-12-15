@@ -1,6 +1,6 @@
 # 0001: Label and finding contract
 
-Status: Proposed
+Status: Accepted
 
 ## The problem
 
@@ -127,7 +127,8 @@ every label before it is written.
   list.
 
   C1b does not apply to asset, damage or connection fields. Baseline
-  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They
+  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction; v1 at
+  `baseline-v1` has none. They
   are listed in `known_violations` in `manifest.json` (per system under
   `inputs.<system>` for a dataset configuration), so that evaluation does not
   count a finding on them as a false positive.
@@ -158,8 +159,7 @@ every label before it is written.
   baseline findings of the differential view for every case with the same
   `base.tara_sha256`. A separate clean-baseline run (`--tara-file`,
   `--clean-run`) is kept only for older datasets of one system without a
-  clean case. Labels and
-  `manifest.json` are outside the split directory. Both reviewers resolve the
+  clean case. Labels and `manifest.json` are outside the split directory. Both reviewers resolve the
   context with the same function.
 - A benign case changes the baseline consistently and has `case_type`
   `benign` and no defects; every finding on it is a false positive. Its

@@ -370,6 +370,13 @@ def call(prompt, completion, estimate, estimated=False):
     ([call(100, 10, 23700, estimated=True)], []),           # fake counts are not checked
     ([call(None, None, 23700)], []),                        # no usage: nothing to check
     ([call(23000, 5, 23700), call(9000, 5, 24000)], ["call 2: "]),  # the retry call
+    ([{**call(20000, 8192, 20500), "finish_reason": "length"}],      # output hit max_tokens
+     ["call 1: finish_reason length"]),
+    ([{**call(None, None, 20500), "finish_reason": "length"}], ["call 1: finish_reason"]),
+    ([{**call(100, 10, 23700, estimated=True), "finish_reason": "length"}],
+     ["call 1: finish_reason"]),
+    ([{**call(20000, 8192, 20500), "finish_reason": "length"}, call(20000, 900, 20500)],
+     []),                                                   # retried: the retry is whole
 ])
 def test_truncation_reasons(calls, flagged):
     reasons = ra.truncation_reasons(calls, 32768)
@@ -391,7 +398,10 @@ def test_case_and_summary_flag_suspected_truncation(tmp_path, split):
                                     run / "cases" / cid) for cid in inputs.cases}
     a, b = statuses["c-aaaaaa"], statuses["c-bbbbbb"]
     assert a["suspected_truncation"] and "< 80%" in a["truncation_reasons"][0]
-    assert b["suspected_truncation"] and ">= context_tokens 2000" in b["truncation_reasons"][0]
+    assert b["suspected_truncation"] and [r.split(": ", 1)[1].split()[0] for r in
+                                          b["truncation_reasons"]] == ["finish_reason",
+                                                                       "prompt_tokens"]
+    assert ">= context_tokens 2000" in b["truncation_reasons"][1]
     assert a["status"] == "ok"  # the flag does not change the status
     summary = ra.summarize(run, list(inputs.cases))
     assert summary["suspected_truncation_cases"] == ["c-aaaaaa", "c-bbbbbb"]

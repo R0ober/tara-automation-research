@@ -128,7 +128,7 @@ each run. Also check:
 - no case has status `error`. A `ContextLimitError` names the case and its
   estimate; send it back, and do not change the configs;
 - note how many cases have status `invalid_output`, and how many stopped
-  at the output limit:
+  at the output limit (these are also in `suspected_truncation_cases`):
 
   ```bash
   grep -l '"finish_reason": "length"' $r/output/runs/*/cases/*/status.json | wc -l

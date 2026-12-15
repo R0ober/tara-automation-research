@@ -171,7 +171,7 @@ Send the run directories as one archive. Do not commit them.
 
 ```bash
 tar czf annotators-smoke.tgz -C verification/runs/minerva \
-  $(cd verification/runs/minerva && find . -maxdepth 1 -name '*-smoke-*')
+  $(cd verification/runs/minerva && find . -maxdepth 1 \( -name 'qwen-smoke-*' -o -name 'mistral-smoke-*' \))
 ```
 
 With the archive, write down for each run:

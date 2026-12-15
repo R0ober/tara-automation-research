@@ -144,8 +144,10 @@ verification/runs/minerva/<run_id>/
 
 Each run's `config.json` holds `runtime.json` under `runtime`. Each case's
 `status.json` holds the server token counts per call, the local estimate, and
-`suspected_truncation` with its reasons. Stop and investigate any run with a
-suspected truncation or a `ContextExceededError`.
+`suspected_truncation` with its reasons: an output that stopped at
+`max_tokens` (`finish_reason` `length`), too few prompt tokens, or a full
+context. Stop and investigate any run with a suspected truncation or a
+`ContextExceededError`.
 
 ## 5. Evaluate locally
 

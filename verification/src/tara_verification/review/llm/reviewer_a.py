@@ -441,13 +441,18 @@ def call_records(requests: list[dict], responses: list[dict]) -> list[dict]:
 
 
 def truncation_reasons(calls: list[dict], context_tokens: int) -> list[str]:
-    """Signs that a call's input did not fully reach the model.
+    """Signs that a call's input or output was cut off.
 
-    A call is suspect if the server counted fewer than TRUNCATION_RATIO of the
-    estimated input tokens, or if prompt plus completion tokens reached the
-    context size. Estimated (fake) counts are not checked."""
+    The last call is suspect if its output stopped at the token limit
+    (finish_reason "length"); an earlier call cut off that way was retried.
+    Any call is suspect if the server counted fewer than TRUNCATION_RATIO of
+    the estimated input tokens, or if prompt plus completion tokens reached
+    the context size. Estimated (fake) token counts are not checked;
+    finish_reason always is."""
     reasons = []
     for i, c in enumerate(calls, 1):
+        if c.get("finish_reason") == "length" and i == len(calls):
+            reasons.append(f"call {i}: finish_reason length, the output stopped at max_tokens")
         prompt, completion = c["prompt_tokens"], c["completion_tokens"]
         if c["usage_estimated"] or prompt is None:
             continue
