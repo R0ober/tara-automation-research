@@ -1,10 +1,18 @@
 {
   "run": "run-08",
   "mode": "stage3",
-  "state": "running",
+  "state": "failed",
   "started_at": "2026-12-10T15:20:45Z",
   "git": {
     "commit": "502f6ca67b815472aed0d6d730b52bb94a4f5b45",
     "uncommitted_changes": false
+  },
+  "step": "stage3",
+  "error": "RuntimeError: Stage 3 ended in FAILED. See /data/users/karhu/tara-demo/run-2026-12-10_16-20-45-FtFrR6O3/slurm-321037.log. Resume from /home/robin/Documents/workspace/Tara/generation/evaluation/runs/bbw/stage3/run-08/attack-paths.partial.db.",
+  "finished_at": "2026-12-10T18:48:54Z",
+  "trees": {
+    "threat_scenarios": 20,
+    "completed": 18,
+    "failed": 2
   }
 }
