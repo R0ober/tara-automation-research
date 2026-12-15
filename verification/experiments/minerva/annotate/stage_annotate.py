@@ -82,7 +82,7 @@ def _case_sources(bundle: Path | None, dataset: Path | None,
     else:
         if not cases:
             raise StageError("--dataset needs --cases (a smoke run takes a few dev cases)")
-        root = dataset / _stage.SPLIT / "cases"
+        root = dataset / "dev" / "cases"  # smoke runs take dev cases only
     if not root.is_dir():
         raise StageError(f"{root} does not exist")
     available = sorted(d.name for d in root.iterdir() if d.is_dir())

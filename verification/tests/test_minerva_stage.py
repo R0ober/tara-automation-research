@@ -164,3 +164,83 @@ def test_clean_export_refuses_a_hash_mismatch(tmp_path, dataset):
 def test_clean_export_needs_a_manifest(tmp_path, dataset):
     with pytest.raises(stage_mod.StageError, match="cannot read"):
         run_stage(tmp_path, dataset, with_clean=True)
+
+
+# ---------------------------------------------------------------- test split
+
+@pytest.fixture
+def frozen(tmp_path, dataset, monkeypatch):
+    """The dataset with a test split, and a manifest as v1 has it."""
+    import hashlib
+    import shutil
+    from tara_verification.injection.write import file_hashes
+    shutil.copytree(dataset / "dev", dataset / "test")
+    cfg = stage_mod.VERIFICATION / "configs" / "dataset-v1.json"
+    (dataset / "manifest.json").write_text(json.dumps({
+        "files": file_hashes(dataset), "code": {"commit": "x", "dirty": False},
+        "inputs": {"bbw": {"tag": "baseline-v1"}},
+        "config": {"file": cfg.name, "sha256": hashlib.sha256(cfg.read_bytes()).hexdigest()},
+    }), "utf-8")
+    # A tmp directory is not in the repository; the git checks are tested apart.
+    monkeypatch.setattr(stage_mod, "git", lambda *a: "x" if a[0] == "ls-files" else "")
+    return dataset
+
+
+def test_dev_is_the_default_split(tmp_path, dataset):
+    assert run_stage(tmp_path, dataset)["split"] == "dev"
+
+
+def test_the_test_split_of_a_frozen_dataset(tmp_path, frozen):
+    run = run_stage(tmp_path, frozen, split_name="test", cases=["c-bbbbbb"])
+    staged = files(tmp_path / "bundle")
+    assert "data/test/cases/c-bbbbbb/tara.json" in staged
+    assert not any(f.startswith("data/dev") for f in staged)
+    assert run["split"] == "test" and len(run["dataset_manifest_sha256"]) == 64
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda d: (d / "test" / "cases" / "c-aaaaaa" / "tara.json").write_text("{}"), "changed"),
+    (lambda d: (d / "labels" / "c-aaaaaa.json").unlink(), "missing"),
+    (lambda d: (d / "test" / "extra.txt").write_text("x"), "not in the manifest"),
+    (lambda d: (d / "manifest.json").write_text("{}"), "records no file hashes"),
+    (lambda d: edit_manifest(d, lambda m: m["code"].update(dirty=True)), "local changes"),
+    (lambda d: edit_manifest(d, lambda m: m["inputs"]["bbw"].update(tag=None)), "no baseline tag"),
+    (lambda d: edit_manifest(d, lambda m: m["config"].update(sha256="0")), "configuration differs"),
+])
+def test_the_test_split_needs_matching_hashes(tmp_path, frozen, change, message):
+    change(frozen)
+    with pytest.raises(stage_mod.StageError, match=message):
+        run_stage(tmp_path, frozen, split_name="test")
+    assert not (tmp_path / "bundle").exists()
+
+
+def edit_manifest(dataset, change):
+    m = json.loads((dataset / "manifest.json").read_text())
+    change(m)
+    (dataset / "manifest.json").write_text(json.dumps(m))
+
+
+@pytest.mark.parametrize("git, message", [
+    (lambda *a: "", "is not committed"),
+    (lambda *a: "x", "has local changes"),
+    (lambda *a: None if a[0] == "status" else "x", "has local changes"),
+    # Everything committed and clean but the model config.
+    (lambda *a: "x" if a[0] == "ls-files" and a[-1].endswith("manifest.json") else "",
+     "minerva-gemma3-27b.json is not committed"),
+])
+def test_the_test_split_needs_committed_data_and_code(tmp_path, frozen, monkeypatch, git, message):
+    monkeypatch.setattr(stage_mod, "git", git)
+    with pytest.raises(stage_mod.StageError, match=message):
+        run_stage(tmp_path, frozen, split_name="test")
+
+
+def test_the_test_split_refuses_with_clean_and_unknown_splits(tmp_path, frozen):
+    with pytest.raises(stage_mod.StageError, match="dev split only"):
+        run_stage(tmp_path, frozen, split_name="test", with_clean=True, clean_text="{}")
+    with pytest.raises(stage_mod.StageError, match="unknown split"):
+        run_stage(tmp_path, frozen, split_name="labels")
+
+
+def test_job_reads_the_split_from_run_json():
+    job = (STAGE_PY.parent / "job.sh").read_text()
+    assert '--split-dir "input/data/$split"' in job and "input/data/dev" not in job

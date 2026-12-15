@@ -54,25 +54,16 @@ labels; `stage.py` deletes a bundle that holds a label file.
 All later commands run from the repository root with the virtual
 environment active.
 
-## 1. Generate v1
+## 1. Check the committed v1
+
+v1 is committed and frozen in `verification/datasets/v1`; do not regenerate
+it. Check that every file matches its manifest:
 
 ```bash
-python -m tara_verification.injection --repo . \
-  --config verification/configs/dataset-v1.json --out verification/datasets/v1
+PYTHONPATH=verification/src python -c "from tara_verification.injection.write import check_file_hashes; print(check_file_hashes('verification/datasets/v1') or 'ok')"
 ```
 
-Two warnings are expected: the patches `C8-OTA-02-gateway-image` and
-`benign-BRK-01-access-wording` are not selected. If `verification/datasets/v1` already exists,
-the command stops with "not empty; pass --overwrite"; keep the existing
-dataset or add `--overwrite`.
-
-Check the dev split:
-
-```bash
-ls verification/datasets/v1/dev/cases | wc -l
-```
-
-It should print `43`. Do not commit `verification/datasets/v1`.
+It should print `ok`. The dev split has 43 cases.
 
 ## 2. Download the model (once)
 
@@ -147,7 +138,7 @@ Check these files. Paths are under
 | `output/runs/gemma3-27b-v1-smoke-1/summary.json` | `status_counts.error` is 0, `suspected_truncation_cases` is empty; note `tokens.max_prompt_tokens` |
 | `output/runs/gemma3-27b-v1-smoke-1/cases/*/status.json` | note the top-level `latency_s` (seconds for the case, retry included) |
 | `output/server.log` | `n_ctx_slot = 32768`, and a line `offloaded N/N layers to GPU` with both numbers equal |
-| `output/timing.json` | note `server_load_s`, `dev_start` and `dev_end` |
+| `output/timing.json` | note `server_load_s`, `review_start` and `review_end` |
 
 Stop and send the smoke results back instead of starting the full run if
 any of these holds:

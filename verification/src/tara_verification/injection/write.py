@@ -144,7 +144,7 @@ def build_label(case: Case, inputs: Inputs, split: str, seed: int) -> Label:
         case_type, defects = "single", (case.candidate.defect,)
     label = Label(
         case_id=case.case_id,
-        base=Base(system=inputs.system, tag=inputs.rev or "working-tree",
+        base=Base(system=inputs.system, tag=inputs.tag or inputs.rev or "working-tree",
                   tara_sha256=inputs.tara_sha256, item_sha256=inputs.item_sha256),
         split=split, case_type=case_type, seed=seed, defects=defects,
     )
@@ -255,8 +255,32 @@ def write_parts(out: Path, parts: list[Part], manifest: dict) -> None:
             rows.append(json.dumps({"split": part.split, "system": part.inputs.system,
                                     **r.to_dict()}, ensure_ascii=False))
     (out / "rejected.jsonl").write_text("".join(row + "\n" for row in rows), "utf-8")
+    manifest["files"] = file_hashes(out)
     (out / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+
+
+def file_hashes(dataset: Path) -> dict[str, str]:
+    """SHA-256 of every file of a dataset but the manifest, by relative path
+    (ADR 0002: the manifest of a frozen dataset records every case and label)."""
+    return {p.relative_to(dataset).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(Path(dataset).rglob("*"))
+            if p.is_file() and p.relative_to(dataset).as_posix() != "manifest.json"}
+
+
+def check_file_hashes(dataset: Path) -> list[str]:
+    """Differences between a dataset's files and the hashes its manifest
+    records; empty if they match."""
+    try:
+        recorded = json.loads((Path(dataset) / "manifest.json").read_text("utf-8"))["files"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"the manifest records no file hashes: {exc!r}"]
+    found = file_hashes(dataset)
+    problems = [f"{p}: missing" for p in sorted(set(recorded) - set(found))]
+    problems += [f"{p}: not in the manifest" for p in sorted(set(found) - set(recorded))]
+    problems += [f"{p}: changed" for p in sorted(set(found) & set(recorded))
+                 if found[p] != recorded[p]]
+    return problems
 
 
 def check_case_ids(parts: list[Part]) -> None:

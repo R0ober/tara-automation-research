@@ -4,7 +4,7 @@
       "name": "v1",
       "seed": 295,
       "operators": ["C1a", "C1b", "C3", "C4"],
-      "systems": {"bbw": {"rev": "<full commit ID>"}, ...},
+      "systems": {"bbw": {"rev": "<full commit ID>", "tag": "<optional tag>"}, ...},
       "splits": {
         "dev": {"scenarios": {"bbw": ["TS-BRK-01"], "ota-adas": ["TS-OTA-02"]}},
         "test": {"scenarios": {...}, "operators": [...]}
@@ -39,7 +39,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .patches import TEMPLATE_CATEGORY
@@ -78,6 +78,7 @@ class DatasetConfig:
     plans: tuple[SplitPlan, ...]  # in file order: split, then system
     patches: str | None = None  # repository-relative patch directory
     crosscheck: str | None = None  # repository-relative cross-check summary.json
+    tags: dict[str, str] = field(default_factory=dict)  # system -> tag of its rev
 
 
 def _keys(d: dict) -> list[str]:
@@ -149,16 +150,23 @@ def load_config(path: Path) -> DatasetConfig:
     if not isinstance(systems, dict) or not _keys(systems):
         raise ConfigError("systems must be a non-empty object")
     revs: dict[str, str] = {}
+    tags: dict[str, str] = {}
     for system in _keys(systems):
         spec = systems[system]
         if not SYSTEM_RE.match(system):
             raise ConfigError(f"bad system name {system!r}")
-        if not isinstance(spec, dict) or set(_keys(spec)) != {"rev"}:
-            raise ConfigError(f"systems.{system} must be {{\"rev\": ...}}")
+        if not isinstance(spec, dict) or not {"rev"} <= set(_keys(spec)) <= {"rev", "tag"}:
+            raise ConfigError(f"systems.{system} must be {{\"rev\": ..., \"tag\": ...}} "
+                              "(tag optional)")
         rev = spec["rev"]
         if not isinstance(rev, str) or not re.fullmatch(r"[0-9a-f]{40}", rev):
             raise ConfigError(f"systems.{system}.rev must be a full 40-digit commit ID")
         revs[system] = rev
+        if "tag" in spec:
+            tag = spec["tag"]
+            if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
+                raise ConfigError(f"systems.{system}.tag must be a tag name")
+            tags[system] = tag
 
     splits = data.get("splits")
     if not isinstance(splits, dict) or not _keys(splits):
@@ -209,7 +217,7 @@ def load_config(path: Path) -> DatasetConfig:
     patches = _relative(data.get("patches"), "patches", "directory")
     crosscheck = _relative(data.get("crosscheck"), "crosscheck", "file")
     return DatasetConfig(name, path.name, hashlib.sha256(raw).hexdigest(), data, revs,
-                         tuple(plans), patches, crosscheck)
+                         tuple(plans), patches, crosscheck, tags)
 
 
 def _relative(value, key: str, kind: str) -> str | None:

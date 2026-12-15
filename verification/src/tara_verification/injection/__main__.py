@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import json
 import subprocess
@@ -147,6 +148,7 @@ def input_record(inputs: Inputs, rev: str | None, baseline: str | None) -> dict:
     paths = input_paths(inputs.system)
     return {
         "rev": rev,
+        "tag": inputs.tag,
         "files": {paths["tara"]: inputs.tara_sha256, paths["item"]: inputs.item_sha256,
                   paths["spec"]: inputs.spec_sha256},
         "baseline_rev": baseline,
@@ -200,6 +202,19 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
     return manifest
 
 
+def check_tag(repo: Path, tag: str, rev: str) -> None:
+    """A dataset that names a tag needs the tag to point at its pinned commit,
+    so the labels can name the tag (ADR 0001)."""
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
+                        f"refs/tags/{tag}^{{commit}}"], capture_output=True, text=True)
+    got = r.stdout.strip()
+    if r.returncode != 0 or not got:
+        raise DatasetError(f"tag {tag} does not exist in {repo}; fetch the tags "
+                           "(git fetch --tags)")
+    if got != rev:
+        raise DatasetError(f"tag {tag} points at {got}, not at the configured rev {rev}")
+
+
 def crosscheck_record(repo: Path, rel: str, expected: set[str] | None = None) -> dict:
     """The cross-check summary as the manifest records it. The summary
     belongs to the dataset build that was cross-checked: a case whose TARA
@@ -230,7 +245,12 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
     """Generate, validate and write every split of a dataset configuration.
     Every case holds its own context, so a split can mix systems. Return the
     manifest."""
+    for system, tag in config.tags.items():
+        check_tag(repo, tag, config.revs[system])
     loaded = {system: load_system(repo, system, rev) for system, rev in config.revs.items()}
+    for system, tag in config.tags.items():
+        inputs, baseline = loaded[system]
+        loaded[system] = (dataclasses.replace(inputs, tag=tag), baseline)
     patches = load_patches(repo / config.patches) if config.patches else []
     unknown = sorted({x.file for x in patches if x.system not in loaded})
     if unknown:

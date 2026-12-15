@@ -140,7 +140,10 @@ python -m tara_verification.injection \
 ```
 
 - The configuration names each system's input revision as a full commit ID,
-  the scenarios of each split, the operators and the seed. A split may
+  the scenarios of each split, the operators and the seed. A system may also
+  name a `tag`. Generation then stops unless the tag points at that commit,
+  and the labels' `base.tag` is the tag (ADR 0001). v1 uses `baseline-v1`;
+  run `git fetch --tags` if your clone does not have it. A split may
   override the operators and the seed. A scenario may be in one split only.
 - A split may ask for triple cases per system (`"triples": {"bbw": 2}`). A
   triple applies the edits of three accepted single cases of that system to
@@ -169,6 +172,11 @@ python -m tara_verification.injection \
 - The manifest records the configuration and its SHA-256, the inputs and
   known issues of each system, the counts of each split and system, and
   under `samples` the quota, available and selected counts of each split.
+  Under `files` it records the SHA-256 of every other file of the dataset,
+  every case and label included (ADR 0002).
+- Dataset v1 is frozen and committed in `verification/datasets/v1`. Regenerate
+  it only before the first reviewer run on test, from committed code. After
+  that run the test split never changes (ADR 0002).
 - The same configuration gives byte-identical output, apart from `code` in
   the manifest. The dataset is written to a new directory beside `--out` and
   moved into place at the end, so a failed run leaves an old dataset as it

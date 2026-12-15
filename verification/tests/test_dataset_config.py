@@ -278,3 +278,80 @@ def test_evaluation_of_one_split_ignores_the_other_splits_labels(tmp_path, small
     assert {c["case_id"] for c in metrics["cases"]} == dev_cases
     assert metrics["totals"]["fn"] == 0 and metrics["totals"]["fp"] == 0
     assert metrics["warnings"] == []
+
+
+# ---------------------------------------------------------------- baseline tag
+
+def git_repo_with_tag(tmp_path):
+    """A small git repository with two commits and a tag on the first."""
+    import subprocess
+    root = tmp_path / "git"
+    root.mkdir()
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), "-c", "user.name=t",
+                               "-c", "user.email=t@example.invalid", *args],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    git("init", "-q")
+    (root / "a").write_text("1")
+    git("add", "a")
+    git("commit", "-q", "-m", "one")
+    first = git("rev-parse", "HEAD")
+    git("tag", "baseline-x")
+    git("tag", "-a", "baseline-a", "-m", "annotated")
+    (root / "a").write_text("2")
+    git("commit", "-q", "-am", "two")
+    return root, first, git("rev-parse", "HEAD")
+
+
+def test_the_tag_must_point_at_the_rev(tmp_path):
+    from tara_verification.injection.__main__ import check_tag
+    root, first, second = git_repo_with_tag(tmp_path)
+    check_tag(root, "baseline-x", first)
+    check_tag(root, "baseline-a", first)
+    with pytest.raises(DatasetError, match="points at"):
+        check_tag(root, "baseline-x", second)
+    with pytest.raises(DatasetError, match="does not exist"):
+        check_tag(root, "baseline-y", first)
+
+
+def test_labels_name_the_tag(tmp_path, repo, monkeypatch):
+    import tara_verification.injection.__main__ as m
+    seen = []
+    monkeypatch.setattr(m, "check_tag", lambda r, tag, rev: seen.append((tag, rev)))
+    data = copy.deepcopy(SMALL)
+    for spec in data["systems"].values():
+        spec["tag"] = "baseline-x"
+    out = tmp_path / "ds"
+    manifest = run_config(repo=repo, config=load_config(write_config(tmp_path, data)), out=out)
+    assert sorted(seen) == [("baseline-x", BASELINE_REV)] * 2
+    assert manifest["inputs"]["bbw"]["tag"] == "baseline-x"
+    bases = {json.loads(p.read_text())["base"]["tag"] for p in (out / "labels").glob("*.json")}
+    assert bases == {"baseline-x"}
+
+
+@pytest.mark.parametrize("tag", ["", "-x", "a b", 7])
+def test_a_bad_tag_name_is_refused(tmp_path, tag):
+    data = copy.deepcopy(SMALL)
+    data["systems"]["bbw"]["tag"] = tag
+    with pytest.raises(ConfigError, match="tag must be a tag name"):
+        load_config(write_config(tmp_path, data))
+
+
+def test_v1_names_the_baseline_tag():
+    config = load_config(V1)
+    assert set(config.tags.values()) == {"baseline-v1"}
+    assert set(config.revs.values()) == {"05c511e414b21e4301158a4bbce77aea34245794"}
+
+
+def test_the_committed_v1_is_frozen():
+    """ADR 0001 and 0002: the committed v1 matches its manifest, names the
+    baseline tag, comes from clean code and from the committed configuration."""
+    import hashlib
+    from tara_verification.injection.write import check_file_hashes
+    dataset = V1.parents[1] / "datasets" / "v1"
+    assert check_file_hashes(dataset) == []
+    m = json.loads((dataset / "manifest.json").read_text())
+    assert {rec["tag"] for rec in m["inputs"].values()} == {"baseline-v1"}
+    assert m["code"]["dirty"] is False
+    assert m["config"]["sha256"] == hashlib.sha256(V1.read_bytes()).hexdigest()

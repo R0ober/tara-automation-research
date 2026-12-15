@@ -6,7 +6,8 @@ from the llama.cpp CUDA image, runs the reviewer against it with the host
 `python3` (standard library only), and stops the server.
 
 Labels never leave your laptop. The upload bundle holds the reviewer code, the
-dev split context and cases (the clean case among them) and the model config.
+context and cases of one split (dev by default, the clean case among them)
+and the model config.
 Scoring happens locally.
 
 For the first run on v1 dev, follow the checklist in
@@ -38,30 +39,39 @@ python verification/experiments/minerva/stage.py \
   --run-id gemma3-27b-v1-smoke-1 --cases CASE_IDS
 ```
 
-`CASE_IDS` is a comma-separated list of dev case IDs. For a first smoke run,
-take one or two cases including the largest: its prompt is closest to the
-context limit. Leave out `--cases` for a full run.
+`CASE_IDS` is a comma-separated list of case IDs of the split. For a first
+smoke run, take one or two cases including the largest: its prompt is
+closest to the context limit. Leave out `--cases` for a full run.
 
 | Option | Meaning |
 |---|---|
-| `--run-id` | run ID of the dev run (required) |
-| `--cases` | comma-separated dev case IDs; default all |
+| `--run-id` | run ID (required) |
+| `--split` | `dev` (default) or `test`; `test` needs a frozen dataset and committed code |
+| `--cases` | comma-separated case IDs of the split; default all |
 | `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
-| `--dataset` | dataset directory; default `verification/datasets/v1` (generate it first, see the [verification README](../../README.md#generate-a-defect-dataset)) |
+| `--dataset` | dataset directory; default `verification/datasets/v1` (committed and frozen, see the [verification README](../../README.md#generate-a-defect-dataset)) |
 
 The bundle is written to `verification/build/minerva-input/` (not committed):
 
 ```
 src/tara_verification/      reviewer code
-data/dev/context/
-data/dev/cases/<case_id>/   tara.json, and the case's own context files if it has them
+data/<split>/context/
+data/<split>/cases/<case_id>/  tara.json, and the case's own context files if it has them
 data/clean/tara.json        with --with-clean
 configs/minerva-gemma3-27b.json
-run.json                    run IDs, cases, clean run on/off, code commit
+run.json                    run IDs, split, cases, clean run on/off, code commit,
+                            SHA-256 of the dataset manifest
 ```
 
-Only the dev split is staged. After writing, `stage.py` checks the bundle and
+`stage.py` stages the dev split unless you pass `--split test`. It stages the
+test split only from a frozen dataset. Every file must match the SHA-256 that
+the manifest records, and the dataset must be committed with no local
+changes. The manifest must name the baseline tags, clean code and the
+committed dataset configuration. The reviewer code and configs must be
+committed too. Tune prompts on dev only (ADR 0002).
+
+After writing, `stage.py` checks the bundle and
 deletes it if any path has a `labels` directory, a `manifest.json` or a
 `rejected.jsonl`, or if any JSON file has a top-level `defects` key.
 
