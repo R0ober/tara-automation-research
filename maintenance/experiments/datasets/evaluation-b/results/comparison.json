@@ -1,0 +1,87 @@
+{
+  "set": "evaluation-b",
+  "pre_fix": {
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "unresolved": 9,
+    "errors": 12
+  },
+  "post_fix": {
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "unresolved": 10,
+    "errors": 11
+  },
+  "changed_cases": {
+    "EV-032": {
+      "before": {
+        "stratum": "S4",
+        "reference": "undecidable",
+        "tool": "no_review",
+        "error": "wrong_resolution"
+      },
+      "after": {
+        "stratum": "S4",
+        "reference": "undecidable",
+        "tool": "undecidable",
+        "error": "none"
+      }
+    }
+  },
+  "remaining_false_alarms": [
+    "EV-011",
+    "EV-013",
+    "EV-014"
+  ],
+  "remaining_abstentions": [
+    "EV-009",
+    "EV-018",
+    "EV-019",
+    "EV-020",
+    "EV-026",
+    "EV-028",
+    "EV-030",
+    "EV-031"
+  ],
+  "note": "Set A is not re-scored. The remaining abstentions all concern exclusions where a platform criterion names software absent from the inventory; open-inventory semantics treat absence as unknown. That is a separate policy question, not part of finding 0001.",
+  "model_stage": {
+    "artifact": "architecture-declared.json (authoritative_parts: ['o'])",
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "unresolved": 4,
+    "errors": 5,
+    "remaining_disagreements": {
+      "EV-011": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-013": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-014": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "review_required",
+        "error": "false_alarm"
+      },
+      "EV-020": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "undecidable",
+        "error": "wrong_resolution"
+      },
+      "EV-026": {
+        "stratum": "S5",
+        "reference": "no_review",
+        "tool": "undecidable",
+        "error": "wrong_resolution"
+      }
+    },
+    "note": "Descriptive, not confirmatory: the policy was chosen after Set B was scored. The six cases fixed are the distribution-scoped records; the two remaining abstentions are unknown component identifiers, which are the same absence question applied to component changes."
+  }
+}

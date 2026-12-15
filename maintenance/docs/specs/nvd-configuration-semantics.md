@@ -329,8 +329,19 @@ rule is aggregated across those entries as follows:
 2. Otherwise, if any compatible entry is `UNKNOWN`, the rule is `UNKNOWN`.
 3. Otherwise, if at least one compatible entry exists and all are `FALSE`, the
    rule is `FALSE` with version-exclusion evidence.
-4. If no compatible entry exists, the rule is `UNKNOWN` in open mode and `FALSE`
-   only in a validated closed mode.
+4. If no compatible entry exists, the result depends on what the item
+   definition declares. `software_inventory.authoritative_parts` lists the CPE
+   parts (`a`, `o`, `h`) whose inventory the artifact enumerates exhaustively.
+   Absence of a rule whose part is declared authoritative is `FALSE`; absence in
+   any other part is `UNKNOWN` under open inventory. A validated closed
+   inventory declares every part authoritative and keeps its existing
+   requirements. Without the field, no part is authoritative and every absence
+   is `UNKNOWN`, which preserves the previous open-inventory behaviour.
+
+   Completeness is therefore a property of the artifact, not of a global switch:
+   the item definition states which categories it knows exhaustively, and the
+   evaluator applies that statement per rule. The inventory mode only decides
+   whether every part is authoritative and whether the closed validation runs.
 
 The rule-level `reason` is deterministic. An intrinsic identity/version failure
 uses its §7.1 reason before inventory evaluation. Open absence and validated

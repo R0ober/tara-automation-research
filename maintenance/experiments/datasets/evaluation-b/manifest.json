@@ -1,0 +1,43 @@
+{
+  "built_at": "2026-12-13T10:54:24Z",
+  "artifacts": [
+    {
+      "artifact": "tara",
+      "path": "shared/reference-tara/bbw/reference-tara.json",
+      "sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e"
+    },
+    {
+      "artifact": "architecture",
+      "path": "shared/architecture/bbw/item-definition.json",
+      "sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+    },
+    {
+      "artifact": "cases",
+      "path": "cases.json",
+      "sha256": "a6ec765ed66768f84c81c20cc929dbd286f37bb4d1e0393be522122c82422aad"
+    },
+    {
+      "artifact": "changes",
+      "path": "changes.json",
+      "sha256": "0f0c5e7a23347b11533e5968f8e5b83b86065f681919da76c4a527185a91c957"
+    }
+  ],
+  "strata": {
+    "S1": 7,
+    "S2": 0,
+    "S3": 10,
+    "S4": 2,
+    "S5": 13,
+    "S6": 0
+  },
+  "total": 32,
+  "derived_artifacts": [
+    {
+      "artifact": "architecture-with-os-authority",
+      "path": "architecture-declared.json",
+      "derived_from": "../shared/architecture/bbw/item-definition.json",
+      "transform": "software_inventory.authoritative_parts = ['o'] added",
+      "sha256": "b832f0efa55584543939eab3f7443d07176bea75c704f9fa2e07993a30cd35df"
+    }
+  ]
+}

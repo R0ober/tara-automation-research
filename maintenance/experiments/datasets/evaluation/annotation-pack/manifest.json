@@ -1,0 +1,19 @@
+{
+  "pack_version": "1.0",
+  "cases": 38,
+  "seed": 20261213,
+  "artifacts": [
+    {
+      "path": "annotation-sheet.json",
+      "sha256": "5cb8d571eb21bf43894f942a772f84838bfc8a1a5b97f06135d761284bdc8959"
+    },
+    {
+      "path": "context/reference-tara.json",
+      "sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e"
+    },
+    {
+      "path": "context/item-definition.json",
+      "sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+    }
+  ]
+}

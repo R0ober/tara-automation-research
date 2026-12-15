@@ -235,3 +235,36 @@ safety coverage without changing the eight-record expected labels.
 - Enrichment annotates supplied changes only; it does not discover CVEs absent
   from the change set.
 - OpenCTI remains out of scope (ADR 0006).
+
+## Iteration 11: evaluation-driven rule changes
+
+### Delivered
+
+- A stratified evaluation set and a held-out second set, both with blind
+  annotation packs; two independent model annotation runs (agreement 36/38,
+  Cohen's kappa 0.904, bootstrap 95% CI 0.745-1.000); an adjudicated reference.
+- Rule change 1 (finding 0001): a rule whose CPE version is the N/A marker `-`
+  no longer evaluates as a negative match. It was producing a silent `no_review`
+  on insufficient information and a spurious conflict review on a referenced
+  record.
+- Rule change 2 (finding 0002): absence from the inventory is now decided by a
+  declaration in the item definition (`software_inventory.authoritative_parts`)
+  rather than by a global mode. Open and closed inventory are the two ends of
+  that declaration.
+
+### Observed verification on 2026-12-13
+
+- Set A (38 cases, pre-registered): recall 17/17, FPR 5/19, evidence support
+  1.00, 3 abstentions.
+- Set B (32 cases, annotated before the fixes): abstentions 10 -> 4, errors
+  11 -> 5, S3 abstentions 6 -> 0 after the authority declaration.
+- Tracked eight-record evaluation: 8/8 with 5 `review_required`, 2 `no_review`,
+  and 1 `unresolved`; the N/A-version label was corrected with the rule.
+- 296 Python tests and 14 Node tests pass.
+
+### Open
+
+- The shared reference item definition does not yet declare
+  `authoritative_parts`; the evaluation uses a disclosed derived copy.
+- Rules were changed after Set B was scored, so the Set B model run is
+  descriptive rather than confirmatory.

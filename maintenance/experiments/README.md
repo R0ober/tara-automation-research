@@ -96,14 +96,15 @@ After full configuration evaluation, the observed result on 2026-12-01 is:
 
 | Total | Correct | Accuracy | Detection recall | False-positive rate | Evidence support | Unresolved |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 8 | 8 | 1.0 | 1.0 | 0.0 | 1.0 | 0 |
+| 8 | 8 | 1.0 | 1.0 | 0.0 | 1.0 | 1 |
 
-The current TARA contains no CVE references. CVE-2020-12351 and
-CVE-2020-22283 therefore use their supplied version-exclusion evidence without
-an existing-reference conflict. This does not claim that the whole item is
-unaffected.
+The current TARA contains no CVE references. CVE-2020-12351 uses its supplied
+version-exclusion evidence without an existing-reference conflict. CVE-2020-22283
+carries only the N/A version marker, which cannot establish applicability, so it
+is reported as `unresolved` (finding 0001). This does not claim that the whole
+item is unaffected.
 
-The current decisions are 5 `review_required`, 3 `no_review`, and 0
+The current decisions are 5 `review_required`, 2 `no_review`, and 1
 `unresolved`. The feature-specific records trigger review of their stated
 preconditions, not automatic exploit confirmation.
 

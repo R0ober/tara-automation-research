@@ -1,0 +1,396 @@
+{
+  "reference": [
+    {
+      "case_id": "EV-001",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "Mosquitto 2.0.10 is inside the <2.0.16 affected range, and no threat scenario or attack path covers the VDCM MQTT bridge.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-002",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The record pins BlueZ to version 5.66 while the item runs 5.54, so the installed version is outside the affected set.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-003",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-44431 applies to BlueZ 5.66 only, and the item's 5.54 is outside that version.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-004",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "Mosquitto 2.0.10 lies in the [1.3.2, 2.0.16) range and the TARA has no path for the VDCM MQTT bridge.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-005",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "BlueZ moves from 5.54 to 5.66, making the reference to CVE-2020-24490 on BlueZ 5.54 in AT-BRK-02-B2 outdated.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-006",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "UDS 0x2F now requires authorization, which changes the missing-authority condition recorded in AT-BRK-02-B2 and its Medium feasibility score.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-007",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Disabling the brake override while driving removes the operating condition on which AT-BRK-02-B2 and CSR-BRK-02.2 rest.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-008",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-51594 applies to BlueZ 5.66 only, and the installed version is 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-009",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The affected range starts at BlueZ 5.66, above the installed 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-010",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-51592 applies to BlueZ 5.66 only, and the item runs 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-011",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unknown",
+      "confidence": "high",
+      "note": "COMP-UNKNOWN-A is absent from the item definition.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-012",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "Mosquitto 2.0.10 is below the 2.0.19 fix boundary and no TARA scenario or attack path covers the MQTT bridge.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-013",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-51580 applies to BlueZ 5.66 only, and the item runs 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-014",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "BlueZ 5.54 is below the 5.59 fix and no attack path covers this AVRCP information disclosure.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-015",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2024-8805 applies to BlueZ 5.77 only, and the installed version is 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-016",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "BlueZ 5.54 is below 5.59 and the TARA has no AVDTP denial-of-service path.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-017",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-27349 applies to BlueZ 5.66 only, and the item runs 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-018",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "CVE-2023-51589 applies to BlueZ 5.66 only, and the item runs 5.54.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-019",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "The kernel move from 5.10.70 to 5.10.102 is not referenced by any TARA assumption, rating, or treatment.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-020",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-01"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "medium",
+      "note": "TS-BRK-01's unscored_pedal_message_case asserts the VDCM does not verify the pedal sender; the change makes that statement false.",
+      "adjudicated": true
+    },
+    {
+      "case_id": "EV-021",
+      "decision": "undecidable",
+      "affected_tara_elements": [],
+      "reason_class": "unknown_applicability",
+      "confidence": "high",
+      "note": "Every CPE in CVE-1999-0524 uses the non-comparable version marker -, so applicability to Linux 5.10.70 cannot be established.",
+      "adjudicated": true
+    },
+    {
+      "case_id": "EV-022",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "existing_reference",
+      "confidence": "medium",
+      "note": "The cited CVE is referenced in AT-BRK-02-B2; the NVD record's kernel entries are non-vulnerable platform constraints, not affected ranges, so nothing contradicts the reference.",
+      "adjudicated": true
+    },
+    {
+      "case_id": "EV-023",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unchanged",
+      "confidence": "high",
+      "note": "The before and after states are identical.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-024",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "Mosquitto 2.0.10 lies in the [1.3.2, 2.0.19) range and no TARA element covers this MQTT defect.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-025",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "Mosquitto 2.0.10 is below the 2.0.16 fix boundary and no TARA path covers the MQTT bridge.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-026",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unchanged",
+      "confidence": "high",
+      "note": "The before and after states are identical.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-027",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_security_change",
+      "confidence": "medium",
+      "note": "Enabling SOME/IP TLS/IPsec is not relied on by any scored attack path, assumption, or treatment in the TARA.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-028",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "Linux 5.10.70 lies in the [5.8, 5.10.102) affected range and no TARA scenario covers local privilege escalation on the VDCM.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-029",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "BlueZ 5.54 is below the 5.65 fix and no TARA path covers this BlueZ defect.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-030",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "BlueZ 5.54 is below the 5.63 fix and no attack path covers this heap overflow.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-031",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "Mosquitto 2.0.10 lies in the [2.0.0, 2.0.19) range and no TARA path covers the MQTT bridge.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-032",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "BlueZ 5.54 is below the 5.65 fix and no TARA path covers this BlueZ defect.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-033",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-BRK-02",
+        "AT-BRK-02-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Disabling the regen-feedback E2E CRC removes the CRC check recorded in TS-BRK-02 and the integrity basis of CSR-BRK-02.1.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-034",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_security_change",
+      "confidence": "medium",
+      "note": "Dropping root for the blending coordinator is not referenced by any TARA element or assumption.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-035",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "The mosquitto move from 2.0.10 to 2.0.18 is not referenced by any TARA element or assumption.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-036",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unknown",
+      "confidence": "high",
+      "note": "COMP-UNKNOWN-B is absent from the item definition.",
+      "adjudicated": false
+    },
+    {
+      "case_id": "EV-037",
+      "decision": "undecidable",
+      "affected_tara_elements": [],
+      "reason_class": "unknown_applicability",
+      "confidence": "medium",
+      "note": "The lwIP CPE carries the non-comparable version - and the summary names only git head, so the installed lwIP 2.1.2 cannot be placed in the affected range.",
+      "adjudicated": true
+    },
+    {
+      "case_id": "EV-038",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The affected range for CVE-2023-50230 starts at BlueZ 5.66, above the installed 5.54.",
+      "adjudicated": false
+    }
+  ]
+}

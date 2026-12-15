@@ -196,6 +196,12 @@ class MaintenanceBaseline:
                 configuration.validate_closed_architecture(architecture)
             except ValueError as error:
                 raise InputError(str(error)) from error
+        try:
+            self._authoritative_parts = configuration.authoritative_parts(
+                architecture, inventory_mode
+            )
+        except ValueError as error:
+            raise InputError(str(error)) from error
 
         self._component_names: dict[str, str] = {}
         self._cpe_inventory: dict[str, list[JsonObject]] = defaultdict(list)
@@ -487,7 +493,10 @@ class MaintenanceBaseline:
 
     def _evaluate_configuration_vulnerability(self, change: JsonObject) -> JsonObject:
         evaluation = configuration.evaluate(
-            change["configurations"], self._configuration_inventory, self.inventory_mode
+            change["configurations"],
+            self._configuration_inventory,
+            self.inventory_mode,
+            self._authoritative_parts,
         )
         structured = evaluation.evidence
         evidence = self._base_evidence(change)

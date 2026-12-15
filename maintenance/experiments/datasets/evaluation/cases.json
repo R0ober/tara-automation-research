@@ -1,0 +1,321 @@
+{
+  "cases": [
+    {
+      "case_id": "EV-S1-001",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2024-3935",
+      "cve_id": "CVE-2024-3935",
+      "raw_record": "raw/CVE-2024-3935.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-002",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2024-10525",
+      "cve_id": "CVE-2024-10525",
+      "raw_record": "raw/CVE-2024-10525.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-003",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2024-8376",
+      "cve_id": "CVE-2024-8376",
+      "raw_record": "raw/CVE-2024-8376.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-004",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2023-3592",
+      "cve_id": "CVE-2023-3592",
+      "raw_record": "raw/CVE-2023-3592.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-005",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2023-0809",
+      "cve_id": "CVE-2023-0809",
+      "raw_record": "raw/CVE-2023-0809.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-006",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2023-28366",
+      "cve_id": "CVE-2023-28366",
+      "raw_record": "raw/CVE-2023-28366.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-007",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2022-3637",
+      "cve_id": "CVE-2022-3637",
+      "raw_record": "raw/CVE-2022-3637.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-008",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2022-3563",
+      "cve_id": "CVE-2022-3563",
+      "raw_record": "raw/CVE-2022-3563.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-009",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2022-39177",
+      "cve_id": "CVE-2022-39177",
+      "raw_record": "raw/CVE-2022-39177.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S1-010",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2022-39176",
+      "cve_id": "CVE-2022-39176",
+      "raw_record": "raw/CVE-2022-39176.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S6-001",
+      "stratum": "S6",
+      "change_id": "NVD-CVE-2022-0847",
+      "cve_id": "CVE-2022-0847",
+      "raw_record": "raw/CVE-2022-0847.json",
+      "kev": "2022-04-25"
+    },
+    {
+      "case_id": "EV-S1-011",
+      "stratum": "S1",
+      "change_id": "NVD-CVE-2022-0204",
+      "cve_id": "CVE-2022-0204",
+      "raw_record": "raw/CVE-2022-0204.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-001",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2024-8805",
+      "cve_id": "CVE-2024-8805",
+      "raw_record": "raw/CVE-2024-8805.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-002",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-51596",
+      "cve_id": "CVE-2023-51596",
+      "raw_record": "raw/CVE-2023-51596.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-003",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-51594",
+      "cve_id": "CVE-2023-51594",
+      "raw_record": "raw/CVE-2023-51594.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-004",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-51592",
+      "cve_id": "CVE-2023-51592",
+      "raw_record": "raw/CVE-2023-51592.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-005",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-51589",
+      "cve_id": "CVE-2023-51589",
+      "raw_record": "raw/CVE-2023-51589.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-006",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-51580",
+      "cve_id": "CVE-2023-51580",
+      "raw_record": "raw/CVE-2023-51580.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-007",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-50230",
+      "cve_id": "CVE-2023-50230",
+      "raw_record": "raw/CVE-2023-50230.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-008",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-50229",
+      "cve_id": "CVE-2023-50229",
+      "raw_record": "raw/CVE-2023-50229.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-009",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-44431",
+      "cve_id": "CVE-2023-44431",
+      "raw_record": "raw/CVE-2023-44431.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S3-010",
+      "stratum": "S3",
+      "change_id": "NVD-CVE-2023-27349",
+      "cve_id": "CVE-2023-27349",
+      "raw_record": "raw/CVE-2023-27349.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S4-001",
+      "stratum": "S4",
+      "change_id": "NVD-CVE-2020-22283",
+      "cve_id": "CVE-2020-22283",
+      "raw_record": "raw/CVE-2020-22283.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S2-001",
+      "stratum": "S2",
+      "change_id": "NVD-CVE-2020-24490",
+      "cve_id": "CVE-2020-24490",
+      "raw_record": "raw/CVE-2020-24490.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S4-002",
+      "stratum": "S4",
+      "change_id": "NVD-CVE-1999-0524",
+      "cve_id": "CVE-1999-0524",
+      "raw_record": "raw/CVE-1999-0524.json",
+      "kev": null
+    },
+    {
+      "case_id": "EV-S5-001",
+      "stratum": "S5",
+      "change_id": "EV-COMP-001",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
+    },
+    {
+      "case_id": "EV-S5-002",
+      "stratum": "S5",
+      "change_id": "EV-COMP-002",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+    },
+    {
+      "case_id": "EV-S5-003",
+      "stratum": "S5",
+      "change_id": "EV-COMP-003",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
+    },
+    {
+      "case_id": "EV-S5-004",
+      "stratum": "S5",
+      "change_id": "EV-COMP-004",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+    },
+    {
+      "case_id": "EV-S5-005",
+      "stratum": "S5",
+      "change_id": "EV-COMP-005",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.regen_feedback_e2e_crc_enabled: True -> False"
+    },
+    {
+      "case_id": "EV-S5-006",
+      "stratum": "S5",
+      "change_id": "EV-COMP-006",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "security_configuration.runs_as_root: True -> False"
+    },
+    {
+      "case_id": "EV-S5-007",
+      "stratum": "S5",
+      "change_id": "EV-COMP-007",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "version: 5.54 -> 5.66"
+    },
+    {
+      "case_id": "EV-S5-008",
+      "stratum": "S5",
+      "change_id": "EV-COMP-008",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "kernel_version: 5.10.70 -> 5.10.102"
+    },
+    {
+      "case_id": "EV-S5-009",
+      "stratum": "S5",
+      "change_id": "EV-COMP-009",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "version: 2.0.10 -> 2.0.18"
+    },
+    {
+      "case_id": "EV-S5-010",
+      "stratum": "S5",
+      "change_id": "EV-COMP-010",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "identical before and after"
+    },
+    {
+      "case_id": "EV-S5-011",
+      "stratum": "S5",
+      "change_id": "EV-COMP-011",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "identical before and after"
+    },
+    {
+      "case_id": "EV-S5-012",
+      "stratum": "S5",
+      "change_id": "EV-COMP-012",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "component outside the reference architecture"
+    },
+    {
+      "case_id": "EV-S5-013",
+      "stratum": "S5",
+      "change_id": "EV-COMP-013",
+      "cve_id": null,
+      "raw_record": null,
+      "kev": null,
+      "note": "component outside the reference architecture"
+    }
+  ]
+}

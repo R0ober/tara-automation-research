@@ -57,6 +57,7 @@ def cpe23(
 WIDGET = cpe23()
 LINUX = cpe23(part="o", vendor="linux", product="linux_kernel", version="5.10")
 ABSENT = cpe23(vendor="other", product="absent")
+ABSENT_OS = cpe23(part="o", vendor="debian", product="debian_linux", version="10.0")
 
 
 def software(installed_cpe: str, descriptive_version: str = "1.0") -> JsonObject:
@@ -539,6 +540,7 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
             )
         )
         open_result = evaluate(missing_platform)
+        # Without an authority declaration, absence stays unknown.
         self.assert_applicability(open_result, "UNKNOWN", "unresolved")
         self.assertEqual(open_result["evidence"]["matched_components"], [])
         closed_result = evaluate(
@@ -673,20 +675,23 @@ class OperatorAndConfigurationAcceptanceTests(ConfigurationAcceptanceTestCase):
             )
         )
         cases = (
-            ("unknown vulnerable", unknown_vulnerable, architecture(), "open", None),
-            ("unknown AND platform", unknown_and_platform, architecture(), "open", "node_unknown"),
+            ("unknown vulnerable", unknown_vulnerable, architecture(), "open", "UNKNOWN", None),
+            ("unknown AND platform", unknown_and_platform, architecture(), "open", "UNKNOWN", "node_unknown"),
             (
                 "definitive false AND platform",
                 false_and_platform,
                 architecture(declaration=COMPLETE, declare=True),
                 "closed",
+                "UNKNOWN",
                 "node_false",
             ),
         )
-        for name, input_change, item, mode, reason in cases:
+        for name, input_change, item, mode, decision, reason in cases:
             with self.subTest(name=name):
                 result = evaluate(input_change, architecture_document=item, inventory_mode=mode)
-                self.assert_applicability(result, "UNKNOWN", "unresolved")
+                self.assert_applicability(
+                    result, decision, "no_review" if decision == "NOT_APPLICABLE" else "unresolved"
+                )
                 details = evaluation(result)
                 self.assertTrue(details["platform_matches"])
                 self.assertEqual(details["positive_vulnerable_rules"], [])
@@ -1436,3 +1441,45 @@ class AdapterAndDeterminismAcceptanceTests(ConfigurationAcceptanceTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class AuthorityDeclarationTests(unittest.TestCase):
+    def assert_applicability(self, recommendation, applicability, decision):
+        self.assertEqual(recommendation["evidence"]["applicability"], applicability)
+        self.assertEqual(recommendation["decision"], decision)
+
+    def declared(self, parts: list[str]) -> dict:
+        item = architecture(declare=False)
+        item["item_definition"]["software_inventory"] = {
+            "authoritative_parts": parts,
+        }
+        return item
+
+    def test_declared_operating_system_absence_is_negative(self) -> None:
+        input_change = change(configuration(node(rule(ABSENT_OS, vulnerable=False))))
+        result = evaluate(input_change, architecture_document=self.declared(["o"]))
+        self.assert_applicability(result, "NOT_APPLICABLE", "no_review")
+
+    def test_undeclared_category_absence_stays_unknown(self) -> None:
+        input_change = change(configuration(node(rule(ABSENT, vulnerable=False))))
+        result = evaluate(input_change, architecture_document=self.declared(["o"]))
+        self.assert_applicability(result, "UNKNOWN", "unresolved")
+        rule_evidence = {
+            (item["config_index"], item["node_index"], item["cpe_index"]): item
+            for item in result["evidence"]["configuration_evaluation"]["configurations"][0][
+                "nodes"
+            ][0]["rules"]
+        }
+        self.assertEqual(rule_evidence[(0, 0, 0)]["reason"], "no_compatible_product")
+
+    def test_invalid_declaration_is_input_error(self) -> None:
+        from tara_maintenance.baseline import InputError
+
+        item = architecture(declare=False)
+        item["item_definition"]["software_inventory"] = {
+            "authoritative_parts": ["x"],
+        }
+        with self.assertRaises(InputError):
+            evaluate(
+                change(configuration(node(rule(WIDGET)))),
+                architecture_document=item,
+            )

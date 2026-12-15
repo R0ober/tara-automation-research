@@ -73,10 +73,10 @@ not proof that relationship context has no value in general.
 - A GPU-free Minerva job for the deterministic enriched reviewer (PR #44).
   The gitignored raw enrichment artifacts must be fetched before building a
   fresh container image.
-- Reverified on 2026-12-07: 293 Python tests and 14 Node tests passed; the
+- Reverified on 2026-12-13: 296 Python tests and 14 Node tests passed; the
   synthetic evaluation remained 12/12 with two `unresolved`, and the selected
-  real NVD evaluation remained 8/8 with 5 `review_required`, 3 `no_review`,
-  and 0 `unresolved`.
+  real NVD evaluation is 8/8 with 5 `review_required`, 2 `no_review`, and 1
+  `unresolved`. The N/A-version record is unresolved by design (finding 0001).
 
 The eight real records and twelve synthetic cases are regression data, not an
 independent benchmark or evidence of broad real-world accuracy. The tracked

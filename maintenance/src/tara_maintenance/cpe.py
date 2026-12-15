@@ -158,9 +158,11 @@ def configuration_version_match(
     if not has_range and rule_version.is_na:
         if installed_version.is_na:
             return True, "matched"
-        if installed_version.has_wildcard or installed_version.is_full_wildcard:
-            return None, "unknown_version"
-        return False, "version_outside_rule"
+        # A criterion whose version is "not applicable" does not exclude the
+        # installed version; it leaves applicability undetermined. Returning a
+        # negative match here would turn insufficient information into a silent
+        # "no review" (finding 0001).
+        return None, "unknown_version"
 
     if installed_version.has_wildcard or installed_version.is_na:
         return None, "unknown_version"

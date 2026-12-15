@@ -1,0 +1,34 @@
+{
+  "built_at": "2026-12-13T10:03:06Z",
+  "artifacts": [
+    {
+      "artifact": "tara",
+      "path": "shared/reference-tara/bbw/reference-tara.json",
+      "sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e"
+    },
+    {
+      "artifact": "architecture",
+      "path": "shared/architecture/bbw/item-definition.json",
+      "sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+    },
+    {
+      "artifact": "cases",
+      "path": "cases.json",
+      "sha256": "ca4069b26034346868085d98ba7966fd2d8564df1dae44e5bfc5a4f961c841ec"
+    },
+    {
+      "artifact": "changes",
+      "path": "changes.json",
+      "sha256": "9564c55ff7d6ae840ee251322ba91d1816bc9ae266c30bb63b8e316a2a922b87"
+    }
+  ],
+  "strata": {
+    "S1": 11,
+    "S2": 1,
+    "S3": 10,
+    "S4": 2,
+    "S5": 13,
+    "S6": 1
+  },
+  "total": 38
+}

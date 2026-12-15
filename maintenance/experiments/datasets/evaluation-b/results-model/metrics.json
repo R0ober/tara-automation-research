@@ -1,0 +1,90 @@
+{
+  "cases": 32,
+  "missing_predictions": [],
+  "overall": {
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "tp": 12,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 3,
+    "tn": 15,
+    "unresolved": 4,
+    "cases": 32
+  },
+  "strict": {
+    "recall": 1.0,
+    "fpr": 0.16666666666666666,
+    "tp": 12,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 3,
+    "tn": 15,
+    "unresolved": 4,
+    "cases": 32
+  },
+  "bootstrap_95": {
+    "strict_recall": [
+      1.0,
+      1.0
+    ],
+    "fpr": [
+      0.0,
+      0.35714285714285715
+    ]
+  },
+  "by_stratum": {
+    "S1": {
+      "recall": 1.0,
+      "fpr": 0.0,
+      "tp": 6,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 1,
+      "unresolved": 0,
+      "cases": 7
+    },
+    "S3": {
+      "recall": null,
+      "fpr": 0.0,
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 10,
+      "unresolved": 0,
+      "cases": 10
+    },
+    "S4": {
+      "recall": null,
+      "fpr": null,
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "unresolved": 2,
+      "cases": 2
+    },
+    "S5": {
+      "recall": 1.0,
+      "fpr": 0.42857142857142855,
+      "tp": 6,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 3,
+      "tn": 4,
+      "unresolved": 2,
+      "cases": 13
+    }
+  },
+  "evidence_support_rate": 1.0,
+  "confusion": {
+    "no_review->no_review": 13,
+    "no_review->review_required": 3,
+    "no_review->undecidable": 2,
+    "review_required->review_required": 12,
+    "undecidable->undecidable": 2
+  }
+}
