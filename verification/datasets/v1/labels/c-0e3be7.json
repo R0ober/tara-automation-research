@@ -1,0 +1,140 @@
+{
+  "case_id": "c-0e3be7",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C6",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "TS-OTA-01",
+        "field": "associated_damage_scenario.impact_ratings.Financial.rating"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-01",
+          "field": "associated_damage_scenario.impact_ratings.Financial.rating",
+          "quote": "Severe",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "DS-01",
+          "field": "expected_sfop_impact.Financial",
+          "quote": "Major",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/associated_damage_scenario/impact_ratings/Financial/rating",
+          "before": "Major",
+          "after": "Severe"
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "contradiction",
+      "operator": "C5",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "AT-OTA-01-ROOT",
+        "field": "critical_attack_path"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-01-ROOT",
+          "field": "critical_attack_path",
+          "quote": "AT-OTA-01-B1",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-01-ROOT",
+          "field": "aggregated_attack_potential_score",
+          "quote": "null",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/critical_attack_path",
+          "before": [],
+          "after": [
+            "AT-OTA-01-ROOT",
+            "AT-OTA-01-B1"
+          ]
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C2",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-03",
+        "object_id": "TS-OTA-03",
+        "field": "traceability_and_risk_summary.treatment_decision"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-03",
+          "field": "traceability_and_risk_summary.treatment_decision",
+          "quote": "Reduce (CG-OTA-02)",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-02",
+          "field": "goal_id",
+          "quote": "CG-OTA-02",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/traceability_and_risk_summary/2/treatment_decision",
+          "before": "Reduce (CG-OTA-03)",
+          "after": "Reduce (CG-OTA-02)"
+        }
+      ]
+    }
+  ]
+}

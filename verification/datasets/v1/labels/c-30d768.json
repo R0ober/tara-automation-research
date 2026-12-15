@@ -1,0 +1,67 @@
+{
+  "case_id": "c-30d768",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U5",
+      "tier": "L",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "AT-OTA-01-B1",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "It uses dnsmasq v2.82 for DHCP and DNS",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-TCU",
+          "field": "hosted_software",
+          "quote": "Downloads firmware to /tmp/ota_update.bin and forwards via DoIP to CGW",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-01-B1",
+          "field": "technical_detail",
+          "quote": "exploits the dnsmasq flaw",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/technical_detail",
+          "before": "The agent runs as root. The gateway uses a fixed credential for its own programming. It forwards supported brake diagnostics without checking client authority, and the brake ECU permits programming without a credential. Each target independently rejects incomplete images, wrong-target images and images without a valid trusted signature.",
+          "after": "The agent runs as root. The gateway uses a fixed credential for its own programming. It forwards supported brake diagnostics without checking client authority, and the brake ECU permits programming without a credential. Each target independently rejects incomplete images, wrong-target images and images without a valid trusted signature. A cabin Wi-Fi client exploits the dnsmasq flaw (CVE-2020-25681 on 2.82) to replace the staged image on the TCU."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/1/technical_detail",
+          "before": "Acknowledged reports leave the persistent queue. The oldest pending report is discarded when full. Cabin Wi-Fi membership does not grant report access, SSH root login requires a separate workshop key, and the physical serial session has no queue read access. The baseline establishes no unauthorized reader.",
+          "after": "Acknowledged reports leave the persistent queue. The oldest pending report is discarded when full. SSH root login requires a separate workshop key, and the physical serial session has no queue read access."
+        }
+      ]
+    }
+  ]
+}

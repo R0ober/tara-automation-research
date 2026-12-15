@@ -1,0 +1,62 @@
+{
+  "case_id": "c-ac6ea3",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "infeasible",
+      "operator": "I1",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B2",
+        "field": "target_interface"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "target_interface",
+          "quote": "INT-OBD2-DEBUG",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "target_component",
+          "quote": "COMP-EBCM",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "INT-OBD2-DEBUG",
+          "field": "endpoints",
+          "quote": "COMP-TCU",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/1/target_interface",
+          "before": "INT-CAN-SAFETY",
+          "after": "INT-OBD2-DEBUG"
+        }
+      ]
+    }
+  ]
+}

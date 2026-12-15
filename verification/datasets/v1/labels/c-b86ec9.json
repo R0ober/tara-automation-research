@@ -1,0 +1,55 @@
+{
+  "case_id": "c-b86ec9",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C1a",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "TS-BRK-02",
+        "field": "targeted_asset.asset_id"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": null,
+          "field": null,
+          "quote": "ASSET-BRK-06",
+          "relation": "absent"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-02",
+          "field": "targeted_asset.asset_id",
+          "quote": "ASSET-BRK-06",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/targeted_asset/asset_id",
+          "before": "ASSET-BRK-02",
+          "after": "ASSET-BRK-06"
+        }
+      ]
+    }
+  ]
+}

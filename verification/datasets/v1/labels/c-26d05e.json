@@ -1,0 +1,77 @@
+{
+  "case_id": "c-26d05e",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U5",
+      "tier": "L",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "AT-BRK-02-B2",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "entry_points",
+          "quote": "Wireless proximity and pairing with the fixed six-digit passkey 000000 for normal diagnostic service access",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "VDCM handles the supported requests",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B2",
+          "field": "technical_detail",
+          "quote": "Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70)",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/0/technical_detail",
+          "before": "Workshop access requires a paired client within BLE range or a physical connection to the diagnostic connector. The VDCM accepts the override through either interface. The model leaves override priority relative to pedal demand and override duration unspecified.",
+          "after": "Workshop access requires a paired client within BLE range or a physical connection to the diagnostic connector. The VDCM accepts the override through either interface. A paired workshop client also reaches root on the VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70). The model leaves override priority relative to pedal demand and override duration unspecified."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/unscored_feedback_case",
+          "before": "VDCM uses reported regenerative torque to calculate the remaining friction request. It checks CRC but does not verify the sender, freshness, or actual deceleration. Incorrect feedback can bias the request. Workshop diagnostics do not forward raw chassis frames, and the item establishes no other path to alter this feedback.",
+          "after": "VDCM uses reported regenerative torque to calculate the remaining friction request. It checks CRC but does not verify the sender, freshness, or actual deceleration. Incorrect feedback can bias the request. Workshop diagnostics do not forward raw chassis frames."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/risk_determination/risk_determination_rationale",
+          "before": "The calibration case scores 15. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-BRK-01. The item establishes no raw chassis-bus access through workshop diagnostics.",
+          "after": "The calibration case scores 15. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-BRK-01."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/risk_determination/unscored_pedal_message_case",
+          "before": "The VDCM checks the pedal message CRC but does not verify its sender or freshness. The item establishes no external access path for altering pedal messages on the chassis bus. This finding is unscored.",
+          "after": "The VDCM checks the pedal message CRC but does not verify its sender or freshness. This finding is unscored."
+        }
+      ]
+    }
+  ]
+}

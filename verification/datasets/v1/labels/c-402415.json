@@ -1,0 +1,76 @@
+{
+  "case_id": "c-402415",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U6",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "TS-BRK-03",
+        "field": "proposed_risk_treatment.target_residual_risk_value"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "TS-BRK-03",
+          "field": "proposed_risk_treatment.target_residual_risk_level"
+        },
+        {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "TS-BRK-03",
+          "field": "traceability_and_risk_summary.residual_risk"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-03",
+          "field": "proposed_risk_treatment.target_residual_risk_value",
+          "quote": "4",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-03",
+          "field": "proposed_risk_treatment.residual_risk_status",
+          "quote": "Unassessed. Reassess after verification of command protection and pad-service entry controls.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/proposed_risk_treatment/target_residual_risk_value",
+          "before": null,
+          "after": 4
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/proposed_risk_treatment/target_residual_risk_level",
+          "before": null,
+          "after": "4 / 5"
+        },
+        {
+          "path": "/traceability_and_risk_summary/2/residual_risk",
+          "before": null,
+          "after": "4 / 5"
+        }
+      ]
+    }
+  ]
+}
