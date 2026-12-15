@@ -36,7 +36,10 @@ Optional Slurm environment overrides (for example via `sbatch --export`):
 - `MINERVA_ASSETS_DIR`: directory containing `llama-cli-b12648-cuda.sif` and GGUF weights (default `~/tara-demo/model-inference/assets`)
 - `MINERVA_MODEL_FILE`: GGUF filename inside `MINERVA_ASSETS_DIR`
 - `MINERVA_MODEL_ID`: model alias passed to `llama serve` and Pi `models.json`
-- `MINERVA_CTX_SIZE`: context window size (default `16384`)
+- `MINERVA_CTX_SIZE`: context window size per slot (default `32768`)
+- `MINERVA_PARALLEL`: number of llama.cpp server slots (default `1`). The NVD
+  scenario prompt reaches about 16k tokens with the current tool set, so a single
+  slot is required for the 32k window to apply to one request.
 
 ## Container enrichment job
 
@@ -71,3 +74,37 @@ ssh minerva 'cat /path/to/your/run/output/example-pi-report.json'
 ```
 
 If the server or Pi run fails, inspect `slurm-<jobid>.log` and `output/server.log` in the remote run directory.
+
+## NVD demo job
+
+`job-nvd.yaml` runs the NVD scenario against the 14B model with one server slot and
+a 32k context window. The parameters are stored in `job-nvd.sh`, so no environment
+override is needed:
+
+```bash
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/job-nvd.yaml
+```
+
+`job-nvd.sh` mirrors `job.sh` with a different default configuration; keep the two
+in sync when the job body changes. For a one-off run, override any value with
+`sbatch --export`, for example `MINERVA_MODEL_FILE` or `MINERVA_RUNS`.
+
+## Container test job
+
+`tests.yaml` runs the Python and Node suites on a Minerva compute node inside the
+same image that runs the agent. It needs no GPU and no model assets.
+
+```bash
+apptainer build --force maintenance/experiments/minerva/maintenance-pi.sif maintenance/experiments/minerva/maintenance-pi.def
+python3 infrastructure/minerva/submit.py --job-yaml maintenance/experiments/minerva/tests.yaml
+```
+
+The job writes `output/python-tests.txt` and `output/node-tests.txt` into the run
+directory and prints the tails to the Slurm log.
+
+## Observed runs
+
+`demo-runs.json` records the agent runs executed on Minerva, including the two
+failed attempts and their causes; `test-runs.json` records the container test
+jobs and the environment assumptions they exposed. Rebuild the image from the recorded commit
+before comparing results.

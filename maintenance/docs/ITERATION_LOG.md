@@ -188,6 +188,50 @@ safety coverage without changing the eight-record expected labels.
   or evidence of broad real-world accuracy. Incremental retrieval and automatic
   history discovery remain separate roadmap items.
 
+## Iteration 9: Minerva container test run
+
+### Delivered
+
+- Added a GPU-free container test job (`experiments/minerva/tests.yaml` and
+  `run-tests.sh`) that runs the Python and Node suites on a Minerva compute node
+  inside the same image the agent uses; `maintenance/tests` is now part of the
+  image.
+- Recorded the earlier Minerva agent runs in `experiments/minerva/demo-runs.json`,
+  including both failed attempts and their causes.
+- Recorded both container test runs in `experiments/minerva/test-runs.json`.
+
+### Observed verification on 2026-12-03
+
+- Image rebuilt from `25f6650` (672 MB) with the test suite included.
+- Job 313922 (node `ganymede`, 5 s) completed but did not pass: one Python test
+  expected file mode 0644 and observed 0664 under the container umask 002, and
+  five Node tests could not create temporary directories because the image root
+  is read-only.
+- The test job now runs with `--writable-tmpfs` and an explicit `umask 022`.
+- Job 313927 (same node, 5 s) passed: Python 231 tests and Node 13 tests, no
+  failures.
+
+### GPU context budget
+
+- Job 313942 ran the NVD scenario on `ganymede` with Qwen2.5-14B and a 16k window across the
+  default four server slots. The prompt reached 15854 tokens, the model returned
+  `stopReason: length` after one output token, and no final assistant response was recorded.
+  The deterministic report was still correct: 8 records, 5 `review_required`, 3 `no_review`,
+  0 `unresolved`.
+- The context size in `job.sh` is per slot. Four slots at 16k require a KV cache that does not
+  fit on a 24 GB L4 for a 14B model.
+- `job.sh` now takes `MINERVA_PARALLEL` (default `1`) and defaults `MINERVA_CTX_SIZE` to
+  `32768`. Job 313948 (`ganymede`, 42 s) passed with one slot and a 32k window: 8/8 decisions,
+  `all_passed: true`.
+
+### Open
+
+- The permission test and the Node temporary-directory tests still assume a
+  writable working directory and umask 022. The job supplies both conditions;
+  making the tests environment-independent is left open.
+- No Minerva run of the synthetic agent scenario has been recorded since the
+  2026-11-29 failure.
+
 ## Iteration 10: KEV, EPSS, and relationship context
 
 ### Delivered
