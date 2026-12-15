@@ -394,6 +394,9 @@ def apply_patch(patch: Patch, inputs: Inputs) -> Applied:
                                            (), tuple(edits), case, patch.patch_id))
 
     loc = data["location"]
+    if any(part.startswith("unscored_") for part in loc["field"].split(".")):
+        raise PatchError(f"{patch.file}: location {loc['field']}: reviewers are told to skip "
+                         "unscored_ fields, so one cannot be a label location")
     try:
         site_ptr = _location_pointer(mutant, patch.scenario_id, loc, ptrs, edited=True)
         for x in data["accepted_locations"]:

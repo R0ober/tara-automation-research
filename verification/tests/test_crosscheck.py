@@ -361,10 +361,15 @@ def test_the_manifest_records_the_summary(tmp_path, repo, dataset, mixed):
     runs, *_ = mixed
     rel = Path("verification/build/test-crosscheck") / tmp_path.name / "summary.json"
     out = repo / rel.parent
-    data = json.loads(V1.read_text())
+    # The configuration of the cross-checked build, so the case IDs agree.
+    data = json.loads((dataset.parent / "cfg.json").read_text())
     data["crosscheck"] = rel.as_posix()
     cfg = tmp_path / "cfg.json"
     cfg.write_text(json.dumps(data))
+    other = json.loads(V1.read_text())
+    other["crosscheck"] = rel.as_posix()
+    other_cfg = tmp_path / "other.json"
+    other_cfg.write_text(json.dumps(other))
     args = ["compare", "--dataset", str(dataset), "--run", f"a={runs['a']}",
             "--run", f"b={runs['b']}", "--out", str(out)]
     try:
@@ -376,6 +381,8 @@ def test_the_manifest_records_the_summary(tmp_path, repo, dataset, mixed):
         assert m["crosscheck"]["file"] == rel.as_posix()
         assert m["crosscheck"]["summary"]["cases"] == 3
         assert len(m["crosscheck"]["sha256"]) == 64
+        with pytest.raises(DatasetError, match="does not cover this build"):
+            run_config(repo=repo, config=load_config(other_cfg), out=tmp_path / "ds1")
     finally:
         shutil.rmtree(out, ignore_errors=True)
 

@@ -25,8 +25,11 @@ every value computed from it, but the `scoring_basis` still states the old
 estimate in words. It breaks no M rule. `I2` and `I3` are L-tier entries
 written per scenario (`templates.py`): a new attack step that uses a path the
 item definition excludes (`I2`) or that an enabled protection stops (`I3`).
-The injector also applies hand-written patches (`patches.py`) for the S- and
-L-tier operators that no program can make; no real patch is written yet.
+The injector also applies hand-written patches (`patches.py`) for the L-tier
+operators that no program can make; the patches of v1 are in
+`verification/patches/`.
+[ADR 0003](docs/decisions/0003-l-tier-labels-and-cross-check.md) records how
+L-tier labels are made and cross-checked.
 The injector calls no model.
 The same seed gives byte-identical output.
 
@@ -279,6 +282,8 @@ inserts an item into a list.
 
 - The label `location` must be a field that an edit changes, in the
   patch's scenario. Accepted locations must exist in their scenario.
+- A label location is never a field whose name starts with `unscored_`:
+  the annotator prompt tells reviewers to skip those fields.
 - An edit with its own `scenario_id` edits an object of another scenario.
   Other scenarios may state that the injected path does not exist ("The
   item establishes no raw chassis-bus access through workshop
@@ -713,8 +718,9 @@ The decisions file maps case IDs to one of three decisions:
 A dataset configuration may name the summary with a top-level
 `"crosscheck"`, relative to the repository root. The manifest then holds
 it, with its SHA-256, under `crosscheck`. A summary with pending decisions
-stops the run. The summary belongs to the build
-that was cross-checked. A case ID hashes the case's TARA only: a change to
+stops the run, and so does a summary whose cases differ from the build's
+patch and template cases. The summary belongs to the build that was
+cross-checked. A case ID hashes the case's TARA only: a change to
 the TARA gives a new case ID in the next build, and a change to the label
 alone (such as its category) keeps the ID.
 

@@ -200,10 +200,12 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
     return manifest
 
 
-def crosscheck_record(repo: Path, rel: str) -> dict:
+def crosscheck_record(repo: Path, rel: str, expected: set[str] | None = None) -> dict:
     """The cross-check summary as the manifest records it. The summary
-    belongs to the dataset build that was cross-checked; a case whose label
-    the author changed has a new case ID in a later build."""
+    belongs to the dataset build that was cross-checked: a case whose TARA
+    changed has a new case ID in a later build, and a label-only change keeps
+    the ID. With expected, the case IDs of the build's patch and template
+    cases, the summary must cover exactly those cases."""
     path = Path(repo) / rel
     try:
         raw = path.read_bytes()
@@ -215,6 +217,11 @@ def crosscheck_record(repo: Path, rel: str) -> dict:
     if not summary["review"].get("complete"):
         raise DatasetError(f"{path}: the cross-check has pending decisions: "
                            f"{summary['review'].get('pending')}")
+    if expected is not None and set(summary.get("case_ids") or []) != expected:
+        got = set(summary.get("case_ids") or [])
+        raise DatasetError(f"{path} does not cover this build: missing "
+                           f"{sorted(expected - got)}, not in the build {sorted(got - expected)}; "
+                           "run a new cross-check round on this build")
     return {"file": rel, "sha256": hashlib.sha256(raw).hexdigest(), "summary": summary}
 
 
@@ -370,7 +377,9 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
         manifest["templates"] = {"module": "tara_verification.injection.templates",
                                  "entries": template_records}
     if config.crosscheck:
-        manifest["crosscheck"] = crosscheck_record(repo, config.crosscheck)
+        expected = {r["case_id"] for r in [*patch_records, *template_records]
+                    if r.get("selected") and r.get("case_id")}
+        manifest["crosscheck"] = crosscheck_record(repo, config.crosscheck, expected)
     check_case_ids(parts)
     write_atomically(out, overwrite, lambda d: write_parts(d, parts, manifest))
     return manifest

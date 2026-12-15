@@ -98,6 +98,7 @@ def test_v1_uses_the_adr_0002_quota(v1):
                                    {**QUOTA, "U": True}, [1, 2, 3, 4]])
 def test_bad_quota(tmp_path, quota):
     data = json.loads(V1.read_text())
+    data.pop("crosscheck", None)  # it covers the real v1 build only
     data["splits"]["dev"]["quota"] = quota
     path = tmp_path / "cfg.json"
     path.write_text(json.dumps(data))
@@ -107,6 +108,7 @@ def test_bad_quota(tmp_path, quota):
 
 def test_without_a_quota_nothing_is_sampled(tmp_path, repo):
     data = json.loads(V1.read_text())
+    data.pop("crosscheck", None)  # it covers the real v1 build only
     data.pop("patches", None)
     for split in data["splits"].values():
         split.pop("quota")

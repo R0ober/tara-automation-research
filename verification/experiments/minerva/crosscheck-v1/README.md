@@ -51,12 +51,13 @@ but no sentence says it rejects others. Round 1 kept its predecessor
 ## Notes for reading the results
 
 - No case has both annotators agreeing with the label, in either round.
-  Most disagreements put the finding at the right place but call an
-  infeasible step unsupported.
+  Most misses have no finding at the defect's location. The most common
+  wrong category calls an infeasible step unsupported.
 - Some matches have the right category and place but a wrong reason.
 - The baseline TARAs already name other CVEs (`CVE-2020-24490`,
   `CVE-2020-25681`). An annotator that reports those does not match an
   injected CVE claim.
-- The annotators run at temperature 0 with a fixed seed, but 5 of the 24
-  results on the 12 unchanged cases differed between the rounds, so the
-  agreement figures vary by a few cases from run to run.
+- The annotators run at temperature 0 with a fixed seed. Still, 5 of the 24
+  outputs on the 12 unchanged cases differed between the rounds, and 3 of
+  them changed whether the result was valid or matched. The agreement
+  figures therefore vary by a few cases from run to run.

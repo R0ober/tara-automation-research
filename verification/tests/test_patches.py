@@ -179,6 +179,7 @@ def test_cli_reports_a_bad_patch(repo, tmp_path, capsys):
 
 def config_with_patches(tmp_path, quota=True) -> Path:
     data = json.loads(V1.read_text())
+    data.pop("crosscheck", None)  # it covers the real v1 build only
     data["patches"] = FIXTURES_REL
     for split in data["splits"].values():
         if quota:
@@ -194,6 +195,7 @@ def config_with_patches(tmp_path, quota=True) -> Path:
 def v1_without_patches(tmp_path) -> Path:
     """The v1 configuration without its patch directory."""
     data = json.loads(V1.read_text())
+    data.pop("crosscheck", None)  # it covers the real v1 build only
     data.pop("patches")
     path = tmp_path / "v1-no-patches.json"
     path.write_text(json.dumps(data))
@@ -270,6 +272,7 @@ def test_a_patch_outside_every_split(tmp_path, repo):
 @pytest.mark.parametrize("value", ["/abs/patches", "../patches", "", 3])
 def test_config_rejects_a_bad_patch_directory(tmp_path, value):
     data = json.loads(V1.read_text())
+    data.pop("crosscheck", None)  # it covers the real v1 build only
     data["patches"] = value
     path = tmp_path / "cfg.json"
     path.write_text(json.dumps(data))
@@ -555,4 +558,12 @@ def test_a_benign_patch_edits_no_other_scenario(bbw, tmp_path):
     data = fixture("benign-BRK-04-title")
     data["edits"].append(other_scenario_edit())
     with pytest.raises(PatchError, match="names another scenario of a defect patch"):
+        one(tmp_path, data, bbw)
+
+
+def test_an_unscored_field_cannot_be_the_location(bbw, tmp_path):
+    data = fixture("U3-BRK-04-seed-retry")
+    data["location"] = {"object_id": "TS-BRK-04",
+                        "field": "risk_determination.unscored_current_limit_case"}
+    with pytest.raises(PatchError, match="unscored_ fields"):
         one(tmp_path, data, bbw)
