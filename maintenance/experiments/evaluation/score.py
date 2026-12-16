@@ -183,7 +183,7 @@ def metrics(pairs: list[tuple[str, str, str]], strict: bool) -> dict[str, Any]:
     }
 
 
-def bootstrap(pairs, rounds: int = 2000, seed: int = 7) -> dict[str, list[float]]:
+def bootstrap(pairs, rounds: int = 2000, seed: int = 7) -> dict[str, Any]:
     rng = random.Random(seed)
     samples = {"strict_recall": [], "fpr": []}
     for _ in range(rounds):
@@ -249,6 +249,11 @@ def score_report(
         "overall": metrics(pairs, strict=False),
         "strict": metrics(pairs, strict=True),
         "bootstrap_95": bootstrap(pairs),
+        "bootstrap": {
+            "seed": 7,
+            "rounds": 2000,
+            "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper",
+        },
         "by_stratum": by_stratum,
         "by_sample_group": {
             group: {
@@ -334,7 +339,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result, per_case = score_report(
             reference, report, mapping_payload, sample_groups=sample_groups
         )
-    except ScoreError as exc:
+    except (ScoreError, OSError, UnicodeError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
 
     args.output_directory.mkdir(parents=True, exist_ok=True)

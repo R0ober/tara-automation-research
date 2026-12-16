@@ -1,12 +1,12 @@
 {
   "path_base": "dataset",
-  "tool_commit": "f3d09e56e4ac603ce0caebda116b30c2a0846c09",
+  "tool_commit": "9fc6387d8a415f66fea244c3053592aa9dbbfaa2",
   "working_tree_dirty": true,
-  "run_at_utc": "2026-12-16T17:39:39.930193Z",
+  "run_at_utc": "2026-12-16T22:18:36.742663Z",
   "config_path": "../../../config/maintenance.example.json",
   "dataset": ".",
   "annotation_mode": "dual",
-  "sealed_at": "2026-12-16T17:39:39.768603Z",
+  "sealed_at": "2026-12-16T22:18:36.607071Z",
   "sealed_by": "post-fix audit",
   "seal_guarantee": "Sealed labels and reference predate this run's reports only; no historical experiment sealing is claimed.",
   "historical_experiment_seal_claimed": false,
@@ -59,7 +59,7 @@
     },
     "seal": {
       "path": "labels/seal.json",
-      "sha256": "baa21d4be2801de15f3d7fe9bb36f074b5d04fd3d496d179c549e3ee8eed6d14"
+      "sha256": "d881addaecd4f641a1aa8faeeec38eb79a98d5fc2dce4c7de1fdb01ecdf78639"
     },
     "labels_a": {
       "path": "labels/labels-model-a.json",
@@ -150,7 +150,7 @@
     },
     {
       "path": "experiments/evaluation/build_annotation_pack.py",
-      "sha256": "acf80d78c76c76a5d3645c53a9e38829875b4d0b2ea89c331aade3a108e83db5"
+      "sha256": "85bb1c83d735d853744aff5219f6c7f2780eb9b35da7855a143dcf1e07ec5a9a"
     },
     {
       "path": "experiments/evaluation/build_evaluation_set.py",
@@ -158,11 +158,11 @@
     },
     {
       "path": "experiments/evaluation/run_evaluation.py",
-      "sha256": "3d8a873067d85c81631ef832a2e7f5f865e5f3d8c1e5c3d570f38fda00aeab0d"
+      "sha256": "47d23005cea6b8daa1ea89919287cecd3303c4ee28da003b18d87ac1247efe43"
     },
     {
       "path": "experiments/evaluation/score.py",
-      "sha256": "ff74e6388bcc4ca445300a6d2bb1432546a33b9446af999c76c46b78f3959e41"
+      "sha256": "b0f1e53742b98221698ff6255c0360fe5237e6200f2ffe54be476888b52a29a7"
     }
   ],
   "source_hash_basis": "Working-tree source files; authoritative alongside tool_commit",
@@ -177,7 +177,7 @@
     },
     "metrics.json": {
       "path": "metrics.json",
-      "sha256": "f9ff01ab812f3eab0a5538b3155ef2527b6a136a536b4b0c175e2f2182c86c2d"
+      "sha256": "496a755f02193f0804ff41c320a5b976061b848badd34c7951d2547e329b3b69"
     },
     "per-case.md": {
       "path": "per-case.md",

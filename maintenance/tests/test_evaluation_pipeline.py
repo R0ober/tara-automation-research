@@ -59,6 +59,7 @@ class AnnotationPackTests(unittest.TestCase):
                             "source": "derived fixture",
                             "source_url": "https://nvd.nist.gov/vuln/detail/CVE-0000-0001",
                             "cve_id": "CVE-0000-0001",
+                            "cisa": {"known_ransomware_campaign_use": "Known"},
                             "source_snapshot": {"sha256": "private"},
                             "published": "2026-01-01T00:00:00Z",
                             "last_modified": "2026-01-02T00:00:00Z",
@@ -75,7 +76,7 @@ class AnnotationPackTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
 
-    def build(self) -> int:
+    def build(self, mode: str = "dual") -> int:
         return build_annotation_pack.main(
             [
                 "--dataset",
@@ -84,6 +85,8 @@ class AnnotationPackTests(unittest.TestCase):
                 str(self.tara),
                 "--architecture",
                 str(self.architecture),
+                "--annotation-mode",
+                mode,
             ]
         )
 
@@ -107,17 +110,23 @@ class AnnotationPackTests(unittest.TestCase):
         change = sheet["cases"][0]["change"]
 
         for key in (
+            "cisa",
             "source", "source_snapshot", "source_url", "cve_id", "note",
             "derived_transform", "published", "last_modified",
         ):
             self.assertNotIn(key, change)
         self.assertNotIn("match_criteria_id", json.dumps(change))
         self.assertEqual(change["change_id"], sheet["cases"][0]["case_id"])
-        self.assertNotIn("UNKNOWN", change["component_id"])
+        self.assertEqual(change["component_id"], "COMP-CASE-001")
         self.assertNotIn("labelled", json.dumps(sheet))
         readme = (self.dataset / "annotation-pack" / "README.md").read_text()
-        self.assertIn("from the `maintenance/` directory", readme)
-        self.assertIn("convert " + chr(92) + "\n", readme)
+        self.assertIn("maintenance/", readme)
+        self.assertIn("annotation_sheet.py convert", readme)
+        self.assertIn("--sheet", readme)
+        self.assertIn("--output", readme)
+        self.assertIn("Return the completed sheet", readme)
+        self.assertIn("separate output name", readme)
+        self.assertIn("second independent annotation run", readme)
 
         completed = self.dataset / "annotation-pack" / "reviewer-notes.txt"
         completed.write_text("do not delete", encoding="utf-8")
@@ -125,6 +134,14 @@ class AnnotationPackTests(unittest.TestCase):
             self.build()
         self.assertEqual(completed.read_text(encoding="utf-8"), "do not delete")
 
+
+    def test_single_annotation_pack_uses_one_new_label_output(self) -> None:
+        self.assertEqual(self.build(mode="single"), 0)
+        readme = (self.dataset / "annotation-pack" / "README.md").read_text()
+
+        self.assertIn("labels-model-new.json", readme)
+        self.assertIn("one annotation run", readme)
+        self.assertNotIn("second independent annotation run", readme)
 
     def test_vulnerability_change_does_not_gain_a_component_id(self) -> None:
         changes_path = self.dataset / "changes.json"

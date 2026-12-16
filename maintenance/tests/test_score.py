@@ -252,6 +252,184 @@ class ScoreTests(unittest.TestCase):
                     with self.assertRaises(ScoreError):
                         load_regression_ids(path)
 
+    def test_invalid_json_and_missing_inputs_exit_cleanly(self) -> None:
+        for failure in ("invalid_json", "missing_file"):
+            for input_name in ("reference", "report", "mapping"):
+                with self.subTest(failure=failure, input=input_name):
+                    with tempfile.TemporaryDirectory() as temporary_directory:
+                        root = Path(temporary_directory)
+                        paths = {
+                            name: root / f"{name}.json"
+                            for name in ("reference", "report", "mapping")
+                        }
+                        paths["reference"].write_text(
+                            json.dumps(
+                                {"labels": [{"case_id": "CASE-1", "decision": "no_review"}]}
+                            ),
+                            encoding="utf-8",
+                        )
+                        paths["report"].write_text(
+                            json.dumps(
+                                {
+                                    "recommendations": [
+                                        {"change_id": "CASE-1", "decision": "no_review"}
+                                    ]
+                                }
+                            ),
+                            encoding="utf-8",
+                        )
+                        paths["mapping"].write_text(
+                            json.dumps(
+                                {
+                                    "mapping": [
+                                        {
+                                            "case_id": "CASE-1",
+                                            "change_id": "CASE-1",
+                                            "stratum": "test",
+                                        }
+                                    ]
+                                }
+                            ),
+                            encoding="utf-8",
+                        )
+                        if failure == "invalid_json":
+                            paths[input_name].write_text("{not json", encoding="utf-8")
+                        else:
+                            paths[input_name].unlink()
+
+                        stdout = io.StringIO()
+                        stderr = io.StringIO()
+                        with redirect_stdout(stdout), redirect_stderr(stderr):
+                            with self.assertRaises(SystemExit) as raised:
+                                main(
+                                    [
+                                        "--reference",
+                                        str(paths["reference"]),
+                                        "--report",
+                                        str(paths["report"]),
+                                        "--mapping",
+                                        str(paths["mapping"]),
+                                        "--output-directory",
+                                        str(root / "results"),
+                                    ]
+                                )
+
+                        self.assertEqual(raised.exception.code, 2)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertNotIn("Traceback", stderr.getvalue())
+                        self.assertFalse((root / "results").exists())
+
+    def test_per_case_markdown_escapes_notes_and_classifies_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            (root / "reference.json").write_text(
+                json.dumps(
+                    {
+                        "labels": [
+                            {
+                                "case_id": "MISS",
+                                "decision": "review_required",
+                                "note": "first | second\nthird",
+                            },
+                            {"case_id": "FALSE", "decision": "no_review"},
+                            {"case_id": "WRONG", "decision": "no_review"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "report.json").write_text(
+                json.dumps(
+                    {
+                        "recommendations": [
+                            {"change_id": "MISS", "decision": "no_review"},
+                            {"change_id": "FALSE", "decision": "review_required"},
+                            {"change_id": "WRONG", "decision": "unresolved"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "mapping.json").write_text(
+                json.dumps(
+                    {
+                        "mapping": [
+                            {"case_id": case_id, "change_id": case_id, "stratum": "test"}
+                            for case_id in ("MISS", "FALSE", "WRONG")
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    main(
+                        [
+                            "--reference",
+                            str(root / "reference.json"),
+                            "--report",
+                            str(root / "report.json"),
+                            "--mapping",
+                            str(root / "mapping.json"),
+                            "--output-directory",
+                            str(root / "results"),
+                        ]
+                    ),
+                    0,
+                )
+
+            per_case = (root / "results" / "per-case.md").read_text(encoding="utf-8")
+
+        self.assertEqual(len(per_case.splitlines()), 7)
+        self.assertIn(
+            "| MISS | test | review_required | no_review | miss | no | no | "
+            "first \\| second third |",
+            per_case,
+        )
+        self.assertIn(
+            "| FALSE | test | no_review | review_required | false_alarm | no | no |  |",
+            per_case,
+        )
+        self.assertIn(
+            "| WRONG | test | no_review | undecidable | wrong_resolution | yes | no |  |",
+            per_case,
+        )
+
+    def test_repeated_scoring_produces_identical_metrics_including_bootstrap(self) -> None:
+        references = [
+            ("POSITIVE", "review_required"),
+            ("NEGATIVE", "no_review"),
+            ("ABSTAINED", "review_required"),
+        ]
+        recommendations = [
+            {"change_id": "POSITIVE", "decision": "review_required"},
+            {"change_id": "NEGATIVE", "decision": "review_required"},
+            {"change_id": "ABSTAINED", "decision": "unresolved"},
+        ]
+
+        first = self.score(references, recommendations)
+        second = self.score(references, recommendations)
+
+        self.assertIn("bootstrap_95", first)
+        self.assertEqual(first, second)
+
+    def test_bootstrap_metadata_describes_seeded_resampling(self) -> None:
+        result = self.score(
+            [("POSITIVE", "review_required"), ("NEGATIVE", "no_review")],
+            [
+                {"change_id": "POSITIVE", "decision": "review_required"},
+                {"change_id": "NEGATIVE", "decision": "no_review"},
+            ],
+        )
+
+        bootstrap_metadata = result["bootstrap"]
+        self.assertEqual(bootstrap_metadata["seed"], 7)
+        self.assertEqual(bootstrap_metadata["rounds"], 2000)
+        self.assertEqual(
+            bootstrap_metadata["percentile_method"],
+            "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper",
+        )
+
     def test_wilson_interval_handles_perfect_and_empty_samples(self) -> None:
         lower, upper = wilson_interval(17, 17)
 

@@ -293,14 +293,24 @@ ten deterministic structural-audit rows; semantic fields remain pending until
 completed by a named human reviewer.
 
 `labels/annotation-sheet.labelled.json` is a separate completed annotation
-record. Its decisions/reasons/elements agree with the historical model labels,
-but 11 note strings differ; converting it is not expected to reproduce either
-sealed `labels-model-*.json` file byte-for-byte.
+record. Relative to `labels-model-b.json`, only 11 note strings differ. Relative
+to `labels-model-a.json`, decisions differ on EV-020/EV-022, reason classes on
+EV-021/EV-037, affected elements on EV-020/EV-022, 13 confidences and all 38
+notes. Its historical provenance is not recorded; conversion does not reproduce
+either sealed model-label file byte-for-byte.
 
 For variant-B datasets, `raw/` is the original NVD input and `derived/` is the
 exact transformed annotation input. The builder and sealed Set B data both
 retain historical range fields; these cases are disclosed as mixed
 unknown-version/range scenarios rather than isolated unknown-version cases.
+Rebuild Set B's pack with `build_annotation_pack.py --annotation-mode single`;
+Set A uses the default `dual` mode. New conversion outputs must use new
+filenames because the converter refuses to overwrite sealed labels.
+
+Historical evaluation reports retain null `source_snapshot` fields because the
+original builder did not attach NVD API provenance. Traceability for these runs
+is through hashed `changes.json`, raw/derived manifest records, and report input
+hashes; the null fields are not presented as complete snapshot provenance.
 
 ## Remaining validity limits
 

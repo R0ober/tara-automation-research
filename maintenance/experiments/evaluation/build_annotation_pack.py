@@ -55,6 +55,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the blind annotation pack.")
     parser.add_argument("--dataset", type=Path, default=DATASET)
     parser.add_argument("--seed", type=int, default=20261213)
+    parser.add_argument("--annotation-mode", choices=("dual", "single"), default="dual")
     parser.add_argument(
         "--tara", type=Path, default=SHARED / "reference-tara" / "bbw" / "reference-tara.json"
     )
@@ -107,7 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         change = dict(changes[case["change_id"]])
         # Keep the technical input but remove provenance and scenario hints.
         for key in (
-            "source", "source_snapshot", "source_url", "cve_id", "note",
+            "source", "source_snapshot", "source_url", "cve_id", "cisa", "note",
             "derived_transform", "published", "last_modified",
         ):
             change.pop(key, None)
@@ -146,8 +147,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     shutil.copy(args.tara, pack / "context" / "reference-tara.json")
     shutil.copy(args.architecture, pack / "context" / "item-definition.json")
 
+    output_name = "labels-model-new-a.json" if args.annotation_mode == "dual" else "labels-model-new.json"
+    repeat_instruction = (
+        "Repeat with a separate output name for the second independent annotation run."
+        if args.annotation_mode == "dual"
+        else "This pack uses one annotation run; do not create a second annotation file."
+    )
+
     (pack / "README.md").write_text(
-        r"""# Annotation pack
+        rf"""# Annotation pack
 
 You are acting as an automotive cybersecurity analyst. For each case, decide
 whether the supplied TARA needs review because of the supplied change.
@@ -200,10 +208,11 @@ from the `maintenance/` directory:
 ```bash
 .venv/bin/python experiments/evaluation/annotation_sheet.py convert \
   --sheet <dataset>/labels/annotation-sheet.labelled.json \
-  --output <dataset>/labels/labels-model-a.json
+  --output <dataset>/labels/{output_name}
 ```
 
-Repeat with a separate output name for the second independent annotation run.
+The converter refuses to overwrite existing files. Use new filenames and seal
+them explicitly; never overwrite tracked sealed labels. {repeat_instruction}
 """ % "\n".join(f"- `{name}`" for name in REASON_CLASSES),
         encoding="utf-8",
     )

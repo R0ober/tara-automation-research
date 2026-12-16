@@ -60,7 +60,8 @@ from the `maintenance/` directory:
 ```bash
 .venv/bin/python experiments/evaluation/annotation_sheet.py convert \
   --sheet <dataset>/labels/annotation-sheet.labelled.json \
-  --output <dataset>/labels/labels-model-a.json
+  --output <dataset>/labels/labels-model-new.json
 ```
 
-Repeat with a separate output name for the second independent annotation run.
+The converter refuses to overwrite existing files. Use new filenames and seal
+them explicitly; never overwrite tracked sealed labels. This pack uses one annotation run; do not create a second annotation file.

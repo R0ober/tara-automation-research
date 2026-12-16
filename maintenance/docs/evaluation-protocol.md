@@ -57,6 +57,7 @@ The pack in `experiments/datasets/evaluation/annotation-pack/` contains the
 annotation sheet, the two context artifacts, and instructions. Case identifiers
 are opaque (`EV-###`); the mapping to strata lives outside the pack in
 `annotation-mapping.json`.
+
 Completed sheets use `{pack_version, cases}`. Convert each one with
 `experiments/evaluation/annotation_sheet.py convert` before `seal`; the sealing
 input is the resulting `{labels}` document. `migrate` applies existing labels to
@@ -87,14 +88,6 @@ hashes, temperatures, or annotation dates. New audit products mark these fields
 as missing rather than inventing them. Automatically generated semantic-review
 rows remain `pending_human_review` until a named reviewer completes them.
 
-### 3.3 Sealing
-
-Before any tool output is produced, convert each completed sheet and record the
-SHA-256 of the resulting `{labels}` documents in `labels/seal.json` together
-with the actual sealing time. Use `experiments/evaluation/run_evaluation.py
-seal`. A seal created for a post-fix run proves only that those exact labels
-preceded that run; it does not backdate or repair the historical pre-fix audit
-chain.
 
 ## 4. Adjudication
 
@@ -106,6 +99,16 @@ the stratum distribution of disagreements MUST be reported.
 Cohen's kappa is computed on the three-class decision along with raw agreement
 and the confusion matrix. With roughly forty cases, report a bootstrap interval,
 not only the point estimate.
+
+### 4.1 Sealing
+
+After adjudication, run `experiments/evaluation/run_evaluation.py seal` with the
+converted label files and `--reference labels/reference.json`. The reference
+case IDs must exactly match the annotation case IDs. Before any tool output is
+produced, record the SHA-256 of the label files **and reference** in
+`labels/seal.json` together with the actual sealing time. A post-fix seal proves
+only that those exact inputs preceded that run; it does not backdate or repair
+the historical pre-fix audit chain.
 
 ## 5. Running the reviewer
 
@@ -168,7 +171,9 @@ experiments/datasets/evaluation/
   labels/reference.json         adjudicated reference report
   labels/seal.json              hashes and actual sealing timestamps
   labels/agreement.json         generated agreement analysis
-  results/                      historical pre-fix metrics and per-case output
+  results/metrics.json          historical pre-fix metrics
+  results/per-case.md           historical pre-fix per-case output
+  results/agreement.json        historical agreement with relocatable paths
   results-postfix/report.json
   results-postfix/report-second.json
   results-postfix/manifest.json

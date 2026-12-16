@@ -302,8 +302,9 @@ safety coverage without changing the eight-record expected labels.
 
 - Set A historical pre-fix result (38 cases): recall 17/17, FPR 5/19 under the
   old abstention-as-TN denominator, structural evidence support 1.00, and 3
-  abstentions. The 2026-12-16 amendment preserves this directory and reports
-  current-code results separately under `results-postfix/`.
+  abstentions. The amendment preserves historical metrics/per-case decisions
+  (only agreement paths were normalised) and reports current-code results
+  separately under `results-postfix/`.
 - Set A current-code post-fix: recall 17/17 (Wilson 95% CI 0.816-1.000),
   FPR 5/17=0.294 with abstentions excluded from TN, structural evidence 22/22,
   and 4 abstentions. Both reports are byte-identical; the semantic audit remains
@@ -314,7 +315,7 @@ safety coverage without changing the eight-record expected labels.
   were 5 -> 0 after the authority declaration (not 6 -> 0).
 - Tracked eight-record evaluation: 8/8 with 5 `review_required`, 2 `no_review`,
   and 1 `unresolved`; the N/A-version label was corrected with the rule.
-- 337 Python tests and 14 Node tests pass in the 2026-12-16 audit run.
+- 348 Python tests and 14 Node tests pass in the 2026-12-16 audit run.
 
 ### Open
 

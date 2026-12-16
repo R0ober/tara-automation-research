@@ -54,6 +54,11 @@
       0.625
     ]
   },
+  "bootstrap": {
+    "seed": 7,
+    "rounds": 2000,
+    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper"
+  },
   "by_stratum": {
     "S1": {
       "recall": 1.0,

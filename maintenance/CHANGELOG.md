@@ -183,3 +183,7 @@ version.
   reference/mapping/external-change containers now produce controlled errors.
 - Seal inputs are contained within their dataset, and blind packs also remove
   nested NVD identifiers and re-identifying timestamps.
+- Blind packs remove CISA/KEV scenario hints, and Git dirty-state provenance is
+  sampled before staging directories exist.
+- Sealing requires exact reference/annotation coverage and hash-frozen changes;
+  pack instructions distinguish single- and dual-annotation workflows.

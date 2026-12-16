@@ -53,6 +53,28 @@ class AnnotationSheetTests(unittest.TestCase):
         self.assertEqual(converted["model"], pack["model"])
         self.assertEqual(_labels(converted, Path("labels.json")), converted["labels"])
 
+    def test_invalid_json_and_missing_sheet_return_controlled_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            output_path = root / "labels.json"
+            invalid_sheet = root / "invalid.json"
+            invalid_sheet.write_text("{not json", encoding="utf-8")
+
+            for sheet_path in (invalid_sheet, root / "missing.json"):
+                with self.subTest(sheet=sheet_path.name):
+                    status = main(
+                        [
+                            "convert",
+                            "--sheet",
+                            str(sheet_path),
+                            "--output",
+                            str(output_path),
+                        ]
+                    )
+
+                    self.assertEqual(status, 2)
+                    self.assertFalse(output_path.exists())
+
     def test_unknown_decision_returns_controlled_error(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)

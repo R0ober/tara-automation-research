@@ -162,17 +162,30 @@ class EvaluationRunnerTests(unittest.TestCase):
             if reviewer_behavior == "incomplete":
                 self.write_json(destination, {})
                 return 0
+
+            def input_path(option: str) -> Path:
+                return Path(argv[argv.index(option) + 1])
+
+            config = json.loads(input_path("--config").read_text(encoding="utf-8"))
+            changes = json.loads(input_path("--changes").read_text(encoding="utf-8"))
+            tara = json.loads(input_path("--tara").read_text(encoding="utf-8"))
+            architecture = json.loads(
+                input_path("--architecture").read_text(encoding="utf-8")
+            )
+            self.assertEqual(config, {"inventory_mode": "open"})
+            self.assertEqual(tara, {"tara": "fixture"})
+            self.assertEqual(architecture, {"architecture": "fixture"})
             report = {
                 "recommendations": [
                     {
-                        "change_id": change_id,
+                        "change_id": item["change_id"],
                         "decision": "review_required",
                         "evidence": {
                             "source": {"name": "deterministic fixture"},
                             "matched_components": [{"component_id": "COMP-1"}],
                         },
                     }
-                    for change_id in self.change_ids
+                    for item in changes["changes"]
                 ]
             }
             if (
@@ -205,6 +218,55 @@ class EvaluationRunnerTests(unittest.TestCase):
         self.assertIn("Unknown decision for reference case CASE-001", stderr.getvalue())
         self.assertFalse((self.dataset / "labels" / "seal.json").exists())
 
+    def test_invalid_json_is_rejected_by_seal(self) -> None:
+        (self.dataset / "reference.json").write_text("{not json", encoding="utf-8")
+        stderr = io.StringIO()
+
+        with redirect_stderr(stderr):
+            status = self.seal()
+
+        self.assertEqual(status, 2)
+        self.assertIn("Invalid JSON", stderr.getvalue())
+        self.assertFalse((self.dataset / "labels" / "seal.json").exists())
+
+    def test_missing_json_input_is_rejected_by_seal(self) -> None:
+        (self.dataset / "reference.json").unlink()
+        stderr = io.StringIO()
+
+        with redirect_stderr(stderr):
+            status = self.seal()
+
+        self.assertEqual(status, 2)
+        self.assertIn("Reference is not a file", stderr.getvalue())
+        self.assertFalse((self.dataset / "labels" / "seal.json").exists())
+
+    def test_reference_case_ids_must_match_label_case_ids(self) -> None:
+        reference_path = self.dataset / "reference.json"
+        original = json.loads(reference_path.read_text(encoding="utf-8"))
+        scenarios = {
+            "missing": original["reference"][:-1],
+            "extra": original["reference"]
+            + [
+                {
+                    "case_id": "CASE-EXTRA",
+                    "decision": "review_required",
+                    "adjudicated": False,
+                    "note": "",
+                }
+            ],
+        }
+        for scenario, entries in scenarios.items():
+            with self.subTest(scenario=scenario):
+                self.write_json(reference_path, {"reference": entries})
+                stderr = io.StringIO()
+
+                with redirect_stderr(stderr):
+                    status = self.seal()
+
+                self.assertEqual(status, 2)
+                self.assertIn("case IDs", stderr.getvalue())
+                self.assertFalse((self.dataset / "labels" / "seal.json").exists())
+
     def test_seal_tampering_is_rejected_without_output(self) -> None:
         self.assertEqual(self.seal(), 0)
         document = json.loads(
@@ -232,6 +294,25 @@ class EvaluationRunnerTests(unittest.TestCase):
 
         self.assertEqual(status, 2)
         self.assertIn("Dataset artifact hash mismatch: tara.json", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_manifest_without_changes_artifact_is_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        manifest_path = self.dataset / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["artifacts"] = [
+            artifact
+            for artifact in manifest["artifacts"]
+            if artifact["artifact"] != "changes"
+        ]
+        self.write_json(manifest_path, manifest)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 2)
+        self.assertIn("changes", stderr.lower())
         self.assertFalse(output.exists())
         self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
 
@@ -275,6 +356,8 @@ class EvaluationRunnerTests(unittest.TestCase):
         self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
 
     def test_unsafe_seal_relative_paths_are_not_published(self) -> None:
+        outside = self.root / "labels-model-a.json"
+        outside.write_bytes((self.dataset / "labels-model-a.json").read_bytes())
         unsafe_paths = (
             str(self.dataset / "labels-model-a.json"),
             "../labels-model-a.json",
@@ -288,9 +371,16 @@ class EvaluationRunnerTests(unittest.TestCase):
                 self.write_json(seal_path, seal)
                 output = self.root / f"results-{index}"
 
-                status, _ = self.run_evaluation(output)
+                status, stderr = self.run_evaluation(output)
 
                 self.assertEqual(status, 2)
+                self.assertTrue(
+                    any(
+                        message in stderr
+                        for message in ("escapes dataset", "Unsafe sealed path")
+                    ),
+                    stderr,
+                )
                 self.assertFalse(output.exists())
                 self.assertEqual(
                     list(output.parent.glob(f".results-{index}.*.tmp")), []
@@ -358,6 +448,25 @@ class EvaluationRunnerTests(unittest.TestCase):
             self.assertEqual(case["status"], "pending_human_review")
             self.assertTrue(case["structural_support"])
             self.assertEqual(len(case["evidence_sha256"]), 64)
+
+    def test_git_provenance_is_sampled_before_staging(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        output = self.root / "results"
+
+        def provenance() -> tuple[str, bool]:
+            self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+            return "fixture-commit", False
+
+        with patch(
+            "experiments.evaluation.run_evaluation._git_provenance",
+            side_effect=provenance,
+        ):
+            status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 0, stderr)
+        manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["tool_commit"], "fixture-commit")
+        self.assertFalse(manifest["working_tree_dirty"])
 
     def test_nondeterministic_reviewer_reports_are_not_published(self) -> None:
         self.assertEqual(self.seal(), 0)

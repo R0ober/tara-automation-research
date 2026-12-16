@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import Any, Sequence
 
 try:
-    from experiments.evaluation.score import score_report
+    from experiments.evaluation.score import score_report, validate_mapping
 except ModuleNotFoundError:  # Direct execution: python experiments/evaluation/run_evaluation.py
-    from score import score_report
+    from score import score_report, validate_mapping
 from tara_maintenance import cli
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -195,6 +195,8 @@ def _agreement(
     labels_a = _labels(payload_a, label_a_path)
     reference = _reference(reference_payload, reference_path)
     metadata = {"a": _metadata(payload_a, "a", label_a_path, dataset)}
+    if not labels_a or set(reference) != {item["case_id"] for item in labels_a}:
+        raise EvaluationError("Reference case IDs must exactly match annotation case IDs")
     result: dict[str, Any] = {
         "path_base": "dataset",
         "annotation_mode": "dual" if payload_b is not None else "single",
@@ -410,7 +412,7 @@ def _verify_dataset_manifest(dataset: Path) -> tuple[dict[str, Any], dict[str, P
             if section == "artifacts" and entry.get("artifact") in {"tara", "architecture", "changes"}:
                 paths[entry["artifact"]] = path
     if "changes" not in paths:
-        paths["changes"] = _file(dataset / "changes.json", "Changes")
+        raise EvaluationError("Dataset manifest requires a hashed changes artifact")
     return manifest, paths
 
 
@@ -551,6 +553,7 @@ def _run(args: argparse.Namespace) -> int:
     if not isinstance(mapping_document, dict) or not isinstance(mapping_document.get("mapping"), list):
         raise EvaluationError("Annotation mapping requires a 'mapping' array")
     mapping_payload = mapping_document["mapping"]
+    validate_mapping(mapping_payload)
     sample_groups = None
     regression_changes_path = None
     if args.regression_changes:
@@ -568,6 +571,7 @@ def _run(args: argparse.Namespace) -> int:
             for item in mapping_payload
         }
 
+    commit, dirty = _git_provenance()
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=f".{output.name}.", suffix=".tmp", dir=output.parent))
     published = False
@@ -598,7 +602,6 @@ def _run(args: argparse.Namespace) -> int:
         _write_json(stage / "agreement.json", agreement)
         _write_json(stage / "evidence-review.json", _evidence_review(report, mapping_payload))
 
-        commit, dirty = _git_provenance()
         input_paths = {
             "config": config,
             "changes": changes,

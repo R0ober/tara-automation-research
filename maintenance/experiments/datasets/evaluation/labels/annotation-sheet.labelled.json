@@ -1884,13 +1884,7 @@
             "id": "CWE-665",
             "kind": "Secondary"
           }
-        ],
-        "cisa": {
-          "exploit_added": "2022-04-25",
-          "action_due": "2022-05-16",
-          "required_action": "Apply updates per vendor instructions.",
-          "vulnerability_name": "Linux Kernel Privilege Escalation Vulnerability"
-        }
+        ]
       },
       "label": {
         "decision": "review_required",
