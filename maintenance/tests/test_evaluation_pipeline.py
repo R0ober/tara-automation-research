@@ -57,7 +57,12 @@ class AnnotationPackTests(unittest.TestCase):
                             "before": {},
                             "after": {},
                             "source": "derived fixture",
+                            "source_url": "https://nvd.nist.gov/vuln/detail/CVE-0000-0001",
+                            "cve_id": "CVE-0000-0001",
                             "source_snapshot": {"sha256": "private"},
+                            "published": "2026-01-01T00:00:00Z",
+                            "last_modified": "2026-01-02T00:00:00Z",
+                            "nested": [{"match_criteria_id": "11111111-1111-1111-1111-111111111111"}],
                             "note": "component outside the reference architecture",
                             "derived_transform": "unknown version",
                         }
@@ -101,11 +106,18 @@ class AnnotationPackTests(unittest.TestCase):
         )
         change = sheet["cases"][0]["change"]
 
-        for key in ("source", "source_snapshot", "note", "derived_transform"):
+        for key in (
+            "source", "source_snapshot", "source_url", "cve_id", "note",
+            "derived_transform", "published", "last_modified",
+        ):
             self.assertNotIn(key, change)
+        self.assertNotIn("match_criteria_id", json.dumps(change))
         self.assertEqual(change["change_id"], sheet["cases"][0]["case_id"])
         self.assertNotIn("UNKNOWN", change["component_id"])
         self.assertNotIn("labelled", json.dumps(sheet))
+        readme = (self.dataset / "annotation-pack" / "README.md").read_text()
+        self.assertIn("from the `maintenance/` directory", readme)
+        self.assertIn("convert " + chr(92) + "\n", readme)
 
         completed = self.dataset / "annotation-pack" / "reviewer-notes.txt"
         completed.write_text("do not delete", encoding="utf-8")
@@ -131,12 +143,20 @@ class AnnotationPackTests(unittest.TestCase):
 
 
 class EvaluationSetTests(unittest.TestCase):
+    def fixture_inputs(self, root: Path) -> tuple[Path, Path]:
+        architecture = root / "architecture.json"
+        tara = root / "tara.json"
+        architecture.write_text(json.dumps({"components": []}), encoding="utf-8")
+        tara.write_text("{}\n", encoding="utf-8")
+        return architecture, tara
+
     def test_variant_b_separates_original_and_derived_snapshots(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             output = root / "evaluation"
             empty_nvd = root / "nvd"
             empty_nvd.mkdir()
+            architecture, tara = self.fixture_inputs(root)
             cves = [
                 {
                     "id": f"CVE-2026-{index:04d}",
@@ -175,7 +195,10 @@ class EvaluationSetTests(unittest.TestCase):
 
             queries = [cves, [], [], [], []]
             with (
+                patch.object(build_evaluation_set, "ROOT", root / "maintenance"),
                 patch.object(build_evaluation_set, "NVD_DIR", empty_nvd),
+                patch.object(build_evaluation_set, "ARCHITECTURE", architecture),
+                patch.object(build_evaluation_set, "TARA", tara),
                 patch.object(build_evaluation_set, "query", side_effect=queries),
                 patch.object(build_evaluation_set, "classify", return_value="applicable"),
                 patch.object(build_evaluation_set, "component_changes", return_value=[]),
@@ -197,14 +220,13 @@ class EvaluationSetTests(unittest.TestCase):
             self.assertEqual(len(derived_cases), 2)
 
             for case in derived_cases:
+                self.assertNotIn("raw_sha256", case)
+                self.assertNotIn("derived_record", case)
+                self.assertNotIn("derived_sha256", case)
                 raw_path = output / case["raw_record"]
-                derived_path = output / case["derived_record"]
+                derived_path = output / "derived" / f"{case['cve_id']}.json"
                 self.assertEqual(
-                    hashlib.sha256(raw_path.read_bytes()).hexdigest(), case["raw_sha256"]
-                )
-                self.assertEqual(
-                    hashlib.sha256(derived_path.read_bytes()).hexdigest(),
-                    case["derived_sha256"],
+                    case["derived_transform"], "cpe criteria version replaced with '-'"
                 )
                 raw_rule = json.loads(raw_path.read_text())["vulnerabilities"][0]["cve"][
                     "configurations"
@@ -221,15 +243,40 @@ class EvaluationSetTests(unittest.TestCase):
                 self.assertEqual(snapshot, change)
                 derived_rule = change["configurations"][0]["nodes"][0]["cpe_match"][0]
                 self.assertIn(":-:", derived_rule["criteria"])
-                self.assertNotIn("versionEndExcluding", derived_rule)
-                self.assertNotIn("version_end_excluding", derived_rule)
+                self.assertEqual(derived_rule["version_end_excluding"], "5.55")
 
             self.assertEqual(len(manifest["raw_records"]), 3)
             self.assertEqual(len(manifest["derived_records"]), 2)
-            with self.assertRaises(SystemExit):
+            for record in manifest["raw_records"] + manifest["derived_records"]:
+                self.assertEqual(
+                    record["sha256"],
+                    hashlib.sha256((output / record["path"]).read_bytes()).hexdigest(),
+                )
+
+            with (
+                patch.object(build_evaluation_set, "ARCHITECTURE", architecture),
+                patch.object(build_evaluation_set, "TARA", tara),
+                self.assertRaises(SystemExit),
+            ):
                 build_evaluation_set.main(
                     ["--output", str(output), "--variant", "b", "--delay", "0"]
                 )
+
+    def test_regular_file_output_raises_controlled_system_exit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            architecture, tara = self.fixture_inputs(root)
+            output = root / "evaluation"
+            output.write_text("not a directory", encoding="utf-8")
+
+            with (
+                patch.object(build_evaluation_set, "ARCHITECTURE", architecture),
+                patch.object(build_evaluation_set, "TARA", tara),
+                self.assertRaises(SystemExit),
+            ):
+                build_evaluation_set.main(["--output", str(output), "--delay", "0"])
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "not a directory")
 
 
 if __name__ == "__main__":

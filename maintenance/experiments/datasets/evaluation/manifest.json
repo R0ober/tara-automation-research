@@ -23,32 +23,108 @@
     }
   ],
   "raw_records": [
-    {"path": "raw/CVE-1999-0524.json", "sha256": "a5cee0dcdb3b64cf3dacd93724fc1db616e96e753957c94bafad529dfc38ca84"},
-    {"path": "raw/CVE-2020-22283.json", "sha256": "aa7afdf7eb866477480864f6fe16f0c9a58620e2ffc6a3a583d81e2fecd6cbf9"},
-    {"path": "raw/CVE-2020-24490.json", "sha256": "593ab7fbdc79251805927de79df915db9e0baf131a694f691f662ae41c9f88a9"},
-    {"path": "raw/CVE-2022-0204.json", "sha256": "8d4df37186510c545f4eff79521de73a2512752231a83063c1e50f9dd830d08a"},
-    {"path": "raw/CVE-2022-0847.json", "sha256": "cc49ee2ab513254f1e12d65de035fc1d54c7df69e1684221fb56390386a9ec27"},
-    {"path": "raw/CVE-2022-3563.json", "sha256": "53ce1f8be680caf048a92cd9150b3f5016509c169ece1da18dea80b5ced74bb4"},
-    {"path": "raw/CVE-2022-3637.json", "sha256": "f6d49cf48a73a5afe256517a718c33d1bb7f359e631f754c996abccbb6a3e456"},
-    {"path": "raw/CVE-2022-39176.json", "sha256": "a5ac79f7dd8cdefe449e6d21e9ca327326e0ae1f6f14ec8e3d557e186bc82e70"},
-    {"path": "raw/CVE-2022-39177.json", "sha256": "fa77c387e100eef1e323fd21173ce9994f86186ea88842c80686da3af9805d13"},
-    {"path": "raw/CVE-2023-0809.json", "sha256": "3544324fcacbc8f72e719d7a5202ef7887dcd2bcf649443d32f5f8c0523ad814"},
-    {"path": "raw/CVE-2023-27349.json", "sha256": "1567bf4acbbd02fe8841808fd7a0cfd16ebc7f44488583ca54b78ad7854692db"},
-    {"path": "raw/CVE-2023-28366.json", "sha256": "6f90b34f2658de54059759118afbb7d07fb115b8b680963dd2fea5f8df0e7307"},
-    {"path": "raw/CVE-2023-3592.json", "sha256": "c8c69bee81df061e7f16e2b29d7e717ec503c433ab317657e74ed1da088f9026"},
-    {"path": "raw/CVE-2023-44431.json", "sha256": "429c79700fbcf91b0bcdfa3b90e8d25ab8f33f36df4426680e1b73dce148e14d"},
-    {"path": "raw/CVE-2023-50229.json", "sha256": "7fb436fa6c31b8a0ff964478c1f991ef029ccef5082b8d73fea8497659747e47"},
-    {"path": "raw/CVE-2023-50230.json", "sha256": "c1d7d89073e6dbac2fb395ad700e88b1b8ab918fd188e3f0f4f2b314ce3070b3"},
-    {"path": "raw/CVE-2023-51580.json", "sha256": "298cf70f60cd5842fe8e319fec1e5e35531f3bca51fdbdcc128859281d4d9ba7"},
-    {"path": "raw/CVE-2023-51589.json", "sha256": "34d9d5d27da0ed725c2e79a3070061053d30fc5490faaa13262aa72b8fde20b6"},
-    {"path": "raw/CVE-2023-51592.json", "sha256": "1c936818ff57d2889c11729913855a767212a602fdd2ddca7c9ed07d3343d2ee"},
-    {"path": "raw/CVE-2023-51594.json", "sha256": "dd193953977cc6b897a0cb9eee4ee2e2714d4e9a48b8f5057c6606a0d6943f46"},
-    {"path": "raw/CVE-2023-51596.json", "sha256": "3e9be22eb8dc52a0f2bf4890336d666f002d8987de49b172dddfb46600c91342"},
-    {"path": "raw/CVE-2024-10525.json", "sha256": "13c1a8b0252ea194ea60fd8024ea1fe4c503cbec3126ea7d69e085b2e194b794"},
-    {"path": "raw/CVE-2024-3935.json", "sha256": "8996bf51fd09a221e03d7ab1d7d61205a0366c999cc06da93e7aee17c9145d41"},
-    {"path": "raw/CVE-2024-8376.json", "sha256": "17b6718ef51814f1807a70a22a404bad37b9aed48d6d019336b658c94da0126f"},
-    {"path": "raw/CVE-2024-8805.json", "sha256": "67ace9f5268b29efdc97cf0573639e0c6e94e4ab63124b46d7dc9637258f68d2"}
+    {
+      "path": "raw/CVE-1999-0524.json",
+      "sha256": "a5cee0dcdb3b64cf3dacd93724fc1db616e96e753957c94bafad529dfc38ca84"
+    },
+    {
+      "path": "raw/CVE-2020-22283.json",
+      "sha256": "aa7afdf7eb866477480864f6fe16f0c9a58620e2ffc6a3a583d81e2fecd6cbf9"
+    },
+    {
+      "path": "raw/CVE-2020-24490.json",
+      "sha256": "593ab7fbdc79251805927de79df915db9e0baf131a694f691f662ae41c9f88a9"
+    },
+    {
+      "path": "raw/CVE-2022-0204.json",
+      "sha256": "8d4df37186510c545f4eff79521de73a2512752231a83063c1e50f9dd830d08a"
+    },
+    {
+      "path": "raw/CVE-2022-0847.json",
+      "sha256": "cc49ee2ab513254f1e12d65de035fc1d54c7df69e1684221fb56390386a9ec27"
+    },
+    {
+      "path": "raw/CVE-2022-3563.json",
+      "sha256": "53ce1f8be680caf048a92cd9150b3f5016509c169ece1da18dea80b5ced74bb4"
+    },
+    {
+      "path": "raw/CVE-2022-3637.json",
+      "sha256": "f6d49cf48a73a5afe256517a718c33d1bb7f359e631f754c996abccbb6a3e456"
+    },
+    {
+      "path": "raw/CVE-2022-39176.json",
+      "sha256": "a5ac79f7dd8cdefe449e6d21e9ca327326e0ae1f6f14ec8e3d557e186bc82e70"
+    },
+    {
+      "path": "raw/CVE-2022-39177.json",
+      "sha256": "fa77c387e100eef1e323fd21173ce9994f86186ea88842c80686da3af9805d13"
+    },
+    {
+      "path": "raw/CVE-2023-0809.json",
+      "sha256": "3544324fcacbc8f72e719d7a5202ef7887dcd2bcf649443d32f5f8c0523ad814"
+    },
+    {
+      "path": "raw/CVE-2023-27349.json",
+      "sha256": "1567bf4acbbd02fe8841808fd7a0cfd16ebc7f44488583ca54b78ad7854692db"
+    },
+    {
+      "path": "raw/CVE-2023-28366.json",
+      "sha256": "6f90b34f2658de54059759118afbb7d07fb115b8b680963dd2fea5f8df0e7307"
+    },
+    {
+      "path": "raw/CVE-2023-3592.json",
+      "sha256": "c8c69bee81df061e7f16e2b29d7e717ec503c433ab317657e74ed1da088f9026"
+    },
+    {
+      "path": "raw/CVE-2023-44431.json",
+      "sha256": "429c79700fbcf91b0bcdfa3b90e8d25ab8f33f36df4426680e1b73dce148e14d"
+    },
+    {
+      "path": "raw/CVE-2023-50229.json",
+      "sha256": "7fb436fa6c31b8a0ff964478c1f991ef029ccef5082b8d73fea8497659747e47"
+    },
+    {
+      "path": "raw/CVE-2023-50230.json",
+      "sha256": "c1d7d89073e6dbac2fb395ad700e88b1b8ab918fd188e3f0f4f2b314ce3070b3"
+    },
+    {
+      "path": "raw/CVE-2023-51580.json",
+      "sha256": "298cf70f60cd5842fe8e319fec1e5e35531f3bca51fdbdcc128859281d4d9ba7"
+    },
+    {
+      "path": "raw/CVE-2023-51589.json",
+      "sha256": "34d9d5d27da0ed725c2e79a3070061053d30fc5490faaa13262aa72b8fde20b6"
+    },
+    {
+      "path": "raw/CVE-2023-51592.json",
+      "sha256": "1c936818ff57d2889c11729913855a767212a602fdd2ddca7c9ed07d3343d2ee"
+    },
+    {
+      "path": "raw/CVE-2023-51594.json",
+      "sha256": "dd193953977cc6b897a0cb9eee4ee2e2714d4e9a48b8f5057c6606a0d6943f46"
+    },
+    {
+      "path": "raw/CVE-2023-51596.json",
+      "sha256": "3e9be22eb8dc52a0f2bf4890336d666f002d8987de49b172dddfb46600c91342"
+    },
+    {
+      "path": "raw/CVE-2024-10525.json",
+      "sha256": "13c1a8b0252ea194ea60fd8024ea1fe4c503cbec3126ea7d69e085b2e194b794"
+    },
+    {
+      "path": "raw/CVE-2024-3935.json",
+      "sha256": "8996bf51fd09a221e03d7ab1d7d61205a0366c999cc06da93e7aee17c9145d41"
+    },
+    {
+      "path": "raw/CVE-2024-8376.json",
+      "sha256": "17b6718ef51814f1807a70a22a404bad37b9aed48d6d019336b658c94da0126f"
+    },
+    {
+      "path": "raw/CVE-2024-8805.json",
+      "sha256": "67ace9f5268b29efdc97cf0573639e0c6e94e4ab63124b46d7dc9637258f68d2"
+    }
   ],
+  "derived_records": [],
   "strata": {
     "S1": 11,
     "S2": 1,

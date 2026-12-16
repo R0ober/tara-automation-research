@@ -36,6 +36,8 @@ def evaluate_dataset(
         raise InputError("Evaluation dataset requires a non-empty 'cases' array")
     external_changes = None
     if changes_document is not None:
+        if not isinstance(changes_document, dict):
+            raise InputError("External evaluation changes require a 'changes' array")
         external_changes = changes_document.get("changes")
         if not isinstance(external_changes, list):
             raise InputError("External evaluation changes require a 'changes' array")

@@ -213,12 +213,14 @@ Coverage does not meet every protocol target: Set A has only two S4 cases;
 Set B has seven S1 cases and no S2 or S6 cases. These are descriptive coverage
 limits, not silently satisfied quotas.
 
-Set A `results/` is the unchanged historical pre-fix experiment. Current-code
-runs use `results-postfix/`; they are a separate experiment under the amended
-protocol, not a replacement for the historical numbers. Set B is a holdout for
-finding 0001 only. Its results informed finding 0002, so that part is
-descriptive. Set B has one model annotation and no adjudicated reference; all
-of its metrics are exploratory.
+Set A `results/` retains the historical pre-fix metrics and decisions; only its
+agreement label paths were normalised for relocation. Its current-code audit is
+`results-postfix/`. Set B's historical `results-postfix/` is retained, but the
+sealed current-code tables below come from `results-audit-postfix/` and
+`results-audit-model/`; the latter uses `architecture-declared.json`. Set B is
+a holdout for finding 0001 only. Its results informed finding 0002, so that part
+is descriptive. Set B has one model annotation and no adjudicated reference;
+all of its metrics are exploratory.
 
 Observed on 2026-12-16 (Wilson 95% intervals in brackets):
 
@@ -241,7 +243,7 @@ Regression/new breakdown (all groups have recall 1.0):
 
 
 Seal labels before each new run, then execute the reviewer twice and score both
-regression and new samples separately:
+regression and new samples separately. These are the original Set A invocations:
 
 ```bash
 .venv/bin/python experiments/evaluation/run_evaluation.py seal \
@@ -249,13 +251,37 @@ regression and new samples separately:
   --labels-a experiments/datasets/evaluation/labels/labels-model-a.json \
   --labels-b experiments/datasets/evaluation/labels/labels-model-b.json \
   --reference experiments/datasets/evaluation/labels/reference.json \
-  --sealed-by local-audit
+  --sealed-by 'post-fix audit'
 
 .venv/bin/python experiments/evaluation/run_evaluation.py run \
   --dataset experiments/datasets/evaluation \
   --config config/maintenance.example.json \
   --regression-changes experiments/datasets/nvd-bbw/changes.json \
   --output-directory experiments/datasets/evaluation/results-postfix
+```
+
+Set B explicitly seals its single model label as the descriptive reference and
+runs both architecture configurations:
+
+```bash
+.venv/bin/python experiments/evaluation/run_evaluation.py seal \
+  --dataset experiments/datasets/evaluation-b \
+  --labels-a experiments/datasets/evaluation-b/labels/labels-model-b.json \
+  --reference experiments/datasets/evaluation-b/labels/labels-model-b.json \
+  --sealed-by 'single-annotation descriptive audit'
+
+.venv/bin/python experiments/evaluation/run_evaluation.py run \
+  --dataset experiments/datasets/evaluation-b \
+  --config config/maintenance.example.json \
+  --regression-changes experiments/datasets/nvd-bbw/changes.json \
+  --output-directory experiments/datasets/evaluation-b/results-audit-postfix
+
+.venv/bin/python experiments/evaluation/run_evaluation.py run \
+  --dataset experiments/datasets/evaluation-b \
+  --config config/maintenance.example.json \
+  --architecture experiments/datasets/evaluation-b/architecture-declared.json \
+  --regression-changes experiments/datasets/nvd-bbw/changes.json \
+  --output-directory experiments/datasets/evaluation-b/results-audit-model
 ```
 
 The run refuses incomplete, duplicate, unknown, or stale-sealed inputs and
@@ -266,10 +292,15 @@ are unavailable and remain explicitly missing. `evidence-review.json` contains
 ten deterministic structural-audit rows; semantic fields remain pending until
 completed by a named human reviewer.
 
+`labels/annotation-sheet.labelled.json` is a separate completed annotation
+record. Its decisions/reasons/elements agree with the historical model labels,
+but 11 note strings differ; converting it is not expected to reproduce either
+sealed `labels-model-*.json` file byte-for-byte.
+
 For variant-B datasets, `raw/` is the original NVD input and `derived/` is the
-exact transformed annotation input. Historical Set B derived records retain
-their range fields and are disclosed as mixed unknown-version/range cases; new
-builds remove version bounds to isolate the unknown-version scenario.
+exact transformed annotation input. The builder and sealed Set B data both
+retain historical range fields; these cases are disclosed as mixed
+unknown-version/range scenarios rather than isolated unknown-version cases.
 
 ## Remaining validity limits
 

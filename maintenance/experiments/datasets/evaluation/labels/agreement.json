@@ -1,13 +1,14 @@
 {
+  "path_base": "dataset",
   "annotation_mode": "dual",
   "runs": [
-    "labels-model-a.json",
-    "labels-model-b.json"
+    "labels/labels-model-a.json",
+    "labels/labels-model-b.json"
   ],
   "annotations": {
     "a": {
       "role": "a",
-      "path": "labels-model-a.json",
+      "path": "labels/labels-model-a.json",
       "annotation": null,
       "model": null,
       "metadata_complete": false,
@@ -20,7 +21,7 @@
     },
     "b": {
       "role": "b",
-      "path": "labels-model-b.json",
+      "path": "labels/labels-model-b.json",
       "annotation": null,
       "model": null,
       "metadata_complete": false,
@@ -44,7 +45,8 @@
   "bootstrap": {
     "seed": 7,
     "rounds": 2000,
-    "confidence": 0.95
+    "confidence": 0.95,
+    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper"
   },
   "confusion_matrix": {
     "no_review->no_review": 18,
@@ -58,6 +60,7 @@
     "undecidable->no_review": 0
   },
   "adjudicated_count": 4,
+  "adjudicated_count_scope": "All reference adjudications, including reason-class-only cases; decision disagreements are listed separately",
   "disagreements": [
     {
       "case_id": "EV-020",

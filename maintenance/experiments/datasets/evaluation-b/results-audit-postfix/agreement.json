@@ -1,12 +1,13 @@
 {
+  "path_base": "dataset",
   "annotation_mode": "single",
   "runs": [
-    "labels-model-b.json"
+    "labels/labels-model-b.json"
   ],
   "annotations": {
     "a": {
       "role": "a",
-      "path": "labels-model-b.json",
+      "path": "labels/labels-model-b.json",
       "annotation": null,
       "model": null,
       "metadata_complete": false,

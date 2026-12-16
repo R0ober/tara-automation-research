@@ -57,7 +57,7 @@ def _write_json(path: Path, document: Any) -> None:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace(
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace(
         "+00:00", "Z"
     )
 
@@ -101,11 +101,18 @@ def _reference(payload: Any, path: Path) -> dict[str, dict[str, Any]]:
             raise EvaluationError(f"Invalid reference entry in {path}")
         if item["case_id"] in result:
             raise EvaluationError(f"Duplicate reference case {item['case_id']}")
+        if item.get("decision") not in DECISIONS:
+            raise EvaluationError(
+                f"Unknown decision for reference case {item['case_id']}: "
+                f"{item.get('decision')!r}"
+            )
         result[item["case_id"]] = item
     return result
 
 
-def _metadata(payload: dict[str, Any], role: str, path: Path) -> dict[str, Any]:
+def _metadata(
+    payload: dict[str, Any], role: str, path: Path, dataset: Path
+) -> dict[str, Any]:
     annotation = payload.get("annotation")
     model = payload.get("model")
     containers = [value for value in (annotation, model) if isinstance(value, dict)]
@@ -133,7 +140,7 @@ def _metadata(payload: dict[str, Any], role: str, path: Path) -> dict[str, Any]:
     ]
     return {
         "role": role,
-        "path": path.name,
+        "path": os.path.relpath(path, dataset),
         "annotation": annotation,
         "model": model,
         "metadata_complete": not missing,
@@ -142,10 +149,13 @@ def _metadata(payload: dict[str, Any], role: str, path: Path) -> dict[str, Any]:
 
 
 def _artifact(path: Path, dataset: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        path.relative_to(dataset)
+    except ValueError as exc:
+        raise EvaluationError(f"Sealed input escapes dataset: {path}") from exc
     return {
         "path": os.path.relpath(path, dataset),
         "relative_path": os.path.relpath(path, dataset),
-        "absolute_path": str(path),
         "sha256": _sha256(path),
         "annotation": payload.get("annotation"),
         "model": payload.get("model"),
@@ -178,16 +188,18 @@ def _agreement(
     label_a_path: Path,
     label_b_path: Path | None,
     reference_path: Path,
+    dataset: Path,
     payloads: tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any]],
 ) -> dict[str, Any]:
     payload_a, payload_b, reference_payload = payloads
     labels_a = _labels(payload_a, label_a_path)
     reference = _reference(reference_payload, reference_path)
-    metadata = {"a": _metadata(payload_a, "a", label_a_path)}
+    metadata = {"a": _metadata(payload_a, "a", label_a_path, dataset)}
     result: dict[str, Any] = {
+        "path_base": "dataset",
         "annotation_mode": "dual" if payload_b is not None else "single",
-        "runs": [label_a_path.name]
-        + ([label_b_path.name] if label_b_path is not None else []),
+        "runs": [os.path.relpath(label_a_path, dataset)]
+        + ([os.path.relpath(label_b_path, dataset)] if label_b_path is not None else []),
         "annotations": metadata,
         "cases": len(labels_a),
     }
@@ -201,7 +213,7 @@ def _agreement(
         )
     else:
         labels_b = _labels(payload_b, label_b_path)
-        metadata["b"] = _metadata(payload_b, "b", label_b_path)
+        metadata["b"] = _metadata(payload_b, "b", label_b_path, dataset)
         by_a = {item["case_id"]: item for item in labels_a}
         by_b = {item["case_id"]: item for item in labels_b}
         if set(by_a) != set(by_b):
@@ -250,11 +262,13 @@ def _agreement(
                     "seed": BOOTSTRAP_SEED,
                     "rounds": BOOTSTRAP_ROUNDS,
                     "confidence": 0.95,
+                    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper",
                 },
                 "confusion_matrix": confusion,
                 "adjudicated_count": sum(
                     item.get("adjudicated") is True for item in reference.values()
                 ),
+                "adjudicated_count_scope": "All reference adjudications, including reason-class-only cases; decision disagreements are listed separately",
                 "disagreements": disagreements,
             }
         )
@@ -291,6 +305,7 @@ def _seal(args: argparse.Namespace) -> int:
         label_a,
         label_b,
         reference,
+        dataset,
         (payload_a, payload_b, payload_reference),
     )
     files = {
@@ -301,7 +316,7 @@ def _seal(args: argparse.Namespace) -> int:
         files["labels_b"] = _artifact(label_b, dataset, payload_b)
     seal = {
         "seal_version": 1,
-        "dataset": str(dataset),
+        "dataset": ".",
         "sealed_at": args.sealed_at or _utc_now(),
         "sealed_by": args.sealed_by,
         "annotation_mode": "dual" if label_b else "single",
@@ -330,6 +345,18 @@ def _seal(args: argparse.Namespace) -> int:
     return 0
 
 
+def _sealed_path(dataset: Path, record: dict[str, Any], role: str) -> Path:
+    relative = record.get("relative_path") or record.get("path")
+    if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
+        raise EvaluationError(f"Unsafe sealed path for {role}: {relative!r}")
+    path = (dataset / relative).resolve()
+    try:
+        path.relative_to(dataset)
+    except ValueError as exc:
+        raise EvaluationError(f"Sealed path escapes dataset for {role}: {relative}") from exc
+    return path
+
+
 def _sealed_input(
     dataset: Path,
     seal: dict[str, Any],
@@ -343,13 +370,7 @@ def _sealed_input(
     record = files.get(role) if isinstance(files, dict) else None
     if not isinstance(record, dict):
         raise EvaluationError(f"Annotation seal has no {role} entry")
-    relative = record.get("relative_path") or record.get("path")
-    if isinstance(relative, str) and relative:
-        return _file(dataset / relative, description)
-    absolute = record.get("absolute_path")
-    if isinstance(absolute, str) and absolute:
-        return _file(Path(absolute), description)
-    raise EvaluationError(f"Annotation seal has no path for {role}")
+    return _file(_sealed_path(dataset, record, role), description)
 
 
 def _manifest_path(dataset: Path, value: Any) -> Path:
@@ -415,14 +436,8 @@ def _verify_seal(
             continue
         if not isinstance(record, dict):
             raise EvaluationError(f"Annotation seal has no valid {role} entry")
-        sealed_path = Path(record.get("absolute_path", ""))
-        try:
-            same_location = current == sealed_path.resolve()
-        except OSError:
-            same_location = False
-        relative = record.get("relative_path") or record.get("path")
-        relocated = (dataset / relative).resolve() if isinstance(relative, str) else None
-        if not same_location and current != relocated:
+        relocated = _sealed_path(dataset, record, role)
+        if current != relocated:
             raise EvaluationError(f"{role} path differs from the sealed input")
         if _sha256(current) != record.get("sha256"):
             raise EvaluationError(f"Sealed input hash mismatch: {role}")
@@ -528,7 +543,9 @@ def _run(args: argparse.Namespace) -> int:
     payload_a = _json(label_a)
     payload_b = _json(label_b) if label_b else None
     payload_reference = _json(reference)
-    agreement = _agreement(label_a, label_b, reference, (payload_a, payload_b, payload_reference))
+    agreement = _agreement(
+        label_a, label_b, reference, dataset, (payload_a, payload_b, payload_reference)
+    )
     reference_cases = _reference(payload_reference, reference)
     mapping_document = _json(mapping_path)
     if not isinstance(mapping_document, dict) or not isinstance(mapping_document.get("mapping"), list):
@@ -596,15 +613,16 @@ def _run(args: argparse.Namespace) -> int:
             "regression_changes": regression_changes_path,
         }
         inputs = {
-            name: {"path": str(path), "sha256": _sha256(path)}
+            name: {"path": os.path.relpath(path, dataset), "sha256": _sha256(path)}
             for name, path in input_paths.items() if path is not None
         }
         manifest: dict[str, Any] = {
+            "path_base": "dataset",
             "tool_commit": commit,
             "working_tree_dirty": dirty,
             "run_at_utc": _utc_now(),
-            "config_path": str(config),
-            "dataset": str(dataset),
+            "config_path": os.path.relpath(config, dataset),
+            "dataset": ".",
             "annotation_mode": seal["annotation_mode"],
             "sealed_at": seal.get("sealed_at"),
             "sealed_by": seal.get("sealed_by"),
@@ -620,8 +638,8 @@ def _run(args: argparse.Namespace) -> int:
                 "report_second_sha256": hashlib.sha256(second_bytes).hexdigest(),
             },
         }
-        if dirty:
-            manifest["source_hashes"] = _source_hashes()
+        manifest["source_hashes"] = _source_hashes()
+        manifest["source_hash_basis"] = "Working-tree source files; authoritative alongside tool_commit"
         outputs = {}
         for name in ("report.json", "report-second.json", "metrics.json", "per-case.md", "agreement.json", "evidence-review.json"):
             outputs[name] = {"path": name, "sha256": _sha256(stage / name)}

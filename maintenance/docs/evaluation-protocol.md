@@ -57,6 +57,10 @@ The pack in `experiments/datasets/evaluation/annotation-pack/` contains the
 annotation sheet, the two context artifacts, and instructions. Case identifiers
 are opaque (`EV-###`); the mapping to strata lives outside the pack in
 `annotation-mapping.json`.
+Completed sheets use `{pack_version, cases}`. Convert each one with
+`experiments/evaluation/annotation_sheet.py convert` before `seal`; the sealing
+input is the resulting `{labels}` document. `migrate` applies existing labels to
+a rebuilt pack without retaining stale change records.
 
 ### 3.1 Decision values
 
@@ -85,11 +89,12 @@ rows remain `pending_human_review` until a named reviewer completes them.
 
 ### 3.3 Sealing
 
-Before any tool output is produced, compute and record the SHA-256 of the
-completed sheets in `labels/seal.json` together with the actual sealing time.
-Use `experiments/evaluation/run_evaluation.py seal`. A seal created for a
-post-fix run proves only that those exact labels preceded that run; it does not
-backdate or repair the historical pre-fix audit chain.
+Before any tool output is produced, convert each completed sheet and record the
+SHA-256 of the resulting `{labels}` documents in `labels/seal.json` together
+with the actual sealing time. Use `experiments/evaluation/run_evaluation.py
+seal`. A seal created for a post-fix run proves only that those exact labels
+preceded that run; it does not backdate or repair the historical pre-fix audit
+chain.
 
 ## 4. Adjudication
 
@@ -105,7 +110,7 @@ not only the point estimate.
 ## 5. Running the reviewer
 
 - Freeze the tool commit SHA, dirty-worktree state, source/configuration hashes,
-  and annotation metadata in `results/manifest.json`.
+  and annotation metadata in `<output-directory>/manifest.json`.
 - Run the primary configuration on `changes.json` through
   `experiments/evaluation/run_evaluation.py run`.
 - Run it a second time and require byte-identical `report.json` and
@@ -122,7 +127,7 @@ not only the point estimate.
 | False-positive rate | FP / (FP + TN) over reference `no_review`; abstentions are neither TN nor in the denominator |
 | Strict recall | As detection recall, but a prediction of `unresolved` on a reference `review_required` case counts as FN |
 | Evidence support | Share of all predicted `review_required` findings whose evidence passes the structural check, including false alarms; plus a manual semantic spot-check of ten findings |
-| Unresolved | Count and share of `unresolved` predictions, and the subset where the reference was decidable |
+| Unresolved | Count and share of all `unresolved` predictions, including correct `undecidable -> undecidable` agreements; also report the subset where the reference was decidable |
 
 Every metric MUST also be reported **per stratum**. Regression records shared
 with `datasets/nvd-bbw/` and new records are additionally scored as separate
@@ -132,7 +137,7 @@ bootstrap intervals are retained for resampling diagnostics.
 
 ## 7. Per-case reporting
 
-`results/per-case.md` lists every case with: case id, stratum, reference
+`<output-directory>/per-case.md` lists every case with: case id, stratum, reference
 decision, tool decision, error type, abstention, evidence status, and note.
 Error types are `miss`, `false_alarm`, `wrong_resolution`, and `none`.
 
@@ -157,11 +162,13 @@ experiments/datasets/evaluation/
   manifest.json                 hashes of artifacts and strata counts
   annotation-mapping.json       opaque id to case mapping
   annotation-pack/              blind pack handed to annotators
-  labels/labels-model-a.json    first model annotation run
-  labels/labels-model-b.json    second model annotation run
+  labels/annotation-sheet.labelled.json  completed annotation record
+  labels/labels-model-a.json    first converted model annotation run
+  labels/labels-model-b.json    second converted model annotation run
   labels/reference.json         adjudicated reference report
   labels/seal.json              hashes and actual sealing timestamps
   labels/agreement.json         generated agreement analysis
+  results/                      historical pre-fix metrics and per-case output
   results-postfix/report.json
   results-postfix/report-second.json
   results-postfix/manifest.json
@@ -170,3 +177,8 @@ experiments/datasets/evaluation/
   results-postfix/agreement.json
   results-postfix/evidence-review.json
 ```
+
+Agreement `adjudicated_count` covers every reference case marked adjudicated,
+including reason-class-only adjudications; `disagreements` contains only decision
+disagreements. Dataset manifest input paths use `path_base: dataset`, so
+`manifest.json` means `experiments/datasets/evaluation/manifest.json`.

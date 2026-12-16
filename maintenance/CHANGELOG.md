@@ -82,6 +82,8 @@ version.
 - Unified `seal`/`run` evaluation audit pipeline with reproducible dual reports,
   input/output/source hashes, agreement generation, semantic-review worklists,
   and separate original/derived snapshots.
+- Completed-sheet migration/conversion keeps pack-v2 inputs traceable and
+  produces the label schema accepted by the sealing pipeline.
 - Regression/new sample-group metrics and Wilson intervals alongside the
   existing bootstrap diagnostics.
 
@@ -173,3 +175,11 @@ version.
   NOT_APPLICABLE/no-review evidence with existing references are rejected.
 - The tracked NVD evaluation output is regenerated with eight correct decisions
   and one unresolved N/A-version case.
+- Audit seals, agreements, and manifests use relocatable dataset-relative paths;
+  reference decisions and regression-change documents receive strict validation.
+- Dataset derivation retains the sealed historical range semantics and schema,
+  while original/derived hashes remain manifest-locked.
+- Annotation migration preserves model metadata and row identity; malformed
+  reference/mapping/external-change containers now produce controlled errors.
+- Seal inputs are contained within their dataset, and blind packs also remove
+  nested NVD identifiers and re-identifying timestamps.

@@ -1,18 +1,19 @@
 {
-  "tool_commit": "56bc9bc9ffbf54423d0ec84d8a0380e1e6d98dbd",
+  "path_base": "dataset",
+  "tool_commit": "f3d09e56e4ac603ce0caebda116b30c2a0846c09",
   "working_tree_dirty": true,
-  "run_at_utc": "2026-12-16T16:52:58Z",
-  "config_path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/config/maintenance.example.json",
-  "dataset": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b",
+  "run_at_utc": "2026-12-16T17:39:40.243965Z",
+  "config_path": "../../../config/maintenance.example.json",
+  "dataset": ".",
   "annotation_mode": "single",
-  "sealed_at": "2026-12-16T16:52:57Z",
+  "sealed_at": "2026-12-16T17:39:40.011727Z",
   "sealed_by": "single-annotation descriptive audit",
   "seal_guarantee": "Sealed labels and reference predate this run's reports only; no historical experiment sealing is claimed.",
   "historical_experiment_seal_claimed": false,
   "model_annotation_metadata": {
     "a": {
       "role": "a",
-      "path": "labels-model-b.json",
+      "path": "labels/labels-model-b.json",
       "annotation": null,
       "model": null,
       "metadata_complete": false,
@@ -28,43 +29,43 @@
   "metadata_status": "missing_historical_metadata",
   "inputs": {
     "config": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/config/maintenance.example.json",
+      "path": "../../../config/maintenance.example.json",
       "sha256": "bd20c2a39b5d4ff7f4a794ac3c9b7890842c5d42ac70f2a833da3818ff29cc9e"
     },
     "changes": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/changes.json",
+      "path": "changes.json",
       "sha256": "0f0c5e7a23347b11533e5968f8e5b83b86065f681919da76c4a527185a91c957"
     },
     "reference": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/labels/labels-model-b.json",
+      "path": "labels/labels-model-b.json",
       "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551"
     },
     "mapping": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/annotation-mapping.json",
+      "path": "annotation-mapping.json",
       "sha256": "fb242ca17c87317be812bd4a45b5b68a266bfd7841bde698a33fb8faf28b83d0"
     },
     "seal": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/labels/seal.json",
-      "sha256": "90e1be82940e0f31d65f0df0d288e24d1a280756be10c1d6785f3e08d48f748e"
+      "path": "labels/seal.json",
+      "sha256": "cb6b2a0ab00c1f7877c2ef1a31e85fc847e587334da03256d639b669c8bb44ee"
     },
     "labels_a": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/labels/labels-model-b.json",
+      "path": "labels/labels-model-b.json",
       "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551"
     },
     "tara": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/shared/reference-tara/bbw/reference-tara.json",
+      "path": "../../../../shared/reference-tara/bbw/reference-tara.json",
       "sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e"
     },
     "architecture": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/architecture-declared.json",
+      "path": "architecture-declared.json",
       "sha256": "b832f0efa55584543939eab3f7443d07176bea75c704f9fa2e07993a30cd35df"
     },
     "dataset_manifest": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/manifest.json",
+      "path": "manifest.json",
       "sha256": "e8986f1f21cee19b12debbe91cffe6e78422e2c2bcf742f19de1be64586b967a"
     },
     "regression_changes": {
-      "path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/nvd-bbw/changes.json",
+      "path": "../nvd-bbw/changes.json",
       "sha256": "6b2d4cccbed66b126415f90ca922bd272e7990ad34e95565e639681a47859046"
     }
   },
@@ -108,7 +109,7 @@
     },
     {
       "path": "src/tara_maintenance/evaluate.py",
-      "sha256": "a4f0e496ae3638b3adaba8924ab17b014917e89e8a4a7f6f6e5c756f9db3988f"
+      "sha256": "5d0fe489f323e249e0302dfc24ffddc1f651c948604cb84b38ca502d555d5068"
     },
     {
       "path": "src/tara_maintenance/nvd.py",
@@ -127,22 +128,27 @@
       "sha256": "cd1d85c4fc7c9e26c62aeb9bd6663514ecfca9b7861317c2aaab30c19bc41964"
     },
     {
+      "path": "experiments/evaluation/annotation_sheet.py",
+      "sha256": "8c7fdbae55bec5020680e715525fd65528d3b33a5125b45d9801d0b19a59855a"
+    },
+    {
       "path": "experiments/evaluation/build_annotation_pack.py",
-      "sha256": "63c63edb9719824551eadff109b6c0246ce9a898ce807208adc7ebc98fa9bb57"
+      "sha256": "acf80d78c76c76a5d3645c53a9e38829875b4d0b2ea89c331aade3a108e83db5"
     },
     {
       "path": "experiments/evaluation/build_evaluation_set.py",
-      "sha256": "465a69c297548a3d4749ed0ea3760909d57c26fa24abd9be96f01f17306c5aec"
+      "sha256": "5e5a4dbab406d4e13ead9c4e40b75c78f34c707c5adf566141a43c7f082d74b1"
     },
     {
       "path": "experiments/evaluation/run_evaluation.py",
-      "sha256": "939ee2901b9ce7587e70d083b22080e9aff0a42b5d120cec01b71e95b7c99af4"
+      "sha256": "3d8a873067d85c81631ef832a2e7f5f865e5f3d8c1e5c3d570f38fda00aeab0d"
     },
     {
       "path": "experiments/evaluation/score.py",
-      "sha256": "8e387c1dab869bbd1117c518c27940798a37e63bba09131996c75a3fd557f99e"
+      "sha256": "ff74e6388bcc4ca445300a6d2bb1432546a33b9446af999c76c46b78f3959e41"
     }
   ],
+  "source_hash_basis": "Working-tree source files; authoritative alongside tool_commit",
   "outputs": {
     "report.json": {
       "path": "report.json",
@@ -162,7 +168,7 @@
     },
     "agreement.json": {
       "path": "agreement.json",
-      "sha256": "11475a34d3c97a5b4c3585c18cb094e9806831863d26fd374df4cb34a3a640cd"
+      "sha256": "a951cea9c54dd47700590319601773c346caae6bf7e2529230a2f22c42c94ce8"
     },
     "evidence-review.json": {
       "path": "evidence-review.json",

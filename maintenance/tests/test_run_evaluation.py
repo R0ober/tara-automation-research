@@ -133,7 +133,12 @@ class EvaluationRunnerTests(unittest.TestCase):
             )
         return main(arguments)
 
-    def run_evaluation(self, output: Path, regression: bool = False) -> tuple[int, str]:
+    def run_evaluation(
+        self,
+        output: Path,
+        regression: bool = False,
+        reviewer_behavior: str = "success",
+    ) -> tuple[int, str]:
         arguments = [
             "run",
             "--dataset",
@@ -151,7 +156,12 @@ class EvaluationRunnerTests(unittest.TestCase):
             arguments.extend(["--regression-changes", str(regression_changes)])
 
         def reviewer(argv: list[str]) -> int:
+            if reviewer_behavior == "fail":
+                return 7
             destination = Path(argv[argv.index("--output") + 1])
+            if reviewer_behavior == "incomplete":
+                self.write_json(destination, {})
+                return 0
             report = {
                 "recommendations": [
                     {
@@ -165,6 +175,11 @@ class EvaluationRunnerTests(unittest.TestCase):
                     for change_id in self.change_ids
                 ]
             }
+            if (
+                reviewer_behavior == "different"
+                and destination.name == "report-second.json"
+            ):
+                report["recommendations"][0]["decision"] = "no_review"
             self.write_json(destination, report)
             return 0
 
@@ -175,6 +190,20 @@ class EvaluationRunnerTests(unittest.TestCase):
         ):
             status = main(arguments)
         return status, stderr.getvalue()
+
+    def test_unknown_reference_decision_is_rejected_before_sealing(self) -> None:
+        reference_path = self.dataset / "reference.json"
+        reference = json.loads(reference_path.read_text(encoding="utf-8"))
+        reference["reference"][0]["decision"] = "perhaps"
+        self.write_json(reference_path, reference)
+        stderr = io.StringIO()
+
+        with redirect_stderr(stderr):
+            status = self.seal()
+
+        self.assertEqual(status, 2)
+        self.assertIn("Unknown decision for reference case CASE-001", stderr.getvalue())
+        self.assertFalse((self.dataset / "labels" / "seal.json").exists())
 
     def test_seal_tampering_is_rejected_without_output(self) -> None:
         self.assertEqual(self.seal(), 0)
@@ -190,6 +219,82 @@ class EvaluationRunnerTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertIn("hash mismatch", stderr)
         self.assertFalse(output.exists())
+
+    def test_dataset_manifest_artifact_tampering_is_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        manifest_path = self.dataset / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["artifacts"][0]["sha256"] = "0" * 64
+        self.write_json(manifest_path, manifest)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 2)
+        self.assertIn("Dataset artifact hash mismatch: tara.json", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_raw_record_outside_dataset_is_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        self.write_json(self.root / "outside.json", {"record": "outside"})
+        manifest_path = self.dataset / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["raw_records"] = [self.artifact("raw", "../outside.json")]
+        self.write_json(manifest_path, manifest)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 2)
+        self.assertIn(
+            "Dataset artifact escapes its base directory: ../outside.json", stderr
+        )
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_changes_path_must_match_dataset_manifest(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        self.write_json(
+            self.dataset / "alternate-changes.json",
+            {"changes": [{"change_id": value} for value in self.change_ids]},
+        )
+        manifest_path = self.dataset / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for artifact in manifest["artifacts"]:
+            if artifact["artifact"] == "changes":
+                artifact.update(self.artifact("changes", "alternate-changes.json"))
+        self.write_json(manifest_path, manifest)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 2)
+        self.assertIn("Changes path differs from the dataset manifest", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_unsafe_seal_relative_paths_are_not_published(self) -> None:
+        unsafe_paths = (
+            str(self.dataset / "labels-model-a.json"),
+            "../labels-model-a.json",
+        )
+        for index, unsafe_path in enumerate(unsafe_paths):
+            with self.subTest(relative_path=unsafe_path):
+                self.assertEqual(self.seal(), 0)
+                seal_path = self.dataset / "labels" / "seal.json"
+                seal = json.loads(seal_path.read_text(encoding="utf-8"))
+                seal["files"]["labels_a"]["relative_path"] = unsafe_path
+                self.write_json(seal_path, seal)
+                output = self.root / f"results-{index}"
+
+                status, _ = self.run_evaluation(output)
+
+                self.assertEqual(status, 2)
+                self.assertFalse(output.exists())
+                self.assertEqual(
+                    list(output.parent.glob(f".results-{index}.*.tmp")), []
+                )
 
     def test_run_is_deterministic_and_writes_complete_audit_pack(self) -> None:
         self.assertEqual(self.seal(), 0)
@@ -228,6 +333,17 @@ class EvaluationRunnerTests(unittest.TestCase):
             "regression_changes",
         ):
             self.assertEqual(len(manifest["inputs"][name]["sha256"]), 64)
+        self.assertNotIn(str(self.root), json.dumps(manifest))
+        self.assertEqual(manifest["path_base"], "dataset")
+        for record in manifest["inputs"].values():
+            self.assertTrue((self.dataset / record["path"]).is_file())
+        agreement = json.loads((output / "agreement.json").read_text(encoding="utf-8"))
+        self.assertEqual(agreement["path_base"], "dataset")
+        for path in agreement["runs"]:
+            self.assertTrue((self.dataset / path).is_file())
+        seal = json.loads((self.dataset / "labels" / "seal.json").read_text())
+        self.assertNotIn("absolute_path", json.dumps(seal))
+        self.assertNotIn(str(self.root), json.dumps(seal))
         metrics = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
         self.assertEqual(set(metrics["by_sample_group"]), {"regression", "new"})
         review = json.loads(
@@ -242,6 +358,62 @@ class EvaluationRunnerTests(unittest.TestCase):
             self.assertEqual(case["status"], "pending_human_review")
             self.assertTrue(case["structural_support"])
             self.assertEqual(len(case["evidence_sha256"]), 64)
+
+    def test_nondeterministic_reviewer_reports_are_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output, reviewer_behavior="different")
+
+        self.assertEqual(status, 2)
+        self.assertIn("Determinism check failed: reviewer reports differ", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_reviewer_failure_is_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output, reviewer_behavior="fail")
+
+        self.assertEqual(status, 2)
+        self.assertIn("Reviewer failed while producing report.json (exit 7)", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_incomplete_reviewer_report_is_not_published(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        output = self.root / "results"
+
+        status, stderr = self.run_evaluation(output, reviewer_behavior="incomplete")
+
+        self.assertEqual(status, 2)
+        self.assertIn("Report requires a 'recommendations' array", stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
+
+    def test_empty_output_directory_receives_complete_audit_pack(self) -> None:
+        self.assertEqual(self.seal(), 0)
+        output = self.root / "results"
+        output.mkdir()
+
+        status, stderr = self.run_evaluation(output)
+
+        self.assertEqual(status, 0, stderr)
+        self.assertTrue(output.is_dir())
+        self.assertEqual(
+            {path.name for path in output.iterdir()},
+            {
+                "report.json",
+                "report-second.json",
+                "metrics.json",
+                "per-case.md",
+                "agreement.json",
+                "evidence-review.json",
+                "manifest.json",
+            },
+        )
+        self.assertEqual(list(output.parent.glob(".results.*.tmp")), [])
 
     def test_dual_agreement_values_confusion_and_adjudication(self) -> None:
         self.cases = self.cases[:4]

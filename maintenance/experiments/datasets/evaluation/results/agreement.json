@@ -1,7 +1,8 @@
 {
+  "path_base": "dataset",
   "runs": [
-    "labels-model-a.json",
-    "labels-model-b.json"
+    "labels/labels-model-a.json",
+    "labels/labels-model-b.json"
   ],
   "annotator": "language model, two independent sessions",
   "cases": 38,

@@ -285,10 +285,10 @@ safety coverage without changing the eight-record expected labels.
 ### Delivered
 
 - Set A (38 cases) has a blind pack, two independent model annotation runs
-  (agreement 36/38, Cohen's kappa 0.904, bootstrap 95% CI 0.745-1.000), and an
-  adjudicated reference. Set B (32 cases) has one model annotation and no
-  adjudicated reference; it is a holdout for finding 0001 and descriptive for
-  finding 0002.
+  (agreement 36/38, Cohen's kappa 0.904; historical bootstrap 95% CI
+  0.745-1.000, regenerated audit CI 0.750-1.000), and an adjudicated reference.
+  Set B (32 cases) has one model annotation and no adjudicated reference; it is
+  a holdout for finding 0001 and descriptive for finding 0002.
 - Rule change 1 (finding 0001): a rule whose CPE version is the N/A marker `-`
   no longer evaluates as a negative match. It was producing a silent `no_review`
   on insufficient information and a spurious conflict review on a referenced
@@ -314,7 +314,7 @@ safety coverage without changing the eight-record expected labels.
   were 5 -> 0 after the authority declaration (not 6 -> 0).
 - Tracked eight-record evaluation: 8/8 with 5 `review_required`, 2 `no_review`,
   and 1 `unresolved`; the N/A-version label was corrected with the rule.
-- 316 Python tests pass in the 2026-12-16 audit run.
+- 337 Python tests and 14 Node tests pass in the 2026-12-16 audit run.
 
 ### Open
 

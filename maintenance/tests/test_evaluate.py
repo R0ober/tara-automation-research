@@ -111,13 +111,13 @@ class EvaluationTests(unittest.TestCase):
             )
 
     def test_external_changes_reject_missing_or_null_array(self) -> None:
-        labels = {
-            "cases": [
-                {"change_id": "CASE-1", "expected_decision": "review_required"}
-            ]
-        }
-        for document in ({}, {"changes": None}):
-            with self.subTest(document=document), self.assertRaises(InputError):
+        case = self.case("review_required", "CASE-1")
+        labels = {"cases": [{**case, "change_id": "CASE-1"}]}
+        for document in ({}, {"changes": None}, [], 42):
+            with (
+                self.subTest(document=document),
+                self.assertRaisesRegex(InputError, "External evaluation changes require"),
+            ):
                 evaluate_dataset(self.tara, self.architecture, labels, document)
 
 

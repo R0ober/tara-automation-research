@@ -281,7 +281,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     architecture = json.loads(ARCHITECTURE.read_text(encoding="utf-8"))
-    if args.output.exists() and any(args.output.iterdir()):
+    if args.output.exists() and (
+        not args.output.is_dir() or any(args.output.iterdir())
+    ):
         raise SystemExit(
             f"Refusing to overwrite non-empty evaluation dataset: {args.output}"
         )
@@ -365,7 +367,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "change_id": converted["change_id"],
                 "cve_id": cve_id,
                 "raw_record": f"raw/{cve_id}.json",
-                "raw_sha256": sha256(raw_path),
                 "kev": kev.get(cve_id),
             })
             changes.append(converted)
@@ -387,19 +388,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         fields = split_cpe(rule["criteria"])
                         fields[5] = "-"
                         rule["criteria"] = ":".join(fields)
-                        for key in (
-                            "versionStartIncluding",
-                            "versionEndIncluding",
-                            "versionStartExcluding",
-                            "versionEndExcluding",
-                            "version_start_including",
-                            "version_end_including",
-                            "version_start_excluding",
-                            "version_end_excluding",
-                        ):
-                            rule.pop(key, None)
             counts["S4"] += 1
-            transform = "cpe criteria version replaced with '-' and version bounds removed"
+            transform = "cpe criteria version replaced with '-'"
             converted["derived_transform"] = transform
             derived_dir = args.output / "derived"
             derived_dir.mkdir(exist_ok=True)
@@ -413,9 +403,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "change_id": converted["change_id"],
                 "cve_id": offender["id"],
                 "raw_record": f"raw/{offender['id']}.json",
-                "raw_sha256": sha256(raw_dir / f"{offender['id']}.json"),
-                "derived_record": f"derived/{offender['id']}.json",
-                "derived_sha256": sha256(derived_path),
                 "kev": kev.get(offender["id"]),
                 "derived_transform": transform,
             })
@@ -443,7 +430,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     manifest = {
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "build": {"variant": args.variant},
         "artifacts": [
             {"artifact": "tara", "path": str(TARA.relative_to(ROOT.parent)), "sha256": sha256(TARA)},
             {"artifact": "architecture", "path": str(ARCHITECTURE.relative_to(ROOT.parent)), "sha256": sha256(ARCHITECTURE)},
@@ -451,20 +437,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             {"artifact": "changes", "path": "changes.json", "sha256": sha256(args.output / "changes.json")},
         ],
         "raw_records": [
-            {"path": case["raw_record"], "sha256": case["raw_sha256"]}
-            for case in cases
-            if case.get("raw_record")
+            {"path": str(path.relative_to(args.output)), "sha256": sha256(path)}
+            for path in sorted(raw_dir.glob("CVE-*.json"))
         ],
         "derived_records": [
             {
-                "path": case["derived_record"],
-                "derived_from": case["raw_record"],
-                "transform": case["derived_transform"],
-                "sha256": case["derived_sha256"],
+                "path": str(path.relative_to(args.output)),
+                "derived_from": f"raw/{path.name}",
+                "transform": "cpe criteria version replaced with '-'; historical range fields retained",
+                "sha256": sha256(path),
             }
-            for case in cases
-            if case.get("derived_record")
-        ],
+            for path in sorted((args.output / "derived").glob("CVE-*.json"))
+        ] if (args.output / "derived").is_dir() else [],
         "strata": {name: counts[name] for name in sorted(counts)},
         "total": len(cases),
     }

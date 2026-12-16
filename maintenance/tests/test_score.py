@@ -7,7 +7,15 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from experiments.evaluation.score import main, metrics, wilson_interval
+from experiments.evaluation.score import (
+    ScoreError,
+    load_reference,
+    load_regression_ids,
+    main,
+    metrics,
+    validate_mapping,
+    wilson_interval,
+)
 
 
 class ScoreTests(unittest.TestCase):
@@ -196,11 +204,60 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(groups["new"]["overall"]["cases"], 1)
 
 
-    def test_wilson_interval_does_not_collapse_for_perfect_recall(self) -> None:
+    def test_non_object_reference_inputs_raise_score_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "reference.json"
+            for payload in ([], {"reference": [None]}, {"labels": {}}):
+                with self.subTest(payload=payload):
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaises(ScoreError):
+                        load_reference(path)
+
+    def test_malformed_or_duplicate_mapping_is_rejected(self) -> None:
+        valid = {"case_id": "CASE-1", "change_id": "CHANGE-1", "stratum": "S1"}
+        for payload in (
+            {},
+            [{}],
+            [valid, {**valid, "change_id": "CHANGE-2"}],
+            [valid, {**valid, "case_id": "CASE-2"}],
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ScoreError):
+                validate_mapping(payload)
+
+    def test_positive_abstention_only_reduces_strict_recall(self) -> None:
+        result = self.score(
+            [("CASE-1", "review_required")],
+            [{"change_id": "CASE-1", "decision": "unresolved"}],
+        )
+
+        self.assertIsNone(result["overall"]["recall"])
+        self.assertEqual(result["strict"]["recall"], 0.0)
+        self.assertEqual(result["strict"]["abstained_positive"], 1)
+
+    def test_unresolved_tool_decision_maps_to_undecidable(self) -> None:
+        result = self.score(
+            [("CASE-1", "no_review")],
+            [{"change_id": "CASE-1", "decision": "unresolved"}],
+        )
+
+        self.assertEqual(result["overall"]["abstained_negative"], 1)
+        self.assertEqual(result["confusion"]["no_review->undecidable"], 1)
+
+    def test_malformed_regression_changes_raise_score_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "regression.json"
+            for payload in ({}, {"changes": [{}]}, {"changes": None}):
+                with self.subTest(payload=payload):
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaises(ScoreError):
+                        load_regression_ids(path)
+
+    def test_wilson_interval_handles_perfect_and_empty_samples(self) -> None:
         lower, upper = wilson_interval(17, 17)
 
-        self.assertAlmostEqual(lower, 0.8156818649911483, places=12)
+        self.assertAlmostEqual(lower, 0.815682, places=6)
         self.assertEqual(upper, 1.0)
+        self.assertEqual(wilson_interval(0, 0), [None, None])
 
 
 if __name__ == "__main__":

@@ -5,11 +5,11 @@
   "artifacts": [
     {
       "path": "README.md",
-      "sha256": "3e4b5bd29b5085563c00b40d3c3d10752040bd156fb4e08dc2228150d7df43a9"
+      "sha256": "ea42f21efda4ccce4727a4dbd0e94ca1313f84186142102827fc972d8b5d3493"
     },
     {
       "path": "annotation-sheet.json",
-      "sha256": "2bb328d80ed44de8819ebf4b1fd310223e8294c4712206320e0f3e41d73e4a8f"
+      "sha256": "00958feec519b6f298315d4bf70046c3c93a70794ccd3cd2b11c0cd4d391bf8e"
     },
     {
       "path": "context/reference-tara.json",

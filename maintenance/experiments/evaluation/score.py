@@ -14,14 +14,66 @@ DECISIONS = ("review_required", "no_review", "undecidable")
 
 
 class ScoreError(ValueError):
-    """The report cannot be scored without ambiguous or incomplete predictions."""
+    """The report cannot be scored with ambiguous or incomplete predictions."""
 
 
 
 def load_reference(path: Path) -> dict[str, dict[str, Any]]:
     payload = json.loads(path.read_text(encoding="utf-8"))
-    cases = payload.get("labels") or payload.get("reference") or []
-    return {case["case_id"]: case for case in cases}
+    if not isinstance(payload, dict):
+        raise ScoreError("Reference must be a JSON object")
+    cases = payload.get("labels")
+    if cases is None:
+        cases = payload.get("reference", [])
+    if not isinstance(cases, list):
+        raise ScoreError("Reference requires a labels/reference array")
+    reference = {}
+    for case in cases:
+        if not isinstance(case, dict):
+            raise ScoreError("Reference entries must be objects")
+        case_id = case.get("case_id")
+        if not isinstance(case_id, str) or case_id in reference:
+            raise ScoreError(f"Invalid or duplicate reference case: {case_id!r}")
+        if case.get("decision") not in DECISIONS:
+            raise ScoreError(f"Unknown reference decision for {case_id}: {case.get('decision')!r}")
+        reference[case_id] = case
+    return reference
+
+
+def load_regression_ids(path: Path) -> set[str]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or not isinstance(payload.get("changes"), list):
+        raise ScoreError("Regression changes require a 'changes' array")
+    result = set()
+    for index, change in enumerate(payload["changes"]):
+        if not isinstance(change, dict) or not isinstance(change.get("change_id"), str):
+            raise ScoreError(f"Regression change {index} requires a change_id")
+        result.add(change["change_id"])
+    return result
+
+def validate_mapping(
+    mapping_payload: Any,
+) -> tuple[dict[str, str], dict[str, str]]:
+    if not isinstance(mapping_payload, list):
+        raise ScoreError("Annotation mapping requires a 'mapping' array")
+    mapping: dict[str, str] = {}
+    strata: dict[str, str] = {}
+    for index, item in enumerate(mapping_payload):
+        if not isinstance(item, dict):
+            raise ScoreError(f"Mapping entry {index} must be an object")
+        case_id = item.get("case_id")
+        change_id = item.get("change_id")
+        stratum = item.get("stratum")
+        if not all(isinstance(value, str) and value for value in (case_id, change_id, stratum)):
+            raise ScoreError(f"Mapping entry {index} requires case_id, change_id and stratum")
+        if case_id in strata:
+            raise ScoreError(f"Duplicate mapping for case {case_id}")
+        if change_id in mapping:
+            raise ScoreError(f"Duplicate mapping for change_id {change_id}")
+        mapping[change_id] = case_id
+        strata[case_id] = stratum
+    return mapping, strata
+
 
 
 def tool_decisions(
@@ -155,8 +207,7 @@ def score_report(
     mapping_payload: list[dict[str, Any]],
     sample_groups: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], str]:
-    mapping = {item["change_id"]: item["case_id"] for item in mapping_payload}
-    strata = {item["case_id"]: item["stratum"] for item in mapping_payload}
+    mapping, strata = validate_mapping(mapping_payload)
     tool, extra_predictions = tool_decisions(report, mapping)
     missing = sorted(set(reference) - set(tool))
     if missing:
@@ -265,18 +316,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output-directory", type=Path, default=Path("experiments/datasets/evaluation/results"))
     args = parser.parse_args(argv)
 
-    reference = load_reference(args.reference)
-    report = json.loads(args.report.read_text(encoding="utf-8"))
-    mapping_payload = json.loads(args.mapping.read_text(encoding="utf-8"))["mapping"]
-    sample_groups = None
-    if args.regression_changes:
-        regression_changes = json.loads(args.regression_changes.read_text(encoding="utf-8"))["changes"]
-        regression_ids = {change["change_id"] for change in regression_changes}
-        sample_groups = {
-            item["case_id"]: "regression" if item["change_id"] in regression_ids else "new"
-            for item in mapping_payload
-        }
     try:
+        reference = load_reference(args.reference)
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+        mapping_document = json.loads(args.mapping.read_text(encoding="utf-8"))
+        if not isinstance(mapping_document, dict):
+            raise ScoreError("Annotation mapping must be a JSON object")
+        mapping_payload = mapping_document.get("mapping")
+        validate_mapping(mapping_payload)
+        sample_groups = None
+        if args.regression_changes:
+            regression_ids = load_regression_ids(args.regression_changes)
+            sample_groups = {
+                item["case_id"]: "regression" if item["change_id"] in regression_ids else "new"
+                for item in mapping_payload
+            }
         result, per_case = score_report(
             reference, report, mapping_payload, sample_groups=sample_groups
         )

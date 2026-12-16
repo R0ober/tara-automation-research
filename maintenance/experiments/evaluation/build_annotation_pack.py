@@ -41,6 +41,16 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def strip_nested_key(value: Any, key: str) -> None:
+    if isinstance(value, dict):
+        value.pop(key, None)
+        for child in value.values():
+            strip_nested_key(child, key)
+    elif isinstance(value, list):
+        for child in value:
+            strip_nested_key(child, key)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the blind annotation pack.")
     parser.add_argument("--dataset", type=Path, default=DATASET)
@@ -96,8 +106,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         public_id = f"EV-{index:03d}"
         change = dict(changes[case["change_id"]])
         # Keep the technical input but remove provenance and scenario hints.
-        for key in ("source", "source_snapshot", "note", "derived_transform"):
+        for key in (
+            "source", "source_snapshot", "source_url", "cve_id", "note",
+            "derived_transform", "published", "last_modified",
+        ):
             change.pop(key, None)
+        strip_nested_key(change, "match_criteria_id")
         change["change_id"] = public_id
         if "component_id" in change and change.get("component_id") not in known_components:
             change["component_id"] = f"COMP-CASE-{index:03d}"
@@ -133,7 +147,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     shutil.copy(args.architecture, pack / "context" / "item-definition.json")
 
     (pack / "README.md").write_text(
-        """# Annotation pack
+        r"""# Annotation pack
 
 You are acting as an automotive cybersecurity analyst. For each case, decide
 whether the supplied TARA needs review because of the supplied change.
@@ -180,7 +194,16 @@ whether the supplied TARA needs review because of the supplied change.
 5. Keep the case order and the existing keys; fill values in place.
 
 Return the completed sheet as `../labels/annotation-sheet.labelled.json`.
-Never store completed labels inside the blind pack.
+Never store completed labels inside the blind pack. Before sealing, convert it
+from the `maintenance/` directory:
+
+```bash
+.venv/bin/python experiments/evaluation/annotation_sheet.py convert \
+  --sheet <dataset>/labels/annotation-sheet.labelled.json \
+  --output <dataset>/labels/labels-model-a.json
+```
+
+Repeat with a separate output name for the second independent annotation run.
 """ % "\n".join(f"- `{name}`" for name in REASON_CLASSES),
         encoding="utf-8",
     )

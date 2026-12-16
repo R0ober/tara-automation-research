@@ -54,4 +54,13 @@ whether the supplied TARA needs review because of the supplied change.
 5. Keep the case order and the existing keys; fill values in place.
 
 Return the completed sheet as `../labels/annotation-sheet.labelled.json`.
-Never store completed labels inside the blind pack.
+Never store completed labels inside the blind pack. Before sealing, convert it
+from the `maintenance/` directory:
+
+```bash
+.venv/bin/python experiments/evaluation/annotation_sheet.py convert \
+  --sheet <dataset>/labels/annotation-sheet.labelled.json \
+  --output <dataset>/labels/labels-model-a.json
+```
+
+Repeat with a separate output name for the second independent annotation run.
