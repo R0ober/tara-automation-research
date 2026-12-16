@@ -1,0 +1,25 @@
+{
+  "seal_version": 1,
+  "dataset": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b",
+  "sealed_at": "2026-12-16T16:52:57Z",
+  "sealed_by": "single-annotation descriptive audit",
+  "annotation_mode": "single",
+  "files": {
+    "labels_a": {
+      "path": "labels/labels-model-b.json",
+      "relative_path": "labels/labels-model-b.json",
+      "absolute_path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/labels/labels-model-b.json",
+      "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551",
+      "annotation": null,
+      "model": null
+    },
+    "reference": {
+      "path": "labels/labels-model-b.json",
+      "relative_path": "labels/labels-model-b.json",
+      "absolute_path": "/home/wzr666/CodeProject/tara-automation-research/maintenance/experiments/datasets/evaluation-b/labels/labels-model-b.json",
+      "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551",
+      "annotation": null,
+      "model": null
+    }
+  }
+}

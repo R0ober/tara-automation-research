@@ -34,9 +34,11 @@ def evaluate_dataset(
     cases = dataset.get("cases")
     if not isinstance(cases, list) or not cases:
         raise InputError("Evaluation dataset requires a non-empty 'cases' array")
-    external_changes = changes_document.get("changes") if changes_document else None
-    if external_changes is not None and not isinstance(external_changes, list):
-        raise InputError("External evaluation changes require a 'changes' array")
+    external_changes = None
+    if changes_document is not None:
+        external_changes = changes_document.get("changes")
+        if not isinstance(external_changes, list):
+            raise InputError("External evaluation changes require a 'changes' array")
     external_ids = [
         change.get("change_id") for change in external_changes or [] if isinstance(change, dict)
     ]
@@ -227,7 +229,7 @@ def _configuration_evidence_is_supported(
     if not all(_configuration_is_negative(configuration) for configuration in configurations):
         return False
     if decision == "no_review":
-        return True
+        return not existing_references
     return decision == "review_required" and bool(existing_references)
 
 

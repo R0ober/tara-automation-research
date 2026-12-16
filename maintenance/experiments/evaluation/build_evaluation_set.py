@@ -281,6 +281,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     architecture = json.loads(ARCHITECTURE.read_text(encoding="utf-8"))
+    if args.output.exists() and any(args.output.iterdir()):
+        raise SystemExit(
+            f"Refusing to overwrite non-empty evaluation dataset: {args.output}"
+        )
     excluded: set[str] = set()
     if args.exclude is not None:
         for case in json.loads(args.exclude.read_text(encoding="utf-8"))["cases"]:
@@ -289,7 +293,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     entries = inventory(architecture)
     raw_dir = args.output / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    (args.output / "cases").mkdir(exist_ok=True)
 
     selected: dict[str, dict[str, Any]] = {}
     queries = [
@@ -362,6 +365,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "change_id": converted["change_id"],
                 "cve_id": cve_id,
                 "raw_record": f"raw/{cve_id}.json",
+                "raw_sha256": sha256(raw_path),
                 "kev": kev.get(cve_id),
             })
             changes.append(converted)
@@ -383,17 +387,38 @@ def main(argv: Sequence[str] | None = None) -> int:
                         fields = split_cpe(rule["criteria"])
                         fields[5] = "-"
                         rule["criteria"] = ":".join(fields)
+                        for key in (
+                            "versionStartIncluding",
+                            "versionEndIncluding",
+                            "versionStartExcluding",
+                            "versionEndExcluding",
+                            "version_start_including",
+                            "version_end_including",
+                            "version_start_excluding",
+                            "version_end_excluding",
+                        ):
+                            rule.pop(key, None)
             counts["S4"] += 1
+            transform = "cpe criteria version replaced with '-' and version bounds removed"
+            converted["derived_transform"] = transform
+            derived_dir = args.output / "derived"
+            derived_dir.mkdir(exist_ok=True)
+            derived_path = derived_dir / f"{offender['id']}.json"
+            derived_path.write_text(
+                json.dumps({"change": converted}, indent=2) + "\n", encoding="utf-8"
+            )
             cases.append({
                 "case_id": f"EV-S4-{counts['S4']:03d}",
                 "stratum": "S4",
                 "change_id": converted["change_id"],
                 "cve_id": offender["id"],
                 "raw_record": f"raw/{offender['id']}.json",
+                "raw_sha256": sha256(raw_dir / f"{offender['id']}.json"),
+                "derived_record": f"derived/{offender['id']}.json",
+                "derived_sha256": sha256(derived_path),
                 "kev": kev.get(offender["id"]),
-                "derived_transform": "cpe criteria version replaced with '-'",
+                "derived_transform": transform,
             })
-            converted["derived_transform"] = "cpe criteria version replaced with '-'"
             changes.append(converted)
 
     for change in component_changes(architecture, args.variant):
@@ -418,11 +443,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     manifest = {
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "build": {"variant": args.variant},
         "artifacts": [
             {"artifact": "tara", "path": str(TARA.relative_to(ROOT.parent)), "sha256": sha256(TARA)},
             {"artifact": "architecture", "path": str(ARCHITECTURE.relative_to(ROOT.parent)), "sha256": sha256(ARCHITECTURE)},
             {"artifact": "cases", "path": "cases.json", "sha256": sha256(args.output / "cases.json")},
             {"artifact": "changes", "path": "changes.json", "sha256": sha256(args.output / "changes.json")},
+        ],
+        "raw_records": [
+            {"path": case["raw_record"], "sha256": case["raw_sha256"]}
+            for case in cases
+            if case.get("raw_record")
+        ],
+        "derived_records": [
+            {
+                "path": case["derived_record"],
+                "derived_from": case["raw_record"],
+                "transform": case["derived_transform"],
+                "sha256": case["derived_sha256"],
+            }
+            for case in cases
+            if case.get("derived_record")
         ],
         "strata": {name: counts[name] for name in sorted(counts)},
         "total": len(cases),

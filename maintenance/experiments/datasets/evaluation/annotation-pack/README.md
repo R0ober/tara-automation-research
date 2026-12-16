@@ -53,6 +53,5 @@ whether the supplied TARA needs review because of the supplied change.
 4. For component changes, decide from the change itself and the item definition.
 5. Keep the case order and the existing keys; fill values in place.
 
-## Output
-
-Return the completed `annotation-sheet.json` with every `label` object filled.
+Return the completed sheet as `../labels/annotation-sheet.labelled.json`.
+Never store completed labels inside the blind pack.

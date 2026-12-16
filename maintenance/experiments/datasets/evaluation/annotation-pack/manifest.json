@@ -1,11 +1,15 @@
 {
-  "pack_version": "1.0",
+  "pack_version": "2.0",
   "cases": 38,
   "seed": 20261213,
   "artifacts": [
     {
+      "path": "README.md",
+      "sha256": "3e4b5bd29b5085563c00b40d3c3d10752040bd156fb4e08dc2228150d7df43a9"
+    },
+    {
       "path": "annotation-sheet.json",
-      "sha256": "5cb8d571eb21bf43894f942a772f84838bfc8a1a5b97f06135d761284bdc8959"
+      "sha256": "9efd2dd8ac76083501fd1f297dcd974521b0f80e50394f525a06801fc2428c36"
     },
     {
       "path": "context/reference-tara.json",

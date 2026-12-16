@@ -1,0 +1,381 @@
+{
+  "cases": 38,
+  "missing_predictions": [],
+  "extra_predictions": [],
+  "overall": {
+    "recall": 1.0,
+    "recall_wilson_95": [
+      0.8156818649911483,
+      1.0
+    ],
+    "fpr": 0.29411764705882354,
+    "fpr_wilson_95": [
+      0.1327998961029523,
+      0.5313311006653985
+    ],
+    "tp": 17,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 5,
+    "tn": 12,
+    "abstained_negative": 2,
+    "unresolved": 4,
+    "unresolved_rate": 0.10526315789473684,
+    "cases": 38
+  },
+  "strict": {
+    "recall": 1.0,
+    "recall_wilson_95": [
+      0.8156818649911483,
+      1.0
+    ],
+    "fpr": 0.29411764705882354,
+    "fpr_wilson_95": [
+      0.1327998961029523,
+      0.5313311006653985
+    ],
+    "tp": 17,
+    "fn": 0,
+    "abstained_positive": 0,
+    "fp": 5,
+    "tn": 12,
+    "abstained_negative": 2,
+    "unresolved": 4,
+    "unresolved_rate": 0.10526315789473684,
+    "cases": 38
+  },
+  "bootstrap_95": {
+    "strict_recall": [
+      1.0,
+      1.0
+    ],
+    "fpr": [
+      0.07692307692307693,
+      0.5294117647058824
+    ]
+  },
+  "by_stratum": {
+    "S1": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.7411670330319684,
+        1.0
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 11,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 11,
+      "strict_recall": 1.0,
+      "strict_recall_wilson_95": [
+        0.7411670330319684,
+        1.0
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.7411670330319684,
+        1.0
+      ],
+      "predicted_review_required": 11,
+      "evidence_supported": 11
+    },
+    "S2": {
+      "recall": null,
+      "recall_wilson_95": [
+        null,
+        null
+      ],
+      "fpr": 1.0,
+      "fpr_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 1,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 1,
+      "strict_recall": null,
+      "strict_recall_wilson_95": [
+        null,
+        null
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "predicted_review_required": 1,
+      "evidence_supported": 1
+    },
+    "S3": {
+      "recall": null,
+      "recall_wilson_95": [
+        null,
+        null
+      ],
+      "fpr": 0.0,
+      "fpr_wilson_95": [
+        0.0,
+        0.2775327998628892
+      ],
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 10,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 10,
+      "strict_recall": null,
+      "strict_recall_wilson_95": [
+        null,
+        null
+      ],
+      "evidence_support_rate": null,
+      "evidence_support_wilson_95": [
+        null,
+        null
+      ],
+      "predicted_review_required": 0,
+      "evidence_supported": 0
+    },
+    "S4": {
+      "recall": null,
+      "recall_wilson_95": [
+        null,
+        null
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 2,
+      "unresolved_rate": 1.0,
+      "cases": 2,
+      "strict_recall": null,
+      "strict_recall_wilson_95": [
+        null,
+        null
+      ],
+      "evidence_support_rate": null,
+      "evidence_support_wilson_95": [
+        null,
+        null
+      ],
+      "predicted_review_required": 0,
+      "evidence_supported": 0
+    },
+    "S5": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.5655175352168251,
+        1.0
+      ],
+      "fpr": 0.6666666666666666,
+      "fpr_wilson_95": [
+        0.299993315138392,
+        0.9032285888942195
+      ],
+      "tp": 5,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 4,
+      "tn": 2,
+      "abstained_negative": 2,
+      "unresolved": 2,
+      "unresolved_rate": 0.15384615384615385,
+      "cases": 13,
+      "strict_recall": 1.0,
+      "strict_recall_wilson_95": [
+        0.5655175352168251,
+        1.0
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.7008549515804559,
+        1.0
+      ],
+      "predicted_review_required": 9,
+      "evidence_supported": 9
+    },
+    "S6": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 1,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 1,
+      "strict_recall": 1.0,
+      "strict_recall_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "predicted_review_required": 1,
+      "evidence_supported": 1
+    }
+  },
+  "by_sample_group": {
+    "new": {
+      "overall": {
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.7846891972623643,
+          1.0
+        ],
+        "fpr": 0.29411764705882354,
+        "fpr_wilson_95": [
+          0.1327998961029523,
+          0.5313311006653985
+        ],
+        "tp": 14,
+        "fn": 0,
+        "abstained_positive": 0,
+        "fp": 5,
+        "tn": 12,
+        "abstained_negative": 2,
+        "unresolved": 3,
+        "unresolved_rate": 0.08823529411764706,
+        "cases": 34
+      },
+      "strict": {
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.7846891972623643,
+          1.0
+        ],
+        "fpr": 0.29411764705882354,
+        "fpr_wilson_95": [
+          0.1327998961029523,
+          0.5313311006653985
+        ],
+        "tp": 14,
+        "fn": 0,
+        "abstained_positive": 0,
+        "fp": 5,
+        "tn": 12,
+        "abstained_negative": 2,
+        "unresolved": 3,
+        "unresolved_rate": 0.08823529411764706,
+        "cases": 34
+      },
+      "bootstrap_95": {
+        "strict_recall": [
+          1.0,
+          1.0
+        ],
+        "fpr": [
+          0.07142857142857142,
+          0.5294117647058824
+        ]
+      }
+    },
+    "regression": {
+      "overall": {
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.4385029682449546,
+          1.0
+        ],
+        "fpr": null,
+        "fpr_wilson_95": [
+          null,
+          null
+        ],
+        "tp": 3,
+        "fn": 0,
+        "abstained_positive": 0,
+        "fp": 0,
+        "tn": 0,
+        "abstained_negative": 0,
+        "unresolved": 1,
+        "unresolved_rate": 0.25,
+        "cases": 4
+      },
+      "strict": {
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.4385029682449546,
+          1.0
+        ],
+        "fpr": null,
+        "fpr_wilson_95": [
+          null,
+          null
+        ],
+        "tp": 3,
+        "fn": 0,
+        "abstained_positive": 0,
+        "fp": 0,
+        "tn": 0,
+        "abstained_negative": 0,
+        "unresolved": 1,
+        "unresolved_rate": 0.25,
+        "cases": 4
+      },
+      "bootstrap_95": {
+        "strict_recall": [
+          1.0,
+          1.0
+        ],
+        "fpr": [
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "evidence_support_rate": 1.0,
+  "evidence_support_wilson_95": [
+    0.8513451253913791,
+    1.0
+  ],
+  "predicted_review_required": 22,
+  "evidence_supported": 22,
+  "confusion": {
+    "no_review->no_review": 12,
+    "no_review->review_required": 5,
+    "no_review->undecidable": 2,
+    "review_required->review_required": 17,
+    "undecidable->undecidable": 2
+  }
+}

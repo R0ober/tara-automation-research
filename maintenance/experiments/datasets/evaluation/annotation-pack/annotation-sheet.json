@@ -1,10 +1,10 @@
 {
-  "pack_version": "1.0",
+  "pack_version": "2.0",
   "cases": [
     {
       "case_id": "EV-001",
       "change": {
-        "change_id": "NVD-CVE-2023-0809",
+        "change_id": "EV-001",
         "type": "vulnerability",
         "cve_id": "CVE-2023-0809",
         "configurations": [
@@ -29,7 +29,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-0809",
         "summary": "In Mosquitto before 2.0.16, excessive memory is allocated based on malicious initial packets that are not CONNECT packets.",
         "published": "2023-10-02T19:15:09.717",
@@ -57,7 +56,7 @@
     {
       "case_id": "EV-002",
       "change": {
-        "change_id": "NVD-CVE-2023-51596",
+        "change_id": "EV-002",
         "type": "vulnerability",
         "cve_id": "CVE-2023-51596",
         "configurations": [
@@ -81,7 +80,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51596",
         "summary": "BlueZ Phone Book Access Profile Heap-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of the Phone Book Access profile. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length heap-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-20939.",
         "published": "2024-05-03T03:16:20.460",
@@ -105,7 +103,7 @@
     {
       "case_id": "EV-003",
       "change": {
-        "change_id": "NVD-CVE-2023-44431",
+        "change_id": "EV-003",
         "type": "vulnerability",
         "cve_id": "CVE-2023-44431",
         "configurations": [
@@ -129,7 +127,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-44431",
         "summary": "BlueZ Audio Profile AVRCP Stack-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length stack-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19909.",
         "published": "2024-05-03T03:15:57.980",
@@ -153,7 +150,7 @@
     {
       "case_id": "EV-004",
       "change": {
-        "change_id": "NVD-CVE-2023-28366",
+        "change_id": "EV-004",
         "type": "vulnerability",
         "cve_id": "CVE-2023-28366",
         "configurations": [
@@ -179,7 +176,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-28366",
         "summary": "The broker in Eclipse Mosquitto 1.3.2 through 2.x before 2.0.16 has a memory leak that can be abused remotely when a client sends many QoS 2 messages with duplicate message IDs, and fails to respond to PUBREC commands. This occurs because of mishandling of EAGAIN from the libc send function.",
         "published": "2023-09-01T16:15:07.790",
@@ -203,7 +199,7 @@
     {
       "case_id": "EV-005",
       "change": {
-        "change_id": "EV-COMP-007",
+        "change_id": "EV-005",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -211,9 +207,7 @@
         },
         "after": {
           "version": "5.66"
-        },
-        "source": "derived from the reference architecture",
-        "note": "version: 5.54 -> 5.66"
+        }
       },
       "label": {
         "decision": null,
@@ -226,7 +220,7 @@
     {
       "case_id": "EV-006",
       "change": {
-        "change_id": "EV-COMP-003",
+        "change_id": "EV-006",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -258,9 +252,7 @@
             "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.uds_0x2F_io_control_auth_required: False -> True"
+        }
       },
       "label": {
         "decision": null,
@@ -273,7 +265,7 @@
     {
       "case_id": "EV-007",
       "change": {
-        "change_id": "EV-COMP-002",
+        "change_id": "EV-007",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -305,9 +297,7 @@
             "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.allow_diagnostic_brake_override_while_driving: True -> False"
+        }
       },
       "label": {
         "decision": null,
@@ -320,7 +310,7 @@
     {
       "case_id": "EV-008",
       "change": {
-        "change_id": "NVD-CVE-2023-51594",
+        "change_id": "EV-008",
         "type": "vulnerability",
         "cve_id": "CVE-2023-51594",
         "configurations": [
@@ -344,7 +334,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51594",
         "summary": "BlueZ OBEX Library Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of OBEX protocol parameters. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20937.",
         "published": "2024-05-03T03:16:20.123",
@@ -368,7 +357,7 @@
     {
       "case_id": "EV-009",
       "change": {
-        "change_id": "NVD-CVE-2023-50229",
+        "change_id": "EV-009",
         "type": "vulnerability",
         "cve_id": "CVE-2023-50229",
         "configurations": [
@@ -394,7 +383,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50229",
         "summary": "BlueZ Phone Book Access Profile Heap-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of the Phone Book Access profile. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length heap-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-20936.",
         "published": "2024-05-03T03:16:11.680",
@@ -418,7 +406,7 @@
     {
       "case_id": "EV-010",
       "change": {
-        "change_id": "NVD-CVE-2023-51592",
+        "change_id": "EV-010",
         "type": "vulnerability",
         "cve_id": "CVE-2023-51592",
         "configurations": [
@@ -442,7 +430,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51592",
         "summary": "BlueZ Audio Profile AVRCP parse_media_folder Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20854.",
         "published": "2024-05-03T03:16:19.747",
@@ -466,17 +453,15 @@
     {
       "case_id": "EV-011",
       "change": {
-        "change_id": "EV-COMP-012",
+        "change_id": "EV-011",
         "type": "component_change",
-        "component_id": "COMP-UNKNOWN-A",
+        "component_id": "COMP-CASE-011",
         "before": {
           "state": "absent"
         },
         "after": {
           "state": "present"
-        },
-        "source": "derived from the reference architecture",
-        "note": "component outside the reference architecture"
+        }
       },
       "label": {
         "decision": null,
@@ -489,7 +474,7 @@
     {
       "case_id": "EV-012",
       "change": {
-        "change_id": "NVD-CVE-2024-8376",
+        "change_id": "EV-012",
         "type": "vulnerability",
         "cve_id": "CVE-2024-8376",
         "configurations": [
@@ -514,7 +499,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8376",
         "summary": "In Eclipse Mosquitto up to version 2.0.18a, an attacker can achieve memory leaking, segmentation fault or heap-use-after-free by sending specific sequences of \"CONNECT\", \"DISCONNECT\", \"SUBSCRIBE\", \"UNSUBSCRIBE\" and \"PUBLISH\" packets.",
         "published": "2024-10-11T16:15:14.860",
@@ -546,7 +530,7 @@
     {
       "case_id": "EV-013",
       "change": {
-        "change_id": "NVD-CVE-2023-51580",
+        "change_id": "EV-013",
         "type": "vulnerability",
         "cve_id": "CVE-2023-51580",
         "configurations": [
@@ -570,7 +554,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51580",
         "summary": "BlueZ Audio Profile AVRCP avrcp_parse_attribute_list Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20852.",
         "published": "2024-05-03T03:16:17.673",
@@ -594,7 +577,7 @@
     {
       "case_id": "EV-014",
       "change": {
-        "change_id": "NVD-CVE-2022-39176",
+        "change_id": "EV-014",
         "type": "vulnerability",
         "cve_id": "CVE-2022-39176",
         "configurations": [
@@ -663,7 +646,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-39176",
         "summary": "BlueZ before 5.59 allows physically proximate attackers to obtain sensitive information because profiles/audio/avrcp.c does not validate params_len.",
         "published": "2022-09-02T04:15:11.427",
@@ -682,7 +664,7 @@
     {
       "case_id": "EV-015",
       "change": {
-        "change_id": "NVD-CVE-2024-8805",
+        "change_id": "EV-015",
         "type": "vulnerability",
         "cve_id": "CVE-2024-8805",
         "configurations": [
@@ -706,7 +688,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-8805",
         "summary": "BlueZ HID over GATT Profile Improper Access Control Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. Authentication is not required to exploit this vulnerability.\n\nThe specific flaw exists within the implementation of the HID over GATT Profile. The issue results from the lack of authorization prior to allowing access to functionality. An attacker can leverage this vulnerability to execute code in the context of the current user. Was ZDI-CAN-25177.",
         "published": "2024-11-22T21:15:18.660",
@@ -730,7 +711,7 @@
     {
       "case_id": "EV-016",
       "change": {
-        "change_id": "NVD-CVE-2022-39177",
+        "change_id": "EV-016",
         "type": "vulnerability",
         "cve_id": "CVE-2022-39177",
         "configurations": [
@@ -799,7 +780,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-39177",
         "summary": "BlueZ before 5.59 allows physically proximate attackers to cause a denial of service because malformed and invalid capabilities can be processed in profiles/audio/avdtp.c.",
         "published": "2022-09-02T04:15:11.477",
@@ -818,7 +798,7 @@
     {
       "case_id": "EV-017",
       "change": {
-        "change_id": "NVD-CVE-2023-27349",
+        "change_id": "EV-017",
         "type": "vulnerability",
         "cve_id": "CVE-2023-27349",
         "configurations": [
@@ -842,7 +822,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-27349",
         "summary": "BlueZ Audio Profile AVRCP Improper Validation of Array Index Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a write past the end of an allocated buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-19908.",
         "published": "2024-05-03T02:15:13.140",
@@ -866,7 +845,7 @@
     {
       "case_id": "EV-018",
       "change": {
-        "change_id": "NVD-CVE-2023-51589",
+        "change_id": "EV-018",
         "type": "vulnerability",
         "cve_id": "CVE-2023-51589",
         "configurations": [
@@ -890,7 +869,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51589",
         "summary": "BlueZ Audio Profile AVRCP parse_media_element Out-Of-Bounds Read Information Disclosure Vulnerability. This vulnerability allows network-adjacent attackers to disclose sensitive information via Bluetooth on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious device.\n\nThe specific flaw exists within the handling of the AVRCP protocol. The issue results from the lack of proper validation of user-supplied data, which can result in a read past the end of an allocated buffer. An attacker can leverage this in conjunction with other vulnerabilities to execute arbitrary code in the context of root. Was ZDI-CAN-20853.",
         "published": "2024-05-03T03:16:19.230",
@@ -914,7 +892,7 @@
     {
       "case_id": "EV-019",
       "change": {
-        "change_id": "EV-COMP-008",
+        "change_id": "EV-019",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -922,9 +900,7 @@
         },
         "after": {
           "kernel_version": "5.10.102"
-        },
-        "source": "derived from the reference architecture",
-        "note": "kernel_version: 5.10.70 -> 5.10.102"
+        }
       },
       "label": {
         "decision": null,
@@ -937,7 +913,7 @@
     {
       "case_id": "EV-020",
       "change": {
-        "change_id": "EV-COMP-004",
+        "change_id": "EV-020",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -969,9 +945,7 @@
             "pedal_demand_mac_verification_enabled": true,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.pedal_demand_mac_verification_enabled: False -> True"
+        }
       },
       "label": {
         "decision": null,
@@ -984,7 +958,7 @@
     {
       "case_id": "EV-021",
       "change": {
-        "change_id": "NVD-CVE-1999-0524",
+        "change_id": "EV-021",
         "type": "vulnerability",
         "cve_id": "CVE-1999-0524",
         "configurations": [
@@ -1086,7 +1060,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-1999-0524",
         "summary": "ICMP information such as (1) netmask and (2) timestamp is allowed from arbitrary hosts.",
         "published": "1997-08-01T04:00:00.000",
@@ -1110,7 +1083,7 @@
     {
       "case_id": "EV-022",
       "change": {
-        "change_id": "NVD-CVE-2020-24490",
+        "change_id": "EV-022",
         "type": "vulnerability",
         "cve_id": "CVE-2020-24490",
         "configurations": [
@@ -1166,7 +1139,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-24490",
         "summary": "Improper buffer restrictions in BlueZ may allow an unauthenticated user to potentially enable denial of service via adjacent access. This affects all Linux kernel versions that support BlueZ.",
         "published": "2021-02-02T22:15:12.150",
@@ -1185,7 +1157,7 @@
     {
       "case_id": "EV-023",
       "change": {
-        "change_id": "EV-COMP-010",
+        "change_id": "EV-023",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -1193,9 +1165,7 @@
         },
         "after": {
           "state": "unchanged"
-        },
-        "source": "derived from the reference architecture",
-        "note": "identical before and after"
+        }
       },
       "label": {
         "decision": null,
@@ -1208,7 +1178,7 @@
     {
       "case_id": "EV-024",
       "change": {
-        "change_id": "NVD-CVE-2024-10525",
+        "change_id": "EV-024",
         "type": "vulnerability",
         "cve_id": "CVE-2024-10525",
         "configurations": [
@@ -1234,7 +1204,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-10525",
         "summary": "In Eclipse Mosquitto, from version 1.3.2 through 2.0.18, if a malicious broker sends a crafted SUBACK packet with no reason codes, a client using libmosquitto may make out of bounds memory access when acting in its on_subscribe callback. This affects the mosquitto_sub and mosquitto_rr clients.",
         "published": "2024-10-30T12:15:02.787",
@@ -1262,7 +1231,7 @@
     {
       "case_id": "EV-025",
       "change": {
-        "change_id": "NVD-CVE-2023-3592",
+        "change_id": "EV-025",
         "type": "vulnerability",
         "cve_id": "CVE-2023-3592",
         "configurations": [
@@ -1287,7 +1256,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-3592",
         "summary": "In Mosquitto before 2.0.16, a memory leak occurs when clients send v5 CONNECT packets with a will message that contains invalid property types.",
         "published": "2023-10-02T20:15:10.123",
@@ -1311,7 +1279,7 @@
     {
       "case_id": "EV-026",
       "change": {
-        "change_id": "EV-COMP-011",
+        "change_id": "EV-026",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -1319,9 +1287,7 @@
         },
         "after": {
           "state": "unchanged"
-        },
-        "source": "derived from the reference architecture",
-        "note": "identical before and after"
+        }
       },
       "label": {
         "decision": null,
@@ -1334,7 +1300,7 @@
     {
       "case_id": "EV-027",
       "change": {
-        "change_id": "EV-COMP-001",
+        "change_id": "EV-027",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -1366,9 +1332,7 @@
             "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.someip_tls_or_ipsec_enabled: False -> True"
+        }
       },
       "label": {
         "decision": null,
@@ -1381,7 +1345,7 @@
     {
       "case_id": "EV-028",
       "change": {
-        "change_id": "NVD-CVE-2022-0847",
+        "change_id": "EV-028",
         "type": "vulnerability",
         "cve_id": "CVE-2022-0847",
         "configurations": [
@@ -2052,7 +2016,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0847",
         "summary": "A flaw was found in the way the \"flags\" member of the new pipe buffer structure was lacking proper initialization in copy_page_to_iter_pipe and push_pipe functions in the Linux kernel and could thus contain stale values. An unprivileged local user could use this flaw to write to pages in the page cache backed by read only files and as such escalate their privileges on the system.",
         "published": "2022-03-10T17:44:57.283",
@@ -2082,7 +2045,7 @@
     {
       "case_id": "EV-029",
       "change": {
-        "change_id": "NVD-CVE-2022-3637",
+        "change_id": "EV-029",
         "type": "vulnerability",
         "cve_id": "CVE-2022-3637",
         "configurations": [
@@ -2107,7 +2070,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-3637",
         "summary": "A vulnerability has been found in Linux Kernel and classified as problematic. This vulnerability affects the function jlink_init of the file monitor/jlink.c of the component BlueZ. The manipulation leads to denial of service. It is recommended to apply a patch to fix this issue. The identifier of this vulnerability is VDB-211936.",
         "published": "2022-10-21T11:15:09.700",
@@ -2131,7 +2093,7 @@
     {
       "case_id": "EV-030",
       "change": {
-        "change_id": "NVD-CVE-2022-0204",
+        "change_id": "EV-030",
         "type": "vulnerability",
         "cve_id": "CVE-2022-0204",
         "configurations": [
@@ -2194,7 +2156,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0204",
         "summary": "A heap overflow vulnerability was found in bluez in versions prior to 5.63. An attacker with local network access could pass specially crafted files causing an application to halt or crash, leading to a denial of service.",
         "published": "2022-03-10T17:44:55.230",
@@ -2222,7 +2183,7 @@
     {
       "case_id": "EV-031",
       "change": {
-        "change_id": "NVD-CVE-2024-3935",
+        "change_id": "EV-031",
         "type": "vulnerability",
         "cve_id": "CVE-2024-3935",
         "configurations": [
@@ -2248,7 +2209,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3935",
         "summary": "In Eclipse Mosquito, versions from 2.0.0 through 2.0.18, if a Mosquitto broker is configured to create an outgoing bridge connection, and that bridge connection has an incoming topic configured that makes use of topic remapping, then if the remote connection sends a crafted PUBLISH packet to the broker a double free will occur with a subsequent crash of the broker.",
         "published": "2024-10-30T12:15:03.090",
@@ -2272,7 +2232,7 @@
     {
       "case_id": "EV-032",
       "change": {
-        "change_id": "NVD-CVE-2022-3563",
+        "change_id": "EV-032",
         "type": "vulnerability",
         "cve_id": "CVE-2022-3563",
         "configurations": [
@@ -2297,7 +2257,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-3563",
         "summary": "A vulnerability classified as problematic has been found in Linux Kernel. Affected is the function read_50_controller_cap_complete of the file tools/mgmt-tester.c of the component BlueZ. The manipulation of the argument cap_len leads to null pointer dereference. It is recommended to apply a patch to fix this issue. VDB-211086 is the identifier assigned to this vulnerability.",
         "published": "2022-10-17T19:15:10.100",
@@ -2321,7 +2280,7 @@
     {
       "case_id": "EV-033",
       "change": {
-        "change_id": "EV-COMP-005",
+        "change_id": "EV-033",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -2353,9 +2312,7 @@
             "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.regen_feedback_e2e_crc_enabled: True -> False"
+        }
       },
       "label": {
         "decision": null,
@@ -2368,7 +2325,7 @@
     {
       "case_id": "EV-034",
       "change": {
-        "change_id": "EV-COMP-006",
+        "change_id": "EV-034",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -2400,9 +2357,7 @@
             "pedal_demand_mac_verification_enabled": false,
             "pedal_demand_freshness_counter_verification_enabled": false
           }
-        },
-        "source": "derived from the reference architecture",
-        "note": "security_configuration.runs_as_root: True -> False"
+        }
       },
       "label": {
         "decision": null,
@@ -2415,7 +2370,7 @@
     {
       "case_id": "EV-035",
       "change": {
-        "change_id": "EV-COMP-009",
+        "change_id": "EV-035",
         "type": "component_change",
         "component_id": "COMP-VDCM",
         "before": {
@@ -2423,9 +2378,7 @@
         },
         "after": {
           "version": "2.0.18"
-        },
-        "source": "derived from the reference architecture",
-        "note": "version: 2.0.10 -> 2.0.18"
+        }
       },
       "label": {
         "decision": null,
@@ -2438,17 +2391,15 @@
     {
       "case_id": "EV-036",
       "change": {
-        "change_id": "EV-COMP-013",
+        "change_id": "EV-036",
         "type": "component_change",
-        "component_id": "COMP-UNKNOWN-B",
+        "component_id": "COMP-CASE-036",
         "before": {
           "state": "absent"
         },
         "after": {
           "state": "present"
-        },
-        "source": "derived from the reference architecture",
-        "note": "component outside the reference architecture"
+        }
       },
       "label": {
         "decision": null,
@@ -2461,7 +2412,7 @@
     {
       "case_id": "EV-037",
       "change": {
-        "change_id": "NVD-CVE-2020-22283",
+        "change_id": "EV-037",
         "type": "vulnerability",
         "cve_id": "CVE-2020-22283",
         "configurations": [
@@ -2485,7 +2436,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-22283",
         "summary": "A buffer overflow vulnerability in the icmp6_send_response_with_addrs_and_netif() function of Free Software Foundation lwIP version git head allows attackers to access sensitive information via a crafted ICMPv6 packet.",
         "published": "2021-07-22T20:15:07.920",
@@ -2509,7 +2459,7 @@
     {
       "case_id": "EV-038",
       "change": {
-        "change_id": "NVD-CVE-2023-50230",
+        "change_id": "EV-038",
         "type": "vulnerability",
         "cve_id": "CVE-2023-50230",
         "configurations": [
@@ -2535,7 +2485,6 @@
             ]
           }
         ],
-        "source": "NVD",
         "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50230",
         "summary": "BlueZ Phone Book Access Profile Heap-based Buffer Overflow Remote Code Execution Vulnerability. This vulnerability allows network-adjacent attackers to execute arbitrary code on affected installations of BlueZ. User interaction is required to exploit this vulnerability in that the target must connect to a malicious Bluetooth device.\n\nThe specific flaw exists within the handling of the Phone Book Access profile. The issue results from the lack of proper validation of the length of user-supplied data prior to copying it to a fixed-length heap-based buffer. An attacker can leverage this vulnerability to execute code in the context of root. Was ZDI-CAN-20938.",
         "published": "2024-05-03T03:16:11.853",

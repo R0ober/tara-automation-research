@@ -110,6 +110,16 @@ class EvaluationTests(unittest.TestCase):
                 {"changes": [case["change"], case["change"]]},
             )
 
+    def test_external_changes_reject_missing_or_null_array(self) -> None:
+        labels = {
+            "cases": [
+                {"change_id": "CASE-1", "expected_decision": "review_required"}
+            ]
+        }
+        for document in ({}, {"changes": None}):
+            with self.subTest(document=document), self.assertRaises(InputError):
+                evaluate_dataset(self.tara, self.architecture, labels, document)
+
 
     def test_evaluate_dataset_forwards_exact_inventory_mode(self) -> None:
         case = self.case("review_required", "MODE")
@@ -274,6 +284,41 @@ class EvaluationTests(unittest.TestCase):
                 self.assertEqual(
                     result["cases"][0]["evidence_supported"], supported
                 )
+
+
+    def test_not_applicable_no_review_rejects_existing_references(self) -> None:
+        prediction = {
+            "change_id": "CONFIGURATION",
+            "change_type": "vulnerability",
+            "decision": "no_review",
+            "evidence": {
+                "source": {"name": "configuration evaluation test"},
+                "matched_components": [],
+                "unresolved_identifiers": {"components": [], "cpes": []},
+                "existing_vulnerability_references": [
+                    {"target_component": "COMP-1"}
+                ],
+                "applicability": "NOT_APPLICABLE",
+                "applicability_unknown": False,
+                "configuration_evaluation": {
+                    "configurations": [{"result": "FALSE", "reason": None}],
+                    "positive_vulnerable_rules": [],
+                    "platform_matches": [],
+                    "disqualified_matches": [],
+                },
+            },
+        }
+        case = self.case("no_review", "CONFIGURATION")
+        case["expected_components"] = []
+        with patch(
+            "tara_maintenance.evaluate.evaluate_changes",
+            return_value={"recommendations": [prediction]},
+        ):
+            result = evaluate_dataset(
+                self.tara, self.architecture, {"cases": [case]}
+            )
+
+        self.assertFalse(result["cases"][0]["evidence_supported"])
 
     def test_configuration_metrics_reject_off_target_and_unsupported_true(self) -> None:
         widget = "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*"

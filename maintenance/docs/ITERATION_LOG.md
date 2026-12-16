@@ -284,9 +284,11 @@ safety coverage without changing the eight-record expected labels.
 
 ### Delivered
 
-- A stratified evaluation set and a held-out second set, both with blind
-  annotation packs; two independent model annotation runs (agreement 36/38,
-  Cohen's kappa 0.904, bootstrap 95% CI 0.745-1.000); an adjudicated reference.
+- Set A (38 cases) has a blind pack, two independent model annotation runs
+  (agreement 36/38, Cohen's kappa 0.904, bootstrap 95% CI 0.745-1.000), and an
+  adjudicated reference. Set B (32 cases) has one model annotation and no
+  adjudicated reference; it is a holdout for finding 0001 and descriptive for
+  finding 0002.
 - Rule change 1 (finding 0001): a rule whose CPE version is the N/A marker `-`
   no longer evaluates as a negative match. It was producing a silent `no_review`
   on insufficient information and a spurious conflict review on a referenced
@@ -296,15 +298,23 @@ safety coverage without changing the eight-record expected labels.
   rather than by a global mode. Open and closed inventory are the two ends of
   that declaration.
 
-### Observed verification on 2026-12-13
+### Observed verification on 2026-12-13; audit amendment 2026-12-16
 
-- Set A (38 cases, pre-registered): recall 17/17, FPR 5/19, evidence support
-  1.00, 3 abstentions.
-- Set B (32 cases, annotated before the fixes): abstentions 10 -> 4, errors
-  11 -> 5, S3 abstentions 6 -> 0 after the authority declaration.
+- Set A historical pre-fix result (38 cases): recall 17/17, FPR 5/19 under the
+  old abstention-as-TN denominator, structural evidence support 1.00, and 3
+  abstentions. The 2026-12-16 amendment preserves this directory and reports
+  current-code results separately under `results-postfix/`.
+- Set A current-code post-fix: recall 17/17 (Wilson 95% CI 0.816-1.000),
+  FPR 5/17=0.294 with abstentions excluded from TN, structural evidence 22/22,
+  and 4 abstentions. Both reports are byte-identical; the semantic audit remains
+  pending human review.
+- Set B single-annotation descriptive stages: historical pre-fix 9
+  abstentions/12 errors; post-fix 10/11; authority-declaration model stage 4/5.
+  Corrected FPR is 3/10 post-fix and 3/16 in the model stage. S3 abstentions
+  were 5 -> 0 after the authority declaration (not 6 -> 0).
 - Tracked eight-record evaluation: 8/8 with 5 `review_required`, 2 `no_review`,
   and 1 `unresolved`; the N/A-version label was corrected with the rule.
-- 296 Python tests and 14 Node tests pass.
+- 316 Python tests pass in the 2026-12-16 audit run.
 
 ### Open
 
@@ -312,3 +322,11 @@ safety coverage without changing the eight-record expected labels.
   `authoritative_parts`; the evaluation uses a disclosed derived copy.
 - Rules were changed after Set B was scored, so the Set B model run is
   descriptive rather than confirmatory.
+- Historical model IDs, prompt hashes, temperatures, annotation dates, and a
+  pre-output seal were not recorded. New post-fix seals are not backdated.
+- Ten-case semantic evidence review requires a named human reviewer; generated
+  audit rows remain pending until that review is completed.
+- A confirmatory finding-0002 result requires a new set that was not used to
+  design `authoritative_parts`.
+- Set A has only two S4 cases; Set B has no S2/S6 cases and only seven S1
+  cases. The protocol target ranges are not fully covered.
