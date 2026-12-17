@@ -82,6 +82,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/prompts/reviewer_a.system.txt`, `reviewer_a.v2.system.txt` | System prompts v1 and v2 (`--prompt-version`) |
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/llm/postfilter.py` | Model-free post-filter of a reviewer run (F1 null, F2 mechanical field, F3a factor table) |
+| `review/llm/reviewer_b.py`, `review/llm/verify.py`, `prompts/reviewer_b.system.txt` | Reviewer B: check each finding of an A run (keep, drop, recategorize) |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
 | `crosscheck/targets.py` | Select the cases to cross-check |
@@ -568,6 +569,46 @@ kept findings with their evidence resolution. `config.json` gets a
 `postfilter` block (filters, filter version, source run ID, code commit), and
 `postfilter.json` lists every dropped finding with the rules that matched and
 why.
+
+## LLM reviewer B
+
+Reviewer B checks the findings of a reviewer A run (raw or post-filtered),
+one model request per finding, and writes a new run in the A format. Each
+request holds the three documents, as for A, then the finding and the result
+of A's evidence check for each of its quotes. B sees no other finding of the
+case. The design is in
+[the design note](docs/experiments/2026-12-17-reviewer-b-design.md).
+
+```bash
+python -m tara_verification.review.llm.verify \
+  --source-run verification/runs/<a_run_id> --split-dir verification/datasets/v1/dev \
+  --config verification/configs/fake.json --run-id <b_run_id>
+```
+
+B answers `keep`, `drop` or `recategorize`, with evidence and a reason. The
+effective decision per finding:
+
+| Effective decision | When | Finding in the B run |
+|---|---|---|
+| `keep` | B keeps it and its evidence is verified | A's location and claim, B's evidence |
+| `recategorize` | as `keep`, with another category whose evidence rules B's evidence meets | as `keep`, with B's category |
+| `drop` | B drops it | removed |
+| `drop_unverified` | B keeps or recategorizes it, but its evidence is not verified or does not meet the rules of the new category | removed |
+| `b_invalid` | B's answer is invalid after one retry | A's finding unchanged |
+| `b_error` | the request failed; the case status is `error` | A's finding unchanged |
+
+Evidence is verified if at least one item resolves (`evidence.py`) and every
+other item either resolves or is a quote that occurs in its document at
+another path. The evidence rules per category: a contradiction quotes two
+places, an infeasible step quotes the item definition or the specification,
+and an unsupported finding first quotes the TARA.
+
+`cases/<id>/verdicts.json` records, per finding of the source run, A's
+finding and evidence check, B's parsed answer, the resolution of B's
+evidence, the effective decision, tokens and latency. `config.json` names the
+source run, its prompt and post-filter, and B's prompt version and SHA-256.
+The run refuses a split whose TARA files differ from the source run's
+`input_hashes`. With `--resume`, complete cases are kept.
 
 ## Evaluation
 
