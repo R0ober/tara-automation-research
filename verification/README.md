@@ -40,15 +40,17 @@ them. It calls no model, so the same
 input gives byte-identical findings.
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
-examples) and the evaluation are implemented. Reviewer A has had one real
-run, Gemma 3 27B on the older v0 dev split
-([experiment record](docs/experiments/2026-12-06-gemma3-27b-v0.md)); it has
-not run on v1. Reviewer B and the hybrid reviewer are not started.
+examples) and the evaluation are implemented. Reviewer A has run with
+Gemma 3 27B on the older v0 dev split
+([experiment record](docs/experiments/2026-12-06-gemma3-27b-v0.md)) and
+twice on the v1 dev split, before v1 was frozen. It has not run on the v1
+test split. Reviewer B and the hybrid reviewer are not started.
 
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the
-labels. It has only been run with the `fake` backend. The Minerva jobs for
-the two annotator models (`experiments/minerva/annotate/`) have not run yet.
+labels. Both annotators ran on Minerva in two rounds on v1
+(`experiments/minerva/annotate/`). The author's decisions and the summaries
+are in `experiments/minerva/crosscheck-v1/`.
 
 ## Implementation
 
@@ -823,9 +825,9 @@ Cross-check:
 
 - The annotators are two LLMs and there is one human author. The report
   must say so.
-- The annotator jobs in `experiments/minerva/annotate/` have not run on
-  Minerva yet. Whether Mistral fits on an L4 with a 32k context is not known
-  ([smoke-run checklist](experiments/minerva/annotators-smoke-run.md)).
+- Both annotators fit on an L4 with a 32k context
+  ([smoke-run checklist](experiments/minerva/annotators-smoke-run.md)), but
+  Mistral is slow there, so the cross-check ran it on an L40S.
 - The annotator prompt starts as a copy of the reviewer A prompt. It is a
   separate file so that tuning reviewer A on dev does not change it.
 - Each in-scope case may hold one defect. A case with an S- or L-tier
