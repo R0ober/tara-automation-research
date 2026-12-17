@@ -28,6 +28,10 @@ from ..run_record import code_state, utc_now, write_json
 from .client import ClientError, Completion, ModelClient, ModelConfig
 
 PROMPT_NAME = "reviewer_a.system.txt"
+# Reviewer A prompt versions. A prompt file is never edited: a change is a new
+# file and a new version (CLAUDE.md, ADR 0002); v1 stays the default.
+PROMPT_VERSIONS = {"v1": PROMPT_NAME, "v2": "reviewer_a.v2.system.txt"}
+DEFAULT_PROMPT_VERSION = "v1"
 CHARS_PER_TOKEN = 3.5
 # A server prompt count below this share of the local estimate suggests that the
 # server dropped part of the input.
@@ -137,12 +141,15 @@ def load_split(split_dir: Path, *, tara_file: Path | None = None,
 
 # ---------------------------------------------------------------- request
 
-def prompt_path() -> Path:
-    return Path(str(resources.files(__package__) / "prompts" / PROMPT_NAME))
+def prompt_path(version: str = DEFAULT_PROMPT_VERSION) -> Path:
+    if version not in PROMPT_VERSIONS:
+        raise ReviewerError(f"unknown prompt version {version!r}; "
+                            f"known: {', '.join(PROMPT_VERSIONS)}")
+    return Path(str(resources.files(__package__) / "prompts" / PROMPT_VERSIONS[version]))
 
 
-def load_prompt() -> str:
-    return prompt_path().read_text("utf-8")
+def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
+    return prompt_path(version).read_text("utf-8")
 
 
 def build_messages(system_prompt: str, item_text: str, spec_text: str,
@@ -471,17 +478,21 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
                config_path: Path, client: ModelClient, run_dir: Path,
                resume: bool = False, overrides: dict | None = None,
                runtime: dict | None = None, log=None, prompt_file: Path | None = None,
-               retry_invalid: bool = True, reviewer: str = "llm_a") -> dict:
+               retry_invalid: bool = True, reviewer: str = "llm_a",
+               prompt_version: str = DEFAULT_PROMPT_VERSION) -> dict:
     """Review every case of inputs into run_dir. Return summary.json.
 
     prompt_file replaces the reviewer A system prompt, retry_invalid=False
     keeps the first answer even when it is invalid, and reviewer names the
     run in config.json. The cross-check annotators use all three.
+    prompt_version selects a reviewer A prompt (PROMPT_VERSIONS); it is
+    ignored when prompt_file is given and is then recorded as null.
 
     overrides records run-time config overrides (for example base_url) as
     {field: {"value", "source"}}; model_config_resolved already includes them.
     runtime is the serving environment (see load_runtime_info), or None."""
-    source = Path(prompt_file) if prompt_file is not None else prompt_path()
+    version = None if prompt_file is not None else prompt_version
+    source = Path(prompt_file) if prompt_file is not None else prompt_path(prompt_version)
     system_prompt = source.read_text("utf-8")
     prompt_name = source.name
     prompt_sha = sha256_text(system_prompt)
@@ -496,7 +507,7 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         "model_config_path": str(config_path),
         "model_config_sha256": hashlib.sha256(config_bytes).hexdigest(),
         "prompt": {"path": f"prompt/{prompt_name}", "source": str(source),
-                   "sha256": prompt_sha},
+                   "sha256": prompt_sha, "version": version},
         "retry_invalid": retry_invalid,
         "dataset": {"split_dir": str(inputs.split_dir), "split": inputs.split_dir.name,
                     "tara_file": str(inputs.tara_file) if inputs.tara_file else None},
@@ -516,6 +527,9 @@ def run_review(*, inputs: SplitInputs, config: ModelConfig, config_raw: dict,
         old = json.loads(config_file.read_text("utf-8"))
         # Runs recorded before retry_invalid existed always retried.
         old.setdefault("retry_invalid", True)
+        # Runs recorded before prompt versions existed used the default prompt.
+        if isinstance(old.get("prompt"), dict) and "version" not in old["prompt"]:
+            old["prompt"]["version"] = DEFAULT_PROMPT_VERSION if prompt_file is None else None
         for key in ("model_config_sha256", "prompt", "input_hashes", "retry_invalid"):
             if old.get(key) != record[key]:
                 raise ReviewerError(f"cannot resume {run_dir}: {key} differs from the "

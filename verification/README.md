@@ -79,7 +79,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | Module | Task |
 |---|---|
 | `review/llm/client.py` | Model config; OpenAI-compatible client (`urllib.request`) and `fake` backend |
-| `review/llm/prompts/reviewer_a.system.txt` | System prompt |
+| `review/llm/prompts/reviewer_a.system.txt`, `reviewer_a.v2.system.txt` | System prompts v1 and v2 (`--prompt-version`) |
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/llm/postfilter.py` | Model-free post-filter of a reviewer run (F1 null, F2 mechanical field, F3a factor table) |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
@@ -486,6 +486,13 @@ reviewer sends the same conversation once more with the answer and a message
 that names the error. If that also fails, the case is `invalid_output` with no
 findings. Invalid findings next to valid ones are dropped and listed in
 `findings.json`.
+
+`--prompt-version` selects the system prompt: `v1` (`reviewer_a.system.txt`,
+the default) or `v2` (`reviewer_a.v2.system.txt`). A prompt file is never
+edited; a change is a new file and a new version. `config.json` records the
+version, the file and its SHA-256 under `prompt`, and a run cannot be resumed
+with another version. The changes from v1 to v2 are listed in
+[the prompt record](docs/experiments/2026-12-17-reviewer-a-prompt-v2.md).
 
 ### Clean baseline
 

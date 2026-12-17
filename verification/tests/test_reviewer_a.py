@@ -494,3 +494,71 @@ def test_resume_refuses_another_model_or_image(tmp_path, split, key):
     other[key]["sha256"] = "00" * 32
     assert review_main(args + ["--resume", "--runtime-info",
                                str(runtime_file(tmp_path, other, "r2.json"))]) == 2
+
+
+# ------------------------------------------------------------ prompt versions
+
+def test_prompt_versions_map_to_files():
+    assert ra.prompt_path().name == "reviewer_a.system.txt"
+    assert ra.prompt_path("v1") == ra.prompt_path()
+    assert ra.prompt_path("v2").name == "reviewer_a.v2.system.txt"
+    assert ra.load_prompt("v2") != ra.load_prompt("v1")
+    with pytest.raises(ra.ReviewerError, match="unknown prompt version"):
+        ra.prompt_path("v9")
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_cli_prompt_version_is_sent_and_recorded(tmp_path, split, version):
+    cfg = config_file(tmp_path, {"c-aaaaaa": {"findings": []}, "c-bbbbbb": {"findings": []}})
+    runs = tmp_path / "runs"
+    extra = [] if version == "v1" else ["--prompt-version", version]
+    assert review_main(["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+                        "--runs-dir", str(runs), *extra]) == 0
+    run = runs / "r"
+    text = ra.load_prompt(version)
+    config = json.loads((run / "config.json").read_text())
+    assert config["prompt"]["version"] == version
+    assert config["prompt"]["sha256"] == ra.sha256_text(text)
+    assert (run / config["prompt"]["path"]).read_text("utf-8") == text
+    request = json.loads((run / "cases/c-aaaaaa/request.json").read_text())
+    assert request["requests"][0]["messages"][0] == {"role": "system", "content": text}
+
+
+def test_resume_refuses_another_prompt_version(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(tmp_path / "runs")]
+    assert review_main(args) == 0
+    assert review_main(args + ["--resume", "--prompt-version", "v2"]) == 2
+    assert review_main(args + ["--resume", "--prompt-version", "v1"]) == 0
+
+
+def test_resume_accepts_a_run_recorded_before_prompt_versions(tmp_path, split):
+    cfg = config_file(tmp_path, {})
+    runs = tmp_path / "runs"
+    args = ["--split-dir", str(split), "--config", str(cfg), "--run-id", "r",
+            "--runs-dir", str(runs)]
+    assert review_main(args) == 0
+    path = runs / "r" / "config.json"
+    old = json.loads(path.read_text())
+    del old["prompt"]["version"]
+    path.write_text(json.dumps(old))
+    assert review_main(args + ["--resume"]) == 0
+    assert review_main(args + ["--resume", "--prompt-version", "v2"]) == 2
+
+
+def test_prompt_file_records_no_version(tmp_path, split):
+    custom = tmp_path / "custom.system.txt"
+    custom.write_text("CUSTOM", "utf-8")
+    import dataclasses
+    responses = tmp_path / "responses.json"
+    responses.write_text("{}", "utf-8")
+    config = dataclasses.replace(CONFIG, responses_file=str(responses))
+    inputs = ra.load_split(split)
+    client = FakeClient({"c-aaaaaa": '{"findings": []}', "c-bbbbbb": '{"findings": []}'})
+    ra.run_review(inputs=inputs, config=config, config_raw={}, config_path=custom,
+                  client=client, run_dir=tmp_path / "run", prompt_file=custom,
+                  prompt_version="v2")
+    config = json.loads((tmp_path / "run" / "config.json").read_text())
+    assert config["prompt"]["version"] is None
+    assert config["prompt"]["sha256"] == ra.sha256_text("CUSTOM")

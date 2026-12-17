@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 from .client import ConfigError, load_config, make_client
-from .reviewer_a import (ReviewerError, default_run_id, load_runtime_info, load_split,
-                         run_review)
+from .reviewer_a import (DEFAULT_PROMPT_VERSION, PROMPT_VERSIONS, ReviewerError,
+                         default_run_id, load_runtime_info, load_split, run_review)
 
 DEFAULT_RUNS = Path(__file__).resolve().parents[4] / "runs"
 BASE_URL_ENV = "TARA_LLM_BASE_URL"
@@ -38,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="continue an existing run; cases with status ok are kept")
     p.add_argument("--base-url",
                    help=f"override the config's base_url (default: ${BASE_URL_ENV} if set)")
+    p.add_argument("--prompt-version", choices=sorted(PROMPT_VERSIONS),
+                   default=DEFAULT_PROMPT_VERSION,
+                   help=f"reviewer A system prompt (default: {DEFAULT_PROMPT_VERSION}); the "
+                        "version and the prompt's SHA-256 go into config.json")
     p.add_argument("--runtime-info", type=Path,
                    help="JSON file describing the serving environment (model file, revision "
                         "and SHA-256, llama.cpp image, GPU, server arguments); recorded in "
@@ -58,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         summary = run_review(inputs=inputs, config=config, config_raw=raw,
                              config_path=args.config, client=client, run_dir=run_dir,
                              resume=args.resume, overrides=overrides, runtime=runtime,
+                             prompt_version=args.prompt_version,
                              log=lambda m: print(m, file=sys.stderr))
     except (ConfigError, ReviewerError) as exc:
         print(f"error: {exc}", file=sys.stderr)
