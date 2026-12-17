@@ -1,0 +1,16 @@
+{
+  "comment": "Reviewer B (verify): the same model and server as reviewer A (minerva-gemma3-27b.json), with max_tokens 1024 for the short verdict. model must equal the --alias in experiments/minerva/job.sh. base_url is set at run time with --base-url. A change to any value is a new run ID.",
+  "backend": "openai",
+  "base_url": null,
+  "model": "gemma-3-27b-it",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": 295,
+  "max_tokens": 1024,
+  "context_tokens": 32768,
+  "timeout_s": 1800,
+  "response_format": "json_schema",
+  "max_retries": 1,
+  "backoff_s": 5.0
+}

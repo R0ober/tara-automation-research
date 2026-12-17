@@ -7,8 +7,10 @@
 #SBATCH --time=02:00:00
 #SBATCH --output=slurm.log
 
-# LLM reviewer A on Minerva: serve Gemma 3 27B with llama-server in this job,
-# run the reviewer (host python3, standard library only) against it, and write
+# LLM reviewer A or B on Minerva: serve Gemma 3 27B with llama-server in this
+# job, run the reviewer named by input/run.json (A reviews the cases; B checks
+# the findings of the staged source run) with host python3, standard library
+# only, against it, and write
 # everything to output/. The bundle in input/ comes from stage.py; it holds no
 # labels. See README.md in this directory.
 
@@ -154,7 +156,8 @@ json.dump({
 print()
 PY
 
-read_run() { python3 -c 'import json, sys; v = json.load(open("input/run.json"))[sys.argv[1]]; print(",".join(v) if isinstance(v, list) else ("" if v is None else v))' "$1"; }
+# A key missing from an older run.json reads as empty.
+read_run() { python3 -c 'import json, sys; v = json.load(open("input/run.json")).get(sys.argv[1]); print(",".join(v) if isinstance(v, list) else ("" if v is None else v))' "$1"; }
 run_id=$(read_run run_id)
 split=$(read_run split)
 case "$split" in
@@ -165,16 +168,40 @@ cases=$(read_run cases)
 config="input/$(read_run config)"
 with_clean=$(read_run with_clean)
 clean_run_id=$(read_run clean_run_id)
+reviewer=$(read_run reviewer)
+reviewer=${reviewer:-a}
+prompt_version=$(read_run prompt_version)
+prompt_version=${prompt_version:-v1}
+source_run=$(read_run source_run)
+case "$reviewer" in
+    a) ;;
+    b) if [[ -z "$source_run" || ! -f "input/$source_run/config.json" ]]; then
+           echo "run.json names reviewer b without a staged source run" >&2; exit 2
+       fi ;;
+    *) echo "run.json names an unknown reviewer: $reviewer" >&2; exit 2 ;;
+esac
 
 review() {
     PYTHONPATH=input/src python3 -m tara_verification.review.llm \
+        --split-dir "input/data/$split" --config "$config" --runs-dir output/runs \
+        --base-url "$endpoint/v1" --runtime-info output/runtime.json \
+        --prompt-version "$prompt_version" "$@"
+}
+
+verify() {
+    PYTHONPATH=input/src python3 -m tara_verification.review.llm.verify \
+        --source-run "input/$source_run" \
         --split-dir "input/data/$split" --config "$config" --runs-dir output/runs \
         --base-url "$endpoint/v1" --runtime-info output/runtime.json "$@"
 }
 
 rc=0
 review_start=$(stamp)
-review --run-id "$run_id" --cases "$cases" || rc=$?
+if [[ "$reviewer" == "b" ]]; then
+    verify --run-id "$run_id" || rc=$?
+else
+    review --run-id "$run_id" --cases "$cases" || rc=$?
+fi
 review_end=$(stamp)
 clean_start=""
 clean_end=""
@@ -194,6 +221,7 @@ cat > output/timing.json <<EOF
   "server_ready": "$server_ready",
   "server_load_s": $load_seconds,
   "split": "$split",
+  "reviewer": "$reviewer",
   "review_start": "$review_start",
   "review_end": "$review_end",
   "clean_start": "$clean_start",

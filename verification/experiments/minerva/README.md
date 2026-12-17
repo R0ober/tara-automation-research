@@ -51,6 +51,9 @@ closest to the context limit. Leave out `--cases` for a full run.
 | `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
 | `--dataset` | dataset directory; default `verification/datasets/v1` (committed and frozen, see the [verification README](../../README.md#generate-a-defect-dataset)) |
+| `--prompt-version` | reviewer A system prompt, `v1` (default) or `v2`; recorded in `run.json` and passed to the reviewer by `job.sh` |
+| `--source-run` | stage reviewer B instead of A: B checks the findings of this local reviewer A run directory (see below) |
+| `--config` | model config; default `verification/configs/minerva-gemma3-27b.json`; reviewer B uses `minerva-gemma3-27b-b.json` |
 
 The bundle is written to `verification/build/minerva-input/` (not committed):
 
@@ -71,9 +74,30 @@ changes. The manifest must name the baseline tags, clean code and the
 committed dataset configuration. The reviewer code and configs must be
 committed too. Tune prompts on dev only (ADR 0002).
 
-After writing, `stage.py` checks the bundle and
-deletes it if any path has a `labels` directory, a `manifest.json` or a
-`rejected.jsonl`, or if any JSON file has a top-level `defects` key.
+After writing, `stage.py` checks the bundle and deletes it if any of these
+is found:
+- a path with a `labels` directory;
+- a `manifest.json` or a `rejected.jsonl`;
+- evaluation output (`metrics.json`, `report.md`);
+- a JSON file with a top-level `defects` key.
+
+### Reviewer B
+
+```bash
+python verification/experiments/minerva/stage.py \
+  --run-id gemma3-27b-v1-dev-a2b1-r1 \
+  --source-run verification/runs/postfilter/<a_run_id>-f13a \
+  --config verification/configs/minerva-gemma3-27b-b.json
+```
+
+The source run is a reviewer A run that was fetched and possibly
+post-filtered. Its cases become the staged cases, and each staged TARA must
+have the hash that the source run recorded. Only `config.json` and, per
+case, `findings.json`, `evidence.json` and `status.json` are copied, to
+`source/<source_run_id>/`. Requests, responses, prompts, `postfilter.json`
+and evaluation folders stay on the laptop. `run.json` gets
+`"reviewer": "b"`, and `job.sh` then runs
+`python -m tara_verification.review.llm.verify` instead of reviewer A.
 
 ## 3. Submit
 

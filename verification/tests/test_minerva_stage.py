@@ -96,6 +96,8 @@ def test_stage_never_contains_ground_truth(tmp_path, dataset):
     ("data/manifest.json", "forbidden file"),
     ("rejected.jsonl", "forbidden file"),
     ("data/dev/cases/c-aaaaaa/label.json", "top-level 'defects'"),
+    ("source/a-run/eval/metrics.json", "forbidden file"),
+    ("source/a-run/eval/report.md", "forbidden file"),
 ])
 def test_bundle_check_catches_leaks(tmp_path, plant, message):
     path = tmp_path / plant
@@ -244,3 +246,113 @@ def test_the_test_split_refuses_with_clean_and_unknown_splits(tmp_path, frozen):
 def test_job_reads_the_split_from_run_json():
     job = (STAGE_PY.parent / "job.sh").read_text()
     assert '--split-dir "input/data/$split"' in job and "input/data/dev" not in job
+
+
+# ---------------------------------------------------------------- prompt version and reviewer B
+
+def test_stage_records_the_prompt_version_of_reviewer_a(tmp_path, dataset):
+    run = run_stage(tmp_path, dataset)
+    assert (run["reviewer"], run["prompt_version"], run["source_run"]) == ("a", "v1", None)
+    run = run_stage(tmp_path, dataset, prompt_version="v2")
+    assert run["prompt_version"] == "v2"
+    assert "src/tara_verification/review/llm/prompts/reviewer_a.v2.system.txt" in \
+        files(tmp_path / "bundle")
+    with pytest.raises(stage_mod.StageError, match="unknown prompt version"):
+        run_stage(tmp_path, dataset, prompt_version="v9")
+
+
+def a_run(root, dataset, run_id="a-run", **config_extra):
+    """A reviewer A run directory beside its evaluation output, as on the laptop."""
+    import hashlib
+    run = root / run_id
+    cases = ["c-aaaaaa", "c-bbbbbb"]
+    hashes = {f"cases/{c}/tara.json": hashlib.sha256(
+        (dataset / "dev" / "cases" / c / "tara.json").read_bytes()).hexdigest() for c in cases}
+    run.mkdir(parents=True)
+    (run / "config.json").write_text(json.dumps(
+        {"run_id": run_id, "reviewer": "llm_a", "cases": cases, "input_hashes": hashes,
+         **config_extra}), "utf-8")
+    (run / "summary.json").write_text("{}", "utf-8")
+    (run / "postfilter.json").write_text("{}", "utf-8")
+    (run / "prompt").mkdir()
+    (run / "prompt" / "reviewer_a.system.txt").write_text("SYS", "utf-8")
+    for c in cases:
+        d = run / "cases" / c
+        d.mkdir(parents=True)
+        for name in ("findings.json", "evidence.json", "status.json", "request.json",
+                     "response.json"):
+            (d / name).write_text('{"case_id": "%s"}' % c, "utf-8")
+    (run / "eval").mkdir()
+    (run / "eval" / "metrics.json").write_text('{"defects": []}', "utf-8")
+    (run / "eval" / "report.md").write_text("# report", "utf-8")
+    return run
+
+
+B_CONFIG = stage_mod.VERIFICATION / "configs" / "minerva-gemma3-27b-b.json"
+
+
+def test_stage_reviewer_b_copies_only_the_whitelist(tmp_path, dataset):
+    source = a_run(tmp_path / "runs", dataset)
+    run = run_stage(tmp_path, dataset, run_id="b-1", source_run=source, config=B_CONFIG)
+    out = tmp_path / "bundle"
+    assert (run["reviewer"], run["source_run_id"], run["source_run"]) == \
+        ("b", "a-run", "source/a-run")
+    assert run["prompt_version"] is None and run["with_clean"] is False
+    assert run["cases"] == ["c-aaaaaa", "c-bbbbbb"]
+    assert run["config"] == "configs/minerva-gemma3-27b-b.json"
+    staged = [f for f in files(out) if f.startswith("source/")]
+    assert staged == ["source/a-run/cases/c-aaaaaa/evidence.json",
+                      "source/a-run/cases/c-aaaaaa/findings.json",
+                      "source/a-run/cases/c-aaaaaa/status.json",
+                      "source/a-run/cases/c-bbbbbb/evidence.json",
+                      "source/a-run/cases/c-bbbbbb/findings.json",
+                      "source/a-run/cases/c-bbbbbb/status.json",
+                      "source/a-run/config.json"]
+    assert stage_mod.bundle_problems(out) == []
+
+
+def test_stage_reviewer_b_refuses_labels_and_evaluation_output(tmp_path, dataset, monkeypatch):
+    under_labels = a_run(tmp_path / "labels", dataset)
+    with pytest.raises(stage_mod.StageError, match="labels"):
+        run_stage(tmp_path, dataset, source_run=under_labels, config=B_CONFIG)
+    # Should a whitelisted file ever be evaluation output, the bundle check removes it all.
+    source = a_run(tmp_path / "runs", dataset)
+    monkeypatch.setattr(stage_mod, "SOURCE_RUN_FILES", ("config.json", "eval/metrics.json"))
+    with pytest.raises(stage_mod.StageError, match="metrics.json"):
+        run_stage(tmp_path, dataset, source_run=source, config=B_CONFIG)
+    assert not (tmp_path / "bundle").exists()
+
+
+@pytest.mark.parametrize("change, kw, message", [
+    ("tara", {}, "differs from the one the source run reviewed"),
+    (None, {"cases": ["c-aaaaaa"]}, "source run's cases"),
+    (None, {"with_clean": True, "clean_text": "{}"}, "neither --with-clean"),
+    (None, {"prompt_version": "v2"}, "neither --with-clean nor --prompt-version"),
+    ("b-run", {}, "not a reviewer A run"),
+    ("missing", {}, "has no cases/c-aaaaaa/evidence.json"),
+])
+def test_stage_reviewer_b_refuses_bad_sources(tmp_path, dataset, change, kw, message):
+    source = a_run(tmp_path / "runs", dataset,
+                   **({"reviewer": "llm_b"} if change == "b-run" else {}))
+    if change == "tara":
+        (dataset / "dev" / "cases" / "c-aaaaaa" / "tara.json").write_text("{}", "utf-8")
+    if change == "missing":
+        (source / "cases" / "c-aaaaaa" / "evidence.json").unlink()
+    with pytest.raises(stage_mod.StageError, match=message):
+        run_stage(tmp_path, dataset, source_run=source, config=B_CONFIG, **kw)
+
+
+def test_b_config_differs_from_a_only_in_max_tokens_and_comment():
+    a = json.loads(stage_mod.DEFAULT_CONFIG.read_text())
+    b = json.loads(B_CONFIG.read_text())
+    assert b["max_tokens"] == 1024
+    assert {k: v for k, v in a.items() if k not in ("comment", "max_tokens")} == \
+        {k: v for k, v in b.items() if k not in ("comment", "max_tokens")}
+
+
+def test_job_switches_between_reviewers():
+    job = (STAGE_PY.parent / "job.sh").read_text()
+    assert "-m tara_verification.review.llm.verify" in job
+    assert '--source-run "input/$source_run"' in job
+    assert '--prompt-version "$prompt_version"' in job
+    assert "prompt_version=${prompt_version:-v1}" in job and "reviewer=${reviewer:-a}" in job
