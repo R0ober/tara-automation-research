@@ -150,3 +150,55 @@ as quote". Each has an evidence item with `relation: "absent"` and
 
 All 14 would be FPs if they were valid. The model uses `absent` to mean "the
 documents say nothing", not "this ID does not exist".
+
+## Post-filters on t2
+
+`review/llm/postfilter.py`, filter version 1, code `8c2acba`. Source: run t2.
+Output: `verification/runs/postfilter/<run_id>` (not in git). Rules: see the
+module docstring and the README section "Post-filter". In short:
+- F1: the location's value is null.
+- F2: a contradiction on a field the rule reviewer checks in full, with no
+  free-text evidence.
+- F3a: a contradiction on a factor table entry, label or score, with no
+  free-text evidence, where the TARA follows the table.
+
+| Run ID | Filters | TP / FP / FN | Precision (95% CI) | Recall (95% CI) | M recall | L recall | FP on clean/benign | TPs lost |
+|---|---|---|---|---|---|---|---|---|
+| gemma3-27b-v1-dev-t2 | none | 3 / 96 / 45 | 0.030 [0.010, 0.085] | 0.062 [0.022, 0.168] | 2/39 | 1/9 | 6 | — |
+| gemma3-27b-v1-dev-t2-f1 | F1 | 3 / 81 / 45 | 0.036 [0.012, 0.100] | 0.062 [0.022, 0.168] | 2/39 | 1/9 | 5 | none |
+| gemma3-27b-v1-dev-t2-f2 | F2 | 3 / 93 / 45 | 0.031 [0.011, 0.088] | 0.062 [0.022, 0.168] | 2/39 | 1/9 | 5 | none |
+| gemma3-27b-v1-dev-t2-f3a | F3a | 2 / 65 / 46 | 0.030 [0.008, 0.103] | 0.042 [0.012, 0.140] | 1/39 | 1/9 | 5 | c-61eb0a |
+| gemma3-27b-v1-dev-t2-f13a | F1, F3a | 2 / 50 / 46 | 0.038 [0.011, 0.130] | 0.042 [0.012, 0.140] | 1/39 | 1/9 | 4 | c-61eb0a |
+| gemma3-27b-v1-dev-t2-f123a | F1, F2, F3a | 2 / 47 / 46 | 0.041 [0.011, 0.137] | 0.042 [0.012, 0.140] | 1/39 | 1/9 | 3 | c-61eb0a |
+
+What each filter drops:
+- F1: 15 findings, all P2 FPs.
+- F2: 3 findings, all P4 FPs ("7 != 7").
+- F3a: 36 findings: 26 P3 FPs, the 5 P3b FPs on c-4ca6e2, and the 5 P3b
+  findings on c-61eb0a. Of the c-61eb0a findings, one is the main-view TP
+  and four are its duplicates.
+- No finding matches more than one rule.
+
+The L-tier TP c-f5314d is kept in every configuration, and so is the
+coincidental TP c-4ca6e2. The coincidental TP c-61eb0a is dropped by F3a. Its
+claim, that `<=1w` is not in the elapsed-time table, is false, so dropping it
+is correct for the rule. In the field-level view c-61eb0a was never a TP: the
+field-level TP count stays at 1 (c-f5314d) in every configuration.
+
+F2 is limited to contradictions. A first draft applied it to every category.
+On t2 the limit removes 15 fewer FPs: the 15 P2 findings, which are
+`unsupported` and which F1 removes anyway. The limit protects two kinds of
+defect:
+- test-only U2 defects (unsupported, often on `risk_determination` or
+  `aggregated_*`, with absent evidence);
+- I2 and I4 defects (infeasible), which can sit on `target_interface` or
+  `target_component`, where the rule reviewer checks only I1.
+
+All 47 FPs left after F1 + F2 + F3a are text-reading errors (P1, P1b, P5, P6,
+P7). No program check can remove them, so they are the target of prompt v2
+and reviewer B.
+
+Note on the design of F1: while drafting it, the author checked the dev
+labels and found that no label location in dev holds a null value. The
+independent ground for F1 is the prompt, which says that a value left null on
+purpose is not a defect. ADR 0004 will record this.
