@@ -253,3 +253,21 @@ def test_b_prompt_states_keep_and_drop_conditions():
     decision = _section(text, "Decision")
     for word in ('"keep"', '"drop"', '"recategorize"', "Not defects", "evidence rules"):
         assert word in decision
+
+
+# ------------------------------------------------------------ command line
+
+def test_cli(tmp_path, split, source, capsys):
+    from tara_verification.review.llm.verify import main
+    cfg = write_config(tmp_path / "b.json", {"c-aaaaaa#0": verdict("drop")})
+    args = ["--source-run", str(source), "--split-dir", str(split), "--config", str(cfg),
+            "--run-id", "b-cli", "--runs-dir", str(tmp_path / "runs")]
+    assert main(args) == 0
+    err = capsys.readouterr().err
+    assert "3 findings checked, 2 kept" in err and "b_invalid 2" in err
+    assert main(args) == 2  # the run exists
+    assert main(args + ["--resume"]) == 0
+    labels = tmp_path / "ds" / "labels"
+    labels.mkdir()
+    assert main(["--source-run", str(source), "--split-dir", str(labels), "--config",
+                 str(cfg), "--run-id", "b-cli2", "--runs-dir", str(tmp_path / "runs")]) == 2
