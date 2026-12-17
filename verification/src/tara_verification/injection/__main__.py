@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
+import json
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -11,12 +13,18 @@ from pathlib import Path
 
 from .. import __version__
 from .known_issues import KNOWN_VIOLATIONS, known_issues
+from .benign import BenignResult, benign_cases
+from .benign import pick as pick_benign
 from .config import DatasetConfig, load_config
 from .load import (
     BASELINE_REV, InputError, Inputs, full_pinned_rev, input_paths, load_inputs, pinned_hashes,
     pinned_rev,
 )
 from .operators import Skip, apply, make_context
+from .patches import CATEGORY as PATCH_OPERATORS
+from .patches import Applied, apply_all, load_patches
+from .templates import OPERATORS as TEMPLATE_OPERATORS
+from .templates import template_patches
 from .sample import sample, shortfalls
 from .sites import OPERATORS, enumerate_sites
 from .triple import make_triples
@@ -65,7 +73,9 @@ class Singles:
 
 def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
                      seed: int) -> Singles:
-    """Generate and validate the single cases of one system in one split."""
+    """Generate and validate the single cases of one system in one split.
+    I2 and I3 are not site operators: run_config adds their template cases."""
+    operators = [op for op in operators if op not in TEMPLATE_OPERATORS]
     ctx = make_context(inputs.tara, inputs.item)
     sites = enumerate_sites(inputs.tara, scenarios, operators)
 
@@ -97,9 +107,10 @@ def generate_singles(inputs: Inputs, scenarios: list[str], operators: list[str],
 
 
 def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], triples: int,
-           seed: int, split: str) -> Generated:
+           seed: int, split: str, benign: list[Case] = ()) -> Generated:
     """The cases of one system in one split: the given single cases, then up
-    to `triples` triple cases built from `pool`, then the clean case."""
+    to `triples` triple cases built from `pool`, then the given benign
+    cases, then the clean case."""
     cases = list(singles)
     rejected = list(s.rejected)
     t = make_triples(inputs, pool, triples, seed, split) if triples else None
@@ -111,6 +122,12 @@ def finish(inputs: Inputs, s: Singles, singles: list[Case], pool: list[Case], tr
                                    f"increase CASE_ID_LENGTH")
         cases += t.cases
         rejected += t.rejected
+    ids = {c.case_id for c in cases}
+    for c in benign:
+        if c.case_id in ids:
+            raise DatasetError(f"case_id collision: {c.case_id} for a benign case; "
+                               f"increase CASE_ID_LENGTH")
+    cases += benign
     clean = clean_case(inputs, cases, split)
     return Generated([*cases, clean], clean, rejected, s.skipped, s.duplicates, s.counts,
                      t.counts if t is not None else None)
@@ -131,6 +148,7 @@ def input_record(inputs: Inputs, rev: str | None, baseline: str | None) -> dict:
     paths = input_paths(inputs.system)
     return {
         "rev": rev,
+        "tag": inputs.tag,
         "files": {paths["tara"]: inputs.tara_sha256, paths["item"]: inputs.item_sha256,
                   paths["spec"]: inputs.spec_sha256},
         "baseline_rev": baseline,
@@ -154,6 +172,9 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
     # An abbreviated pinned revision is recorded as its full ID, so the labels
     # of one baseline do not depend on how --rev was spelled.
     rev = full_pinned_rev(rev) or rev
+    template_ops = [op for op in operators if op in TEMPLATE_OPERATORS]
+    if template_ops:
+        raise DatasetError(f"{template_ops} come from template entries; use --config")
     inputs, baseline = load_system(repo, system, rev, expected_sha256)
     g = generate(inputs, scenarios, operators, seed, split)
     rec = input_record(inputs, rev, baseline)
@@ -181,40 +202,157 @@ def run(*, repo: Path, system: str, scenarios: list[str], operators: list[str], 
     return manifest
 
 
+def check_tag(repo: Path, tag: str, rev: str) -> None:
+    """A dataset that names a tag needs the tag to point at its pinned commit,
+    so the labels can name the tag (ADR 0001)."""
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
+                        f"refs/tags/{tag}^{{commit}}"], capture_output=True, text=True)
+    got = r.stdout.strip()
+    if r.returncode != 0 or not got:
+        raise DatasetError(f"tag {tag} does not exist in {repo}; fetch the tags "
+                           "(git fetch --tags)")
+    if got != rev:
+        raise DatasetError(f"tag {tag} points at {got}, not at the configured rev {rev}")
+
+
+def crosscheck_record(repo: Path, rel: str, expected: set[str] | None = None) -> dict:
+    """The cross-check summary as the manifest records it. The summary
+    belongs to the dataset build that was cross-checked: a case whose TARA
+    changed has a new case ID in a later build, and a label-only change keeps
+    the ID. With expected, the case IDs of the build's patch and template
+    cases, the summary must cover exactly those cases."""
+    path = Path(repo) / rel
+    try:
+        raw = path.read_bytes()
+        summary = json.loads(raw)
+    except (OSError, ValueError) as exc:
+        raise DatasetError(f"cannot read the cross-check summary {path}: {exc}") from exc
+    if not isinstance(summary, dict) or "review" not in summary:
+        raise DatasetError(f"{path} is not a cross-check summary.json")
+    if not summary["review"].get("complete"):
+        raise DatasetError(f"{path}: the cross-check has pending decisions: "
+                           f"{summary['review'].get('pending')}")
+    if expected is not None and set(summary.get("case_ids") or []) != expected:
+        got = set(summary.get("case_ids") or [])
+        raise DatasetError(f"{path} does not cover this build: missing "
+                           f"{sorted(expected - got)}, not in the build {sorted(got - expected)}; "
+                           "run a new cross-check round on this build")
+    return {"file": rel, "sha256": hashlib.sha256(raw).hexdigest(), "summary": summary}
+
+
 def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                overwrite: bool = False) -> dict:
     """Generate, validate and write every split of a dataset configuration.
     Every case holds its own context, so a split can mix systems. Return the
     manifest."""
+    for system, tag in config.tags.items():
+        check_tag(repo, tag, config.revs[system])
     loaded = {system: load_system(repo, system, rev) for system, rev in config.revs.items()}
+    for system, tag in config.tags.items():
+        inputs, baseline = loaded[system]
+        loaded[system] = (dataclasses.replace(inputs, tag=tag), baseline)
+    patches = load_patches(repo / config.patches) if config.patches else []
+    unknown = sorted({x.file for x in patches if x.system not in loaded})
+    if unknown:
+        raise DatasetError(f"patches of a system not in the configuration: {unknown}")
+    # I2 and I3 entries (templates.py) of the operators some split asks for.
+    wanted = sorted({op for p in config.plans for op in p.operators
+                     if op in TEMPLATE_OPERATORS})
+    templates = [t for system in loaded
+                 for t in template_patches(loaded[system][0], wanted)]
+    clash = sorted({x.patch_id for x in patches} & {t.patch_id for t in templates})
+    if clash:
+        raise DatasetError(f"patch files reuse template entry IDs: {clash}")
+    # Every patch and entry is applied and validated, also one whose scenario
+    # is in no split: a broken patch always stops the run.
+    all_applied = {system: apply_all([x for x in (*patches, *templates) if x.system == system],
+                                     loaded[system][0]) for system in loaded}
+    where = {(p.system, ts): p.split for p in config.plans for ts in p.scenarios}
+    # A patch whose scenario is in no split is listed with split null.
+    patch_records = [{**x.record(), "split": where.get((x.system, x.scenario_id)),
+                      "case_id": None, "selected": False} for x in patches]
+    template_records = [{**x.record(), "split": where.get((x.system, x.scenario_id)),
+                         "case_id": None, "selected": False} for x in templates]
+    by_patch = {r["patch_id"]: r for r in (*patch_records, *template_records)}
     parts: list[Part] = []
     splits: dict[str, dict] = {}
     samples: dict[str, dict] = {}
-    clean_cases = []
+    clean_cases, benign_records = [], []
     by_split: dict[str, list] = {}
     for plan in config.plans:
         by_split.setdefault(plan.split, []).append(plan)
     for split, plans in by_split.items():
         singles = {p.system: generate_singles(loaded[p.system][0], list(p.scenarios),
                                               list(p.operators), p.seed) for p in plans}
-        keep = {p.system: singles[p.system].cases for p in plans}
-        pools = dict(keep)
+        # A template entry joins a split that asks for its operator.
+        applied: dict[str, list[Applied]] = {
+            p.system: [a for a in all_applied[p.system] if a.patch.scenario_id in p.scenarios
+                       and (a.patch.operator not in TEMPLATE_OPERATORS
+                            or a.patch.operator in p.operators)]
+            for p in plans}
+        for system, found in applied.items():
+            ids = {c.case_id for c in singles[system].cases}
+            for a in found:
+                if a.case.case_id in ids:
+                    raise DatasetError(f"case_id collision: {a.case.case_id} for patch "
+                                       f"{a.patch.patch_id}")
+                by_patch[a.patch.patch_id]["case_id"] = a.case.case_id
+        hand = {p.system: [a.case for a in applied[p.system] if a.benign is None]
+                for p in plans}
+        hand_benign = {p.system: [a.benign for a in applied[p.system] if a.benign is not None]
+                       for p in plans}
+        keep = {p.system: [*singles[p.system].cases, *hand[p.system]] for p in plans}
+        pools = {p.system: singles[p.system].cases for p in plans}
+        benign = {p.system: BenignResult([], [], dict.fromkeys(
+            ("generated", "rejected", "duplicates", "accepted"), 0)) for p in plans}
+        chosen: dict[str, list[Case]] = {p.system: [] for p in plans}
         if plans[0].quota:
             # A split shares its quota, operators and seed over its systems.
+            # Patch operators take their turn after the configured ones.
             first = plans[0]
+            ops = [*first.operators, *(op for op in PATCH_OPERATORS
+                                       if any(c.candidate.site.operator == op
+                                              for p in plans for c in hand[p.system]))]
             picked = sample([(p.system, c) for p in plans for c in singles[p.system].cases],
-                       dict(first.quota), list(first.operators), first.seed, split,
-                       clean=len(plans))
+                            dict(first.quota), ops, first.seed, split, clean=len(plans),
+                            hand=[(p.system, c) for p in plans for c in hand[p.system]])
             samples[split] = picked.record
             for p in plans:
                 ids = {c.case_id for system, c in picked.selected if system == p.system}
-                keep[p.system] = [c for c in singles[p.system].cases if c.case_id in ids]
+                keep[p.system] = [c for c in keep[p.system] if c.case_id in ids]
                 pools[p.system] = [c for c in singles[p.system].cases if c.case_id not in ids]
+            # Benign cases fill the clean-or-benign quota beyond the clean cases.
+            benign = {p.system: benign_cases(loaded[p.system][0], list(p.scenarios))
+                      for p in plans}
+            generated = [b for p in plans for b in benign[p.system].cases]
+            extra = [b for p in plans for b in hand_benign[p.system]]
+            pool = [*generated, *extra]
+            slots = dict(first.quota)["clean_or_benign"] - len(plans)
+            taken, near = pick_benign(generated, slots, first.seed, split, hand=extra)
+            for b in taken:
+                chosen[b.system].append(b.case)
+                benign_records.append(b.record(split))
+            rec = picked.record
+            rec["available"]["clean_or_benign"] = len(plans) + len(pool) - near
+            rec["selected"]["clean_or_benign"] = len(plans) + len(taken)
+            rec["benign"] = {"pool": len(pool), "near_duplicates": near,
+                             "selected": len(taken)}
+        else:
+            # Without a quota every patch is kept; there are no generated benign cases.
+            for p in plans:
+                for b in hand_benign[p.system]:
+                    chosen[p.system].append(b.case)
+                    benign_records.append(b.record(split))
+        selected = {c.case_id for p in plans for c in (*keep[p.system], *chosen[p.system])}
+        for p in plans:
+            for a in applied[p.system]:
+                by_patch[a.patch.patch_id]["selected"] = a.case.case_id in selected
         for plan in plans:
             inputs, _ = loaded[plan.system]
             g = finish(inputs, singles[plan.system], keep[plan.system], pools[plan.system],
-                       plan.triples, plan.seed, plan.split)
-            parts.append(Part(inputs, plan.split, plan.seed, g.cases, g.rejected))
+                       plan.triples, plan.seed, plan.split, chosen[plan.system])
+            parts.append(Part(inputs, plan.split, plan.seed, g.cases,
+                              [*g.rejected, *benign[plan.system].rejected]))
             splits.setdefault(plan.split, {})[plan.system] = {
                 "scenarios": list(plan.scenarios),
                 "operators": list(plan.operators),
@@ -223,10 +361,21 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
                 "triples": g.triples or {"requested": 0, "generated": 0, "rejected": 0,
                                          "accepted": 0},
                 "singles": len(keep[plan.system]),
+                "benign": {**benign[plan.system].counts,
+                           "selected": len(chosen[plan.system])},
                 "cases": len(g.cases),
                 "skipped": [s.to_dict() for s in g.skipped],
                 "duplicates": [d.to_dict() for d in g.duplicates],
             }
+            for key, mine in (("patches", config.patches),
+                              ("templates", template_records)):
+                if mine:
+                    found = [a for a in applied[plan.system]
+                             if (a.patch.operator in TEMPLATE_OPERATORS) == (key == "templates")]
+                    splits[plan.split][plan.system][key] = {
+                        "applied": len(found),
+                        "selected": sum(1 for a in found
+                                        if by_patch[a.patch.patch_id]["selected"])}
             clean_cases.append({**clean_record(g, plan.system), "split": plan.split})
     manifest = {
         "generator": "tara_verification.injection",
@@ -240,7 +389,17 @@ def run_config(*, repo: Path, config: DatasetConfig, out: Path,
         "samples": samples,
         "total_cases": sum(len(p.cases) for p in parts),
         "clean_cases": clean_cases,
+        "benign_cases": benign_records,
     }
+    if config.patches:
+        manifest["patches"] = {"dir": config.patches, "files": patch_records}
+    if template_records:
+        manifest["templates"] = {"module": "tara_verification.injection.templates",
+                                 "entries": template_records}
+    if config.crosscheck:
+        expected = {r["case_id"] for r in [*patch_records, *template_records]
+                    if r.get("selected") and r.get("case_id")}
+        manifest["crosscheck"] = crosscheck_record(repo, config.crosscheck, expected)
     check_case_ids(parts)
     write_atomically(out, overwrite, lambda d: write_parts(d, parts, manifest))
     return manifest
@@ -327,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
                            rev=None if rev == "worktree" else rev,
                            split="dev" if args.split is None else args.split, overwrite=args.overwrite,
                            expected_sha256=_parse_sha(args.expect_sha256 or []))
-    except (InputError, DatasetError, ValueError) as exc:  # ConfigError is a ValueError
+    except (InputError, DatasetError, ValueError) as exc:  # ConfigError, PatchError too
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"wrote {manifest['total_cases']} cases to {args.out}", file=sys.stderr)
@@ -347,6 +506,14 @@ def main(argv: list[str] | None = None) -> int:
                 + f" (near-duplicates dropped {rec['near_duplicates']})", file=sys.stderr)
             for msg in shortfalls(rec):
                 print(f"warning: {split} sample below quota, {msg}", file=sys.stderr)
+        for r in [*manifest.get("patches", {}).get("files", []),
+                  *manifest.get("templates", {}).get("entries", [])]:
+            if r["split"] is None:
+                print(f"warning: patch {r['patch_id']}: {r['system']} {r['scenario_id']} "
+                      f"is in no split", file=sys.stderr)
+            elif not r["selected"]:
+                print(f"warning: patch {r['patch_id']} was not selected (quota full, or "
+                      f"a near-duplicate)", file=sys.stderr)
     else:
         _print_counts(None, manifest["counts"], manifest["skipped"])
     return 0

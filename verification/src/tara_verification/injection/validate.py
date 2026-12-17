@@ -41,7 +41,7 @@ import json
 import re
 from typing import Any, NamedTuple
 
-from ..contract import Defect, Evidence
+from ..contract import Defect, Edit, Evidence
 from .load import canonical
 
 SUMMARY = "traceability_and_risk_summary"
@@ -64,7 +64,9 @@ TRACE_RE = re.compile(
 # BBW writes "Low (Min Attack Potential = 15)"; OTA/ADAS writes only "High".
 _SUMMARY_FEASIBILITY_RE = re.compile(
     r"^(?P<band>[^()]+?)(?: \(Min Attack Potential = (?P<score>-?\d+)\))?$")
-_PLACEHOLDERS = {"", "tbd", "n/a", "-"}
+# A rationale is missing when it is not a string or, trimmed and in lower case,
+# one of these words (ADR 0001). Written apart from the rule reviewer's list.
+_NO_RATIONALE = frozenset({"", "tbd", "n/a", "na", "-", "--", "none", "null"})
 _NO_MEASURE = {"retain", "accept"}
 TREATMENT = "proposed_risk_treatment"
 # Residual field -> the inherent value a Retain or Accept decision may repeat.
@@ -267,15 +269,17 @@ def violations(tara: dict, item: dict) -> set[Violation]:
     return out
 
 
-def _blank(x: Any) -> bool:
-    return not isinstance(x, str) or x.strip().lower() in _PLACEHOLDERS
+def is_missing_rationale(x: Any) -> bool:
+    """Not a string, or, trimmed and in lower case, a word of _NO_RATIONALE."""
+    return not isinstance(x, str) or x.strip().lower() in _NO_RATIONALE
+
 
 
 def _check_justifications(ts: str, damage: dict, out: set[Violation]) -> None:
     for dim, entry in (damage.get("impact_ratings") or {}).items():
         if dim == OVERALL or not isinstance(entry, dict) or entry.get("rating") is None:
             continue
-        if _blank(entry.get("justification")):
+        if is_missing_rationale(entry.get("justification")):
             out.add(Violation("R-RATIONALE", ts,
                               f"associated_damage_scenario.impact_ratings.{dim}.justification"))
 
@@ -283,7 +287,7 @@ def _check_justifications(ts: str, damage: dict, out: set[Violation]) -> None:
 def _check_scoring_basis(n: dict, out: set[Violation]) -> None:
     ap = n.get("attack_potential")
     if isinstance(ap, dict) and ap.get("total_score") is not None \
-            and _blank(n.get("scoring_basis")):
+            and is_missing_rationale(n.get("scoring_basis")):
         out.add(Violation("R-RATIONALE", n.get("node_id"), "scoring_basis"))
 
 
@@ -616,49 +620,108 @@ def _resolve_field(tara_or_item: dict, objects: dict, object_id: str | None,
     return obj
 
 
-def _as_text(value: Any) -> str:
-    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+# --- evidence (ADR 0001), written apart from review/evidence.py ---------------
+
+# A string of at least this many words is prose: a quote may be a part of it.
+# Shorter strings, numbers, booleans and null must be quoted whole (ADR 0001).
+_PROSE = 4
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _on_token_boundaries(quote: str, text: str) -> bool:
+    """quote occurs in text and neither starts nor ends inside a longer
+    token or ID ("AT-1" is not in "AT-1-B1", "CSR-1" is not in "CSR-1.2")."""
+    start = 0
+    while True:
+        i = text.find(quote, start)
+        if i < 0:
+            return False
+        j = i + len(quote)
+        before = text[i - 1] if i > 0 else " "
+        after = text[j] if j < len(text) else " "
+        continues = (after.isalnum() or after in "_-"
+                     or (after == "." and j + 1 < len(text) and text[j + 1].isalnum()))
+        if not (before.isalnum() or before in "_-") and not continues:
+            return True
+        start = i + 1
+
+
+def _leaves(value: Any):
+    if isinstance(value, dict):
+        for v in value.values():
+            yield from _leaves(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _leaves(v)
+    else:
+        yield value
+
+
+def _quotes_leaf(quote: str, leaf: Any) -> bool:
+    if not isinstance(leaf, str):
+        return quote == json.dumps(leaf)
+    text = _squash(leaf)
+    return quote == text or (len(text.split()) >= _PROSE and _on_token_boundaries(quote, text))
+
+
+def _quotes(quote: str, value: Any) -> bool:
+    """The quote matches the value, or one leaf of a list or object value."""
+    return any(_quotes_leaf(quote, leaf) for leaf in _leaves(value))
 
 
 def _check_evidence(e: Evidence, mutant: dict, item: dict, spec_text: str) -> str | None:
     """Return a problem with one evidence entry, or None."""
     where = f"evidence {e.document}:{e.object_id}:{e.field}"
+    quote = _squash(e.quote or "")
     if e.document == "functional_specification":
-        if e.relation != "quote" or not e.quote or e.quote not in spec_text:
+        if (e.relation != "quote" or not quote
+                or not _on_token_boundaries(quote, _squash(spec_text))):
             return f"{where}: quote not found in the functional specification"
         return None
     if e.document == "tara":
         doc, objects = mutant, _tara_objects(mutant)
-        defined = set(objects) - {"tara_metadata"}
     elif e.document == "item_definition":
         doc, objects = item, _item_objects(item)
-        defined = {i for kind in _defined_item_ids(item).values() for i in kind}
     else:
         return f"{where}: unknown document"
     if e.relation == "absent":
-        if not e.quote:
+        if not quote:
             return f"{where}: absent evidence has no ID"
-        if e.quote in defined:
-            return f"{where}: ID {e.quote!r} is defined, but the label says it is absent"
+        if _on_token_boundaries(quote, canonical(doc)):
+            return f"{where}: ID {e.quote!r} occurs in the document, but the label says absent"
         return None
     value = _resolve_field(doc, objects, e.object_id, e.field)
     if value is _MISSING:
         return f"{where}: cannot be resolved"
-    if e.quote is not None and e.quote not in _as_text(value):
-        return f"{where}: quote {e.quote!r} not found"
+    if not quote:
+        return f"{where}: empty quote"
+    if not _quotes(quote, value):
+        return f"{where}: quote {e.quote!r} not found as a whole value or in prose"
     return None
 
 
 def check_case(base: dict, mutant: dict, item: dict, defects: list[Defect],
-               expected: set[Violation], spec_text: str = "") -> list[str]:
+               expected: set[Violation], spec_text: str = "",
+               benign_edits: tuple[Edit, ...] = ()) -> list[str]:
     """Return the reasons to reject a case (empty if the case is accepted).
 
     expected must come from the hand-written expected_violations() of each
     operator, never from violations().
+
+    The tier decides what the new violations must be:
+    - A case with an M defect: exactly the expected set, and not empty.
+    - A case of only S and L defects (often with policy "propagated"): none.
+      These defects break no M rule; a new M violation would let a reviewer
+      find them by that violation, and the label's tier would be wrong.
+    - A benign case (no defects, its edits in benign_edits): none, as above.
     """
     problems: list[str] = []
 
-    declared = [e.path for d in defects for e in d.edits]
+    all_edits = [*(e for d in defects for e in d.edits), *benign_edits]
+    declared = [e.path for e in all_edits]
     changed = changed_pointers(base, mutant)
     if len(declared) != len(set(declared)):
         problems.append("declared edits contain duplicate paths")
@@ -666,16 +729,20 @@ def check_case(base: dict, mutant: dict, item: dict, defects: list[Defect],
         problems.append("changed pointers differ from declared edits: "
                         f"undeclared {sorted(changed - set(declared))}, "
                         f"unchanged {sorted(set(declared) - changed)}")
-    for d in defects:
-        for e in d.edits:
-            if _resolve_pointer(base, e.path) != e.before:
-                problems.append(f"edit {e.path}: 'before' does not match the baseline")
-            if _resolve_pointer(mutant, e.path) != e.after:
-                problems.append(f"edit {e.path}: 'after' does not match the case")
+    for e in all_edits:
+        if _resolve_pointer(base, e.path) != e.before:
+            problems.append(f"edit {e.path}: 'before' does not match the baseline")
+        if _resolve_pointer(mutant, e.path) != e.after:
+            problems.append(f"edit {e.path}: 'after' does not match the case")
 
     base_v, mutant_v = violations(base, item), violations(mutant, item)
     new, removed = mutant_v - base_v, base_v - mutant_v
-    if not new:
+    if not any(d.tier == "M" for d in defects):
+        if expected:
+            problems.append(f"S and L defects expect no M violation, got {sorted(expected)}")
+        if new:
+            problems.append(f"an S or L case adds M violations {sorted(new)}")
+    elif not new:
         problems.append("the edits add no new violation (equivalent mutant)")
     elif new != set(expected):
         problems.append("new violations differ from expected: "

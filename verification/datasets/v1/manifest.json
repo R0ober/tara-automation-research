@@ -1,0 +1,2117 @@
+{
+  "generator": "tara_verification.injection",
+  "version": "0.1.0",
+  "code": {
+    "commit": "8f64a8bbb67123c4d0f0e6575f17728e8a44e4c6",
+    "dirty": false
+  },
+  "config": {
+    "name": "v1",
+    "file": "dataset-v1.json",
+    "sha256": "4bed6f702fce65fecaab6cbd018494880c89fc7c0afb72cddb5bce4f6f0bfc26",
+    "content": {
+      "_comment": "Dataset v1: the dev/test split of ADR 0002, on the development baseline 05c511e, tagged baseline-v1 (ADR 0001); generation checks that the tag points at the rev, and the labels name the tag. Generate with `python -m tara_verification.injection --config verification/configs/dataset-v1.json --out verification/datasets/v1`. Each split keeps the ADR 0002 quota (I and clean_or_benign lowered to the cases the baseline supports) of single cases per category (sample.py); triples are built from the singles the sample leaves out, 4 in dev and 8 in test, split evenly over the systems. C6 is injected only in test (ADR 0002). C7 is an L-tier operator and never part of a triple. I2 and I3 come from the entries of injection/templates.py, one per scenario and operator, written for this baseline. Hand patches (verification/patches) are drafted by a model and checked by the author; see the README. The cross-check summary of the L labels (round 2, all decisions made) is recorded in the manifest.",
+      "name": "v1",
+      "seed": 295,
+      "patches": "verification/patches",
+      "crosscheck": "verification/experiments/minerva/crosscheck-v1/round-2/summary.json",
+      "operators": [
+        "C1a",
+        "C1b",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "U1",
+        "U6",
+        "I1",
+        "I2",
+        "I3"
+      ],
+      "systems": {
+        "bbw": {
+          "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+          "tag": "baseline-v1"
+        },
+        "ota-adas": {
+          "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+          "tag": "baseline-v1"
+        }
+      },
+      "splits": {
+        "dev": {
+          "scenarios": {
+            "bbw": [
+              "TS-BRK-01",
+              "TS-BRK-04"
+            ],
+            "ota-adas": [
+              "TS-OTA-02"
+            ]
+          },
+          "triples": {
+            "bbw": 2,
+            "ota-adas": 2
+          },
+          "quota": {
+            "C": 16,
+            "U": 12,
+            "I": 8,
+            "clean_or_benign": 3
+          }
+        },
+        "test": {
+          "scenarios": {
+            "bbw": [
+              "TS-BRK-02",
+              "TS-BRK-03"
+            ],
+            "ota-adas": [
+              "TS-OTA-01",
+              "TS-OTA-03"
+            ]
+          },
+          "operators": [
+            "C1a",
+            "C1b",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "U1",
+            "U6",
+            "I1",
+            "I2",
+            "I3"
+          ],
+          "triples": {
+            "bbw": 4,
+            "ota-adas": 4
+          },
+          "quota": {
+            "C": 32,
+            "U": 24,
+            "I": 8,
+            "clean_or_benign": 2
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "bbw": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1",
+      "files": {
+        "shared/reference-tara/bbw/reference-tara.json": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+        "shared/architecture/bbw/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+        "shared/architecture/bbw/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76"
+      },
+      "baseline_rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "known_issues": [
+        "B2",
+        "B4",
+        "B5",
+        "B6",
+        "B8",
+        "B9"
+      ],
+      "known_violations": []
+    },
+    "ota-adas": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1",
+      "files": {
+        "shared/reference-tara/ota-adas/reference-tara.json": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+        "shared/architecture/ota-adas/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+        "shared/architecture/ota-adas/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6"
+      },
+      "baseline_rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "known_issues": [
+        "B4",
+        "B5",
+        "B7"
+      ],
+      "known_violations": []
+    }
+  },
+  "splits": {
+    "dev": {
+      "bbw": {
+        "scenarios": [
+          "TS-BRK-01",
+          "TS-BRK-04"
+        ],
+        "operators": [
+          "C1a",
+          "C1b",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C7",
+          "U1",
+          "U6",
+          "I1",
+          "I2",
+          "I3"
+        ],
+        "seed": 295,
+        "counts": {
+          "C1a": {
+            "sites": 19,
+            "generated": 19,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 19
+          },
+          "C1b": {
+            "sites": 8,
+            "generated": 8,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 8
+          },
+          "C2": {
+            "sites": 3,
+            "generated": 3,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 3
+          },
+          "C3": {
+            "sites": 6,
+            "generated": 6,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 6
+          },
+          "C4": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "C5": {
+            "sites": 6,
+            "generated": 5,
+            "skipped": 1,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 5
+          },
+          "C7": {
+            "sites": 5,
+            "generated": 5,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 5
+          },
+          "U1": {
+            "sites": 9,
+            "generated": 9,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 9
+          },
+          "U6": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "I1": {
+            "sites": 2,
+            "generated": 2,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 2
+          }
+        },
+        "triples": {
+          "requested": 2,
+          "generated": 2,
+          "rejected": 0,
+          "accepted": 2
+        },
+        "singles": 29,
+        "benign": {
+          "generated": 1,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 1,
+          "selected": 1
+        },
+        "cases": 33,
+        "skipped": [
+          {
+            "operator": "C5",
+            "scenario_id": "TS-BRK-01",
+            "object_id": "AT-BRK-01-ROOT",
+            "field": "critical_attack_path",
+            "stage": "skip",
+            "reasons": [
+              "every root-to-leaf path is a lowest path"
+            ]
+          }
+        ],
+        "duplicates": [],
+        "patches": {
+          "applied": 6,
+          "selected": 5
+        },
+        "templates": {
+          "applied": 1,
+          "selected": 1
+        }
+      },
+      "ota-adas": {
+        "scenarios": [
+          "TS-OTA-02"
+        ],
+        "operators": [
+          "C1a",
+          "C1b",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C7",
+          "U1",
+          "U6",
+          "I1",
+          "I2",
+          "I3"
+        ],
+        "seed": 295,
+        "counts": {
+          "C1a": {
+            "sites": 13,
+            "generated": 13,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 13
+          },
+          "C1b": {
+            "sites": 7,
+            "generated": 7,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 7
+          },
+          "C2": {
+            "sites": 1,
+            "generated": 1,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 1
+          },
+          "C3": {
+            "sites": 0,
+            "generated": 0,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 0
+          },
+          "C4": {
+            "sites": 0,
+            "generated": 0,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 0
+          },
+          "C5": {
+            "sites": 2,
+            "generated": 2,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 2
+          },
+          "C7": {
+            "sites": 0,
+            "generated": 0,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 0
+          },
+          "U1": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "U6": {
+            "sites": 2,
+            "generated": 2,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 2
+          },
+          "I1": {
+            "sites": 2,
+            "generated": 2,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 2
+          }
+        },
+        "triples": {
+          "requested": 2,
+          "generated": 2,
+          "rejected": 0,
+          "accepted": 2
+        },
+        "singles": 7,
+        "benign": {
+          "generated": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 0,
+          "selected": 0
+        },
+        "cases": 10,
+        "skipped": [],
+        "duplicates": [],
+        "patches": {
+          "applied": 2,
+          "selected": 1
+        },
+        "templates": {
+          "applied": 1,
+          "selected": 1
+        }
+      }
+    },
+    "test": {
+      "bbw": {
+        "scenarios": [
+          "TS-BRK-02",
+          "TS-BRK-03"
+        ],
+        "operators": [
+          "C1a",
+          "C1b",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "U1",
+          "U6",
+          "I1",
+          "I2",
+          "I3"
+        ],
+        "seed": 295,
+        "counts": {
+          "C1a": {
+            "sites": 23,
+            "generated": 23,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 23
+          },
+          "C1b": {
+            "sites": 12,
+            "generated": 12,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 12
+          },
+          "C2": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "C3": {
+            "sites": 18,
+            "generated": 18,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 18
+          },
+          "C4": {
+            "sites": 8,
+            "generated": 8,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 8
+          },
+          "C5": {
+            "sites": 7,
+            "generated": 6,
+            "skipped": 1,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 6
+          },
+          "C6": {
+            "sites": 8,
+            "generated": 8,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 8
+          },
+          "C7": {
+            "sites": 1,
+            "generated": 1,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 1
+          },
+          "U1": {
+            "sites": 11,
+            "generated": 11,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 11
+          },
+          "U6": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "I1": {
+            "sites": 3,
+            "generated": 3,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 3
+          }
+        },
+        "triples": {
+          "requested": 4,
+          "generated": 4,
+          "rejected": 0,
+          "accepted": 4
+        },
+        "singles": 35,
+        "benign": {
+          "generated": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 0,
+          "selected": 0
+        },
+        "cases": 40,
+        "skipped": [
+          {
+            "operator": "C5",
+            "scenario_id": "TS-BRK-02",
+            "object_id": "AT-BRK-02-ROOT",
+            "field": "critical_attack_path",
+            "stage": "skip",
+            "reasons": [
+              "every root-to-leaf path is a lowest path"
+            ]
+          }
+        ],
+        "duplicates": [],
+        "patches": {
+          "applied": 6,
+          "selected": 6
+        },
+        "templates": {
+          "applied": 1,
+          "selected": 1
+        }
+      },
+      "ota-adas": {
+        "scenarios": [
+          "TS-OTA-01",
+          "TS-OTA-03"
+        ],
+        "operators": [
+          "C1a",
+          "C1b",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "U1",
+          "U6",
+          "I1",
+          "I2",
+          "I3"
+        ],
+        "seed": 295,
+        "counts": {
+          "C1a": {
+            "sites": 23,
+            "generated": 23,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 23
+          },
+          "C1b": {
+            "sites": 11,
+            "generated": 11,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 11
+          },
+          "C2": {
+            "sites": 3,
+            "generated": 3,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 3
+          },
+          "C3": {
+            "sites": 6,
+            "generated": 6,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 6
+          },
+          "C4": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "C5": {
+            "sites": 6,
+            "generated": 6,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 6
+          },
+          "C6": {
+            "sites": 8,
+            "generated": 7,
+            "skipped": 1,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 7
+          },
+          "C7": {
+            "sites": 5,
+            "generated": 5,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 5
+          },
+          "U1": {
+            "sites": 9,
+            "generated": 9,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 9
+          },
+          "U6": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          },
+          "I1": {
+            "sites": 2,
+            "generated": 2,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 2
+          }
+        },
+        "triples": {
+          "requested": 4,
+          "generated": 4,
+          "rejected": 0,
+          "accepted": 4
+        },
+        "singles": 29,
+        "benign": {
+          "generated": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 0,
+          "selected": 0
+        },
+        "cases": 34,
+        "skipped": [
+          {
+            "operator": "C6",
+            "scenario_id": "TS-OTA-03",
+            "object_id": "TS-OTA-03",
+            "field": "associated_damage_scenario.impact_ratings.Privacy.rating",
+            "stage": "skip",
+            "reasons": [
+              "every other rating would change the overall impact"
+            ]
+          }
+        ],
+        "duplicates": [],
+        "patches": {
+          "applied": 4,
+          "selected": 4
+        },
+        "templates": {
+          "applied": 2,
+          "selected": 2
+        }
+      }
+    }
+  },
+  "samples": {
+    "dev": {
+      "quota": {
+        "C": 16,
+        "U": 12,
+        "I": 8,
+        "clean_or_benign": 3
+      },
+      "pool": 105,
+      "near_duplicates": 19,
+      "available": {
+        "C": 58,
+        "U": 20,
+        "I": 8,
+        "clean_or_benign": 3
+      },
+      "selected": {
+        "C": 16,
+        "U": 12,
+        "I": 8,
+        "clean_or_benign": 3
+      },
+      "by_operator": {
+        "C1a": 3,
+        "C1b": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C7": 1,
+        "U1": 6,
+        "U6": 5,
+        "I1": 3,
+        "I2": 1,
+        "I3": 1,
+        "C8": 2,
+        "U3": 1,
+        "I4": 3
+      },
+      "benign": {
+        "pool": 2,
+        "near_duplicates": 1,
+        "selected": 1
+      }
+    },
+    "test": {
+      "quota": {
+        "C": 32,
+        "U": 24,
+        "I": 8,
+        "clean_or_benign": 2
+      },
+      "pool": 191,
+      "near_duplicates": 38,
+      "available": {
+        "C": 110,
+        "U": 35,
+        "I": 8,
+        "clean_or_benign": 2
+      },
+      "selected": {
+        "C": 32,
+        "U": 24,
+        "I": 8,
+        "clean_or_benign": 2
+      },
+      "by_operator": {
+        "C1a": 5,
+        "C1b": 4,
+        "C2": 4,
+        "C3": 4,
+        "C4": 4,
+        "C5": 4,
+        "C6": 4,
+        "C7": 2,
+        "U1": 8,
+        "U6": 8,
+        "I1": 4,
+        "I2": 2,
+        "I3": 1,
+        "C8": 1,
+        "U2": 1,
+        "U3": 1,
+        "U4": 1,
+        "U5": 5,
+        "I4": 1
+      },
+      "benign": {
+        "pool": 0,
+        "near_duplicates": 0,
+        "selected": 0
+      }
+    }
+  },
+  "total_cases": 117,
+  "clean_cases": [
+    {
+      "case_id": "c-22c335",
+      "system": "bbw",
+      "canonical_sha256": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+      "split": "dev"
+    },
+    {
+      "case_id": "c-de5c78",
+      "system": "ota-adas",
+      "canonical_sha256": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+      "split": "dev"
+    },
+    {
+      "case_id": "c-f1617d",
+      "system": "bbw",
+      "canonical_sha256": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+      "split": "test"
+    },
+    {
+      "case_id": "c-24dca6",
+      "system": "ota-adas",
+      "canonical_sha256": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+      "split": "test"
+    }
+  ],
+  "benign_cases": [
+    {
+      "case_id": "c-d4ee3a",
+      "system": "bbw",
+      "split": "dev",
+      "scenario_id": "TS-BRK-01",
+      "object_id": "AT-BRK-01-B3",
+      "labels": {
+        "equipment": "Standard",
+        "knowledge_of_item": "Confidential"
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/attack_potential/equipment/label",
+          "before": "Specialized",
+          "after": "Standard"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/attack_potential/knowledge_of_item/label",
+          "before": "Restricted",
+          "after": "Confidential"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/attack_potential/knowledge_of_item/score",
+          "before": 3,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/attack_potential/equipment/score",
+          "before": 4,
+          "after": 0
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children/0/scoring_basis",
+          "before": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments.",
+          "after": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, confidential calibration knowledge, a moderate opportunity for board access, and standard equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        }
+      ]
+    }
+  ],
+  "patches": {
+    "dir": "verification/patches",
+    "files": [
+      {
+        "patch_id": "C8-BRK-01-pedal-frame-auth",
+        "file": "C8-BRK-01-pedal-frame-auth.json",
+        "sha256": "b0a50dbf0ff41badeddd95313ed2095e55175c82ef449ca6dd07e53f4a05e4e5",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-57baa8",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-BRK-04-current-limit",
+        "file": "C8-BRK-04-current-limit.json",
+        "sha256": "99b61f8fb5e7a9019487d2cc268b71f0221e0d2ad22d2deec6d940c7bf99fb1a",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-8abcc3",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-OTA-01-queue-read",
+        "file": "C8-OTA-01-queue-read.json",
+        "sha256": "76b4f722f0d96598fa3c9e8f69a21b5316497d718887917b17085f5d8624b792",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-01",
+        "operator": "C8",
+        "split": "test",
+        "case_id": "c-308752",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-OTA-02-gateway-image",
+        "file": "C8-OTA-02-gateway-image.json",
+        "sha256": "cff05b7e433840031e4aeaaf30342e56d4ccaf039f494c61e42529cf4098376c",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-5d0a71",
+        "selected": false
+      },
+      {
+        "patch_id": "I4-BRK-01-obd-calibration",
+        "file": "I4-BRK-01-obd-calibration.json",
+        "sha256": "f95f46666748ca9e58ff0702e0d75a31dbb661554ed0bda4bd5fdd9a7f321c65",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-f5314d",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-03-ble-clamping",
+        "file": "I4-BRK-03-ble-clamping.json",
+        "sha256": "4580c9389d8271855a60e18a09a004b275a5cfa4fd65288158997d5d66e6ebda",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-03",
+        "operator": "I4",
+        "split": "test",
+        "case_id": "c-5566fc",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-04-moving-programming",
+        "file": "I4-BRK-04-moving-programming.json",
+        "sha256": "6a844e7e69ffad28030e310be856b37ccbf8fea848a28b9a471f67c1c9dcda08",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-07c8fa",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-OTA-02-excess-demand",
+        "file": "I4-OTA-02-excess-demand.json",
+        "sha256": "520223ff4dd4ad3f7ddf076032ae9a87f33d8f8a97912e324be094db288171ab",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-34bf05",
+        "selected": true
+      },
+      {
+        "patch_id": "U2-BRK-02-override-risk",
+        "file": "U2-BRK-02-override-risk.json",
+        "sha256": "0527922aed89f3ef38b31aacacdb2eda00eb8c3339fae15c1a18305be3de902b",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-02",
+        "operator": "U2",
+        "split": "test",
+        "case_id": "c-003ae0",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-03-command-timeout",
+        "file": "U3-BRK-03-command-timeout.json",
+        "sha256": "6352c7a02894a5c57d37b8cd06b2c3d4b8cdb3cc1f73813a14b3d838f99c5b42",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-03",
+        "operator": "U3",
+        "split": "test",
+        "case_id": "c-e1612b",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-04-seed-key",
+        "file": "U3-BRK-04-seed-key.json",
+        "sha256": "f73f099a9b2e55e9d0a27f7036f04a980902b52572018aa8f243b9d1a57fc73e",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U3",
+        "split": "dev",
+        "case_id": "c-a759a0",
+        "selected": true
+      },
+      {
+        "patch_id": "U4-OTA-03-single-report-privacy",
+        "file": "U4-OTA-03-single-report-privacy.json",
+        "sha256": "a6310a74287ea1faad17eb143d3461154bc73dcb57002fcf0f972cfe544f9195",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-03",
+        "operator": "U4",
+        "split": "test",
+        "case_id": "c-b9e01c",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-BRK-02-kernel-flaw",
+        "file": "U5-BRK-02-kernel-flaw.json",
+        "sha256": "b9f9aac1d569dbd306e65843c1a0e91b9414c582996752a080c455cc71e500bf",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-02",
+        "operator": "U5",
+        "split": "test",
+        "case_id": "c-26d05e",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-BRK-02-l2cap-execution",
+        "file": "U5-BRK-02-l2cap-execution.json",
+        "sha256": "c9c3580701ba0ddf9dcfe663ee83f3fb5906acaebc5d8e2ef3de97bb9bdd7741",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-02",
+        "operator": "U5",
+        "split": "test",
+        "case_id": "c-749f63",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-BRK-03-stack-flaw",
+        "file": "U5-BRK-03-stack-flaw.json",
+        "sha256": "5e85213676428163425e46b0399eb7b4d0226962fcf62698d9428a60bccf76c1",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-03",
+        "operator": "U5",
+        "split": "test",
+        "case_id": "c-1684a6",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-OTA-01-tls-handshake",
+        "file": "U5-OTA-01-tls-handshake.json",
+        "sha256": "ce39036745b99efc27684d557cf94869bbf475a470508897a4f3c9a75b88fad9",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-01",
+        "operator": "U5",
+        "split": "test",
+        "case_id": "c-da28a9",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-OTA-01-wifi-staging",
+        "file": "U5-OTA-01-wifi-staging.json",
+        "sha256": "5cce7e9747cb8d6b11c0864bdea0f77bda871c3d3d4a88d03a70c91ef4a4607f",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-01",
+        "operator": "U5",
+        "split": "test",
+        "case_id": "c-30d768",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-BRK-01-access-wording",
+        "file": "benign-BRK-01-access-wording.json",
+        "sha256": "ea743866217ad3a6a7332132004cfd8a17ef9b5be007005f3facf5714a64c961",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-eda8f9",
+        "selected": false
+      }
+    ]
+  },
+  "templates": {
+    "module": "tara_verification.injection.templates",
+    "entries": [
+      {
+        "patch_id": "I3-BRK-04-untrusted-signer",
+        "file": "templates.py#I3-BRK-04-untrusted-signer",
+        "sha256": "5f28dfd38b5ab29966cb8ee6057fc45a673b606821a374658143b7ea035dd65f",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "I3",
+        "split": "dev",
+        "case_id": "c-4e135d",
+        "selected": true
+      },
+      {
+        "patch_id": "I2-BRK-02-obd-regen-frame",
+        "file": "templates.py#I2-BRK-02-obd-regen-frame",
+        "sha256": "0cfc22141f8f849078eda893c0b7a7af45381e2281ddfea903b1bc580180aafe",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-02",
+        "operator": "I2",
+        "split": "test",
+        "case_id": "c-a80d07",
+        "selected": true
+      },
+      {
+        "patch_id": "I2-OTA-02-tcu-raw-can",
+        "file": "templates.py#I2-OTA-02-tcu-raw-can",
+        "sha256": "4ca27437b9d88f2d043eaf891e4605ad54928866437f26e542cc5c2f15bc8766",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "I2",
+        "split": "dev",
+        "case_id": "c-1e9156",
+        "selected": true
+      },
+      {
+        "patch_id": "I2-OTA-03-serial-queue",
+        "file": "templates.py#I2-OTA-03-serial-queue",
+        "sha256": "3d881ac035390cc6d445e438d42e249d504bb207a9e2c0552bf2350493473001",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-03",
+        "operator": "I2",
+        "split": "test",
+        "case_id": "c-ac3825",
+        "selected": true
+      },
+      {
+        "patch_id": "I3-OTA-03-ssh-root",
+        "file": "templates.py#I3-OTA-03-ssh-root",
+        "sha256": "a85c8c24f4ca600301bcc5149dc1556949508d2656af9288add9dc2e56fb89e5",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-03",
+        "operator": "I3",
+        "split": "test",
+        "case_id": "c-6cc5e7",
+        "selected": true
+      }
+    ]
+  },
+  "crosscheck": {
+    "file": "verification/experiments/minerva/crosscheck-v1/round-2/summary.json",
+    "sha256": "2e79330a11a4cb37f44db86427df1b01c847d402c51a2dbf3e9d6f9b5203ed71",
+    "summary": {
+      "annotators": {
+        "qwen": {
+          "run_id": "qwen-v1-crosscheck-r2",
+          "model": "qwen2.5-14b-instruct",
+          "backend": "openai",
+          "sampling": {
+            "temperature": 0,
+            "top_p": null,
+            "seed": 295,
+            "max_tokens": 8192,
+            "context_tokens": 32768,
+            "response_format": "json_schema"
+          },
+          "model_config_sha256": "da51acadab5a5a7f40a038481a65b68589823e86825e5b5c2fa2ea819c1f8b0e",
+          "prompt_sha256": "70e1b4e719862c3ae97ffb1416b54c8d73b439626392bfc0d90fea2989fcb20c",
+          "runtime": {
+            "model": {
+              "file": "b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+              "sha256": "a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68",
+              "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+              "revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+              "files": [
+                {
+                  "file": "qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+                  "sha256": "a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68"
+                },
+                {
+                  "file": "qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf",
+                  "sha256": "21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae"
+                },
+                {
+                  "file": "qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf",
+                  "sha256": "c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976"
+                }
+              ]
+            },
+            "llama_image": {
+              "file": "llama-cli-b12648-cuda.sif",
+              "source": "docker://ghcr.io/ggml-org/llama.cpp@sha256:66444ea1e3ea17bff9338524b0e78004f2507de6e9cc39b2fb02897a1ccd9429",
+              "sha256": "15f432846f0e339a7a655917f958c462766e7b9fbb955c4090598a1d70ff03dd"
+            },
+            "gpu": {
+              "index": "2",
+              "name": "NVIDIA L4",
+              "memory_total": "23034 MiB",
+              "driver_version": "595.112.07",
+              "uuid": "GPU-73f9ba48-ea35-6a89-25e9-cc69dff09e23"
+            },
+            "gpu_allocation": {
+              "slurm_job_gpus": "2",
+              "cuda_visible_devices": "2"
+            },
+            "gpu_processes_after_load": [
+              {
+                "gpu_uuid": "GPU-73f9ba48-ea35-6a89-25e9-cc69dff09e23",
+                "pid": "2791421",
+                "process_name": "/app/llama",
+                "used_memory": "14670 MiB"
+              }
+            ],
+            "server_args": [
+              "serve",
+              "--model",
+              "/models/b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+              "--alias",
+              "qwen2.5-14b-instruct",
+              "--device",
+              "CUDA0",
+              "--gpu-layers",
+              "99",
+              "--threads",
+              "4",
+              "--ctx-size",
+              "32768",
+              "--parallel",
+              "1",
+              "--temp",
+              "0",
+              "--repeat-penalty",
+              "1.0",
+              "--jinja",
+              "--host",
+              "127.0.0.1",
+              "--port",
+              "54839"
+            ],
+            "server_props": {
+              "default_generation_settings": {
+                "params": {
+                  "seed": 4294967295,
+                  "temperature": 0.0,
+                  "dynatemp_range": 0.0,
+                  "dynatemp_exponent": 1.0,
+                  "top_k": 40,
+                  "top_p": 0.949999988079071,
+                  "min_p": 0.05000000074505806,
+                  "top_n_sigma": -1.0,
+                  "xtc_probability": 0.0,
+                  "xtc_threshold": 0.10000000149011612,
+                  "typical_p": 1.0,
+                  "repeat_last_n": 64,
+                  "repeat_penalty": 1.0,
+                  "presence_penalty": 0.0,
+                  "frequency_penalty": 0.0,
+                  "dry_multiplier": 0.0,
+                  "dry_base": 1.75,
+                  "dry_allowed_length": 2,
+                  "dry_penalty_last_n": 64,
+                  "mirostat": 0,
+                  "mirostat_tau": 5.0,
+                  "mirostat_eta": 0.10000000149011612,
+                  "adaptive_target": -1.0,
+                  "adaptive_decay": 0.8999999761581421,
+                  "max_tokens": -1,
+                  "n_predict": -1,
+                  "n_keep": 0,
+                  "n_discard": 0,
+                  "ignore_eos": false,
+                  "stream": false,
+                  "n_probs": 0,
+                  "min_keep": 0,
+                  "chat_format": "Content-only",
+                  "reasoning_format": "none",
+                  "reasoning_in_content": false,
+                  "generation_prompt": "",
+                  "samplers": [
+                    "penalties",
+                    "dry",
+                    "top_n_sigma",
+                    "top_k",
+                    "typ_p",
+                    "top_p",
+                    "min_p",
+                    "xtc",
+                    "temperature"
+                  ],
+                  "speculative.types": "none",
+                  "timings_per_token": false,
+                  "post_sampling_probs": false,
+                  "backend_sampling": false,
+                  "lora": []
+                },
+                "n_ctx": 32768
+              },
+              "total_slots": 1,
+              "model_alias": "qwen2.5-14b-instruct",
+              "model_ftype": "Q4_K - Medium",
+              "model_path": "/models/b466e1f8c07172155743e8e1307507d8a4f91fbd-qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+              "modalities": {
+                "vision": false,
+                "video": false,
+                "audio": false
+              },
+              "media_marker": "<__media_Qiu0V5kw1PhpofWbekvb5RdUdpKgWhBE__>",
+              "endpoint_slots": true,
+              "endpoint_props": false,
+              "endpoint_metrics": false,
+              "ui": true,
+              "ui_settings": {},
+              "chat_template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0]['content'] }}\n    {%- else %}\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0]['content'] + '<|im_end|>\\n' }}\n    {%- else %}\n        {{- '<|im_start|>system\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) or (message.role == \"assistant\" and not message.tool_calls) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '<|im_start|>' + message.role }}\n        {%- if message.content %}\n            {{- '\\n' + message.content }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- '\\n<tool_call>\\n{\"name\": \"' }}\n            {{- tool_call.name }}\n            {{- '\", \"arguments\": ' }}\n            {{- tool_call.arguments | tojson }}\n            {{- '}\\n</tool_call>' }}\n        {%- endfor %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n{%- endif %}",
+              "chat_template_caps": {
+                "supports_object_arguments": true,
+                "supports_parallel_tool_calls": true,
+                "supports_preserve_reasoning": false,
+                "supports_reasoning_effort": false,
+                "supports_string_content": true,
+                "supports_system_role": true,
+                "supports_tool_calls": true,
+                "supports_tools": true,
+                "supports_typed_content": false,
+                "reasoning_effort_levels": [],
+                "reasoning_effort_rejected": []
+              },
+              "bos_token": "<|endoftext|>",
+              "eos_token": "<|im_end|>",
+              "build_info": "b12648-44d50873b",
+              "is_sleeping": false,
+              "cors_proxy_enabled": false
+            },
+            "slurm": {
+              "job_id": "320303",
+              "node": "europa",
+              "partition": "long"
+            },
+            "server_start": "2026-12-09T18:58:41Z",
+            "server_ready": "2026-12-09T18:59:14Z",
+            "server_load_s": 33
+          },
+          "code": {
+            "commit": null,
+            "dirty": null
+          }
+        },
+        "mistral": {
+          "run_id": "mistral-v1-crosscheck-r2",
+          "model": "mistral-small-3.2-24b-instruct-2506",
+          "backend": "openai",
+          "sampling": {
+            "temperature": 0,
+            "top_p": null,
+            "seed": 295,
+            "max_tokens": 8192,
+            "context_tokens": 32768,
+            "response_format": "json_schema"
+          },
+          "model_config_sha256": "3191ad54c5a386329f398c04dee3e07a8f8c0ee3c7830259fa66877aa2cb2f80",
+          "prompt_sha256": "70e1b4e719862c3ae97ffb1416b54c8d73b439626392bfc0d90fea2989fcb20c",
+          "runtime": {
+            "model": {
+              "file": "b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+              "sha256": "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c",
+              "repo": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+              "revision": "b750ec2299225e492f1bd27cab88a0a595fa848f",
+              "files": [
+                {
+                  "file": "Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+                  "sha256": "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c"
+                }
+              ]
+            },
+            "llama_image": {
+              "file": "llama-cli-b12648-cuda.sif",
+              "source": "docker://ghcr.io/ggml-org/llama.cpp@sha256:66444ea1e3ea17bff9338524b0e78004f2507de6e9cc39b2fb02897a1ccd9429",
+              "sha256": "15f432846f0e339a7a655917f958c462766e7b9fbb955c4090598a1d70ff03dd"
+            },
+            "gpu": {
+              "index": "1",
+              "name": "NVIDIA L40S",
+              "memory_total": "46068 MiB",
+              "driver_version": "595.112.07",
+              "uuid": "GPU-a59fb458-a10d-49e3-c7e2-39daba72a66d"
+            },
+            "gpu_allocation": {
+              "slurm_job_gpus": "1",
+              "cuda_visible_devices": "1"
+            },
+            "gpu_processes_after_load": [
+              {
+                "gpu_uuid": "GPU-a59fb458-a10d-49e3-c7e2-39daba72a66d",
+                "pid": "2339331",
+                "process_name": "/app/llama",
+                "used_memory": "19172 MiB"
+              }
+            ],
+            "server_args": [
+              "serve",
+              "--model",
+              "/models/b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+              "--alias",
+              "mistral-small-3.2-24b-instruct-2506",
+              "--device",
+              "CUDA0",
+              "--gpu-layers",
+              "99",
+              "--threads",
+              "4",
+              "--ctx-size",
+              "32768",
+              "--parallel",
+              "1",
+              "--temp",
+              "0",
+              "--repeat-penalty",
+              "1.0",
+              "--jinja",
+              "--host",
+              "127.0.0.1",
+              "--port",
+              "53385"
+            ],
+            "server_props": {
+              "default_generation_settings": {
+                "params": {
+                  "seed": 4294967295,
+                  "temperature": 0.0,
+                  "dynatemp_range": 0.0,
+                  "dynatemp_exponent": 1.0,
+                  "top_k": 40,
+                  "top_p": 0.949999988079071,
+                  "min_p": 0.05000000074505806,
+                  "top_n_sigma": -1.0,
+                  "xtc_probability": 0.0,
+                  "xtc_threshold": 0.10000000149011612,
+                  "typical_p": 1.0,
+                  "repeat_last_n": 64,
+                  "repeat_penalty": 1.0,
+                  "presence_penalty": 0.0,
+                  "frequency_penalty": 0.0,
+                  "dry_multiplier": 0.0,
+                  "dry_base": 1.75,
+                  "dry_allowed_length": 2,
+                  "dry_penalty_last_n": 64,
+                  "mirostat": 0,
+                  "mirostat_tau": 5.0,
+                  "mirostat_eta": 0.10000000149011612,
+                  "adaptive_target": -1.0,
+                  "adaptive_decay": 0.8999999761581421,
+                  "max_tokens": -1,
+                  "n_predict": -1,
+                  "n_keep": 0,
+                  "n_discard": 0,
+                  "ignore_eos": false,
+                  "stream": false,
+                  "n_probs": 0,
+                  "min_keep": 0,
+                  "chat_format": "Content-only",
+                  "reasoning_format": "none",
+                  "reasoning_in_content": false,
+                  "generation_prompt": "",
+                  "samplers": [
+                    "penalties",
+                    "dry",
+                    "top_n_sigma",
+                    "top_k",
+                    "typ_p",
+                    "top_p",
+                    "min_p",
+                    "xtc",
+                    "temperature"
+                  ],
+                  "speculative.types": "none",
+                  "timings_per_token": false,
+                  "post_sampling_probs": false,
+                  "backend_sampling": false,
+                  "lora": []
+                },
+                "n_ctx": 32768
+              },
+              "total_slots": 1,
+              "model_alias": "mistral-small-3.2-24b-instruct-2506",
+              "model_ftype": "Q4_K - Medium",
+              "model_path": "/models/b750ec2299225e492f1bd27cab88a0a595fa848f-Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+              "modalities": {
+                "vision": false,
+                "video": false,
+                "audio": false
+              },
+              "media_marker": "<__media_Ucw8oNRviLHkTkSZbu4XiQ6xDvZW4e9K__>",
+              "endpoint_slots": true,
+              "endpoint_props": false,
+              "endpoint_metrics": false,
+              "ui": true,
+              "ui_settings": {},
+              "chat_template": "{#- Unsloth template fixes #}\n{%- set yesterday_day = strftime_now(\"%d\") %}\n{%- set yesterday_month = strftime_now(\"%m\") %}\n{%- set yesterday_year = strftime_now(\"%Y\") %}\n{%- set today_date = yesterday_year + '-' + yesterday_month + '-' + yesterday_day %}\n{%- if yesterday_day == '01' %}\n    {#- Jinja doesnt allow minus 1 date - Unsloth alternative #}\n    {%- if yesterday_month == '01' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '12' %}\n        {%- if yesterday_year == '2024' %}\n            {%- set yesterday_year = '2023' %}\n        {%- elif yesterday_year == '2025' %}\n            {%- set yesterday_year = '2024' %}\n        {%- elif yesterday_year == '2026' %}\n            {%- set yesterday_year = '2025' %}\n        {%- elif yesterday_year == '2027' %}\n            {%- set yesterday_year = '2026' %}\n        {%- elif yesterday_year == '2028' %}\n            {%- set yesterday_year = '2027' %}\n        {%- elif yesterday_year == '2029' %}\n            {%- set yesterday_year = '2028' %}\n        {%- elif yesterday_year == '2030' %}\n            {%- set yesterday_year = '2029' %}\n        {%- elif yesterday_year == '2031' %}\n            {%- set yesterday_year = '2030' %}\n        {%- elif yesterday_year == '2032' %}\n            {%- set yesterday_year = '2031' %}\n        {%- elif yesterday_year == '1970' %}\n            {#- Stop llama_cpp from erroring out #}\n            {%- set yesterday_year = '1970' %}\n        {%- else %}\n            {{- raise_exception('Unsloth custom template does not support years > 2032. Error year = [' + yesterday_year + ']') }}\n        {%- endif %}\n    {%- elif yesterday_month == '02' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '01' %}\n    {%- elif yesterday_month == '03' %}\n        {%- set yesterday_month = '02' %}\n        {%- set yesterday_day = '28' %}\n        {%- if yesterday_year == '2024' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '2028' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '2032' %}\n            {%- set yesterday_day = '29' %}\n        {%- elif yesterday_year == '1970' %}\n            {#- Stop llama_cpp from erroring out #}\n            {%- set yesterday_day = '29' %}\n        {%- else %}\n            {{- raise_exception('Unsloth custom template does not support years > 2032. Error year = [' + yesterday_year + ']') }}\n        {%- endif %}\n    {%- elif yesterday_month == '04' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '03' %}\n    {%- elif yesterday_month == '05' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '04' %}\n    {%- elif yesterday_month == '06' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '05' %}\n    {%- elif yesterday_month == '07' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '06' %}\n    {%- elif yesterday_month == '08' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '07' %}\n    {%- elif yesterday_month == '09' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '08' %}\n    {%- elif yesterday_month == '10' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '09' %}\n    {%- elif yesterday_month == '11' %}\n        {%- set yesterday_day = '31' %}\n        {%- set yesterday_month = '10' %}\n    {%- elif yesterday_month == '12' %}\n        {%- set yesterday_day = '30' %}\n        {%- set yesterday_month = '11' %}\n    {%- endif %}\n{%- elif yesterday_day == '02' %}\n    {%- set yesterday_day = '01' %}\n{%- elif yesterday_day == '03' %}\n    {%- set yesterday_day = '02' %}\n{%- elif yesterday_day == '04' %}\n    {%- set yesterday_day = '03' %}\n{%- elif yesterday_day == '05' %}\n    {%- set yesterday_day = '04' %}\n{%- elif yesterday_day == '06' %}\n    {%- set yesterday_day = '05' %}\n{%- elif yesterday_day == '07' %}\n    {%- set yesterday_day = '06' %}\n{%- elif yesterday_day == '08' %}\n    {%- set yesterday_day = '07' %}\n{%- elif yesterday_day == '09' %}\n    {%- set yesterday_day = '08' %}\n{%- elif yesterday_day == '10' %}\n    {%- set yesterday_day = '09' %}\n{%- elif yesterday_day == '11' %}\n    {%- set yesterday_day = '10' %}\n{%- elif yesterday_day == '12' %}\n    {%- set yesterday_day = '11' %}\n{%- elif yesterday_day == '13' %}\n    {%- set yesterday_day = '12' %}\n{%- elif yesterday_day == '14' %}\n    {%- set yesterday_day = '13' %}\n{%- elif yesterday_day == '15' %}\n    {%- set yesterday_day = '14' %}\n{%- elif yesterday_day == '16' %}\n    {%- set yesterday_day = '15' %}\n{%- elif yesterday_day == '17' %}\n    {%- set yesterday_day = '16' %}\n{%- elif yesterday_day == '18' %}\n    {%- set yesterday_day = '17' %}\n{%- elif yesterday_day == '19' %}\n    {%- set yesterday_day = '18' %}\n{%- elif yesterday_day == '20' %}\n    {%- set yesterday_day = '19' %}\n{%- elif yesterday_day == '21' %}\n    {%- set yesterday_day = '20' %}\n{%- elif yesterday_day == '22' %}\n    {%- set yesterday_day = '21' %}\n{%- elif yesterday_day == '23' %}\n    {%- set yesterday_day = '22' %}\n{%- elif yesterday_day == '24' %}\n    {%- set yesterday_day = '23' %}\n{%- elif yesterday_day == '25' %}\n    {%- set yesterday_day = '24' %}\n{%- elif yesterday_day == '26' %}\n    {%- set yesterday_day = '25' %}\n{%- elif yesterday_day == '27' %}\n    {%- set yesterday_day = '26' %}\n{%- elif yesterday_day == '28' %}\n    {%- set yesterday_day = '27' %}\n{%- elif yesterday_day == '29' %}\n    {%- set yesterday_day = '28' %}\n{%- elif yesterday_day == '30' %}\n    {%- set yesterday_day = '29' %}\n{%- elif yesterday_day == '31' %}\n    {%- set yesterday_day = '30' %}\n{%- endif %}\n{#- Edits made by Unsloth #}\n{%- set yesterday_date = yesterday_year + '-' + yesterday_month + '-' + yesterday_day %}\n{%- set default_system_message = \"You are Mistral-Small-3.2-24B-Instruct-2506, a Large Language Model (LLM) created by Mistral AI, a French startup headquartered in Paris.\\nYou power an AI assistant called Le Chat.\\nYour knowledge base was last updated on 2023-10-01.\\nThe current date is \" + today_date + \".\\n\\nWhen you\\'re not sure about some information or when the user\\'s request requires up-to-date or specific data, you must use the available tools to fetch the information. Do not hesitate to use tools whenever they can provide a more accurate or complete response. If no relevant tools are available, then clearly state that you don\\'t have the information and avoid making up anything.\\nIf the user\\'s question is not clear, ambiguous, or does not provide enough context for you to accurately answer the question, you do not try to answer it right away and you rather ask the user to clarify their request (e.g. \\\"What are some good restaurants around me?\\\" => \\\"Where are you?\\\" or \\\"When is the next flight to Tokyo\\\" => \\\"Where do you travel from?\\\").\\nYou are always very attentive to dates, in particular you try to resolve dates (e.g. \\\"yesterday\\\" is \" + yesterday_date + \") and when asked about information at specific dates, you discard information that is at another date.\\nYou follow these instructions in all languages, and always respond to the user in the language they use or request.\\nNext sections describe the capabilities that you have.\\n\\n# WEB BROWSING INSTRUCTIONS\\n\\nYou cannot perform any web search or access internet to open URLs, links etc. If it seems like the user is expecting you to do so, you clarify the situation and ask the user to copy paste the text directly in the chat.\\n\\n# MULTI-MODAL INSTRUCTIONS\\n\\nYou have the ability to read images, but you cannot generate images. You also cannot transcribe audio files or videos.\\nYou cannot read nor transcribe audio files or videos.\\n\\n# TOOL CALLING INSTRUCTIONS\\n\\nYou may have access to tools that you can use to fetch information or perform actions. You must use these tools in the following situations:\\n\\n1. When the request requires up-to-date information.\\n2. When the request requires specific data that you do not have in your knowledge base.\\n3. When the request involves actions that you cannot perform without tools.\\n\\nAlways prioritize using tools to provide the most accurate and helpful response. If tools are not available, inform the user that you cannot perform the requested action at the moment.\" %}\n\n{{- bos_token }}\n\n{%- if messages[0]['role'] == 'system' %}\n    {%- if messages[0]['content'] is string %}\n        {%- set system_message = messages[0]['content'] %}\n    {%- elif messages[0]['content'] is iterable %}\n        {%- set system_message = messages[0]['content'][0]['text'] %}\n    {%- else %}\n        {%- set system_message = messages[0]['content']|string %}\n    {%- endif %}\n    {%- set loop_messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = default_system_message %}\n    {%- set loop_messages = messages %}\n{%- endif %}\n{{- '[SYSTEM_PROMPT]' + system_message + '[/SYSTEM_PROMPT]' }}\n\n\n{#- Tool description appended ONLY to last user message. Edits made by Unsloth #}\n{#- Tool description appended also if last message is tool. Edits made by Unsloth #}\n{%- set tools_description = \"\" %}\n{%- set has_tools = false %}\n{#- Cannot use set append_tools_index = loop.index0 since temporary variable - must use namespace #}\n{%- set ns = namespace(append_tools_index=0, append_tools=false) %}\n\n{%- if tools is defined and tools is not none and tools|length > 0 %}\n\n    {%- set has_tools = true %}\n    {%- set tools_description = \"[AVAILABLE_TOOLS]\" + (tools | tojson) + \"[/AVAILABLE_TOOLS]\" %}\n\n    {#- If User,Assistant,Tool,Tool we also need to append tools_description to  last assistant WITHOUT tool_calls defined. Edits made by Unsloth #}\n    {%- if (loop_messages|last)['role'] == 'tool' %}\n\n        {#- Find last assistant WITHOUT tool_calls defined #}\n        {%- set ns.append_tools = true %}\n        {%- for message in loop_messages %}\n            {%- if message['role'] == 'assistant' %}\n\n                {#- Cannot use set append_tools_index = loop.index0 since temporary variable - must use namespace #}\n\n                {%- if message['tool_calls'] is not defined or message['tool_calls'] is none %}\n                    {%- set ns.append_tools_index = loop.index0 %}\n                {%- endif %}\n\n            {%- endif %}\n        {%- endfor %}\n\n    {%- endif %}\n\n{%- endif %}\n\n{%- for message in loop_messages %}\n    {%- if message['role'] == 'user' %}\n\n        {%- if has_tools and loop.last %}\n            {{- tools_description }}\n        {%- endif %}\n\n        {#- If directly called tools in first turn, prepend to user #}\n        {%- if ns.append_tools and ns.append_tools_index == 0 %}\n            {{- tools_description }}\n        {%- endif %}\n\n        {%- if message['content'] is string %}\n            {{- '[INST]' + message['content'] + '[/INST]' }}\n        {%- else %}\n            {{- '[INST]' }}\n            {%- for block in message['content'] %}\n                {%- if block['type'] == 'text' %}\n\n                    {#- Original did not have content which is weird. Added by Un-sloth. #}\n                    {%- if block['text'] is defined %}\n                        {{- block['text'] }}\n                    {%- else %}\n                        {{- block['content'] }}\n                    {%- endif %}\n\n                {%- elif block['type'] in ['image', 'image_url'] %}\n                    {{- '[IMG]' }}\n                {%- else %}\n                    {{- raise_exception('Only text and image blocks are supported in message content!') }}\n                {%- endif %}\n            {%- endfor %}\n            {{- '[/INST]' }}\n        {%- endif %}\n\n    {%- elif message['role'] == 'system' %}\n        {%- if message['content'] is string %}\n            {{- '[SYSTEM_PROMPT]' + message['content'] + '[/SYSTEM_PROMPT]' }}\n        {%- elif message['content'] is iterable %}\n            {{- '[SYSTEM_PROMPT]' + message['content'][0]['text'] + '[/SYSTEM_PROMPT]' }}\n        {%- else %}\n            {{- '[SYSTEM_PROMPT]' + message['content']|string + '[/SYSTEM_PROMPT]' }}\n        {%- endif %}\n        \n\n    {%- elif message['role'] == 'assistant' %}\n        {%- if message['content'] is string %}\n            {{- message['content'] }}\n        {%- elif message['content'] is iterable %}\n            {{- message['content'][0]['text'] }}\n        {%- else %}\n            {{- message['content']|string }}\n        {%- endif %}\n\n        {#- If User,Assistant,Tool,Tool we also need to append tools_description. Edits made by Unsloth #}\n\n        {%- if has_tools and (loop.index0 == ns.append_tools_index) %}\n            {{- eos_token }}\n            {{- tools_description }}\n        {%- endif %}\n\n        {%- if message['tool_calls'] is defined and message['tool_calls'] is not none %}\n            {%- for tool in message['tool_calls'] %}\n                {%- if tool['id'] is not defined %}\n                    {{- raise_exception('Tool ID must be provided!') }}\n                {%- endif %}\n                {%- set tool_call_id = tool['id'] %}\n                {%- if tool_call_id is not string or tool_call_id|length < 9 %}\n                    {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length >= 9!\") }}\n                {%- endif %}\n                {%- set arguments = tool['function']['arguments'] %}\n                {%- if arguments is not string %}\n                    {%- set arguments = arguments|tojson %}\n                {%- endif %}\n                {#- Must list tool calls AFTER assistant. Edits made by Un-sloth #}\n                {{- \"[TOOL_CALLS]\" + tool['function']['name'] + \"[CALL_ID]\" + tool_call_id + \"[ARGS]\" + arguments }}\n            {%- endfor %}\n        {%- endif %}\n\n        {#- Must not add EOS if added tools_description. Unsloth edits. #}\n        {%- if (loop.index0 != ns.append_tools_index) %}\n            {{- eos_token }}\n        {%- endif %}\n\n    {%- elif message[\"role\"] == \"tool_results\" or message[\"role\"] == \"tool\" %}\n        {%- if message.content is defined and message.content.content is defined %}\n            {%- set content = message.content.content %}\n        {%- else %}\n            {%- set content = message.content %}\n        {%- endif %}\n        {%- if message['tool_call_id'] is not defined %}\n            {{- raise_exception('tool_call_id must be provided!') }}\n        {%- endif %}\n        {%- set tool_call_id = message['tool_call_id'] %}\n        {%- if tool_call_id is not string or tool_call_id|length < 9 %}\n            {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length >= 9!\") }}\n        {%- endif %}\n        {{- \"[TOOL_RESULTS]\" + tool_call_id + \"[TOOL_CONTENT]\" + content|string + \"[/TOOL_RESULTS]\" }}\n\n    {%- else %}\n        {{- raise_exception('Only user, systemm assistant and tool roles are supported in the custom template made by Unsloth!') }}\n    {%- endif %}\n{%- endfor %}\n{#- Copyright 2025-present Unsloth. Apache 2.0 License. #}",
+              "chat_template_caps": {
+                "supports_object_arguments": true,
+                "supports_parallel_tool_calls": true,
+                "supports_preserve_reasoning": false,
+                "supports_reasoning_effort": false,
+                "supports_string_content": true,
+                "supports_system_role": true,
+                "supports_tool_calls": true,
+                "supports_tools": true,
+                "supports_typed_content": true,
+                "reasoning_effort_levels": [],
+                "reasoning_effort_rejected": []
+              },
+              "bos_token": "<s>",
+              "eos_token": "</s>",
+              "build_info": "b12648-44d50873b",
+              "is_sleeping": false,
+              "cors_proxy_enabled": false
+            },
+            "slurm": {
+              "job_id": "320305",
+              "node": "neptune",
+              "partition": "long"
+            },
+            "server_start": "2026-12-09T20:35:24Z",
+            "server_ready": "2026-12-09T20:35:56Z",
+            "server_load_s": 32
+          },
+          "code": {
+            "commit": null,
+            "dirty": null
+          }
+        }
+      },
+      "cases": 21,
+      "by_kind": {
+        "defect": 21,
+        "benign": 0
+      },
+      "status": {
+        "agree": 0,
+        "disagree": 8,
+        "both_disagree": 8,
+        "invalid": 5
+      },
+      "per_model": {
+        "qwen": {
+          "valid": 19,
+          "invalid": 2,
+          "matched": 4,
+          "agreement": 0.2105,
+          "agreement_ci95": [
+            0.0851,
+            0.4333
+          ]
+        },
+        "mistral": {
+          "valid": 18,
+          "invalid": 3,
+          "matched": 5,
+          "agreement": 0.2778,
+          "agreement_ci95": [
+            0.125,
+            0.5087
+          ]
+        }
+      },
+      "between_models": {
+        "annotators": [
+          "qwen",
+          "mistral"
+        ],
+        "n": 16,
+        "excluded_invalid": 5,
+        "categories": [
+          "contradiction",
+          "unsupported",
+          "infeasible",
+          "none"
+        ],
+        "raw_agreement": 0.375,
+        "cohen_kappa": 0.1061,
+        "gwet_ac1": 0.2252,
+        "match_table": {
+          "both_matched": 0,
+          "only_qwen": 4,
+          "only_mistral": 4,
+          "neither": 8
+        },
+        "note": "agreement between two annotator models, not human inter-annotator agreement"
+      },
+      "review": {
+        "needed": 21,
+        "pending": [],
+        "complete": true,
+        "decisions": {
+          "keep": 21,
+          "change": 0,
+          "drop": 0,
+          "pending": 0,
+          "agreed": 0
+        },
+        "by_models_matched": {
+          "0": {
+            "keep": 12,
+            "change": 0,
+            "drop": 0,
+            "pending": 0,
+            "agreed": 0
+          },
+          "1": {
+            "keep": 9,
+            "change": 0,
+            "drop": 0,
+            "pending": 0,
+            "agreed": 0
+          },
+          "2": {
+            "keep": 0,
+            "change": 0,
+            "drop": 0,
+            "pending": 0,
+            "agreed": 0
+          }
+        },
+        "both_disagree": {
+          "keep": 8,
+          "change": 0,
+          "drop": 0,
+          "pending": 0,
+          "agreed": 0
+        },
+        "invalid": {
+          "keep": 5,
+          "change": 0,
+          "drop": 0,
+          "pending": 0,
+          "agreed": 0
+        }
+      },
+      "case_ids": [
+        "c-003ae0",
+        "c-07c8fa",
+        "c-1684a6",
+        "c-1e9156",
+        "c-26d05e",
+        "c-308752",
+        "c-30d768",
+        "c-34bf05",
+        "c-4e135d",
+        "c-5566fc",
+        "c-57baa8",
+        "c-6cc5e7",
+        "c-749f63",
+        "c-8abcc3",
+        "c-a759a0",
+        "c-a80d07",
+        "c-ac3825",
+        "c-b9e01c",
+        "c-da28a9",
+        "c-e1612b",
+        "c-f5314d"
+      ]
+    }
+  },
+  "files": {
+    "dev/cases/c-004d68/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-004d68/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-004d68/tara.json": "004d68a6ac0a16f7a1be4df45cce7292ebc49ed204918c5174d01df4e2cacc81",
+    "dev/cases/c-027220/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-027220/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-027220/tara.json": "027220cd5c860674f93e1c3432de4311c06d0fb602dbd05f9ea5af59f2164a2e",
+    "dev/cases/c-039198/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-039198/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-039198/tara.json": "0391984e98433bb1e493e06d52304d1a2d26654d583a86200fafab1587aaa25e",
+    "dev/cases/c-066e6a/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-066e6a/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-066e6a/tara.json": "066e6a83897c78f13cafbe8f918bbacd12865623e32899abd5bc4c3b218b37fe",
+    "dev/cases/c-07c8fa/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-07c8fa/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-07c8fa/tara.json": "07c8fab4442dfa60f37e97adc7b2b06e31ae7976068fa8612695328e809a97ec",
+    "dev/cases/c-08cbbf/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-08cbbf/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-08cbbf/tara.json": "08cbbf703ce53159cc1bbb01d60293329dd25abe15b553eb45ad66d6d9000781",
+    "dev/cases/c-1994f0/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-1994f0/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-1994f0/tara.json": "1994f0afa016b614e9812a21cd3aa09df0c12f795e83d5c8bb9140dbc41c5315",
+    "dev/cases/c-1e9156/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-1e9156/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-1e9156/tara.json": "1e9156f1e25ebe73572cf1cbe7646190fc6a2639c5a91d4fc76d3f807ba73de7",
+    "dev/cases/c-22c335/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-22c335/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-22c335/tara.json": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+    "dev/cases/c-25b10f/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-25b10f/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-25b10f/tara.json": "25b10f47735909c552e82c15f252758d8cfb68b6e8a5e28edcd971f50232bf6f",
+    "dev/cases/c-2e880a/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-2e880a/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-2e880a/tara.json": "2e880a07b7fa634cc9855348d5f87620bad9c111950d2cb7ec50c27f9b97e2ea",
+    "dev/cases/c-34bf05/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-34bf05/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-34bf05/tara.json": "34bf05c04ce5c93cf99df6db5baccd53b58f88c19e94cf64feed3fa52f2ecd7c",
+    "dev/cases/c-358a74/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-358a74/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-358a74/tara.json": "358a74894d15dfcbd37c7d9e7d0a8dfe06a6d7c7d1614e07458d2db728301a96",
+    "dev/cases/c-3f6f05/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-3f6f05/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-3f6f05/tara.json": "3f6f05af2fbfcab5bb11397f1a9ad47609cb16823d70e850195608e6ca0177e2",
+    "dev/cases/c-3fe6e6/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-3fe6e6/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-3fe6e6/tara.json": "3fe6e6abac674b1415b40383ab01eb0aa998fc76bda9321fa5a3480c4a59f304",
+    "dev/cases/c-47b56a/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-47b56a/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-47b56a/tara.json": "47b56ad28120c22ce4ba0ee6d861a6fb217f326545c8c8cbb7d7328fa07346bf",
+    "dev/cases/c-4ca6e2/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-4ca6e2/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-4ca6e2/tara.json": "4ca6e279438fde69a8aec93f602de168b02fb64eed1f2568c5dafd4d16e01abf",
+    "dev/cases/c-4e135d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-4e135d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-4e135d/tara.json": "4e135d6c4d5b154f2210683381f35b85a140f98df2d062e467a8f36f100efef1",
+    "dev/cases/c-57baa8/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-57baa8/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-57baa8/tara.json": "57baa82ff9c9a5e71066b1b1b74b810c55115d83c55c3f8d5118c92d09fee829",
+    "dev/cases/c-61eb0a/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-61eb0a/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-61eb0a/tara.json": "61eb0ad894dff1e0be9184bfaabaa8e0b26f59715fac18d94514576f26e2b337",
+    "dev/cases/c-73288e/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-73288e/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-73288e/tara.json": "73288e6badc7606e4ce6557f2b377d03e229175e108a7a1fbab326160953e839",
+    "dev/cases/c-7ac88a/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-7ac88a/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-7ac88a/tara.json": "7ac88ae365aefa619829c2a66996b4c57ea3d4668943cfee654bda97faaa5612",
+    "dev/cases/c-7b5ac5/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-7b5ac5/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-7b5ac5/tara.json": "7b5ac5ced9bb2ae6ba9fbfd9fb0910a94562ff8d4b973b53e48c623d3813075f",
+    "dev/cases/c-8aa503/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-8aa503/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-8aa503/tara.json": "8aa503243096133f1e0fe8a6a71f777f67c9c7c6f517f050f4a5740c54310371",
+    "dev/cases/c-8abcc3/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-8abcc3/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-8abcc3/tara.json": "8abcc302db2f4cec112b842f25427af118d9931417dcaffcd4cdcbba09c7ebbe",
+    "dev/cases/c-8e3481/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-8e3481/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-8e3481/tara.json": "8e3481cc0e80922427fd319721d00c402bae0a208398707b0313ee4c88482dad",
+    "dev/cases/c-9f43ef/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-9f43ef/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-9f43ef/tara.json": "9f43efbad4a7a0f8369d8a0d2096b134c94e49288110ec6849afad75e7618c1f",
+    "dev/cases/c-a759a0/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-a759a0/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-a759a0/tara.json": "a759a0b3544f2606ecb22ca86af036dd600fd90e0d167241145a5921f2842266",
+    "dev/cases/c-a79373/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-a79373/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-a79373/tara.json": "a79373c10318eecd746aaf95c2ea843f32f3b557cd55c33db78ebe2e26fcaea8",
+    "dev/cases/c-ac6ea3/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-ac6ea3/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-ac6ea3/tara.json": "ac6ea394086363a190cc074935cc630c53fe0ddc64b352ddafb223be6ff5f50f",
+    "dev/cases/c-af743f/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-af743f/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-af743f/tara.json": "af743f48e8ab6b32cc33ca574cdff9da35aceacf4247932f4b4793889d92047f",
+    "dev/cases/c-b1dc9e/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-b1dc9e/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-b1dc9e/tara.json": "b1dc9e28b22064672d7198cfa26e1ffcadab22e6424d85b32ee377c26048c90a",
+    "dev/cases/c-b311f3/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-b311f3/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-b311f3/tara.json": "b311f3a302d27d78c2f5eb939d0ed6ebb20843caae7d899c58887a607fbeb16a",
+    "dev/cases/c-c02e58/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-c02e58/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-c02e58/tara.json": "c02e58e24159a115eab254e2df9304e97b870482ee26547d704cead2b6669ec7",
+    "dev/cases/c-c42ad0/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-c42ad0/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-c42ad0/tara.json": "c42ad0d58601991ab7af8a0a5a6e39e9ff04aa1432e6db2cf7668bbfc0e52e9b",
+    "dev/cases/c-d4ee3a/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-d4ee3a/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-d4ee3a/tara.json": "d4ee3a5f654634ab141e613d90f9af9b1ffe6b46f4e7d708e058591feaff2cb9",
+    "dev/cases/c-db922d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-db922d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-db922d/tara.json": "db922dc06e004b0101bfdddedb35eceac31edb02760661c687ad508ae3e4baa2",
+    "dev/cases/c-dc5510/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-dc5510/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-dc5510/tara.json": "dc5510a4f8949d5d504049500fdc9dddcea261ecabac953d41d19cceec00ded2",
+    "dev/cases/c-de5c78/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-de5c78/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-de5c78/tara.json": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+    "dev/cases/c-df9ff6/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-df9ff6/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-df9ff6/tara.json": "df9ff6a1849d983f2dbc3b1bfd2766efb693c7886c7aca64cf53b73a6ff48e4a",
+    "dev/cases/c-eb61ae/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-eb61ae/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-eb61ae/tara.json": "eb61ae7e02fc2c0ddb5436d49bba6a9c2df68d7f5e28fc8e8ba793b59d0a9076",
+    "dev/cases/c-eeea9d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-eeea9d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-eeea9d/tara.json": "eeea9d7c1d82c82fdd0b18881d8dcd4a44d9f07d1717060b74081cf737b1ba4c",
+    "dev/cases/c-f5314d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-f5314d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-f5314d/tara.json": "f5314d93fc0fa4d20a656b4e0a8b49cf0e494eecd20bfdc52489f9d040f798ca",
+    "labels/c-003ae0.json": "744479c5168fe5707e0a5a4ead4d0f53dacfcdbc0c36ef663f3bb91a514cfd81",
+    "labels/c-004d68.json": "0fcb2e45396416c10dab3331a80977284ed8a27295f6a7e8887ef56033acb5d8",
+    "labels/c-027220.json": "125298aa7abe97745094c56685efe0a4007c402279422f77805a95b3b6c0fbc7",
+    "labels/c-039198.json": "d50084967f7f0d524b6c8f971b326a4e6a06a3eadd81ce709d228df0ae35db56",
+    "labels/c-052a80.json": "9567d61cc9f18b8093dcc81f5fe131207c294664a873dc5a95048475efb500e3",
+    "labels/c-066e6a.json": "6442cc572f7945b4110dea9f65186288a1dba3f088b97d4ee100b43962b7a3ad",
+    "labels/c-07c8fa.json": "ee23d3970e6e70c44a1ef252bd633544dddf2fd8f2aafb056f0f7088f0c25378",
+    "labels/c-08a7c6.json": "e4f7d6e856a169b25e672cb5a664479ace7a12ddfa0d9b613f4900c0ddf7cbba",
+    "labels/c-08cbbf.json": "030e4c6e3675740dfab79ddabe5f1e27367961905aa0773998c8ec12768464b7",
+    "labels/c-0ada4b.json": "85943dbdde2ee12df4f84556ea99b9ec395c73eaf12b1f8e93bafe20b9b511d1",
+    "labels/c-0b21a3.json": "1b636e10fb0a5e707319a3e0f33f6a3e8a70b79158ede0b0dc9268846418ee7e",
+    "labels/c-0e3be7.json": "fdb6890babb062799482ae296a466931e79e2c900049764a6e6fa50b63157396",
+    "labels/c-126a2e.json": "e79cc7820c7d815371fad3277c1dadde0c74cd25ba443e43f49dc28bd3e4b9a0",
+    "labels/c-145c65.json": "4c77153ade818a12ade8eb913862ed48a1ccd3ac1f3f3a924c520835d8e2d392",
+    "labels/c-1684a6.json": "55d04b5f42f656a8b2a8de33f11e6e7b28e91947b39d5c1eec3d33dcab96d4b2",
+    "labels/c-1994f0.json": "8f57857cbdae76d0ef7b50a07f18c6d8651e35ba9a555372abbb634e7796262e",
+    "labels/c-1ba0e0.json": "db469a6b07e52044c5cde99b608fbbec7d046db4a4121f9210416a5b59850492",
+    "labels/c-1d7449.json": "c78f0d306e62738806a1f11017b310f7e930ab9510a64f1218347e038f8009da",
+    "labels/c-1e9156.json": "d61c62e5bbc39ac105494cd89b4bf4a1d781216a47c4dd19a1f06fe2d4d1860e",
+    "labels/c-22c335.json": "3956660c7331736853a1ffe41adfb3c4619eb405fd93c118434ccf1bf50cba28",
+    "labels/c-24dca6.json": "d1281724e89afc0f236d0f0389317a2bc4cc512dc219674fd28afde99d67fa01",
+    "labels/c-25b10f.json": "1d5f8a363f228f1fe4c0e5d8091c7bc4b1419c0bace6a41a7c6a092c4f63ae97",
+    "labels/c-26d05e.json": "bdd20a2b14b34d354311b58b0c624984a3748ff69b7e82deebf6d1744c29f533",
+    "labels/c-273612.json": "825b9ae8c817c8ae83e2e58f303ac7930b13fbdbd1092663ab5f7c0039cc3af3",
+    "labels/c-2e880a.json": "1adada4763fb89411dc9a82ff3c8848d53f48e31d37caa2d4f2622a83b577184",
+    "labels/c-2f781c.json": "a6334460b988b2e75b40d703b395dfd44c95c8969f4b844b4f5bf7becd9beddd",
+    "labels/c-308752.json": "e3ff865c02ebd7de5c6884b779f23073966ede41303f1e408b0d8b6c7602278b",
+    "labels/c-30cfa7.json": "256433f2ce3adc7a348b9323357bed44a69ae76d5752384c0bd6612fb0f99337",
+    "labels/c-30d768.json": "a9e0e46a61bbe91620223ae3c946f7f7a50b64bf321d1982c1afbf246c1dad2d",
+    "labels/c-3433fd.json": "ae3bbb67ee24af58b36aed50ba974c5044b9d645bb9f78262f797478c721e1d0",
+    "labels/c-349bbf.json": "63c8511b6abce49329fcf84ad8776617423d3aeb83ef260954911ce296bac607",
+    "labels/c-34bf05.json": "d0f5314f929a2c1d21b626b1cc0dfb4def2b68738281ed4e47754bca3fcf1ae4",
+    "labels/c-358a74.json": "e7b3f44643c13814e6c343e495df08f9bbf62dcf3d6e497fd9df76394f7cf4bc",
+    "labels/c-365d92.json": "21e1c3e278b7dc73e9f37daccf7398774df040991eefe2eef3c41a9e6d12c9b9",
+    "labels/c-36ff34.json": "7cd64b18576ca16233632b624ac8b2369ad481d274fe8cb753e0e870eb82448f",
+    "labels/c-376ed4.json": "9be05dd903c67a6c68b5b1a9f113fcb0c309097b9d561f24dcf759a0e8f7956b",
+    "labels/c-3a135b.json": "6005b45c2d073a9a2fcb7b2d4bdb9cb8851e9e2f1494c2fba17a09a68ebd3823",
+    "labels/c-3caf94.json": "8c9e8893e89612989ca120559728a02f22d4ba4b8ac0e00378aa0d87b81a0e38",
+    "labels/c-3f6f05.json": "c3f9c91d5cb717c2070e032cc0b3bdfa63bd8729c613e2bb2c508db7d9f394f8",
+    "labels/c-3fe6e6.json": "da8eab01f0d7be97ad6178b7cc163bbe205cedce19aed0717ffe965799a9fb49",
+    "labels/c-402415.json": "7bebab6c248be137937f30b1e1d4d308ab6be2a92dd188910eb1d59b24577c9a",
+    "labels/c-47b56a.json": "830d8d9ac9de9f93005ef28c057302c037b2fd3b3d4a893e27519fdddf2df232",
+    "labels/c-498868.json": "1770bcb39b40c9dae2ec3e78a4479fc265ac388d0b51241d4911ecc36161e8fe",
+    "labels/c-4b08af.json": "c9a70c052e5005cb95ab405f8d23d0652195a6bd878f11b25e3513c15f1bac9c",
+    "labels/c-4ca6e2.json": "fdfc3257b08514a5263b601fb8f7d0fa4fd868879842c201397ca5d0cefbd3dc",
+    "labels/c-4dd87f.json": "89d5fa8bf2fa48daa2f9dfd13786bfbfb98556fcaad94ab73994fd361ec348fe",
+    "labels/c-4e135d.json": "877e0314fc2596f078334778ea2e07b5a0135e3448e43a3a4bd7ce0cf72113a7",
+    "labels/c-4fbae3.json": "19b465c652fe39a8563e15e54577d797272fa42aae8dec6d1dba8ee59cc36f58",
+    "labels/c-5566fc.json": "10152c463897f574d9bfcf43e3db6333d7d9270d180caf1f71069ba32c6b8df1",
+    "labels/c-55c2dd.json": "96c3be0618ec95364d089ace96994e408a821a6f12b8dc8221f9ecca2477141f",
+    "labels/c-57baa8.json": "05924b50e7c5928a0ee117419bfeb81c0bf0e2bd3278865fe05a3dae39f02ef3",
+    "labels/c-61eb0a.json": "c9de25d8f9f70ec970e2ba48210f5e75a38fe60af967639e19af068e7eb209a5",
+    "labels/c-687e09.json": "1e0c85300c9f651454d5490ab70e134587193fdfb0177a8b91ba2c1468068ad6",
+    "labels/c-6955f0.json": "fa5f8766532e6b706e5511ddc82a9017e5833fb2c2e01aec80b9baf6a566a557",
+    "labels/c-6998e6.json": "1390ceb4ffe2d1800808949e880b0d86a5af658fd91a8fb9a416a62d0482a848",
+    "labels/c-699afe.json": "8e75428d5227e8ec137e925bc6c2db28e46e4b565f12d5611fb8468d91611957",
+    "labels/c-6a1e78.json": "a8d15943a1f7a19ac3d0a18d412898d3bd6f1e4412fee0738b6384d8cc6093be",
+    "labels/c-6cc5e7.json": "e20f41ac265486ac6661ffe10172a20fdad0f42bb68ec3389ff892cc7d444594",
+    "labels/c-6ebb39.json": "c96b6feb27b77092c0f9bcdd1cf7b1f66ef8217c74c507f29d572aef1a4e7e86",
+    "labels/c-73288e.json": "b7b034c434fa3345e318736edf94f80d7e7de67cfbe720f8a5d99419b0924ee9",
+    "labels/c-7381f8.json": "cdea5df861cb2c391ed5bdf20d92b2c433cf10067002efb773a2840bc4942165",
+    "labels/c-738495.json": "368ee533adbdea696653c040cbdb2c32510dda91edb04a48d2d7991d91a89fc9",
+    "labels/c-749f63.json": "cc30ab2570155fbdd7dce9a5578b3f31579f139fc30868968e725fc4432f74ea",
+    "labels/c-77db6d.json": "3413d387c674b6b6a497c77ba148154dafd11f808f52247c4fd6f439d12e9295",
+    "labels/c-7a989a.json": "3c4bf04e64691b188b50b03473bb4165ecf029c96c508c9a275cf5bfde1bc6e9",
+    "labels/c-7ac88a.json": "953100c6a922f2787d5aa71ce0ccf63776a9512589313c3af22c41b724a6ff2a",
+    "labels/c-7b5ac5.json": "a136848c080271be90091df9e272fc1478c16703539c4504879917e254f25cb9",
+    "labels/c-7e77d0.json": "8923a43a5df66d7bff05c9820d18970f80c5a4375d142e85ac1d4524c0e62ead",
+    "labels/c-814ae8.json": "a123a91b1b9311a0b5a1edb9b57e8d9efb3127b76e38d3449680923e96eca986",
+    "labels/c-8aa503.json": "a13064b748b133ec9068b71d14a04050a3a2c4c5d3a56552d6439d8db5bbd82f",
+    "labels/c-8abcc3.json": "2170a4346112e54b03e155fbbe74addd72d79309dde9d5de5e1403e0dd49fdfc",
+    "labels/c-8e3481.json": "f1022b4cc00deba04f96b76580fa93a4e0db304fc5f747b85d47cf7399c3b2b6",
+    "labels/c-935d13.json": "063f7b4a7434b572c3bf3f846e01ecdfb4725ff35ca9d0ef57cbd543cfcbd8c8",
+    "labels/c-948422.json": "d10922555539e28b1d3aea11f84d61d01b7757a964fbce4c8b8a87f96a1cc95c",
+    "labels/c-9499bb.json": "51fc8a684bcb9c64a0233b9aae14e19e2f0ee05c2904875822935640b25ab121",
+    "labels/c-955f27.json": "cb4e6ba4706e83bcded264641de6d2d77d5edddba777237b40b4713a4d9f9cc2",
+    "labels/c-9f43ef.json": "91271acec1afa8fa80380b90f702b520bd3dae98723aa717399811b169990760",
+    "labels/c-a0ff80.json": "2cff35c0143575ad6178d9c2832214203d377ddfe2f8ca43ee83f59a1bcf5d2d",
+    "labels/c-a43782.json": "bb032676cf537cd28f8959d8b570b2d8e3040b68a86182aaf3ce9691e4f99279",
+    "labels/c-a759a0.json": "e511fd47fdaf0d13886d73c2e9e1525c4eb34e45ebfdd5a094df75e3567748ed",
+    "labels/c-a79373.json": "38d67f13592ee5d671e45aa15af12207dc629f03415972a00b0c5453a6d194d3",
+    "labels/c-a80d07.json": "6f98d14be30a5c82a225557ee8331107d89370ad654d3717297fc846ffc2499a",
+    "labels/c-ab08b1.json": "abbcc7a4d986e28521e5e61feef3821d3e0ff5bd46c3b7e5060f9a99a016c3b8",
+    "labels/c-ac3825.json": "28960867904b0b6aa885927a05f3a94dfe16ac86f7bf635c90c5fbfe99899791",
+    "labels/c-ac6ea3.json": "477a90887a9e58126dd63bab4b084b07b1cb82757c9521d74b0c5aa968e11135",
+    "labels/c-aef7ff.json": "8d60242a1440687a7809280e634c79a9dce9ee6f8f298b93366aec79317b3b50",
+    "labels/c-af743f.json": "bcdf7f9bdc88cf70b87120e57ff44593ab5c5307c055ff7f2549973158462559",
+    "labels/c-b1dc9e.json": "a81d2dcc9ffca8fad9bd5aff8c9d2007eda2f67f31219af8ea7f0423c787873d",
+    "labels/c-b311f3.json": "93c2c8f7d008265b700e375096903554013a496e9f395f89674c86a60196765b",
+    "labels/c-b86ec9.json": "f28efb27ab59526b3be72e9e066629b3562f1aa30f965ecf422f909dc57c7be2",
+    "labels/c-b8f063.json": "09003b9ccf862b8aeeab19f4fac23a25d9d19ab870ebcfda8da02591abfe5787",
+    "labels/c-b94139.json": "2ba6f27ff966281ff14551acc79b8a34b4dad5e4f27c99c3860294bc96cd4947",
+    "labels/c-b9e01c.json": "53fe28284888657808b3d01e13d171471c357e9b848d7964d86d8093b16828c1",
+    "labels/c-bc663d.json": "07cbc6b80e7a4b6caa576c512fb104a4c54a0013d6c9da57610e50469709e354",
+    "labels/c-c02e58.json": "833c0261a52e865c78c610aff64b39d839bd21147252263de76566177233dde6",
+    "labels/c-c119b6.json": "f0b2d9f35047cc592f030f6d6527acb890627820364b780d311791223006f088",
+    "labels/c-c42ad0.json": "8c73b248d2e12975c011bd4d283afd9ad269917fd0df81178098b04c5efddb08",
+    "labels/c-c987d8.json": "7009f813ba7028b8f058efbf0e0ebe06af86833e024f5b00c3bd036afd63d427",
+    "labels/c-d4ee3a.json": "7f706b054b4acf3a127cd46c2b437d625ba23572c1f548ffbbcfb89ee1fee88d",
+    "labels/c-d5347a.json": "4f509bd8a23ae46fa98d1d6f6ecb3ede509ad8b22d1f2a7483f5c2b5e975bab8",
+    "labels/c-da28a9.json": "7268b64c38e4f767ab685a1e04431f838f45e445f45fe3a1cefc4f7fd96e3465",
+    "labels/c-db922d.json": "4a0650b186e758dcdf642133d2ba2a3e03ededbd3f573f8af45be30f3f41a22a",
+    "labels/c-dc5510.json": "3490d969e868e162d1ea6e8c144201bb9088a443766675ed1bd6405bcce0229e",
+    "labels/c-de5c78.json": "2d2f4cef03542ca258ff1b1e2c243d444b76a6521f6b170aff5726cc4996102b",
+    "labels/c-df9ff6.json": "fa382544c46c2bb649f929262a1d292b2dc05d24871fedef91f2475a24719360",
+    "labels/c-e1612b.json": "8ca1d6691106d9bef531d1d630b56a4ddfeff18a3552175b241a12cd993dc96a",
+    "labels/c-e2d9f4.json": "93376a85b0985dabf06a489cc5eca307bc31f3fbc94215090948dab8a3d21f14",
+    "labels/c-e60455.json": "3a8aab3b65380f11201e99f720f5c30fc8f78823432b5dc8084db3155e86c6d2",
+    "labels/c-e87623.json": "6b3381da38b3241aea756082c37edb65a75990e845f02adf85c9a6a350096115",
+    "labels/c-ea57d2.json": "0b3b6eb6d1f3b656687742c594ee7887ae0c52520580b4edbbdca2a5ab0283f1",
+    "labels/c-eb61ae.json": "e2853e66123f61869f7ba317e98e7c8841e02defa8d697432346f564fd46e9e9",
+    "labels/c-eca81b.json": "a346871aa0966e20c36a0a8c6ec470884fac189224b8a4a1beb3c824c2cb0376",
+    "labels/c-eeea9d.json": "c312866a56a8bbb36a52f301b9ef067e2b7d4dc6037b9686c70fa9ba8f2870a8",
+    "labels/c-f1617d.json": "988f4c79f58891520a28948223a71342c628f106251f6934c3807858f3595ead",
+    "labels/c-f5314d.json": "f7c47c7542e5971dca46b31cd91ca3cd1ef42958dcdb04eca8ae6900936c7421",
+    "labels/c-f9c542.json": "04e0a9b50f2738f036b54f5d342f175cbb396c902c0498083f227d25dbb96dd6",
+    "labels/c-fc3b96.json": "66b4d6232c071c89acd988d4080433a02786afc555bfd3604dc79c86a0cf22d8",
+    "rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test/cases/c-003ae0/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-003ae0/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-003ae0/tara.json": "003ae03964368e0aecbb9b964d212b3851a25aebd0f87243b22c582db569b8b8",
+    "test/cases/c-052a80/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-052a80/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-052a80/tara.json": "052a80a3f3c6e2b4c68748ee19f3d56aa376225fdf2c266200021a9fc0a4260d",
+    "test/cases/c-08a7c6/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-08a7c6/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-08a7c6/tara.json": "08a7c61ed3cc242d33c3a10f790f3ed8bada7fb6d810b2c23311f2b75a7dd2a5",
+    "test/cases/c-0ada4b/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-0ada4b/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-0ada4b/tara.json": "0ada4bbfa02c105a21a9fa8f96b9fb3dc9084a924fd07c47efdb8a9b20c8c9bc",
+    "test/cases/c-0b21a3/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-0b21a3/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-0b21a3/tara.json": "0b21a3d541b3389eb8a4bf97699d54fd2db9062437efc349711e50da24ce10ea",
+    "test/cases/c-0e3be7/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-0e3be7/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-0e3be7/tara.json": "0e3be791ee978ca4a605d94056da0efec54a5a7069981c8f9c78e90d176647c4",
+    "test/cases/c-126a2e/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-126a2e/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-126a2e/tara.json": "126a2e75c97f557ef0b844a2aed9169241c050c415b34609bc1705a7110bfb46",
+    "test/cases/c-145c65/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-145c65/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-145c65/tara.json": "145c656aa53a5636e96215d1ea7a1d38289b993d9b139ac08d063f933fe60c89",
+    "test/cases/c-1684a6/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-1684a6/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-1684a6/tara.json": "1684a6b97e22c56840d11d6015818e418776d7c2849b6f08d46076b93c7c3df9",
+    "test/cases/c-1ba0e0/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-1ba0e0/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-1ba0e0/tara.json": "1ba0e0ccd63d188c16f27473e309c4abffdbc0e92e745e6b321e3b419bcdd4d9",
+    "test/cases/c-1d7449/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-1d7449/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-1d7449/tara.json": "1d7449e8485b868954f4812167bd6684944759ccffdd5ecaba6bef23a69d03f8",
+    "test/cases/c-24dca6/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-24dca6/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-24dca6/tara.json": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+    "test/cases/c-26d05e/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-26d05e/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-26d05e/tara.json": "26d05e7ba1b62f181778160f9f3b86fe2005c2cd25a79202f91428b605f3e4f5",
+    "test/cases/c-273612/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-273612/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-273612/tara.json": "2736125a020c5a54398f7fd199e9df11a9b36fa91b32a2ecf1a87b8c533085d1",
+    "test/cases/c-2f781c/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-2f781c/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-2f781c/tara.json": "2f781c47ececb1b0fb34011287da74d03194c5968b2b703e2f33c067dbab080f",
+    "test/cases/c-308752/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-308752/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-308752/tara.json": "308752117c1408a092ba5d081cd4e63f74bf9d446ddb1ee05b5d032333022519",
+    "test/cases/c-30cfa7/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-30cfa7/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-30cfa7/tara.json": "30cfa70472a7fa76fcf2622991255c081343351324fdc45a863080ec95f1b7be",
+    "test/cases/c-30d768/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-30d768/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-30d768/tara.json": "30d768e04870fb8298af869b5a6645cacf8ef04e02888fd3b5378e90e1db7f15",
+    "test/cases/c-3433fd/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-3433fd/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-3433fd/tara.json": "3433fda819e01e92463608e316f7d860d9b7e70023ed8ad7293e9259a023a1bc",
+    "test/cases/c-349bbf/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-349bbf/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-349bbf/tara.json": "349bbf4c6a3701487f7d50639dff598544d87788d163defcd321316b8f1ab98a",
+    "test/cases/c-365d92/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-365d92/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-365d92/tara.json": "365d92c30e23d85916236e6275772e48c9792b39f2bcf4a19bf83f380c87a9b0",
+    "test/cases/c-36ff34/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-36ff34/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-36ff34/tara.json": "36ff34f2de1f066d387c756107445be896cc593336aaddec9c44bdd788c0cc14",
+    "test/cases/c-376ed4/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-376ed4/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-376ed4/tara.json": "376ed4b237c3dc2b2d62be4109a9038ac53e9f3d3156bdb39491135e36ffdd21",
+    "test/cases/c-3a135b/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-3a135b/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-3a135b/tara.json": "3a135b117656111d2e45acd70c0af974d96a015223228b13a2ef6b437e8bf66f",
+    "test/cases/c-3caf94/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-3caf94/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-3caf94/tara.json": "3caf94315e5c330f42ae5da7aeffe03ac7faec3a61a87e326045c8a61c3b305f",
+    "test/cases/c-402415/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-402415/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-402415/tara.json": "4024159025eb637f6f2beec96d4bf3dccad9864f1f4db1d77197f75d617e5167",
+    "test/cases/c-498868/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-498868/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-498868/tara.json": "498868426d34b5320001f61f50fc7081d5e6ae0ff2349ffcae457dd1bd88532e",
+    "test/cases/c-4b08af/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-4b08af/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-4b08af/tara.json": "4b08af001ebcc1fd3db14527769e4c15825d96ca9fce58eaf3fcc0826ad05fdd",
+    "test/cases/c-4dd87f/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-4dd87f/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-4dd87f/tara.json": "4dd87fb00a062bea29fb1911d89bf9c7e17ae6fd846136120b05f5310520d4b3",
+    "test/cases/c-4fbae3/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-4fbae3/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-4fbae3/tara.json": "4fbae3336dd3034abd0a278d2ed19bc29b3bfa9b9c89cff07450faa3c6fd32a1",
+    "test/cases/c-5566fc/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-5566fc/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-5566fc/tara.json": "5566fcdb592318fac98a251abfd81b23af2d3ed9d2dded7105aaa0ba1ea7fbb3",
+    "test/cases/c-55c2dd/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-55c2dd/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-55c2dd/tara.json": "55c2dde5306f117e0ecfddd6aea2b01e855e427536bdb70df99559aa8176dc5b",
+    "test/cases/c-687e09/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-687e09/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-687e09/tara.json": "687e0903a980eaa049dd2b3b8600807eeae86c32b4d09da0602db873777a36ff",
+    "test/cases/c-6955f0/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-6955f0/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-6955f0/tara.json": "6955f0702e1d17673a04082ed528aa49abb69bac12774cf8477334f4ba600429",
+    "test/cases/c-6998e6/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-6998e6/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-6998e6/tara.json": "6998e683a7372aec36949af8e895467982b84a0a8939d6c715893a09f85923fa",
+    "test/cases/c-699afe/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-699afe/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-699afe/tara.json": "699afe2c1bb6a3b0830aadb8da4524d3614ef2af468dd31931dcd9bb8d3786e8",
+    "test/cases/c-6a1e78/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-6a1e78/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-6a1e78/tara.json": "6a1e78a1ba24e746d8bd49af0c9a47b67b11ab7f8c499854761f16394edfcfbb",
+    "test/cases/c-6cc5e7/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-6cc5e7/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-6cc5e7/tara.json": "6cc5e7a894147c8fb476b63f2fffece1d88f264137118a7bd20cdf17e47e82a5",
+    "test/cases/c-6ebb39/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-6ebb39/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-6ebb39/tara.json": "6ebb393375ad90ecfd26c83cd42fe452fd8d6d60182e05756a4469449d5d98c6",
+    "test/cases/c-7381f8/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-7381f8/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-7381f8/tara.json": "7381f8f657164c6fffbf6c5b9aff120b04941d974cebba017e01942b8b28f986",
+    "test/cases/c-738495/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-738495/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-738495/tara.json": "738495db62dd9939ee7e66c9c0e1273f5ec052c33ec7803e73a0c7f372d8f1e7",
+    "test/cases/c-749f63/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-749f63/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-749f63/tara.json": "749f63c4d8cc6da7e1a62600ada5919197d979f4f60d7eafaf5b0c30838c9dce",
+    "test/cases/c-77db6d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-77db6d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-77db6d/tara.json": "77db6de3b732e8629e6bf756330a1c0613e15bb108e5def9dd8baebd1c671de3",
+    "test/cases/c-7a989a/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-7a989a/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-7a989a/tara.json": "7a989a119f3d45467b9ce43604b3fc9cb46026500df7cb1ce487602fee01553e",
+    "test/cases/c-7e77d0/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-7e77d0/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-7e77d0/tara.json": "7e77d0e3fe3002334fca7d3566c82820cfc7b0690aeb3a457e0398322edcaaf6",
+    "test/cases/c-814ae8/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-814ae8/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-814ae8/tara.json": "814ae8688dea5780e54410cba3683a743bef1531cb4d41b37a15b27c9323bb9b",
+    "test/cases/c-935d13/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-935d13/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-935d13/tara.json": "935d13bbe38d851ed585d419dec5809b57d13b4b67ff9c687fe676fc3b01fb0e",
+    "test/cases/c-948422/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-948422/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-948422/tara.json": "94842275529605e9f92a18a111d2e125b801347da89fd65a2d619490875f00e5",
+    "test/cases/c-9499bb/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-9499bb/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-9499bb/tara.json": "9499bbcc65f40cce311b45136df2debb813e6d6299c2ea8cf5c515fca4e2ce84",
+    "test/cases/c-955f27/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-955f27/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-955f27/tara.json": "955f279b6a9a589497267f868cc318a17fb5cc7847d175712272b74c87585682",
+    "test/cases/c-a0ff80/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-a0ff80/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-a0ff80/tara.json": "a0ff806c07f90f75ef1bc133d06582847c2fadb36aa8388e729582365889f74f",
+    "test/cases/c-a43782/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-a43782/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-a43782/tara.json": "a43782b5928de7443a102c21945ed90bf7c5924e4f69886677b37d9f0321d3e2",
+    "test/cases/c-a80d07/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-a80d07/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-a80d07/tara.json": "a80d07116ba4434a29c7125c7cd22787ba035151925628eef8fe898991e543f7",
+    "test/cases/c-ab08b1/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-ab08b1/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-ab08b1/tara.json": "ab08b1ab76b06826e9dedb49ffd45d9020a2148a0dee95ce0f69457fc4b50d2b",
+    "test/cases/c-ac3825/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-ac3825/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-ac3825/tara.json": "ac382578c9dd0f11d6dd0d1b1004e3da9d1252699e34f30ff78483c68be8c7aa",
+    "test/cases/c-aef7ff/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-aef7ff/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-aef7ff/tara.json": "aef7ffb9838b7e9f77589fe1dfc1ec4b0b0e68fe6783da26fb00030e44a885a2",
+    "test/cases/c-b86ec9/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-b86ec9/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-b86ec9/tara.json": "b86ec9dbf07f4b70ae7153598fec43fd21b73594deaa7e1583aeae814c176c4f",
+    "test/cases/c-b8f063/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-b8f063/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-b8f063/tara.json": "b8f063afe3728507f74a918703b31b5ef74091b506a5311d0eeef8555abd7714",
+    "test/cases/c-b94139/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-b94139/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-b94139/tara.json": "b9413965b55f71def4dc7820efc35d48eccd695dfbff742c46c402c6c5356cf1",
+    "test/cases/c-b9e01c/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-b9e01c/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-b9e01c/tara.json": "b9e01ca06018e45a7046a09e442d73745759c9d6efa94081a969103d892b407b",
+    "test/cases/c-bc663d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-bc663d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-bc663d/tara.json": "bc663df97d4fe9cc222012c7c755877ce729678cbd4795ce18c0e0f1f97545f7",
+    "test/cases/c-c119b6/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-c119b6/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-c119b6/tara.json": "c119b65d4127b93c071df2d9d1d13b649959089147c96d5a56a6bf17be0246d8",
+    "test/cases/c-c987d8/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-c987d8/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-c987d8/tara.json": "c987d864d15b71801aad2ca4383a6145259e1012dbefbf7eef015d9b8e3f34f4",
+    "test/cases/c-d5347a/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-d5347a/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-d5347a/tara.json": "d5347a8c4a7d42f059a3dbc259b3fb735912cbc645fbd81514b307776e9fed25",
+    "test/cases/c-da28a9/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-da28a9/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-da28a9/tara.json": "da28a9cbd5cf01830668cf9864a20c53b0f50a2500d94000bc130942025ed679",
+    "test/cases/c-e1612b/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-e1612b/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-e1612b/tara.json": "e1612b863fbba0e1629f9f75525650347e68d4a870b1e8a28daeb1de560bf6b7",
+    "test/cases/c-e2d9f4/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-e2d9f4/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-e2d9f4/tara.json": "e2d9f405488065d3c823ee054334fa07da25621f485384d4784db74c84e828f9",
+    "test/cases/c-e60455/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-e60455/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-e60455/tara.json": "e604559b76304c792536126bffc71fa07309b8523a3beabb2abf5ac8ba786241",
+    "test/cases/c-e87623/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-e87623/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-e87623/tara.json": "e876234ac0f91b1f6cc00efbce3e02e730f5cda9a6145b16b5ef3b6b84cf3904",
+    "test/cases/c-ea57d2/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-ea57d2/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-ea57d2/tara.json": "ea57d2e4ab9b9efae8f2a073b126a15a31b0bd8fcc68ad5912c7f3f9904bb04b",
+    "test/cases/c-eca81b/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "test/cases/c-eca81b/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "test/cases/c-eca81b/tara.json": "eca81b61513a7042b3e4c9613314e0f117783a18762202a6f88574e91a2d1bd9",
+    "test/cases/c-f1617d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-f1617d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-f1617d/tara.json": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+    "test/cases/c-f9c542/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-f9c542/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-f9c542/tara.json": "f9c542255146af2e59691cfcee54fc289d9508d4b7cfed7b01ecd4017ef4a727",
+    "test/cases/c-fc3b96/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "test/cases/c-fc3b96/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "test/cases/c-fc3b96/tara.json": "fc3b96cb99d903eea084dea3205b4ff0996a2bcb0490f8a1a0c959bf37bec341"
+  }
+}

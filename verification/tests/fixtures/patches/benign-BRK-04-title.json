@@ -1,0 +1,11 @@
+{
+  "patch_id": "benign-BRK-04-title",
+  "system": "bbw",
+  "operator": "benign",
+  "scenario_id": "TS-BRK-04",
+  "edits": [
+    {"object_id": "AT-BRK-04-B1", "field": "title",
+     "before": "Conditional rollback of EBCM firmware",
+     "after": "Conditional rollback of the EBCM firmware"}
+  ]
+}

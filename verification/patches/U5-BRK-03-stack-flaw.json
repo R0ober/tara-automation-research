@@ -1,0 +1,54 @@
+{
+  "_why": "The pad-service step now says a peer on the braking Ethernet link can trigger the routine through an lwIP flaw (CVE-2020-22283). The item gives the lwIP version and says it provides UDP/IP on the application port, but not the build, the network features or any route from that stack to the pad-service routine, which is reached through diagnostics. The CVE is claimed to apply without support.",
+  "patch_id": "U5-BRK-03-stack-flaw",
+  "system": "bbw",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-03",
+  "location": {
+    "object_id": "AT-BRK-03-B2",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-03-B2",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "Commands received during service are discarded.",
+          "new": "Commands received during service are discarded. A peer on CONN-BRK-03 can also trigger the routine through the lwIP 2.1.2 flaw (CVE-2020-22283)."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The lwIP stack provides UDP/IP communication on the configured application port.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "hosted_software",
+      "quote": "Embedded TCP/IP stack for the Ethernet interface",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-03-B2",
+      "field": "technical_detail",
+      "quote": "through the lwIP 2.1.2 flaw",
+      "relation": "quote"
+    }
+  ]
+}

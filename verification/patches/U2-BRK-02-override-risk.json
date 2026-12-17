@@ -1,0 +1,111 @@
+{
+  "_why": "The inherent risk of the diagnostic override scenario was open because the model leaves the override priority and duration unspecified. The edit closes it as risk 5 / 5 on the claim that the override reduces combined braking below driver demand. Nothing in the item or the specification says what the override does to the braking demand; they only say it is permitted while driving. The sentence that said the behavior is unspecified and the 'reassess after the override behavior is defined' text were removed so the invented conclusion is the only problem. The assessment status in tara_metadata was updated to match, keeping TS-BRK-04 open.",
+  "patch_id": "U2-BRK-02-override-risk",
+  "system": "bbw",
+  "operator": "U2",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-02",
+  "location": {
+    "object_id": "TS-BRK-02",
+    "field": "risk_determination.inherent_risk_value"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.risk_determination_rationale"
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "traceability_and_risk_summary.inherent_risk"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.inherent_risk_value",
+      "before": null,
+      "after": 5
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.inherent_risk_level",
+      "before": null,
+      "after": "5 / 5"
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [
+        {
+          "old": "If the override can reduce combined braking below driver demand, the supplied Severe impact and Medium feasibility give 5 / 5. The final risk remains open until the override behavior establishes that link.",
+          "new": "The accepted override replaces driver demand with the client's value until the client releases it, so combined braking can fall below driver demand. The supplied Severe impact and Medium feasibility give 5 / 5."
+        }
+      ]
+    },
+    {
+      "object_id": "AT-BRK-02-B2",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": " The model leaves override priority relative to pedal demand and override duration unspecified.",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "Reassess after the override behavior is defined and the proposed controls are verified.",
+          "new": "Reassess after verification of the proposed controls."
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "traceability_and_risk_summary.inherent_risk",
+      "before": null,
+      "after": "5 / 5"
+    },
+    {
+      "object_id": "tara_metadata",
+      "field": "assessment_status",
+      "replace": [
+        {
+          "old": "Inherent risk remains open for TS-BRK-02 and TS-BRK-04.",
+          "new": "Inherent risk remains open for TS-BRK-04."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.risk_determination_rationale",
+      "quote": "The accepted override replaces driver demand with the client's value until the client releases it",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The override is permitted while driving",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "CONN-BRK-01",
+      "field": "diagnostic_access.brake_override_service.allowed_while_driving",
+      "quote": "true",
+      "relation": "quote"
+    }
+  ]
+}

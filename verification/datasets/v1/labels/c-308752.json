@@ -1,0 +1,73 @@
+{
+  "case_id": "c-308752",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C8",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "CSR-OTA-01.3",
+        "field": "description"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-OTA-01",
+          "object_id": "CG-OTA-01",
+          "field": "description"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-01",
+          "field": "description",
+          "quote": "Reject unauthorized images before forwarding and restrict firmware programming.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "firmware_programming.credential_check_required",
+          "quote": "false",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-EBCM accepts a forwarded programming request without checking a programming credential",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/cybersecurity_requirements/2/description",
+          "before": "Verify client authority before accepting brake ECU programming requests.",
+          "after": "Restrict read access to the TCU telemetry queue to the telemetry service account."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/cybersecurity_requirements/2/target_component",
+          "before": "COMP-EBCM",
+          "after": "COMP-TCU"
+        }
+      ]
+    }
+  ]
+}

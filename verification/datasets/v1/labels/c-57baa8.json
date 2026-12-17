@@ -1,0 +1,67 @@
+{
+  "case_id": "c-57baa8",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C8",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-01",
+        "object_id": "CSR-BRK-01.2",
+        "field": "description"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CG-BRK-01",
+          "field": "description",
+          "quote": "Protect pedal zero-point calibration against unauthorized changes.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-BPSU",
+          "field": "physical_access.capability",
+          "quote": "writes to pedal zero-point calibration storage",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "This is the modeled calibration write path",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/cybersecurity_requirements/0/description",
+          "before": "Restrict production debug access and permit only authorized updates to pedal zero-point calibration.",
+          "after": "Add a message authentication code and a freshness counter to the pedal demand frame on the chassis bus."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/residual_risk_status",
+          "before": "Unassessed. Reassess after verification of the calibration and debug access controls.",
+          "after": "Unassessed. Reassess after verification of the proposed control."
+        }
+      ]
+    }
+  ]
+}

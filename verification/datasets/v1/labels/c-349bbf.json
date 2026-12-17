@@ -1,0 +1,137 @@
+{
+  "case_id": "c-349bbf",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C1a",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "CSR-BRK-02.2",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-VTCM",
+          "relation": "absent"
+        },
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-02.2",
+          "field": "target_component",
+          "quote": "COMP-VTCM",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/proposed_risk_treatment/cybersecurity_requirements/1/target_component",
+          "before": "COMP-VDCM",
+          "after": "COMP-VTCM"
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "contradiction",
+      "operator": "C4",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "AT-BRK-03-B1",
+        "field": "attack_potential.feasibility_rating"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B1",
+          "field": "attack_potential.total_score",
+          "quote": "11",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "tara_metadata",
+          "field": "methodology.feasibility_mapping.10-13",
+          "quote": "Medium",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/feasibility_rating",
+          "before": "Medium",
+          "after": "Very Low"
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C6",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "TS-BRK-03",
+        "field": "associated_damage_scenario.impact_ratings.Privacy.rating"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-03",
+          "field": "associated_damage_scenario.impact_ratings.Privacy.rating",
+          "quote": "Major",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "DS-BRK-03",
+          "field": "expected_sfop_impact.Privacy",
+          "quote": "Negligible",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/associated_damage_scenario/impact_ratings/Privacy/rating",
+          "before": "Negligible",
+          "after": "Major"
+        }
+      ]
+    }
+  ]
+}

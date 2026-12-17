@@ -4,7 +4,7 @@
 #SBATCH --gres=gpu:L40s:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=01:00:00
+#SBATCH --time=02:00:00
 #SBATCH --output=slurm.log
 
 # LLM reviewer A on Minerva: serve Gemma 3 27B with llama-server in this job,
@@ -156,6 +156,11 @@ PY
 
 read_run() { python3 -c 'import json, sys; v = json.load(open("input/run.json"))[sys.argv[1]]; print(",".join(v) if isinstance(v, list) else ("" if v is None else v))' "$1"; }
 run_id=$(read_run run_id)
+split=$(read_run split)
+case "$split" in
+    dev|test) ;;
+    *) echo "run.json names an unknown split: $split" >&2; exit 2 ;;
+esac
 cases=$(read_run cases)
 config="input/$(read_run config)"
 with_clean=$(read_run with_clean)
@@ -163,14 +168,14 @@ clean_run_id=$(read_run clean_run_id)
 
 review() {
     PYTHONPATH=input/src python3 -m tara_verification.review.llm \
-        --split-dir input/data/dev --config "$config" --runs-dir output/runs \
+        --split-dir "input/data/$split" --config "$config" --runs-dir output/runs \
         --base-url "$endpoint/v1" --runtime-info output/runtime.json "$@"
 }
 
 rc=0
-dev_start=$(stamp)
+review_start=$(stamp)
 review --run-id "$run_id" --cases "$cases" || rc=$?
-dev_end=$(stamp)
+review_end=$(stamp)
 clean_start=""
 clean_end=""
 if [[ "$with_clean" == "True" ]]; then
@@ -188,8 +193,9 @@ cat > output/timing.json <<EOF
   "server_start": "$server_start",
   "server_ready": "$server_ready",
   "server_load_s": $load_seconds,
-  "dev_start": "$dev_start",
-  "dev_end": "$dev_end",
+  "split": "$split",
+  "review_start": "$review_start",
+  "review_end": "$review_end",
   "clean_start": "$clean_start",
   "clean_end": "$clean_end",
   "job_end": "$(stamp)",

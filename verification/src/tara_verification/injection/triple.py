@@ -11,10 +11,11 @@ scenario is a score-chain defect (C3, C4, or a C5 critical path), so the
 effect and the expected violations each one records alone still hold
 together. They come from as many different scenarios as the split has, up
 to three: the ADR 0002 splits hold at most two scenarios of a system, so a
-triple there spreads over both. Each single case is used in at most one
-triple. Without a quota the singles stay in the dataset as well; a split
-with a quota (sample.py) builds its triples from the singles the sample left
-out, so no defect is both a single case and part of a triple.
+triple there spreads over both. Only M-tier single cases are used, each in
+at most one triple. Without a quota the singles stay in the dataset as
+well; a split with a quota (sample.py) builds its triples from the singles
+the sample left out, so no defect is both a single case and part of a
+triple.
 """
 
 from __future__ import annotations
@@ -130,7 +131,10 @@ def make_triples(inputs: Inputs, singles: list[Case], n: int, seed: int,
     if n <= 0:
         return TripleResult([], [], counts)
     rng = triple_rng(seed, split, inputs.system)
-    pool = sorted(singles, key=lambda c: c.case_id)
+    # Only M-tier defects: an S or L defect may change the scores the others
+    # depend on, and v1 triples test M defects only.
+    pool = sorted((c for c in singles if c.candidate.defect.tier == "M"),
+                  key=lambda c: c.case_id)
     width = min(TRIPLE_SIZE, len({c.candidate.site.scenario_id for c in pool}))
     cases: list[Case] = []
     rejected: list[Rejected] = []

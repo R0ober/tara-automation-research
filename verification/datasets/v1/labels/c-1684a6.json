@@ -1,0 +1,62 @@
+{
+  "case_id": "c-1684a6",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U5",
+      "tier": "L",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "AT-BRK-03-B2",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The lwIP stack provides UDP/IP communication on the configured application port.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "hosted_software",
+          "quote": "Embedded TCP/IP stack for the Ethernet interface",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "technical_detail",
+          "quote": "through the lwIP 2.1.2 flaw",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/1/technical_detail",
+          "before": "Selected actuators retract and stop following normal clamping commands. Other actuators continue their existing operation. Each selected actuator remains at the service position until explicit exit and a subsequent accepted normal command. Commands received during service are discarded.",
+          "after": "Selected actuators retract and stop following normal clamping commands. Other actuators continue their existing operation. Each selected actuator remains at the service position until explicit exit and a subsequent accepted normal command. Commands received during service are discarded. A peer on CONN-BRK-03 can also trigger the routine through the lwIP 2.1.2 flaw (CVE-2020-22283)."
+        }
+      ]
+    }
+  ]
+}

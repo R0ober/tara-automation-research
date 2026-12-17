@@ -1,22 +1,28 @@
 """Build the Minerva upload bundle for an LLM reviewer A run.
 
-    python verification/experiments/minerva/stage.py --run-id gemma3-27b-smoke-1 \
-        --cases c-0b946d [--with-clean]
+    python verification/experiments/minerva/stage.py --run-id gemma3-27b-v1-smoke-1 \
+        --cases CASE_IDS [--split dev|test] [--dataset DIR] [--with-clean]
 
 Writes verification/build/minerva-input/:
 
     src/tara_verification/      reviewer code (the package; no data)
-    data/dev/context/           item definition and functional specification
-    data/dev/cases/<id>/        the selected cases: tara.json and, if the case
+    data/<split>/context/       item definition and functional specification
+    data/<split>/cases/<id>/    the selected cases: tara.json and, if the case
                                 has them, its own context files
     data/clean/tara.json        canonical baseline TARA (with --with-clean, only
                                 for older datasets without a clean case)
     configs/<config>.json       model config
-    run.json                    run IDs, case selection, clean run on/off, code commit
+    run.json                    run IDs, split, case selection, clean run on/off,
+                                code commit, SHA-256 of the dataset manifest
 
-Only the dev split is staged. Labels, the dataset manifest and rejected.jsonl
-never enter the bundle: the bundle is checked after it is written and removed
-if the check fails.
+The dev split is the default. The test split is staged only from a frozen
+dataset (ADR 0002). Every file must match the SHA-256 that its manifest
+records, and the dataset must be committed with no local changes. Its
+manifest must name the baseline tags, clean code and the committed dataset
+configuration. The reviewer code and configs must be committed as well.
+
+Labels, the dataset manifest and rejected.jsonl never enter the bundle: the
+bundle is checked after it is written and removed if the check fails.
 """
 
 from __future__ import annotations
@@ -33,11 +39,11 @@ from pathlib import Path
 
 VERIFICATION = Path(__file__).resolve().parents[2]
 REPO = VERIFICATION.parent
-DEFAULT_DATASET = VERIFICATION / "datasets" / "v0"
+DEFAULT_DATASET = VERIFICATION / "datasets" / "v1"
 DEFAULT_OUT = VERIFICATION / "build" / "minerva-input"
 DEFAULT_CONFIG = VERIFICATION / "configs" / "minerva-gemma3-27b.json"
 PACKAGE = VERIFICATION / "src" / "tara_verification"
-SPLIT = "dev"  # the only split this project may run (hard constraint 2)
+SPLITS = ("dev", "test")  # test only from a frozen dataset (ADR 0002)
 FORBIDDEN_DIRS = {"labels"}
 FORBIDDEN_FILES = {"manifest.json", "rejected.jsonl"}
 CASE_ID_RE = re.compile(r"^c-[0-9a-f]{6}$")
@@ -53,6 +59,16 @@ def _clean_cases(dataset: Path) -> list:
             "clean_cases") or []
     except (OSError, ValueError, AttributeError):
         return []
+
+
+def _manifest_sha256(dataset: Path) -> str | None:
+    """SHA-256 of the dataset manifest, so a run names the build it reviewed."""
+    try:
+        return hashlib.sha256((dataset / "manifest.json").read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
@@ -79,6 +95,59 @@ def bundle_problems(root: Path) -> list[str]:
     return problems
 
 
+def _import_src() -> None:
+    src = str(VERIFICATION / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+
+
+def _changed(*paths: str) -> bool:
+    """Whether git reports local changes under paths; a git error counts."""
+    st = git("status", "--porcelain", "--untracked-files=all", "--", *paths)
+    return st is None or bool(st)
+
+
+def frozen_problems(dataset: Path) -> list[str]:
+    """Why a dataset is not frozen (ADR 0001, ADR 0002): files that differ
+    from the hashes its manifest records, local changes against the committed
+    dataset, or a manifest without baseline tags, from unclean code or from
+    another configuration."""
+    _import_src()
+    from tara_verification.injection.write import check_file_hashes
+    problems = check_file_hashes(dataset)
+    rel = dataset.resolve()
+    if not git("ls-files", "--", str(rel / "manifest.json")):
+        problems.append(f"{dataset} is not committed")
+    elif _changed(str(rel)):
+        problems.append(f"{dataset} has local changes")
+    try:
+        manifest = json.loads((dataset / "manifest.json").read_text("utf-8"))
+        inputs, code, config = manifest["inputs"], manifest["code"], manifest["config"]
+        untagged = sorted(s for s, rec in inputs.items() if not rec.get("tag"))
+        cfg = VERIFICATION / "configs" / config["file"]
+        cfg_sha = hashlib.sha256(cfg.read_bytes()).hexdigest() if cfg.is_file() else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return problems + [f"cannot read the dataset manifest: {exc!r}"]
+    if untagged:
+        problems.append(f"the manifest names no baseline tag for {untagged}")
+    if code.get("dirty") is not False:
+        problems.append("the dataset was generated from code with local changes")
+    if cfg_sha != config.get("sha256"):
+        problems.append(f"the manifest's configuration differs from {cfg}")
+    return problems
+
+
+def code_problems(config: Path) -> list[str]:
+    """Why the reviewer code is not ready for a test run: local changes, or a
+    model config that is not committed."""
+    problems = []
+    if _changed("verification/src", "verification/configs"):
+        problems.append("verification/src or verification/configs has local changes")
+    if not git("ls-files", "--", str(config.resolve())):
+        problems.append(f"{config} is not committed")
+    return problems
+
+
 def git(*args: str) -> str | None:
     try:
         r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True,
@@ -93,7 +162,7 @@ def export_clean(system: str, dataset: Path) -> str:
     the existing export code. The revision and the TARA hash come from the
     dataset manifest, so an older dataset gets its own baseline, not the
     current default one."""
-    sys.path.insert(0, str(VERIFICATION / "src"))
+    _import_src()
     from tara_verification.evaluation.baseline import canonical_baseline
     from tara_verification.injection.load import InputError, input_paths
     try:
@@ -117,11 +186,20 @@ def export_clean(system: str, dataset: Path) -> str:
 
 def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_id: str | None,
           dataset: Path, out: Path, config: Path, system: str,
-          clean_text: str | None = None) -> dict:
+          clean_text: str | None = None, split_name: str = "dev") -> dict:
     for rid in (run_id, clean_run_id):
         if rid is not None and not RUN_ID_RE.match(rid):
             raise StageError(f"bad run ID {rid!r}")
-    split = dataset / SPLIT
+    if split_name not in SPLITS:
+        raise StageError(f"unknown split {split_name!r}; use one of {SPLITS}")
+    if split_name == "test":
+        if with_clean:
+            raise StageError("--with-clean is for the dev split only")
+        problems = frozen_problems(dataset) + code_problems(config)
+        if problems:
+            raise StageError("the test split is staged only from a frozen dataset:\n  "
+                             + "\n  ".join(problems[:20]))
+    split = dataset / split_name
     case_root = split / "cases"
     if not case_root.is_dir():
         raise StageError(f"{case_root} does not exist")
@@ -129,7 +207,7 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
     selected = available if not cases else cases
     unknown = sorted(set(selected) - set(available))
     if unknown:
-        raise StageError(f"unknown dev case IDs: {unknown}")
+        raise StageError(f"unknown {split_name} case IDs: {unknown}")
     if len(set(selected)) != len(selected):
         raise StageError("duplicate case IDs")
     if not all(CASE_ID_RE.match(c) for c in selected):
@@ -148,9 +226,9 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
         shutil.copytree(PACKAGE, out / "src" / "tara_verification",
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if (split / "context").is_dir():
-            shutil.copytree(split / "context", out / "data" / SPLIT / "context")
+            shutil.copytree(split / "context", out / "data" / split_name / "context")
         for cid in selected:
-            dst = out / "data" / SPLIT / "cases" / cid
+            dst = out / "data" / split_name / "cases" / cid
             dst.mkdir(parents=True)
             # tara.json plus the case's own context, if any (review/layout.py).
             for name in CASE_FILES:
@@ -167,7 +245,8 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
         shutil.copy2(config, out / "configs" / config.name)
         run = {
             "run_id": run_id,
-            "split": SPLIT,
+            "split": split_name,
+            "dataset_manifest_sha256": _manifest_sha256(dataset),
             "cases": selected,
             "with_clean": with_clean,
             "clean_run_id": (clean_run_id or f"{run_id}-clean") if with_clean else None,
@@ -194,7 +273,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-id", required=True)
-    p.add_argument("--cases", help="comma-separated dev case IDs (default: all)")
+    p.add_argument("--cases", help="comma-separated case IDs of the split (default: all)")
+    p.add_argument("--split", choices=SPLITS, default="dev",
+                   help="split to stage; test needs a frozen dataset (ADR 0002)")
     p.add_argument("--with-clean", action="store_true",
                    help="also review the canonical clean baseline")
     p.add_argument("--clean-run-id", help="run ID of the clean run (default: <run-id>-clean)")
@@ -207,11 +288,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         run = stage(run_id=args.run_id, cases=cases, with_clean=args.with_clean,
                     clean_run_id=args.clean_run_id, dataset=args.dataset, out=args.out,
-                    config=args.config, system=args.system)
+                    config=args.config, system=args.system, split_name=args.split)
     except StageError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    print(f"staged {args.out}: run {run['run_id']}, {len(run['cases'])} cases, "
+    print(f"staged {args.out}: run {run['run_id']}, {run['split']} split, "
+          f"{len(run['cases'])} cases, "
           f"clean run {run['clean_run_id']}", file=sys.stderr)
     return 0
 

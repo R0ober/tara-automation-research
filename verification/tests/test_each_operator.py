@@ -201,7 +201,7 @@ def test_c1b_uses_every_interface_form(baseline):
     validation and the rule reviewer finds it."""
     from tara_verification.review.rules.case import Case as ReviewCase
     from tara_verification.review.rules.engine import review
-    from tara_verification.selfcheck import matches
+    from review_fixtures import matches
     seen = set()
     for i in baseline.values():
         ctx = make_context(i.tara, i.item)

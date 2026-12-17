@@ -6,8 +6,12 @@ from the llama.cpp CUDA image, runs the reviewer against it with the host
 `python3` (standard library only), and stops the server.
 
 Labels never leave your laptop. The upload bundle holds the reviewer code, the
-dev split context and cases (the clean case among them) and the model config.
+context and cases of one split (dev by default, the clean case among them)
+and the model config.
 Scoring happens locally.
+
+For the first run on v1 dev, follow the checklist in
+[v1-dev-run.md](v1-dev-run.md).
 
 Set up SSH and the launcher first: see
 [infrastructure/minerva/README.md](../../../infrastructure/minerva/README.md).
@@ -32,28 +36,42 @@ already exist.
 
 ```bash
 python verification/experiments/minerva/stage.py \
-  --run-id gemma3-27b-smoke-1 --cases c-0b946d
+  --run-id gemma3-27b-v1-smoke-1 --cases CASE_IDS
 ```
+
+`CASE_IDS` is a comma-separated list of case IDs of the split. For a first
+smoke run, take one or two cases including the largest: its prompt is
+closest to the context limit. Leave out `--cases` for a full run.
 
 | Option | Meaning |
 |---|---|
-| `--run-id` | run ID of the dev run (required) |
-| `--cases` | comma-separated dev case IDs; default all |
+| `--run-id` | run ID (required) |
+| `--split` | `dev` (default) or `test`; `test` needs a frozen dataset and committed code |
+| `--cases` | comma-separated case IDs of the split; default all |
 | `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
+| `--dataset` | dataset directory; default `verification/datasets/v1` (committed and frozen, see the [verification README](../../README.md#generate-a-defect-dataset)) |
 
 The bundle is written to `verification/build/minerva-input/` (not committed):
 
 ```
 src/tara_verification/      reviewer code
-data/dev/context/
-data/dev/cases/<case_id>/   tara.json, and the case's own context files if it has them
+data/<split>/context/
+data/<split>/cases/<case_id>/  tara.json, and the case's own context files if it has them
 data/clean/tara.json        with --with-clean
 configs/minerva-gemma3-27b.json
-run.json                    run IDs, cases, clean run on/off, code commit
+run.json                    run IDs, split, cases, clean run on/off, code commit,
+                            SHA-256 of the dataset manifest
 ```
 
-Only the dev split is staged. After writing, `stage.py` checks the bundle and
+`stage.py` stages the dev split unless you pass `--split test`. It stages the
+test split only from a frozen dataset. Every file must match the SHA-256 that
+the manifest records, and the dataset must be committed with no local
+changes. The manifest must name the baseline tags, clean code and the
+committed dataset configuration. The reviewer code and configs must be
+committed too. Tune prompts on dev only (ADR 0002).
+
+After writing, `stage.py` checks the bundle and
 deletes it if any path has a `labels` directory, a `manifest.json` or a
 `rejected.jsonl`, or if any JSON file has a top-level `defects` key.
 
@@ -69,9 +87,10 @@ ssh minerva 'squeue --me'
 Keep the remote run directory and job ID that the launcher prints.
 
 The job asks for one L40S (`--partition=long --gres=gpu:L40s:1`, 4 CPUs,
-32 GB RAM). Its time limit is `01:00:00`, which is enough for a few cases.
-For a full run, change `#SBATCH --time` in `job.sh` before you submit (keep
-50% headroom). The `short` partition stops jobs at 30 minutes, so use `long`.
+32 GB RAM). Its time limit is `02:00:00`, a first guess for the 43 v1 dev
+cases. After the first full run, set `#SBATCH --time` in `job.sh` from its
+`timing.json`, with 50% headroom. The `short` partition stops jobs at 30
+minutes, so use `long`.
 
 `llama-server` runs with these settings:
 
@@ -92,9 +111,9 @@ passes it to the reviewer with `--base-url`.
 
 ```bash
 run='minerva:/data/users/<cid>/tara-demo/run-...'   # printed by submit.py
-mkdir -p verification/runs/minerva/gemma3-27b-smoke-1
-scp -r "$run/output" verification/runs/minerva/gemma3-27b-smoke-1/
-scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-smoke-1/
+mkdir -p verification/runs/minerva/gemma3-27b-v1-smoke-1
+scp -r "$run/output" verification/runs/minerva/gemma3-27b-v1-smoke-1/
+scp "$run/slurm.log" verification/runs/minerva/gemma3-27b-v1-smoke-1/
 ```
 
 Keep the job's layout; do not flatten it. The reviewer run records then sit
@@ -125,14 +144,16 @@ verification/runs/minerva/<run_id>/
 
 Each run's `config.json` holds `runtime.json` under `runtime`. Each case's
 `status.json` holds the server token counts per call, the local estimate, and
-`suspected_truncation` with its reasons. Stop and investigate any run with a
-suspected truncation or a `ContextExceededError`.
+`suspected_truncation` with its reasons: an output that stopped at
+`max_tokens` (`finish_reason` `length`), too few prompt tokens, or a full
+context. Stop and investigate any run with a suspected truncation or a
+`ContextExceededError`.
 
 ## 5. Evaluate locally
 
 ```bash
 python -m tara_verification.evaluation \
-  --labels verification/datasets/v0/labels \
+  --labels verification/datasets/v1/labels \
   --run verification/runs/minerva/<run_id>/output/runs/<run_id> \
   --out verification/runs/minerva/<run_id>/eval
 ```
@@ -165,3 +186,32 @@ a bundle with only those cases under a run ID with a suffix (for example
 `-r1`) and submit it again. The job does not pass `--resume`. When resuming
 locally, the reviewer keeps cases with status `ok` and refuses a different
 model file, image, prompt, config or input.
+
+## Cross-check annotators
+
+`annotate/` runs one cross-check annotator, Qwen2.5-14B-Instruct or
+Mistral-Small-3.2-24B-Instruct-2506, in one Slurm job. It serves the model
+with the same llama.cpp image and settings as reviewer A and runs
+`python -m tara_verification.crosscheck annotate` on the blind bundle.
+
+| File | Role |
+|---|---|
+| `prepare-annotators/job.yaml` | downloads both models once, about 23 GB, and checks their SHA-256 |
+| `annotate/annotators.json` | repository, revision, files and SHA-256 of each model, and its config |
+| `annotate/stage_annotate.py` | builds `verification/build/minerva-annotate-input/` |
+| `annotate/job.yaml` | submits on one L4 |
+| `annotate/job-l40s.yaml` | submits on one L40S; Mistral runs here in the cross-check, because it is slow on an L4 |
+| `annotate/annotate.sh` | the job body; staging copies it into the bundle |
+
+Stage the blind bundle of `crosscheck export` with `--bundle`. Before the
+cross-check cases exist, a smoke run stages a few dev cases with
+`--dataset` and `--cases`; follow
+[annotators-smoke-run.md](annotators-smoke-run.md). For the real run on
+v1, follow [annotators-crosscheck-run.md](annotators-crosscheck-run.md). The
+author's decisions are in [crosscheck-v1](crosscheck-v1/README.md).
+`--kv-q8` adds an 8-bit KV cache with flash attention
+(`-fa on -ctk q8_0 -ctv q8_0`) to fit a model on an L4.
+
+The bundle check of `stage.py` also runs here, and refuses a patch file as
+well. The run record has `"reviewer": "annotator"`. Fetch `output/` as in
+step 4 and pass the run directories to `crosscheck compare` on your laptop.

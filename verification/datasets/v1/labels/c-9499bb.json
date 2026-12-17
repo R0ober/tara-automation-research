@@ -1,0 +1,86 @@
+{
+  "case_id": "c-9499bb",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C7",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "propagated",
+      "location": {
+        "scenario_id": "TS-OTA-03",
+        "object_id": "AT-OTA-03-B1",
+        "field": "attack_potential.window_of_opportunity.label"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-OTA-03",
+          "object_id": "AT-OTA-03-B1",
+          "field": "scoring_basis"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-03-B1",
+          "field": "scoring_basis",
+          "quote": "a moderate opportunity",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-03-B1",
+          "field": "attack_potential.window_of_opportunity.label",
+          "quote": "Easy",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/window_of_opportunity/label",
+          "before": "Moderate",
+          "after": "Easy"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/window_of_opportunity/score",
+          "before": 4,
+          "after": 1
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/total_score",
+          "before": 7,
+          "after": 4
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/aggregated_attack_potential_score",
+          "before": 7,
+          "after": 4
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/minimum_attack_potential_score",
+          "before": 7,
+          "after": 4
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/risk_determination_rationale",
+          "before": "For the stated insider the estimate is 7 (High feasibility). The supplied Major privacy impact gives risk 4 in the project matrix. An external reader acquiring the same access is a separate, unresolved case.",
+          "after": "For the stated insider the estimate is 4 (High feasibility). The supplied Major privacy impact gives risk 4 in the project matrix. An external reader acquiring the same access is a separate, unresolved case."
+        }
+      ]
+    }
+  ]
+}

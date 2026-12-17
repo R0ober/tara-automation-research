@@ -1,0 +1,137 @@
+{
+  "case_id": "c-3f6f05",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C1b",
+      "tier": "M",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B2",
+        "field": "target_interface"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "target_interface",
+          "quote": "INT-CAN-SAFETY (CONN-04)",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/1/target_interface",
+          "before": "INT-CAN-SAFETY",
+          "after": "INT-CAN-SAFETY (CONN-04)"
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "infeasible",
+      "operator": "I1",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B1",
+        "field": "target_interface"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B1",
+          "field": "target_interface",
+          "quote": "INT-WIFI-AP",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B1",
+          "field": "target_component",
+          "quote": "COMP-EBCM",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "INT-WIFI-AP",
+          "field": "endpoints",
+          "quote": "COMP-TCU",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/0/target_interface",
+          "before": "INT-CAN-SAFETY",
+          "after": "INT-WIFI-AP"
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C2",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "TS-OTA-02",
+        "field": "traceability_and_risk_summary.treatment_decision"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-02",
+          "field": "traceability_and_risk_summary.treatment_decision",
+          "quote": "Reduce (CG-OTA-01)",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-01",
+          "field": "goal_id",
+          "quote": "CG-OTA-01",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/traceability_and_risk_summary/1/treatment_decision",
+          "before": "Reduce (CG-OTA-02)",
+          "after": "Reduce (CG-OTA-01)"
+        }
+      ]
+    }
+  ]
+}

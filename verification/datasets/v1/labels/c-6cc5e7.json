@@ -1,0 +1,189 @@
+{
+  "case_id": "c-6cc5e7",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "infeasible",
+      "operator": "I3",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-03",
+        "object_id": "AT-OTA-03-B3",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "CONN-02",
+          "field": "ssh_maintenance.authentication",
+          "quote": "Root login requires a workshop SSH key authorized on the TCU.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-03-B3",
+          "field": "technical_detail",
+          "quote": "logs in as root over SSH with a guessed root password",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-OTA-03-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Misuse of an authorized support reader role",
+              "target_component": "COMP-CLOUD",
+              "target_interface": null,
+              "vulnerability_reference": "Authorized OEM support staff can read received reports containing timestamped GPS positions.",
+              "technical_detail": "Actor assumption for this branch: an assigned support reader discloses information already visible to them outside the authorized diagnostic purpose. The staff access interface is unspecified. CONN-01 carries the vehicle upload. Multiple reports and a vehicle-to-person association are required to infer personal travel patterns.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1d",
+                  "score": 0
+                },
+                "specialist_expertise": {
+                  "label": "Layman",
+                  "score": 0
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 7,
+                "feasibility_rating": "High"
+              },
+              "scoring_basis": "Estimate for an existing support reader. A disclosure during an assigned access window is assumed to take at most a day with ordinary user skill and standard equipment. Internal report knowledge is restricted. Access to relevant reports is assumed to present a moderate opportunity. This estimate applies only to insider misuse."
+            },
+            {
+              "node_id": "AT-OTA-03-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized reading of the local telemetry queue",
+              "target_component": "COMP-TCU",
+              "target_interface": "INT-WIFI-AP",
+              "vulnerability_reference": "Pending reports are readable by the TCU telemetry account and root (related cabin Wi-Fi resolver vulnerability: CVE-2020-25681 on dnsmasq 2.82).",
+              "technical_detail": "Acknowledged reports leave the persistent queue. The oldest pending report is discarded when full. Cabin Wi-Fi membership does not grant report access, SSH root login requires a separate workshop key, and the physical serial session has no queue read access. The baseline establishes no unauthorized reader.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-OTA-03-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Misuse of an authorized support reader role",
+              "target_component": "COMP-CLOUD",
+              "target_interface": null,
+              "vulnerability_reference": "Authorized OEM support staff can read received reports containing timestamped GPS positions.",
+              "technical_detail": "Actor assumption for this branch: an assigned support reader discloses information already visible to them outside the authorized diagnostic purpose. The staff access interface is unspecified. CONN-01 carries the vehicle upload. Multiple reports and a vehicle-to-person association are required to infer personal travel patterns.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1d",
+                  "score": 0
+                },
+                "specialist_expertise": {
+                  "label": "Layman",
+                  "score": 0
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 7,
+                "feasibility_rating": "High"
+              },
+              "scoring_basis": "Estimate for an existing support reader. A disclosure during an assigned access window is assumed to take at most a day with ordinary user skill and standard equipment. Internal report knowledge is restricted. Access to relevant reports is assumed to present a moderate opportunity. This estimate applies only to insider misuse."
+            },
+            {
+              "node_id": "AT-OTA-03-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized reading of the local telemetry queue",
+              "target_component": "COMP-TCU",
+              "target_interface": "INT-WIFI-AP",
+              "vulnerability_reference": "Pending reports are readable by the TCU telemetry account and root (related cabin Wi-Fi resolver vulnerability: CVE-2020-25681 on dnsmasq 2.82).",
+              "technical_detail": "Acknowledged reports leave the persistent queue. The oldest pending report is discarded when full. The physical serial session has no queue read access.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-03-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Root login to the TCU over cabin Wi-Fi",
+              "target_component": "COMP-TCU",
+              "target_interface": "INT-WIFI-AP",
+              "vulnerability_reference": "The TCU permits SSH root login on the cabin Wi-Fi interface.",
+              "technical_detail": "The attacker joins the cabin Wi-Fi and logs in as root over SSH with a guessed root password. As root the attacker reads the report queue in persistent storage.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 11,
+                "feasibility_rating": "Medium"
+              },
+              "scoring_basis": "Occupant estimate. The login and the queue read are taken to need up to one week, proficient skill and standard equipment, with restricted knowledge of the queue. Being in or near the cabin gives a moderate opportunity."
+            }
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/risk_determination_rationale",
+          "before": "For the stated insider the estimate is 7 (High feasibility). The supplied Major privacy impact gives risk 4 in the project matrix. An external reader acquiring the same access is a separate, unresolved case.",
+          "after": "For the stated insider the estimate is 7 (High feasibility). The supplied Major privacy impact gives risk 4 in the project matrix."
+        },
+        {
+          "path": "/traceability_and_risk_summary/2/assessment_basis",
+          "before": "Score applies to misuse by an authorized support reader. External access to queued or uploaded reports remains unresolved.",
+          "after": "Score applies to misuse by an authorized support reader."
+        }
+      ]
+    }
+  ]
+}

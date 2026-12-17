@@ -1,6 +1,6 @@
 # 0001: Label and finding contract
 
-Status: Proposed
+Status: Accepted
 
 ## The problem
 
@@ -55,8 +55,8 @@ every label before it is written.
     structure; `object_id` and `field` are null and the quote is searched in
     the full text. A quote of a number or boolean is its JSON text, for
     example `"15"`. A list on the field path is searched element by element.
-  - A quote of a number, a boolean or a string of fewer than four words must
-    be the whole value: `"1"` does not quote `15`, and `"Low"` does not quote
+  - A number, a boolean, or a string value of fewer than four words must be
+    quoted whole: `"1"` does not quote `15`, and `"Low"` does not quote
     `"Very Low"`. A part of a longer string, or of the functional
     specification, must start and end on token boundaries, so `"AT-1"` does
     not quote `"AT-1-B1"`. Otherwise a quote would "resolve" against a value
@@ -83,6 +83,8 @@ every label before it is written.
     | C4 risk value and level | false | true |
     | C2, C5 summary impact or risk, C5 critical path, C6, U1, U6, I1 | false | false |
     | C5 summary feasibility | true | false (the summary is not an input of the risk lookup) |
+    | C7 factor label (propagated) | the step's propagated band differs from its old band | the propagated risk value differs from the old one |
+    | I2, I3 inserted attack step (L tier, local) | false (a scored step above the tree minimum, or an unscored step in a tree without scores, changes no band) | false |
 - Each operator writes its expected new violations by hand, per site. It
   never calls `validate.violations()`, because the validator would then check
   itself. The validator accepts a case only if
@@ -109,14 +111,24 @@ every label before it is written.
     | C5 on `summary.inherent_impact`, `summary.inherent_feasibility` (the band) or `summary.inherent_risk` | `R-SUMMARY` on the edited summary field |
     | C5 on `critical_attack_path` (another root-to-leaf path that does not take a lowest-scored child at every OR node, or any path of a tree with no scored step) | `R-PATH (ROOT, critical_attack_path)` |
     | C6 on `associated_damage_scenario.impact_ratings.<dimension>.rating` (the highest of the four stays the same) | `R-SFOP (TS, associated_damage_scenario.impact_ratings.<dimension>.rating)` |
-    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""`) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
-    | U1 on `scoring_basis` of a scored attack step (set to `""`) | `R-RATIONALE (node, scoring_basis)` |
+    | U1 on `associated_damage_scenario.impact_ratings.<dimension>.justification` (set to `""` or a placeholder) | `R-RATIONALE (TS, associated_damage_scenario.impact_ratings.<dimension>.justification)` |
+    | U1 on `scoring_basis` of a scored attack step (set to `""` or a placeholder) | `R-RATIONALE (node, scoring_basis)` |
     | U6 residual feasibility: `proposed_risk_treatment.target_residual_feasibility` and `summary.residual_feasibility` set to the same band | `R-RESIDUAL` on both fields |
     | U6 residual risk: `target_residual_risk_value`, `target_residual_risk_level` and `summary.residual_risk` set together | `R-RESIDUAL` on all three fields |
     | I1 on `target_interface` (an interface whose endpoints do not include the step's `target_component`) | `R-ENDPOINT (node, target_interface)` |
+    | C7 on `attack_potential.<factor>.label`, propagated (L tier) | none |
+    | I2, I3: a new attack step, and the deletion or rewrite of sentences that state the excluded path or the protection (L tier) | none |
+
+  A rationale (an impact `justification` or a `scoring_basis`) is missing
+  when it is absent, not a string, or, trimmed and in lower case, one of
+  `""`, `tbd`, `n/a`, `na`, `-`, `--`, `none` and `null`. U1 writes `""` or
+  one of these words. Longer text, such as "To be determined later", counts
+  as a rationale. The validator and the rule reviewer each implement this
+  list.
 
   C1b does not apply to asset, damage or connection fields. Baseline
-  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction. They
+  violations, such as B1 at `5ed3ae1`, cancel out in the subtraction; v1 at
+  `baseline-v1` has none. They
   are listed in `known_violations` in `manifest.json` (per system under
   `inputs.<system>` for a dataset configuration), so that evaluation does not
   count a finding on them as a false positive.
@@ -147,9 +159,12 @@ every label before it is written.
   baseline findings of the differential view for every case with the same
   `base.tara_sha256`. A separate clean-baseline run (`--tara-file`,
   `--clean-run`) is kept only for older datasets of one system without a
-  clean case. Labels and
-  `manifest.json` are outside the split directory. Both reviewers resolve the
+  clean case. Labels and `manifest.json` are outside the split directory. Both reviewers resolve the
   context with the same function.
+- A benign case changes the baseline consistently and has `case_type`
+  `benign` and no defects; every finding on it is a false positive. Its
+  edits are not in the label, which has no place for them, but in
+  `manifest.json` under `benign_cases`.
 - Reviewer output is a run directory: `config.json` (with `reviewer`,
   `dataset`, `input_hashes` and `cases`), `summary.json`, and per case
   `cases/<case_id>/status.json`, `findings.json` and `evidence.json`. The LLM

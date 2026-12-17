@@ -8,13 +8,15 @@ within an operator it takes the (system, scenario) strata in turn.
 
 A near-duplicate is a second case of the same operator on the same field of
 the same scenario, at another step or row (for example C1a on two steps'
-target_interface in one tree). Near-duplicates never fill the quota: before
+target_interface in one tree). For C7 it is a second case on the same
+attack step, whatever the factor. Near-duplicates never fill the quota: before
 sampling, one case per near-duplicate key is kept, chosen by the seeded
 shuffle. With too few cases left the category gets fewer than its quota,
 and the record says so.
 
-The clean-or-benign quota is recorded only: each split holds one clean case
-per system and the injector makes no benign cases yet.
+The clean-or-benign quota is filled outside this module: each split holds
+one clean case per system, and run_config adds benign cases (benign.py) up
+to the rest of the quota.
 
 The same pool, quota, operators, seed and split give the same sample.
 """
@@ -45,7 +47,11 @@ def category(case: Case) -> str:
 
 
 def near_key(system: str, case: Case) -> tuple[str, str, str, str]:
+    """C7 counts per step, not per factor: its sites on one step change
+    labels that the same sentence of one scoring_basis states."""
     site = case.candidate.site
+    if site.operator == "C7":
+        return (system, site.scenario_id, site.operator, site.object_id)
     return (system, site.scenario_id, site.operator, site.field)
 
 
@@ -61,16 +67,31 @@ def _round_robin(queues: list[list]) -> list:
 
 
 def sample(pool: list[tuple[str, Case]], quota: dict[str, int], operators: list[str],
-           seed: int, split: str, clean: int) -> Sample:
+           seed: int, split: str, clean: int,
+           hand: list[tuple[str, Case]] = ()) -> Sample:
     """Pick the single cases of one split. `pool` holds (system, case) pairs
-    of single cases; `clean` is the number of clean cases in the split."""
+    of generated single cases; `clean` is the number of clean cases in the
+    split. `hand` holds the cases of hand-written patches (patches.py); their
+    operators must be in `operators`. They are shuffled apart from the pool
+    and come after it, so adding a patch never changes which generated cases
+    the shuffle keeps; a patch takes a quota place only by its operator's
+    turn in the round robin."""
     rng = sample_rng(seed, split)
     order = sorted(pool, key=lambda p: (p[0], p[1].case_id))
     rng.shuffle(order)
+    extra = sorted(hand, key=lambda p: (p[0], p[1].case_id))
+    random.Random(f"sample-hand:{seed}:{split}").shuffle(extra)
+    order += extra
+    pool = [*pool, *hand]
 
     kept, seen, near = [], set(), 0
+    hand_ids = {c.case_id for _, c in hand}
     for system, case in order:
         key = near_key(system, case)
+        if case.case_id in hand_ids:
+            # A patch names its own step: two patches on one field of two steps
+            # are different defects.
+            key = (*key, case.candidate.site.object_id)
         if key in seen:
             near += 1
             continue

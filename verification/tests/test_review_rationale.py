@@ -71,7 +71,8 @@ def test_baselines_have_no_rationale_findings(baseline):
 
 
 @pytest.mark.parametrize("dimension", ["Safety", "Financial", "Operational", "Privacy"])
-@pytest.mark.parametrize("change", ["delete", "", "   ", None])
+@pytest.mark.parametrize("change", ["delete", "", "   ", None, "TBD", " n/a ", "NA", "-", "--",
+                                    "None", "null"])
 def test_missing_justification(bbw, dimension, change):
     def edit(t):
         entry = _ratings(t)[dimension]
@@ -80,6 +81,21 @@ def test_missing_justification(bbw, dimension, change):
         else:
             entry["justification"] = change
     assert _new(bbw, edit) == {_u(TS, f"{IMPACT}.{dimension}.justification")}
+
+
+def test_both_rationale_lists_follow_adr_0001():
+    """The reviewer and the validator keep separate copies of one word list."""
+    from tara_verification.injection import validate
+    adr = {"", "tbd", "n/a", "na", "-", "--", "none", "null"}
+    assert rationale._NO_RATIONALE == validate._NO_RATIONALE == adr
+
+
+@pytest.mark.parametrize("text", ["To be determined later.", "None of the above.", "n/a."])
+def test_text_beyond_the_word_list_is_a_justification(bbw, text):
+    """Only the exact words of ADR 0001 count; longer text is a known limit."""
+    def edit(t):
+        _ratings(t)["Safety"]["justification"] = text
+    assert _new(bbw, edit) == set()
 
 
 def test_unrated_impact_needs_no_justification(bbw):
@@ -98,7 +114,7 @@ def test_justification_evidence_quotes_the_rating(bbw):
 # U1: scoring basis
 
 
-@pytest.mark.parametrize("change", ["delete", "", None])
+@pytest.mark.parametrize("change", ["delete", "", None, "TBD", "N/A"])
 def test_missing_scoring_basis(bbw, change):
     def edit(t):
         if change == "delete":

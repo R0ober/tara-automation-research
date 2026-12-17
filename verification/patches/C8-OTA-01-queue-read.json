@@ -1,0 +1,65 @@
+{
+  "_why": "The scenario says the brake ECU permits programming without a credential, and CSR-OTA-01.3 was the requirement that restricts it. The requirement now restricts reading of the telemetry queue, which belongs to the location-report scenario, so the programming path has no treatment. The item says the EBCM requires no programming credential, which is the gap the old wording covered. The requirement's target component was changed to the TCU to match its new text.",
+  "patch_id": "C8-OTA-01-queue-read",
+  "system": "ota-adas",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-01",
+  "location": {
+    "object_id": "CSR-OTA-01.3",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-OTA-01",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-OTA-01.3",
+      "field": "description",
+      "replace": [
+        {
+          "old": "Verify client authority before accepting brake ECU programming requests.",
+          "new": "Restrict read access to the TCU telemetry queue to the telemetry service account."
+        }
+      ]
+    },
+    {
+      "object_id": "CSR-OTA-01.3",
+      "field": "target_component",
+      "before": "COMP-EBCM",
+      "after": "COMP-TCU"
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-OTA-01",
+      "field": "description",
+      "quote": "Reject unauthorized images before forwarding and restrict firmware programming.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "firmware_programming.credential_check_required",
+      "quote": "false",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "COMP-EBCM accepts a forwarded programming request without checking a programming credential",
+      "relation": "quote"
+    }
+  ]
+}

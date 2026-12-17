@@ -88,6 +88,7 @@ class Inputs:
     tara_sha256: str
     item_sha256: str
     spec_sha256: str
+    tag: str | None = None  # the tag that names rev, if the configuration gives one
 
 
 def input_paths(system: str) -> dict[str, str]:
