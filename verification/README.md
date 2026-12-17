@@ -81,6 +81,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/client.py` | Model config; OpenAI-compatible client (`urllib.request`) and `fake` backend |
 | `review/llm/prompts/reviewer_a.system.txt` | System prompt |
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
+| `review/llm/postfilter.py` | Model-free post-filter of a reviewer run (F1 null, F2 mechanical field, F3a factor table) |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
 | `crosscheck/targets.py` | Select the cases to cross-check |
@@ -530,6 +531,36 @@ Evidence resolution never changes or drops a finding. It feeds the
 value: `"1"` does not resolve against `15`, and `"Low"` does not resolve
 against `"Very Low"`. A part of a value resolves only in prose of at least
 four words, on token boundaries.
+
+### Post-filter
+
+`review/llm/postfilter.py` drops findings of a run by rules that need no model
+and writes a new run directory in the same format. It reads only the run and
+the split directory (the TARA of each case), never labels or the rule
+reviewer's output, and refuses a split whose TARA files differ from the
+source run's `input_hashes`.
+
+| Filter | Drops a finding when |
+|---|---|
+| F1 | its location resolves in the TARA to values that are all `null` (any category) |
+| F2 | it is a contradiction on a field the rule reviewer checks in full (scores, bands, aggregates, risk values, references, summary copies, residual values) and has no free-text evidence |
+| F3a | it is a contradiction on a factor table entry or a factor label or score, has no free-text evidence, and every rated node it names uses a label of the table with the table's score |
+
+The exact rules, the field list and the definition of free-text evidence are
+in the module docstring. The stand-alone LLM configuration uses F1 and F3a;
+F2 is used only in the hybrid reviewer.
+
+```bash
+python -m tara_verification.review.llm.postfilter \
+  --run verification/runs/<run_id> --split-dir verification/datasets/v1/dev \
+  --filters F1,F3a --run-id <run_id>-f13a --runs-dir verification/runs/postfilter
+```
+
+The new run copies `prompt/`, `status.json` (with `n_postfiltered`) and the
+kept findings with their evidence resolution. `config.json` gets a
+`postfilter` block (filters, filter version, source run ID, code commit), and
+`postfilter.json` lists every dropped finding with the rules that matched and
+why.
 
 ## Evaluation
 
