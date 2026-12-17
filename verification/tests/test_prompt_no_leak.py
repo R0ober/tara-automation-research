@@ -25,7 +25,7 @@ TEST_ONLY = ("TS-BRK-02", "TS-BRK-03", "TS-OTA-01", "TS-OTA-03")
 
 def test_prompt_files_exist():
     assert [p.name for p in PROMPTS] == ["annotator.system.txt", "reviewer_a.system.txt",
-                                         "reviewer_a.v2.system.txt"]
+                                         "reviewer_a.v2.system.txt", "reviewer_b.system.txt"]
 
 
 @pytest.mark.parametrize("path", PROMPTS, ids=lambda p: p.name)
