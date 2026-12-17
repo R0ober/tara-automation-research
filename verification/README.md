@@ -83,6 +83,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/llm/postfilter.py` | Model-free post-filter of a reviewer run (F1 null, F2 mechanical field, F3a factor table) |
 | `review/llm/reviewer_b.py`, `review/llm/verify.py`, `prompts/reviewer_b.system.txt` | Reviewer B: check each finding of an A run (keep, drop, recategorize) |
+| `review/hybrid.py` | Hybrid reviewer H1: rule findings plus an LLM run after F2, without duplicates |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
 | `crosscheck/targets.py` | Select the cases to cross-check |
@@ -609,6 +610,30 @@ evidence, the effective decision, tokens and latency. `config.json` names the
 source run, its prompt and post-filter, and B's prompt version and SHA-256.
 The run refuses a split whose TARA files differ from the source run's
 `input_hashes`. With `--resume`, complete cases are kept.
+
+## Hybrid reviewer H1
+
+H1 = the rule reviewer + (A v2 → F1 + F3a → B → F2). The tool takes a rule
+run and an LLM run that went through F1 + F3a (and B), applies F2 to the LLM
+side, and adds the rule findings. It makes no model calls. An LLM finding
+with the same `(scenario_id, object_id, category, field)` as a rule finding
+of the case is dropped as a duplicate, and the rule finding stays. Fields
+are compared without list indices; an empty field falls back to the first
+three parts. The design is in
+[the design note](docs/experiments/2026-12-17-hybrid-design.md).
+
+```bash
+python -m tara_verification.review.hybrid \
+  --rules-run verification/runs/rules-v1-dev --llm-run verification/runs/<llm_run_id> \
+  --split-dir verification/datasets/v1/dev --run-id <h1_run_id> \
+  --runs-dir verification/runs/hybrid
+```
+
+The tool refuses an LLM run that already went through F2, runs with
+different cases, and TARA hashes that differ between the split and the two
+runs. `hybrid.json` names the source of every finding and lists the LLM
+findings dropped by F2 or as duplicates. The case status takes the worse
+status of the two sides, and the LLM side's tokens and latency.
 
 ## Evaluation
 
