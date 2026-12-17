@@ -53,6 +53,15 @@ whether the supplied TARA needs review because of the supplied change.
 4. For component changes, decide from the change itself and the item definition.
 5. Keep the case order and the existing keys; fill values in place.
 
-## Output
+Return the completed sheet as `../labels/annotation-sheet.labelled.json`.
+Never store completed labels inside the blind pack. Before sealing, convert it
+from the `maintenance/` directory:
 
-Return the completed `annotation-sheet.json` with every `label` object filled.
+```bash
+.venv/bin/python experiments/evaluation/annotation_sheet.py convert \
+  --sheet <dataset>/labels/annotation-sheet.labelled.json \
+  --output <dataset>/labels/labels-model-new-a.json
+```
+
+The converter refuses to overwrite existing files. Use new filenames and seal
+them explicitly; never overwrite tracked sealed labels. Repeat with a separate output name for the second independent annotation run.

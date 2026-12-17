@@ -41,10 +41,29 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def strip_nested_key(value: Any, key: str) -> None:
+    if isinstance(value, dict):
+        value.pop(key, None)
+        for child in value.values():
+            strip_nested_key(child, key)
+    elif isinstance(value, list):
+        for child in value:
+            strip_nested_key(child, key)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the blind annotation pack.")
     parser.add_argument("--dataset", type=Path, default=DATASET)
     parser.add_argument("--seed", type=int, default=20261213)
+    parser.add_argument("--annotation-mode", choices=("dual", "single"), default="dual")
+    parser.add_argument(
+        "--tara", type=Path, default=SHARED / "reference-tara" / "bbw" / "reference-tara.json"
+    )
+    parser.add_argument(
+        "--architecture",
+        type=Path,
+        default=SHARED / "architecture" / "bbw" / "item-definition.json",
+    )
     args = parser.parse_args(argv)
 
     dataset = args.dataset
@@ -58,18 +77,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     random.Random(args.seed).shuffle(order)
 
     pack = dataset / "annotation-pack"
+    generated = {
+        Path("annotation-sheet.json"),
+        Path("manifest.json"),
+        Path("README.md"),
+        Path("context/reference-tara.json"),
+        Path("context/item-definition.json"),
+    }
     if pack.exists():
-        shutil.rmtree(pack)
-    (pack / "context").mkdir(parents=True)
+        unexpected = sorted(
+            str(path.relative_to(pack))
+            for path in pack.rglob("*")
+            if path.is_file() and path.relative_to(pack) not in generated
+        )
+        if unexpected:
+            raise SystemExit(
+                "Refusing to rebuild a pack containing non-generated files: "
+                + ", ".join(unexpected)
+            )
+    (pack / "context").mkdir(parents=True, exist_ok=True)
+    architecture = json.loads(args.architecture.read_text(encoding="utf-8"))
+    known_components = {
+        component.get("component_id") for component in architecture.get("components", [])
+    }
 
     sheet: list[dict[str, Any]] = []
     mapping: list[dict[str, Any]] = []
     for index, case in enumerate(order, start=1):
         public_id = f"EV-{index:03d}"
         change = dict(changes[case["change_id"]])
-        # Keep the NVD description: it is annotation input. Drop only converter
-        # provenance that the annotator cannot use.
-        change.pop("source_snapshot", None)
+        # Keep the technical input but remove provenance and scenario hints.
+        for key in (
+            "source", "source_snapshot", "source_url", "cve_id", "cisa", "note",
+            "derived_transform", "published", "last_modified",
+        ):
+            change.pop(key, None)
+        strip_nested_key(change, "match_criteria_id")
+        change["change_id"] = public_id
+        if "component_id" in change and change.get("component_id") not in known_components:
+            change["component_id"] = f"COMP-CASE-{index:03d}"
         sheet.append({
             "case_id": public_id,
             "change": change,
@@ -90,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         })
 
     (pack / "annotation-sheet.json").write_text(
-        json.dumps({"pack_version": "1.0", "cases": sheet}, indent=2) + "\n",
+        json.dumps({"pack_version": "2.0", "cases": sheet}, indent=2) + "\n",
         encoding="utf-8",
     )
     (dataset / "annotation-mapping.json").write_text(
@@ -98,11 +144,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         encoding="utf-8",
     )
 
-    shutil.copy(SHARED / "reference-tara" / "bbw" / "reference-tara.json", pack / "context")
-    shutil.copy(SHARED / "architecture" / "bbw" / "item-definition.json", pack / "context")
+    shutil.copy(args.tara, pack / "context" / "reference-tara.json")
+    shutil.copy(args.architecture, pack / "context" / "item-definition.json")
+
+    output_name = "labels-model-new-a.json" if args.annotation_mode == "dual" else "labels-model-new.json"
+    repeat_instruction = (
+        "Repeat with a separate output name for the second independent annotation run."
+        if args.annotation_mode == "dual"
+        else "This pack uses one annotation run; do not create a second annotation file."
+    )
 
     (pack / "README.md").write_text(
-        """# Annotation pack
+        rf"""# Annotation pack
 
 You are acting as an automotive cybersecurity analyst. For each case, decide
 whether the supplied TARA needs review because of the supplied change.
@@ -148,18 +201,28 @@ whether the supplied TARA needs review because of the supplied change.
 4. For component changes, decide from the change itself and the item definition.
 5. Keep the case order and the existing keys; fill values in place.
 
-## Output
+Return the completed sheet as `../labels/annotation-sheet.labelled.json`.
+Never store completed labels inside the blind pack. Before sealing, convert it
+from the `maintenance/` directory:
 
-Return the completed `annotation-sheet.json` with every `label` object filled.
+```bash
+.venv/bin/python experiments/evaluation/annotation_sheet.py convert \
+  --sheet <dataset>/labels/annotation-sheet.labelled.json \
+  --output <dataset>/labels/{output_name}
+```
+
+The converter refuses to overwrite existing files. Use new filenames and seal
+them explicitly; never overwrite tracked sealed labels. {repeat_instruction}
 """ % "\n".join(f"- `{name}`" for name in REASON_CLASSES),
         encoding="utf-8",
     )
 
     manifest = {
-        "pack_version": "1.0",
+        "pack_version": "2.0",
         "cases": len(sheet),
         "seed": args.seed,
         "artifacts": [
+            {"path": "README.md", "sha256": sha256(pack / "README.md")},
             {"path": "annotation-sheet.json", "sha256": sha256(pack / "annotation-sheet.json")},
             {"path": "context/reference-tara.json", "sha256": sha256(pack / "context" / "reference-tara.json")},
             {"path": "context/item-definition.json", "sha256": sha256(pack / "context" / "item-definition.json")},

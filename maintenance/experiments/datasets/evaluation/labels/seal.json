@@ -1,0 +1,30 @@
+{
+  "seal_version": 1,
+  "dataset": ".",
+  "sealed_at": "2026-12-16T22:18:36.607071Z",
+  "sealed_by": "post-fix audit",
+  "annotation_mode": "dual",
+  "files": {
+    "labels_a": {
+      "path": "labels/labels-model-a.json",
+      "relative_path": "labels/labels-model-a.json",
+      "sha256": "174436a60312fb034326d950983b04c7347af6cf5070da41f9ca742e88e034be",
+      "annotation": null,
+      "model": null
+    },
+    "reference": {
+      "path": "labels/reference.json",
+      "relative_path": "labels/reference.json",
+      "sha256": "4027033aba16c3ad01f47bc2fc01d3a5f6e8e1b655bb941c09f8fe69b5d18187",
+      "annotation": null,
+      "model": null
+    },
+    "labels_b": {
+      "path": "labels/labels-model-b.json",
+      "relative_path": "labels/labels-model-b.json",
+      "sha256": "e93f692a543dd7eff1636e3589bf20b9a51734d23e37aaf59a08ca6807d45ddd",
+      "annotation": null,
+      "model": null
+    }
+  }
+}

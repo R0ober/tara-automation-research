@@ -281,6 +281,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     architecture = json.loads(ARCHITECTURE.read_text(encoding="utf-8"))
+    if args.output.exists() and (
+        not args.output.is_dir() or any(args.output.iterdir())
+    ):
+        raise SystemExit(
+            f"Refusing to overwrite non-empty evaluation dataset: {args.output}"
+        )
     excluded: set[str] = set()
     if args.exclude is not None:
         for case in json.loads(args.exclude.read_text(encoding="utf-8"))["cases"]:
@@ -289,7 +295,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     entries = inventory(architecture)
     raw_dir = args.output / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    (args.output / "cases").mkdir(exist_ok=True)
 
     selected: dict[str, dict[str, Any]] = {}
     queries = [
@@ -384,6 +389,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                         fields[5] = "-"
                         rule["criteria"] = ":".join(fields)
             counts["S4"] += 1
+            transform = "cpe criteria version replaced with '-'"
+            converted["derived_transform"] = transform
+            derived_dir = args.output / "derived"
+            derived_dir.mkdir(exist_ok=True)
+            derived_path = derived_dir / f"{offender['id']}.json"
+            derived_path.write_text(
+                json.dumps({"change": converted}, indent=2) + "\n", encoding="utf-8"
+            )
             cases.append({
                 "case_id": f"EV-S4-{counts['S4']:03d}",
                 "stratum": "S4",
@@ -391,9 +404,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "cve_id": offender["id"],
                 "raw_record": f"raw/{offender['id']}.json",
                 "kev": kev.get(offender["id"]),
-                "derived_transform": "cpe criteria version replaced with '-'",
+                "derived_transform": transform,
             })
-            converted["derived_transform"] = "cpe criteria version replaced with '-'"
             changes.append(converted)
 
     for change in component_changes(architecture, args.variant):
@@ -424,6 +436,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             {"artifact": "cases", "path": "cases.json", "sha256": sha256(args.output / "cases.json")},
             {"artifact": "changes", "path": "changes.json", "sha256": sha256(args.output / "changes.json")},
         ],
+        "raw_records": [
+            {"path": str(path.relative_to(args.output)), "sha256": sha256(path)}
+            for path in sorted(raw_dir.glob("CVE-*.json"))
+        ],
+        "derived_records": [
+            {
+                "path": str(path.relative_to(args.output)),
+                "derived_from": f"raw/{path.name}",
+                "transform": "cpe criteria version replaced with '-'; historical range fields retained",
+                "sha256": sha256(path),
+            }
+            for path in sorted((args.output / "derived").glob("CVE-*.json"))
+        ] if (args.output / "derived").is_dir() else [],
         "strata": {name: counts[name] for name in sorted(counts)},
         "total": len(cases),
     }

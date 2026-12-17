@@ -1,0 +1,82 @@
+{
+  "path_base": "dataset",
+  "annotation_mode": "dual",
+  "runs": [
+    "labels/labels-model-a.json",
+    "labels/labels-model-b.json"
+  ],
+  "annotations": {
+    "a": {
+      "role": "a",
+      "path": "labels/labels-model-a.json",
+      "annotation": null,
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "prompt_hash",
+        "temperature",
+        "date"
+      ]
+    },
+    "b": {
+      "role": "b",
+      "path": "labels/labels-model-b.json",
+      "annotation": null,
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "prompt_hash",
+        "temperature",
+        "date"
+      ]
+    }
+  },
+  "cases": 38,
+  "status": "complete",
+  "raw_agreement": 0.9473684210526315,
+  "decision_agreement": 0.9473684210526315,
+  "cohen_kappa": 0.9037974683544303,
+  "kappa_bootstrap_95": [
+    0.7496706192358368,
+    1.0
+  ],
+  "bootstrap": {
+    "seed": 7,
+    "rounds": 2000,
+    "confidence": 0.95,
+    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper"
+  },
+  "confusion_matrix": {
+    "no_review->no_review": 18,
+    "no_review->review_required": 1,
+    "review_required->no_review": 1,
+    "review_required->review_required": 16,
+    "undecidable->undecidable": 2,
+    "review_required->undecidable": 0,
+    "no_review->undecidable": 0,
+    "undecidable->review_required": 0,
+    "undecidable->no_review": 0
+  },
+  "adjudicated_count": 4,
+  "adjudicated_count_scope": "All reference adjudications, including reason-class-only cases; decision disagreements are listed separately",
+  "disagreements": [
+    {
+      "case_id": "EV-020",
+      "a": "review_required",
+      "b": "no_review",
+      "adjudicated": "review_required",
+      "reason": "TS-BRK-01's unscored_pedal_message_case asserts the VDCM does not verify the pedal sender; the change makes that statement false."
+    },
+    {
+      "case_id": "EV-022",
+      "a": "no_review",
+      "b": "review_required",
+      "adjudicated": "no_review",
+      "reason": "The cited CVE is referenced in AT-BRK-02-B2; the NVD record's kernel entries are non-vulnerable platform constraints, not affected ranges, so nothing contradicts the reference."
+    }
+  ],
+  "metadata_complete": false,
+  "metadata_status": "missing_historical_metadata"
+}

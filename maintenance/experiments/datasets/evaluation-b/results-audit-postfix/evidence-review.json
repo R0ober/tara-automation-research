@@ -1,0 +1,107 @@
+{
+  "status": "pending_human_review",
+  "predicted_review_required": 15,
+  "selected": 10,
+  "cases": [
+    {
+      "case_id": "EV-001",
+      "change_id": "EV-COMP-004",
+      "evidence_sha256": "ff730a9395f7b13f2a54575cde3433cb995369ae55eb063ebcdada17b669a074",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-006",
+      "change_id": "NVD-CVE-2021-34431",
+      "evidence_sha256": "884f99b5ce0c80bbe8ccbe73a1fa32cae2846b23dc881c3001e68500eec6bffd",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-007",
+      "change_id": "NVD-CVE-2021-34434",
+      "evidence_sha256": "ed7dfbf8f99e526f5d7adc23035c5784ef0d35a6ed4e7998f9aabb5f09dbf02d",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-010",
+      "change_id": "NVD-CVE-2021-3588",
+      "evidence_sha256": "f7c49d034248e5b39b9760380aa63a9a2b2a88f49486cdab5720810ce5202fad",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-011",
+      "change_id": "EV-COMP-009",
+      "evidence_sha256": "4aa21d54f3e7328b3926f4a31d765618d6ce401233b34bd04ce6a78ea70e886e",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-012",
+      "change_id": "EV-COMP-001",
+      "evidence_sha256": "60d4aec4bf62c8dd8abc98014571bc2a06f7ce9e3ecd830cc14ff5e92217993e",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-013",
+      "change_id": "EV-COMP-008",
+      "evidence_sha256": "2833acd3ee7a36012870290553e8b9c304575dbd1303a5cf01523cccf5e86db9",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-014",
+      "change_id": "EV-COMP-005",
+      "evidence_sha256": "5e3fad6c62082b49a1f97f7eb6adcfa074aa904f16d176f2737c9c7f29d7a814",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-015",
+      "change_id": "EV-COMP-002",
+      "evidence_sha256": "8c73502d49f07ebce22fe5fa30d8a3a8de4029cea1bd979115a843b1c17562cd",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    },
+    {
+      "case_id": "EV-016",
+      "change_id": "NVD-CVE-2021-41039",
+      "evidence_sha256": "e9ceecfa21cc182c23ae12d0cecdacb54df39297e1b384071ea01cb6a70e82a6",
+      "structural_support": true,
+      "semantic_supported": null,
+      "reviewer": null,
+      "reviewed_at": null,
+      "status": "pending_human_review"
+    }
+  ]
+}

@@ -79,6 +79,13 @@ version.
 - `tara-maintenance-nvd-diff`, eight synthetic update snapshot pairs, ADR 0005,
   28 acceptance scenarios, baseline/evaluation integration, reviewed-TARA
   evidence preservation, and update-specific Pi compaction.
+- Unified `seal`/`run` evaluation audit pipeline with reproducible dual reports,
+  input/output/source hashes, agreement generation, semantic-review worklists,
+  and separate original/derived snapshots.
+- Completed-sheet migration/conversion keeps pack-v2 inputs traceable and
+  produces the label schema accepted by the sealing pipeline.
+- Regression/new sample-group metrics and Wilson intervals alongside the
+  existing bootstrap diagnostics.
 
 ### Changed
 
@@ -99,6 +106,9 @@ version.
 - Reject identical resolved report/overlay paths and install each overlay via a
   same-directory temporary file plus `os.replace`; the two-output command remains
   non-atomic as a pair.
+- Evaluation dataset builders now refuse to overwrite frozen datasets or
+  annotation packs containing non-generated files; completed labels live under
+  `labels/`, outside the blind pack.
 
 ### Fixed
 
@@ -158,3 +168,22 @@ version.
 - New overlay files honor the process umask and replacement preserves an existing
   target's mode; baseline/evaluation share one update decision/rationale
   implementation.
+- Protocol scoring rejects missing, duplicate, and unknown predictions, reports
+  extras explicitly, measures evidence support over all predicted review cases,
+  and excludes abstentions from true negatives and the FPR denominator.
+- External evaluation documents with missing/null changes and contradictory
+  NOT_APPLICABLE/no-review evidence with existing references are rejected.
+- The tracked NVD evaluation output is regenerated with eight correct decisions
+  and one unresolved N/A-version case.
+- Audit seals, agreements, and manifests use relocatable dataset-relative paths;
+  reference decisions and regression-change documents receive strict validation.
+- Dataset derivation retains the sealed historical range semantics and schema,
+  while original/derived hashes remain manifest-locked.
+- Annotation migration preserves model metadata and row identity; malformed
+  reference/mapping/external-change containers now produce controlled errors.
+- Seal inputs are contained within their dataset, and blind packs also remove
+  nested NVD identifiers and re-identifying timestamps.
+- Blind packs remove CISA/KEV scenario hints, and Git dirty-state provenance is
+  sampled before staging directories exist.
+- Sealing requires exact reference/annotation coverage and hash-frozen changes;
+  pack instructions distinguish single- and dual-annotation workflows.

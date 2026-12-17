@@ -1,0 +1,178 @@
+{
+  "path_base": "dataset",
+  "tool_commit": "9fc6387d8a415f66fea244c3053592aa9dbbfaa2",
+  "working_tree_dirty": true,
+  "run_at_utc": "2026-12-16T22:18:36.920773Z",
+  "config_path": "../../../config/maintenance.example.json",
+  "dataset": ".",
+  "annotation_mode": "single",
+  "sealed_at": "2026-12-16T22:18:36.811438Z",
+  "sealed_by": "single-annotation descriptive audit",
+  "seal_guarantee": "Sealed labels and reference predate this run's reports only; no historical experiment sealing is claimed.",
+  "historical_experiment_seal_claimed": false,
+  "model_annotation_metadata": {
+    "a": {
+      "role": "a",
+      "path": "labels/labels-model-b.json",
+      "annotation": null,
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "prompt_hash",
+        "temperature",
+        "date"
+      ]
+    }
+  },
+  "metadata_complete": false,
+  "metadata_status": "missing_historical_metadata",
+  "inputs": {
+    "config": {
+      "path": "../../../config/maintenance.example.json",
+      "sha256": "bd20c2a39b5d4ff7f4a794ac3c9b7890842c5d42ac70f2a833da3818ff29cc9e"
+    },
+    "changes": {
+      "path": "changes.json",
+      "sha256": "0f0c5e7a23347b11533e5968f8e5b83b86065f681919da76c4a527185a91c957"
+    },
+    "reference": {
+      "path": "labels/labels-model-b.json",
+      "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551"
+    },
+    "mapping": {
+      "path": "annotation-mapping.json",
+      "sha256": "fb242ca17c87317be812bd4a45b5b68a266bfd7841bde698a33fb8faf28b83d0"
+    },
+    "seal": {
+      "path": "labels/seal.json",
+      "sha256": "f13c628b5d718090ae32cabde84f8219dedfb70de0157d145a6c37d7fdee0421"
+    },
+    "labels_a": {
+      "path": "labels/labels-model-b.json",
+      "sha256": "93f2a016b029ca8bed8c8882468edb22b406d3eaabee56555ebcefadd3287551"
+    },
+    "tara": {
+      "path": "../../../../shared/reference-tara/bbw/reference-tara.json",
+      "sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e"
+    },
+    "architecture": {
+      "path": "../../../../shared/architecture/bbw/item-definition.json",
+      "sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+    },
+    "dataset_manifest": {
+      "path": "manifest.json",
+      "sha256": "e8986f1f21cee19b12debbe91cffe6e78422e2c2bcf742f19de1be64586b967a"
+    },
+    "regression_changes": {
+      "path": "../nvd-bbw/changes.json",
+      "sha256": "6b2d4cccbed66b126415f90ca922bd272e7990ad34e95565e639681a47859046"
+    }
+  },
+  "determinism": {
+    "byte_identical": true,
+    "report_sha256": "202ae51a35a7cd2bec7b14ae59510c54ce9859620893ece3323ebb0ebf7018f0",
+    "report_second_sha256": "202ae51a35a7cd2bec7b14ae59510c54ce9859620893ece3323ebb0ebf7018f0"
+  },
+  "source_hashes": [
+    {
+      "path": "src/tara_maintenance/__init__.py",
+      "sha256": "7af90b7c643cbf39163b90e28f5d4aaabd2d32537cb893d74f570622e04f0348"
+    },
+    {
+      "path": "src/tara_maintenance/__main__.py",
+      "sha256": "581868c1a1ef93dac66d6e21b530645708af65bba6c7c351e1138124d3e749fc"
+    },
+    {
+      "path": "src/tara_maintenance/baseline.py",
+      "sha256": "4d327bfb753d4493fe03f3a44867c6a3f16954dc95f7b3ea5578c69a336f9886"
+    },
+    {
+      "path": "src/tara_maintenance/cli.py",
+      "sha256": "2c7e917409b7f37e37c9835b03458822c4724f08b728db4da567b58b55a963f8"
+    },
+    {
+      "path": "src/tara_maintenance/config.py",
+      "sha256": "2a59cd9638843926fdb622f6773c1c435c778aa2e2d5a941114fe73a8fca397a"
+    },
+    {
+      "path": "src/tara_maintenance/configuration.py",
+      "sha256": "dc1bfce8afed252bfa46a45c35e7073c20a47aa744e87375abebaa08cde7acac"
+    },
+    {
+      "path": "src/tara_maintenance/cpe.py",
+      "sha256": "eff8c89260decc9e9bd2b8dca006ebd72a014edb326a21c2f495b53524d3ee18"
+    },
+    {
+      "path": "src/tara_maintenance/enrichment.py",
+      "sha256": "a555971853d07abe7335af92d3f1121e1bcfad04661d3884c33839142ab117cd"
+    },
+    {
+      "path": "src/tara_maintenance/evaluate.py",
+      "sha256": "5d0fe489f323e249e0302dfc24ffddc1f651c948604cb84b38ca502d555d5068"
+    },
+    {
+      "path": "src/tara_maintenance/nvd.py",
+      "sha256": "9b28d5a95889668fa73fafddd3f8048be36ebc10ec7e9dbe78735e3edfe33329"
+    },
+    {
+      "path": "src/tara_maintenance/nvd_update.py",
+      "sha256": "b5d4006a9d1670f6dfdcad0bfd1f78616c90e81f83132adf11fd7ecf6b418f79"
+    },
+    {
+      "path": "src/tara_maintenance/relationships.py",
+      "sha256": "6a1bfcd664985540b527663d4d0a959aff848e198b92d5972e49f75187258c79"
+    },
+    {
+      "path": "src/tara_maintenance/review.py",
+      "sha256": "cd1d85c4fc7c9e26c62aeb9bd6663514ecfca9b7861317c2aaab30c19bc41964"
+    },
+    {
+      "path": "experiments/evaluation/annotation_sheet.py",
+      "sha256": "8c7fdbae55bec5020680e715525fd65528d3b33a5125b45d9801d0b19a59855a"
+    },
+    {
+      "path": "experiments/evaluation/build_annotation_pack.py",
+      "sha256": "85bb1c83d735d853744aff5219f6c7f2780eb9b35da7855a143dcf1e07ec5a9a"
+    },
+    {
+      "path": "experiments/evaluation/build_evaluation_set.py",
+      "sha256": "5e5a4dbab406d4e13ead9c4e40b75c78f34c707c5adf566141a43c7f082d74b1"
+    },
+    {
+      "path": "experiments/evaluation/run_evaluation.py",
+      "sha256": "47d23005cea6b8daa1ea89919287cecd3303c4ee28da003b18d87ac1247efe43"
+    },
+    {
+      "path": "experiments/evaluation/score.py",
+      "sha256": "b0f1e53742b98221698ff6255c0360fe5237e6200f2ffe54be476888b52a29a7"
+    }
+  ],
+  "source_hash_basis": "Working-tree source files; authoritative alongside tool_commit",
+  "outputs": {
+    "report.json": {
+      "path": "report.json",
+      "sha256": "202ae51a35a7cd2bec7b14ae59510c54ce9859620893ece3323ebb0ebf7018f0"
+    },
+    "report-second.json": {
+      "path": "report-second.json",
+      "sha256": "202ae51a35a7cd2bec7b14ae59510c54ce9859620893ece3323ebb0ebf7018f0"
+    },
+    "metrics.json": {
+      "path": "metrics.json",
+      "sha256": "e9a7fd6a621df582f3faaf8538baed090eb58547042218a17dddd89c4fd1a3c7"
+    },
+    "per-case.md": {
+      "path": "per-case.md",
+      "sha256": "03688f10a2b3879e90743a592493754d349f93785916af815a90d10e8e1c6e71"
+    },
+    "agreement.json": {
+      "path": "agreement.json",
+      "sha256": "a951cea9c54dd47700590319601773c346caae6bf7e2529230a2f22c42c94ce8"
+    },
+    "evidence-review.json": {
+      "path": "evidence-review.json",
+      "sha256": "a62fbcf386f6875a5233e4c15e6d448ad215525fd01049f4db0602b5641c7233"
+    }
+  }
+}

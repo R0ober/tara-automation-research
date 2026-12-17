@@ -11,7 +11,7 @@ provenance; see the NVD notice below.
 
 Reference artifacts:
 
-- TARA: `TARA-AUTO-BBW-01`, version `1.0.0`, item `AUTO-BBW-01`.
+- TARA: `TARA-AUTO-BBW-01`, version `1.0.1`, item `AUTO-BBW-01`.
 - Architecture and TARA files: the paths in `config/maintenance.example.json`.
 - Code revision: use the Git commit that contains this document and the selected
   experiment code. Record `git rev-parse HEAD` with any copied results.
@@ -92,7 +92,8 @@ Convert and evaluate entirely offline:
 ```
 
 The initial exact-CPE-only run produced 1 `review_required` and 3 `unresolved`.
-After full configuration evaluation, the observed result on 2026-12-01 is:
+After full configuration evaluation and the finding-0001 label correction, the
+reproduced result on 2026-12-16 is:
 
 | Total | Correct | Accuracy | Detection recall | False-positive rate | Evidence support | Unresolved |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -202,12 +203,122 @@ corrected without weakening the gates. Oversized detailed evidence is compacted
 without dropping any recommendation, and the complete JSON report remains
 authoritative.
 
+## Expanded evaluation sets A/B
+
+`datasets/evaluation/` (Set A, 38 cases) and `datasets/evaluation-b/` (Set B,
+32 cases) contain stratified NVD and component changes, blind annotation packs,
+opaque mappings, and hash-locked original snapshots. Identifiers are set-local:
+always qualify them as `A:EV-###` or `B:EV-###`.
+Coverage does not meet every protocol target: Set A has only two S4 cases;
+Set B has seven S1 cases and no S2 or S6 cases. These are descriptive coverage
+limits, not silently satisfied quotas.
+
+Set A `results/` retains the historical pre-fix metrics and decisions; only its
+agreement label paths were normalised for relocation. Its current-code audit is
+`results-postfix/`. Set B's historical `results-postfix/` is retained, but the
+sealed current-code tables below come from `results-audit-postfix/` and
+`results-audit-model/`; the latter uses `architecture-declared.json`. Set B is
+a holdout for finding 0001 only. Its results informed finding 0002, so that part
+is descriptive. Set B has one model annotation and no adjudicated reference;
+all of its metrics are exploratory.
+
+Observed on 2026-12-16 (Wilson 95% intervals in brackets):
+
+| Experiment | Recall | FPR | Structural evidence | Unresolved |
+| --- | ---: | ---: | ---: | ---: |
+| Set A post-fix, adjudicated reference | 17/17 [0.816, 1] | 5/17 [0.133, 0.531] | 22/22 [0.851, 1] | 4 |
+| Set B post-fix, single model label | 12/12 [0.758, 1] | 3/10 [0.108, 0.603] | 15/15 [0.796, 1] | 10 |
+| Set B authority declaration, single model label | 12/12 [0.758, 1] | 3/16 [0.066, 0.430] | 15/15 [0.796, 1] | 4 |
+
+Regression/new breakdown (all groups have recall 1.0):
+
+| Experiment | Group | Cases | FPR | Unresolved |
+| --- | --- | ---: | ---: | ---: |
+| Set A post-fix | regression | 4 | n/a: no negative reference cases | 1 |
+| Set A post-fix | new | 34 | 0.294 | 3 |
+| Set B post-fix | regression | 3 | 0.0 | 0 |
+| Set B post-fix | new | 29 | 0.333 | 10 |
+| Set B authority declaration | regression | 3 | 0.0 | 0 |
+| Set B authority declaration | new | 29 | 0.2 | 4 |
+
+
+Seal labels before each new run, then execute the reviewer twice and score both
+regression and new samples separately. These are the original Set A invocations:
+
+```bash
+.venv/bin/python experiments/evaluation/run_evaluation.py seal \
+  --dataset experiments/datasets/evaluation \
+  --labels-a experiments/datasets/evaluation/labels/labels-model-a.json \
+  --labels-b experiments/datasets/evaluation/labels/labels-model-b.json \
+  --reference experiments/datasets/evaluation/labels/reference.json \
+  --sealed-by 'post-fix audit'
+
+.venv/bin/python experiments/evaluation/run_evaluation.py run \
+  --dataset experiments/datasets/evaluation \
+  --config config/maintenance.example.json \
+  --regression-changes experiments/datasets/nvd-bbw/changes.json \
+  --output-directory experiments/datasets/evaluation/results-postfix
+```
+
+Set B explicitly seals its single model label as the descriptive reference and
+runs both architecture configurations:
+
+```bash
+.venv/bin/python experiments/evaluation/run_evaluation.py seal \
+  --dataset experiments/datasets/evaluation-b \
+  --labels-a experiments/datasets/evaluation-b/labels/labels-model-b.json \
+  --reference experiments/datasets/evaluation-b/labels/labels-model-b.json \
+  --sealed-by 'single-annotation descriptive audit'
+
+.venv/bin/python experiments/evaluation/run_evaluation.py run \
+  --dataset experiments/datasets/evaluation-b \
+  --config config/maintenance.example.json \
+  --regression-changes experiments/datasets/nvd-bbw/changes.json \
+  --output-directory experiments/datasets/evaluation-b/results-audit-postfix
+
+.venv/bin/python experiments/evaluation/run_evaluation.py run \
+  --dataset experiments/datasets/evaluation-b \
+  --config config/maintenance.example.json \
+  --architecture experiments/datasets/evaluation-b/architecture-declared.json \
+  --regression-changes experiments/datasets/nvd-bbw/changes.json \
+  --output-directory experiments/datasets/evaluation-b/results-audit-model
+```
+
+The run refuses incomplete, duplicate, unknown, or stale-sealed inputs and
+requires byte-identical reports. `manifest.json` records the commit, dirty-tree
+state, source/configuration/input/output hashes, and available annotation
+metadata. Historical model ID, prompt hash, temperature, and annotation date
+are unavailable and remain explicitly missing. `evidence-review.json` contains
+ten deterministic structural-audit rows; semantic fields remain pending until
+completed by a named human reviewer.
+
+`labels/annotation-sheet.labelled.json` is a separate completed annotation
+record. Relative to `labels-model-b.json`, only 11 note strings differ. Relative
+to `labels-model-a.json`, decisions differ on EV-020/EV-022, reason classes on
+EV-021/EV-037, affected elements on EV-020/EV-022, 13 confidences and all 38
+notes. Its historical provenance is not recorded; conversion does not reproduce
+either sealed model-label file byte-for-byte.
+
+For variant-B datasets, `raw/` is the original NVD input and `derived/` is the
+exact transformed annotation input. The builder and sealed Set B data both
+retain historical range fields; these cases are disclosed as mixed
+unknown-version/range scenarios rather than isolated unknown-version cases.
+Rebuild Set B's pack with `build_annotation_pack.py --annotation-mode single`;
+Set A uses the default `dual` mode. New conversion outputs must use new
+filenames because the converter refuses to overwrite sealed labels.
+
+Historical evaluation reports retain null `source_snapshot` fields because the
+original builder did not attach NVD API provenance. Traceability for these runs
+is through hashed `changes.json`, raw/derived manifest records, and report input
+hashes; the null fields are not presented as complete snapshot provenance.
+
 ## Remaining validity limits
 
 - Three successful sessions are a smoke result, not a statistical guarantee of
   stable model wording.
-- The labels and structural evidence checks are aligned with the implemented
-  rules; independent analyst-labeled cases are still required.
+- Set A labels came from two model runs, not independent experts; Set B has a
+  single model label. Historical annotation metadata is incomplete, and the
+  ten-case semantic evidence audit remains pending until human review.
 - NVD ingestion, numeric CPE ranges, Boolean configuration semantics, and
   explicit-pair content update detection are covered. Full CPE 2.3 attribute
   matching, new attack-chain reasoning, and risk recalculation remain
