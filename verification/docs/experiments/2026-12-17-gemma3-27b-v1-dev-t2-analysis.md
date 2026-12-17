@@ -202,3 +202,48 @@ Note on the design of F1: while drafting it, the author checked the dev
 labels and found that no label location in dev holds a null value. The
 independent ground for F1 is the prompt, which says that a value left null on
 purpose is not a defect. ADR 0004 will record this.
+
+## Hybrid H1 on t2 (rules + t2 through F1 + F3a, F2 in H1)
+
+`review/hybrid.py`, code `2085584`. Inputs:
+- the rule run `rules-v1-dev`;
+- the LLM run `gemma3-27b-v1-dev-t2-f13a` (prompt v1, no reviewer B).
+
+This is the shape of the "H1 without B" ablation on t2. It is not H1 with A
+v2 + B.
+
+Output: `verification/runs/hybrid/gemma3-27b-v1-dev-t2-f13a-h1` (not in git).
+
+| Step | Findings |
+|---|---|
+| Rule findings | 39 |
+| LLM findings in (after F1 + F3a) | 81 |
+| Dropped by F2 | 3 (the P4 "7 != 7" findings on TS-OTA-03) |
+| Duplicates of a rule finding, key with field | 0 |
+| Duplicates of a rule finding, key without field (for comparison) | 1 (c-4ca6e2) |
+| LLM findings kept | 78 |
+| H1 findings | 117 |
+
+| View | TP / FP / FN |
+|---|---|
+| main | 40 / 47 / 8 |
+| field_level | 40 / 48 / 8 |
+| differential | 40 / 12 / 8 |
+
+Main view:
+- Precision is 0.460 [0.359, 0.564] and recall 0.833 [0.704, 0.913].
+- M recall is 39/39 and L recall 1/9.
+- 3 FPs fall on the clean or benign cases.
+
+By source:
+- The rules give 39 TP.
+- The LLM side gives:
+  - 1 TP, the L-tier c-f5314d;
+  - 1 duplicate, the c-4ca6e2 coincidence. It stays in H1 because its field
+    (`technical_detail`) differs from the rule finding's field
+    (`target_interface`), and evaluation counts it as a duplicate, not as an
+    FP;
+  - 29 known issues (B9);
+  - 47 FP, all text-reading errors.
+
+Every FP of H1 comes from the LLM side.
