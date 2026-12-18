@@ -51,6 +51,11 @@ case "$(cat input/operation)" in
         cp input/scenarios.db output/scenarios.db
         args=(--item /input/item-definition.json --database /output/scenarios.db
               --output /output/attack-trees.json) ;;
+    risk_treatment)
+        module=tara_generation.impact_determination.batch
+        context_tokens=98304
+        args=(--item /input/item-definition.json --trees /input/attack-trees.json
+              --output /output/tara-report.json) ;;
     *) echo "Unknown job operation" >&2; exit 1 ;;
 esac
 

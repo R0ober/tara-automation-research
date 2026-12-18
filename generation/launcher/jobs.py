@@ -46,3 +46,9 @@ ATTACK_PATH_JOB = JobSpec(
     slurm_options=("--gres=gpu:L40s:1", "--time=04:00:00", "--job-name=tara-attack-paths"),
     keep_partial_output=True,
 )
+
+RISK_JOB = JobSpec(
+    operation="risk_treatment",
+    outputs=("tara-report.json",),
+    slurm_options=("--gres=gpu:L40s:1", "--time=04:00:00", "--job-name=tara-risk"),
+)

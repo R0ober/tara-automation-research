@@ -1,30 +1,94 @@
-"""Deterministic ISO/SAE 21434 Risk Determination Tool."""
+"""Deterministic ISO/SAE 21434 Risk Determination Matrix."""
 
-def calculate_iso_risk(feasibility: str, impact_severity: str) -> dict:
-    """Deterministically computes ISO 21434 Risk Value and Treatment Decision."""
-    if not feasibility or not impact_severity:
+from __future__ import annotations
+
+from tara_generation.impact_determination.impact_evaluator import (
+    normalize_feasibility,
+    normalize_impact,
+)
+
+# Deterministic (impact_severity, aggregated_feasibility) -> numeric (1..5) risk score.
+RISK_MATRIX: dict[str, dict[str, int]] = {
+    "Severe": {
+        "High": 5,
+        "Medium": 5,
+        "Low": 4,
+        "Very Low": 3,
+    },
+    "Major": {
+        "High": 4,
+        "Medium": 4,
+        "Low": 3,
+        "Very Low": 2,
+    },
+    "Moderate": {
+        "High": 3,
+        "Medium": 2,
+        "Low": 2,
+        "Very Low": 1,
+    },
+    "Negligible": {
+        "High": 1,
+        "Medium": 1,
+        "Low": 1,
+        "Very Low": 1,
+    },
+}
+
+
+def calculate_iso_risk(
+    feasibility: str | None,
+    impact_severity: str | None,
+    *,
+    has_damage_link: bool = True,
+) -> dict[str, object]:
+    """Deterministically computes reference-shaped ISO 21434 risk determination."""
+    norm_feas = normalize_feasibility(feasibility)
+    norm_imp = normalize_impact(impact_severity)
+
+    if not has_damage_link:
         return {
-            "risk_value": None,
-            "treatment_decision": "Reduce",
-            "treatment_rationale": "Feasibility or impact is unassessed; risk level remains open."
+            "overall_impact_rating": None,
+            "aggregated_attack_feasibility": norm_feas,
+            "minimum_attack_potential_score": None,
+            "inherent_risk_value": None,
+            "inherent_risk_level": None,
+            "risk_determination_rationale": (
+                "No linked damage scenario in threat scenario; inherent risk remains open."
+            ),
         }
 
-    # ISO/SAE 21434 Reference Matrix Mapping
-    matrix = {
-        "Severe": {"High": "5 / 5", "Medium": "5 / 5", "Low": "4 / 5", "Very Low": "3 / 5"},
-        "Major": {"High": "4 / 5", "Medium": "4 / 5", "Low": "3 / 5", "Very Low": "2 / 5"},
-        "Moderate": {"High": "3 / 5", "Medium": "2 / 5", "Low": "2 / 5", "Very Low": "1 / 5"},
-        "Negligible": {"High": "1 / 5", "Medium": "1 / 5", "Low": "1 / 5", "Very Low": "1 / 5"}
-    }
-    
-    f_norm = feasibility.capitalize()
-    if f_norm == "Very low":
-        f_norm = "Very Low"
+    if not norm_imp or not norm_feas:
+        return {
+            "overall_impact_rating": norm_imp,
+            "aggregated_attack_feasibility": norm_feas,
+            "minimum_attack_potential_score": None,
+            "inherent_risk_value": None,
+            "inherent_risk_level": None,
+            "risk_determination_rationale": (
+                f"Incomplete rating inputs (impact={norm_imp}, feasibility={norm_feas}); inherent risk open."
+            ),
+        }
 
-    risk_level = matrix.get(impact_severity, {}).get(f_norm, "Unassessed")
-    
+    score = RISK_MATRIX.get(norm_imp, {}).get(norm_feas)
+    if score is None:
+        return {
+            "overall_impact_rating": norm_imp,
+            "aggregated_attack_feasibility": norm_feas,
+            "minimum_attack_potential_score": None,
+            "inherent_risk_value": None,
+            "inherent_risk_level": None,
+            "risk_determination_rationale": "Rating outside deterministic ISO risk matrix.",
+        }
+
+    level_str = f"{score} / 5"
     return {
-        "risk_value": risk_level,
-        "treatment_decision": "Reduce",
-        "treatment_rationale": f"Inherent risk assessed as {risk_level} based on {feasibility} feasibility and {impact_severity} impact."
+        "overall_impact_rating": norm_imp,
+        "aggregated_attack_feasibility": norm_feas,
+        "minimum_attack_potential_score": None,
+        "inherent_risk_value": score,
+        "inherent_risk_level": level_str,
+        "risk_determination_rationale": (
+            f"Deterministic ISO matrix lookup: impact={norm_imp}, feasibility={norm_feas} -> {level_str}."
+        ),
     }

@@ -213,3 +213,23 @@ def run_attack_paths(
     checkpoint.replace(database)
     print(f"Attack trees  {report}", flush=True)
     return report
+
+def run_risk_treatment(
+    stage3_dir: Path, verbose: bool = False, *, stage1_dir: Path | None = None
+) -> Path:
+    """Runs Stage 4 risk determination and mitigation generation on Stage 3 outputs."""
+    stage1_dir = stage3_dir.parent if stage1_dir is None else stage1_dir
+    item = stage1_dir / "item-definition.json"
+    trees = stage3_dir / "attack-trees.json"
+    for path in (item, trees):
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+    report = stage3_dir / "tara-report.json"
+    run = minerva.submit_job(jobs.RISK_JOB, [item, trees], verbose)
+    state = minerva.wait_for_job(run.job_id)
+    if state != "COMPLETED":
+        raise RuntimeError(f"Stage 4 ended in {state}. See {run.log_path}.")
+    minerva.scp_download(f"{run.output_path}/tara-report.json", report, check=True)
+    print(f"TARA report  {report}", flush=True)
+    return report
