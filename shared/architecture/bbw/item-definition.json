@@ -409,6 +409,11 @@
           "name": "Regen_Torque_Status",
           "source_component": "COMP-RIC",
           "target_component": "COMP-VDCM",
+          "protection": {
+            "e2e_crc": true,
+            "mac": false,
+            "freshness": false
+          },
           "payload_fields": [
             {
               "name": "achieved_regenerative_torque",

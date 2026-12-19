@@ -1,0 +1,394 @@
+{
+  "schema_version": 1,
+  "item_id": "AUTO-BBW-01",
+  "input_sha256": "b073fa91e25a112acc307ac25effef75f632d2e9f9d9b768b108944647ef8893",
+  "candidate_inventory_sha256": "2ce435c3e9dcd1d54e66a9cce3680c93661175b1ab09d3b52e7436bc184fee4d",
+  "assets": [
+    {
+      "asset_id": "RA-BBW-001",
+      "name": "Pedal travel demand signal (CAN ID 0x080)",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-01",
+          "source_candidate_id": "FUNC-BRK-01:1",
+          "security_property": "authenticity",
+          "rationale": "The receiver needs to know that the pedal demand came from the pedal sensing unit.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/pedal_demand_mac_verification_enabled"
+            },
+            {
+              "element_id": "FUNC-BRK-01",
+              "pointer": "/item_definition/functions/0/description"
+            }
+          ]
+        },
+        {
+          "function_id": "FUNC-BRK-02",
+          "source_candidate_id": "FUNC-BRK-02:1",
+          "security_property": "integrity",
+          "rationale": "The torque blending function uses the pedal demand value to calculate the requested braking torque.",
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/pedal_demand_acceptance"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-002",
+      "name": "Friction torque request (SOME/IP BrakeTorqueRequest)",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-02",
+          "source_candidate_id": "FUNC-BRK-02:3",
+          "security_property": "integrity",
+          "rationale": "The friction torque request must carry the value calculated by the torque blending function.",
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/role"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/protocol"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/authenticated"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/1/role"
+            }
+          ]
+        },
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:5",
+          "security_property": "integrity",
+          "rationale": "The EBCM uses the received friction torque request to calculate wheel clamping forces.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/protocol"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/role"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-003",
+      "name": "Pedal zero-point calibration data",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-01",
+          "source_candidate_id": "FUNC-BRK-01:2",
+          "security_property": "integrity",
+          "rationale": "The sensor calibration must retain its intended zero point for pedal travel measurements.",
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/calibration_eeprom_write_protected"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/capability"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/debug_authentication_required"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-004",
+      "name": "BPSU pedal sensing firmware",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-01",
+          "source_candidate_id": "FUNC-BRK-01:3",
+          "security_property": "integrity",
+          "rationale": "The pedal sensing firmware must sample the sensors and encode the driver demand correctly.",
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/jtag_swd_debug_port_locked"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/capability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-005",
+      "name": "Raw pedal travel sensor readings",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-01",
+          "source_candidate_id": "FUNC-BRK-01:4",
+          "security_property": "integrity",
+          "rationale": "The sensing function uses both readings to check agreement and calculate pedal travel.",
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/operational_parameters/valid_demand_rule"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hardware"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-006",
+      "name": "Regenerative torque feedback (CAN ID 0x1A0)",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-02",
+          "source_candidate_id": "FUNC-BRK-02:2",
+          "security_property": "integrity",
+          "rationale": "The blending coordinator uses reported regenerative torque to calculate the remaining friction torque.",
+          "evidence": [
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/friction_torque_demand"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/operational_parameters/regen_feedback_acceptance"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/1"
+            },
+            {
+              "element_id": "COMP-RIC",
+              "pointer": "/components/2/hosted_software/0/role"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-007",
+      "name": "VDCM brake blending coordinator software",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-02",
+          "source_candidate_id": "FUNC-BRK-02:4",
+          "security_property": "integrity",
+          "rationale": "The coordinator must apply the specified blending calculation when it produces a friction torque request.",
+          "evidence": [
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/allow_diagnostic_brake_override_while_driving"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/uds_0x2F_io_control_auth_required"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-008",
+      "name": "Wheel clamping force command (CAN ID 0x040)",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:1",
+          "security_property": "integrity",
+          "rationale": "Each actuator needs the intended force value for its assigned wheel.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3/messages/0"
+            },
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/command_acceptance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-009",
+      "name": "EBCM clamping-force controller software",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:2",
+          "security_property": "integrity",
+          "rationale": "The running controller must compute and send the intended wheel force commands.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/1/role"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/1/security_configuration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-010",
+      "name": "EMBA caliper servo driver firmware",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:3",
+          "security_property": "integrity",
+          "rationale": "The servo driver must apply the force target assigned to its wheel.",
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-011",
+      "name": "EMBA active motor-current limit",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:4",
+          "security_property": "integrity",
+          "rationale": "The active limit must retain its intended value during force regulation.",
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/max_clamping_current_limiter_overrideable_via_uds"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/diagnostic_services/0/effect"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/diagnostic_services/0/security_access_required"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/force_control"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-012",
+      "name": "EBCM firmware image",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:6",
+          "security_property": "integrity",
+          "rationale": "During programming, the EBCM must verify the complete image before activation.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/rollback_protection_enabled"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/older_image_policy"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/image_activation_rule"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "RA-BBW-013",
+      "name": "EMBA pad-service mode state",
+      "requirements": [
+        {
+          "function_id": "FUNC-BRK-03",
+          "source_candidate_id": "FUNC-BRK-03:7",
+          "security_property": "integrity",
+          "rationale": "The actuator mode determines whether the actuator processes normal clamping commands.",
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/operational_parameters/pad_service_mode"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_services/0/vehicle_speed_interlock_enabled"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_services/0/security_access_required"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

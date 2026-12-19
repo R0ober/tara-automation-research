@@ -1,0 +1,182 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2",
+      "description": "An attacker who has compromised the Telematics Control Unit tampers with or suppresses the diagnostic and telemetry reports that FUNC-02 collects and uploads to the OEM backend. At the functional level, the OEM backend receives falsified diagnostic trouble codes, vehicle health logs, or GPS data, or fails to receive reports at all. The consequence is a loss of integrity in the telemetry pipeline: the OEM's remote diagnostics, fleet monitoring, and fault detection operate on corrupted or missing data, which can lead to incorrect maintenance decisions or missed critical faults.",
+      "assumptions": [
+        "The threat event assumes an attacker has achieved control of the TCU; the specific compromise path (e.g., via the unauthenticated physical maintenance console CONN-06/INT-OBD2-DEBUG or the unencrypted in-vehicle Ethernet CONN-03) is an attack procedure and is intentionally omitted.",
+        "None of the supplied damage scenarios is directly supported by the integrity claim on FUNC-02. DS-01 (/assets/0/damage_scenarios/0) describes loss of gateway or brake ECU function and is tied to the integrity of the OTA firmware image (ASSET-01, FUNC-01); tampering with telemetry reports does not cause loss of ECU function. DS-02 (/assets/1/damage_scenarios/0) describes unintended automatic braking and is tied to the AEB deceleration request (ASSET-02, FUNC-03, parent COMP-EBCM), which the TCU does not generate. DS-03 (/assets/2/damage_scenarios/0) is the damage scenario for the same telemetry asset (ASSET-03) but describes a confidentiality/privacy consequence (disclosure of GPS coordinates), not the integrity consequence (tampering or suppression) described by the claim.",
+        "The actual consequence of a telemetry integrity violation - the OEM operating on falsified or missing diagnostic data - is not captured by any supplied damage scenario. A damage scenario for corrupted or missing OEM diagnostic/telemetry data would be the appropriate link if one existed."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:2",
+          "function_id": "FUNC-02",
+          "security_property": "integrity",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [],
+      "asset_name": "Telematics Control Unit (TCU)",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "Attacker compromises COMP-TCU and tampers with or suppresses FUNC-02 diagnostic/telemetry uploads to COMP-CLOUD over CONN-01.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The scenario assumes TCU compromise; this tree decomposes that assumption into concrete paths."
+            ]
+          },
+          {
+            "node_id": "GATE-AND-MAIN",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "Both TCU compromise and telemetry manipulation are required.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "GATE-OR-TCU-COMPROMISE",
+            "parent_node_id": "GATE-AND-MAIN",
+            "node_type": "OR_GATE",
+            "sequence_order": 3,
+            "description": "Alternative paths to gain control of COMP-TCU.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "GATE-AND-WIFI-SSH",
+            "parent_node_id": "GATE-OR-TCU-COMPROMISE",
+            "node_type": "AND_GATE",
+            "sequence_order": 4,
+            "description": "Wi-Fi SSH compromise requires both AP access and root SSH key access.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "GATE-OR-TELEMETRY-MANIP",
+            "parent_node_id": "GATE-AND-MAIN",
+            "node_type": "OR_GATE",
+            "sequence_order": 5,
+            "description": "Alternative ways to falsify or prevent FUNC-02 reports from reaching COMP-CLOUD.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "LEAF-OBD-CONSOLE",
+            "parent_node_id": "GATE-OR-TCU-COMPROMISE",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "Connect to the physical diagnostic connector and use the UART serial console, which CONN-06 states requires no login credential, to gain TCU control.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has physical access to the vehicle diagnostic connector.",
+              "The serial console provides a root or otherwise sufficient shell on COMP-TCU."
+            ]
+          },
+          {
+            "node_id": "LEAF-WIFI-ACCESS",
+            "parent_node_id": "GATE-AND-WIFI-SSH",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 7,
+            "description": "Join the TCU cabin Wi-Fi access point using the WPA2 pre-shared key defined for CONN-02/INT-WIFI-AP.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker is within radio range of the cabin Wi-Fi AP.",
+              "Attacker knows the WPA2 pre-shared key for INT-WIFI-AP."
+            ]
+          },
+          {
+            "node_id": "LEAF-SSH-ROOT",
+            "parent_node_id": "GATE-AND-WIFI-SSH",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Use an authorized workshop SSH key to log in as root to COMP-TCU over SSH on TCP 22, as described for CONN-02.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker possesses a workshop SSH key authorized for root login on COMP-TCU.",
+              "Attacker has network access to COMP-TCU over INT-WIFI-AP."
+            ]
+          },
+          {
+            "node_id": "LEAF-TAMPER-QUEUE",
+            "parent_node_id": "GATE-OR-TELEMETRY-MANIP",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 9,
+            "description": "Modify queued ASSET-03 diagnostic/telemetry reports in COMP-TCU persistent storage before FUNC-02 uploads them over CONN-01.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has write access to the TCU telemetry queue or telemetry service state, e.g., via root access listed in ASSET-03 local_read_access."
+            ]
+          },
+          {
+            "node_id": "LEAF-SUPPRESS-UPLOAD",
+            "parent_node_id": "GATE-OR-TELEMETRY-MANIP",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 10,
+            "description": "Prevent FUNC-02 reports from being uploaded or acknowledged over CONN-01, e.g., by stopping the telemetry service or blocking outbound HTTPS.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker can control TCU networking, services, or the upload process to prevent successful upload over CONN-01."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
