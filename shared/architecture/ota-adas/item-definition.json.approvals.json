@@ -1,0 +1,34 @@
+{
+  "approvals": [
+    {
+      "approved": true,
+      "stage": "item-definition",
+      "file": "/home/robin/Documents/workspace/Tara/shared/architecture/ota-adas/item-definition.json",
+      "sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+      "reviewer": "yeet",
+      "approved_at": "2026-12-01T00:14:07Z",
+      "comment": "dasdasda",
+      "tarav_version": "M4",
+      "findings": {
+        "error": 0,
+        "warning": 4,
+        "info": 0
+      }
+    },
+    {
+      "approved": true,
+      "stage": "item-definition",
+      "file": "/home/robin/Documents/workspace/Tara/shared/architecture/ota-adas/item-definition.json",
+      "sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+      "reviewer": "dadasd",
+      "approved_at": "2026-12-03T11:32:34Z",
+      "comment": "sadasdsad",
+      "tarav_version": "M4",
+      "findings": {
+        "error": 0,
+        "warning": 4,
+        "info": 0
+      }
+    }
+  ]
+}

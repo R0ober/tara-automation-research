@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "item_id": "AUTO-BBW-01",
+  "input_sha256": "b073fa91e25a112acc307ac25effef75f632d2e9f9d9b768b108944647ef8893",
+  "functions": [
+    {
+      "function_id": "FUNC-BRK-01",
+      "status": "completed",
+      "candidates": [
+        {
+          "candidate_id": "FUNC-BRK-01:1",
+          "name": "Pedal travel demand data (CAN ID 0x080 Pedal_Travel_Demand)",
+          "security_property": "Integrity",
+          "justification": "If the pedal demand message is modified or forged in transit, the VDCM will act on a false driver demand, causing unintended or missing braking.",
+          "evidence": [
+            {
+              "element_id": "FUNC-BRK-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration/pedal_demand_mac_verification_enabled"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-01:2",
+          "name": "BPSU pedal zero-point calibration data",
+          "security_property": "Integrity",
+          "justification": "If the zero-point calibration storage is tampered with, the normalized pedal travel readings are offset, corrupting the driver demand this function produces.",
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/calibration_eeprom_write_protected"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/physical_access/capability"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-01:3",
+          "name": "BPSU pedal sensing firmware (pedal_feel_and_travel_encoder)",
+          "security_property": "Integrity",
+          "justification": "If the firmware that samples the sensors and computes the demand is modified, the function produces incorrect pedal travel demand.",
+          "evidence": [
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/name"
+            },
+            {
+              "element_id": "COMP-BPSU",
+              "pointer": "/components/0/hosted_software/0/security_configuration/jtag_swd_debug_port_locked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "function_id": "FUNC-BRK-02",
+      "status": "completed",
+      "candidates": [
+        {
+          "candidate_id": "FUNC-BRK-02:1",
+          "name": "Driver Pedal Travel Demand signal (CAN ID 0x080)",
+          "security_property": "integrity",
+          "justification": "If the integrity of the driver pedal demand is lost, the function computes an incorrect total braking demand and sends a wrong friction torque request to the EBCM.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/0"
+            },
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/authenticated"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-02:2",
+          "name": "Regenerative Torque Status feedback (CAN ID 0x1A0)",
+          "security_property": "integrity",
+          "justification": "If the integrity of the regenerative torque feedback is lost, the function mis-credits regenerative torque and requests an incorrect amount of friction braking.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-02",
+              "pointer": "/connections/1/messages/1"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-02:3",
+          "name": "SOME/IP BrakeTorqueRequest over Braking TSN Ethernet",
+          "security_property": "integrity",
+          "justification": "If the integrity of the transmitted friction torque request is lost in transit, the EBCM applies an incorrect friction clamping force, directly compromising braking.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/authenticated"
+            },
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2/encrypted"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/security_configuration"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-02:4",
+          "name": "brake_blending_coordinator software on VDCM",
+          "security_property": "integrity",
+          "justification": "If the integrity of the blending software is lost, the function's torque blending and dynamic allocation calculations are corrupted, producing wrong braking demands.",
+          "evidence": [
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "function_id": "FUNC-BRK-03",
+      "status": "completed",
+      "candidates": [
+        {
+          "candidate_id": "FUNC-BRK-03:1",
+          "name": "Per-wheel clamping force command (CAN ID 0x040 Target_Clamping_Force_kN)",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, a spoofed or tampered 0x040 frame causes the EMBA actuators to apply an incorrect clamping force, producing unintended braking or a failure to brake.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-04",
+              "pointer": "/connections/3"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-03:2",
+          "name": "Friction braking demand (SOME/IP BrakeTorqueRequest over TSN Ethernet)",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, EBCM computes per-wheel clamping force commands from a corrupted braking demand, degrading or disabling the actuation.",
+          "evidence": [
+            {
+              "element_id": "CONN-BRK-03",
+              "pointer": "/connections/2"
+            },
+            {
+              "element_id": "COMP-VDCM",
+              "pointer": "/components/1/hosted_software/2/role"
+            },
+            {
+              "element_id": "FUNC-BRK-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-03:3",
+          "name": "EBCM clamping force controller software (abs_esc_clamping_controller)",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, the wheel-slip PID loop and clamping force computation are corrupted, so the function produces wrong per-wheel commands.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/hosted_software/0/role"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-03:4",
+          "name": "EMBA caliper piston servo driver (caliper_piston_servo_driver)",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, the motor actuation no longer matches the assigned clamping force command, so the pads are not pressed correctly against the rotor.",
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/role"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-03:5",
+          "name": "EMBA motor current limit",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, the active motor-current limit can be raised via unauthenticated UDS, allowing the servo to apply clamping force beyond the configured safe maximum.",
+          "evidence": [
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/hosted_software/0/security_configuration/max_clamping_current_limiter_overrideable_via_uds"
+            },
+            {
+              "element_id": "COMP-EMBA",
+              "pointer": "/components/4/diagnostic_services/0"
+            }
+          ]
+        },
+        {
+          "candidate_id": "FUNC-BRK-03:6",
+          "name": "EBCM firmware",
+          "security_property": "Integrity",
+          "justification": "If integrity is lost, a downgraded or maliciously signed firmware image can be activated (rollback protection is disabled and older images are accepted), altering the clamping force computation.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/rollback_protection_enabled"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/3/diagnostic_programming/older_image_policy"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

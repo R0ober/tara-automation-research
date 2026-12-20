@@ -1,0 +1,322 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1",
+      "description": "A malicious or defective firmware image is delivered to the TCU from a compromised source (for example, a compromised OEM cloud backend or a compromised TCU). Because the TCU's OTA agent does not verify the firmware signature before forwarding, the malicious image is programmed and activated on the CGW or EBCM, compromising gateway or brake-control functions and potentially causing loss of emergency braking, vehicle unavailability, or unintended automatic braking.",
+      "assumptions": [
+        "This event does not depend on the in-vehicle links being unauthenticated; it depends on the TCU not verifying the firmware signature before forwarding (COMP-TCU /components/2/hosted_software/3/security_configuration/verify_firmware_signature).",
+        "Both the CGW and EBCM require a trusted firmware signature at activation and reject the candidate image on check failure (COMP-CGW /components/3/firmware_activation/trusted_firmware_signature_required; COMP-EBCM /components/4/firmware_activation/trusted_firmware_signature_required). The damage outcome therefore assumes the malicious image carries a valid trusted signature (e.g., signing-key compromise) or that the activation check is bypassed or ineffective.",
+        "DS-03 (GPS/telemetry privacy) is not linked: the OTA image integrity claim does not affect the confidentiality of telemetry logs."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:1",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "A malicious image installed on the CGW or EBCM can cause loss of gateway or brake ECU function, preventing emergency braking when needed and rendering the vehicle unusable, which is the harm described in DS-01.",
+          "description": null
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A malicious EBCM image can alter brake-control behavior, causing unintended automatic braking at highway speed or loss of AEB availability, which is the harm described in DS-02.",
+          "description": null
+        }
+      ],
+      "asset_name": "OTA firmware image (update payload)",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "Malicious or defective firmware image is installed on the CGW or EBCM through the TCU OTA path, compromising gateway or brake-control functions.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Scenario assumes a compromised source (COMP-CLOUD or COMP-TCU) and that the malicious image passes the trusted-signature activation check; the item does not confirm these conditions."
+            ]
+          },
+          {
+            "node_id": "G-REQ",
+            "parent_node_id": "ROOT",
+            "node_type": "AND_GATE",
+            "sequence_order": 2,
+            "description": "All required conditions: malicious image reaches the TCU, the TCU forwards it without signature verification, and the target ECU programs and activates it.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Scenario assumes a compromised source (COMP-CLOUD or COMP-TCU) and that the malicious image passes the trusted-signature activation check; the item does not confirm these conditions."
+            ]
+          },
+          {
+            "node_id": "G-SOURCE",
+            "parent_node_id": "G-REQ",
+            "node_type": "OR_GATE",
+            "sequence_order": 3,
+            "description": "Malicious image is delivered to the TCU from a compromised source: OEM cloud backend or TCU.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The item does not confirm compromise of COMP-CLOUD or COMP-TCU; the scenario assumes one compromised source."
+            ]
+          },
+          {
+            "node_id": "G-CLOUD",
+            "parent_node_id": "G-SOURCE",
+            "node_type": "AND_GATE",
+            "sequence_order": 4,
+            "description": "Cloud path: compromised OEM cloud serves the malicious image and the TCU downloads it.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CLOUD-SERVE",
+            "parent_node_id": "G-CLOUD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Serve malicious firmware image from compromised OEM cloud backend over the cellular OTA link.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The OEM cloud backend is compromised or the attacker can upload a malicious image; the item does not confirm this."
+            ]
+          },
+          {
+            "node_id": "L-TCU-DOWNLOAD",
+            "parent_node_id": "G-CLOUD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "TCU downloads the malicious image over the cellular link to /tmp/ota_update.bin.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-TCU",
+            "parent_node_id": "G-SOURCE",
+            "node_type": "AND_GATE",
+            "sequence_order": 7,
+            "description": "TCU path: attacker gains TCU control and substitutes the malicious image in the OTA path.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-TCU-ACCESS",
+            "parent_node_id": "G-TCU",
+            "node_type": "OR_GATE",
+            "sequence_order": 8,
+            "description": "Gain TCU root or OTA-agent control through a confirmed maintenance interface.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-TCU-SSH",
+            "parent_node_id": "G-TCU-ACCESS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 9,
+            "description": "Log in as root over cabin Wi-Fi SSH using an authorized workshop SSH key.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker obtains an authorized workshop SSH key and can join the WPA2 cabin Wi-Fi; the item does not confirm this."
+            ]
+          },
+          {
+            "node_id": "L-TCU-OBD",
+            "parent_node_id": "G-TCU-ACCESS",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 10,
+            "description": "Access the TCU serial console at the physical diagnostic connector without login.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker has physical access to the vehicle diagnostic connector; the item does not confirm this."
+            ]
+          },
+          {
+            "node_id": "L-TCU-SUB",
+            "parent_node_id": "G-TCU",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 11,
+            "description": "Substitute the malicious image in the TCU OTA path and forward it via DoIP to the CGW.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The attacker has TCU root or OTA-agent control from a prior step."
+            ]
+          },
+          {
+            "node_id": "L-TCU-NOVERIFY",
+            "parent_node_id": "G-REQ",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 12,
+            "description": "Exploit missing firmware signature verification before the TCU forwards the image to the CGW.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-TARGET",
+            "parent_node_id": "G-REQ",
+            "node_type": "OR_GATE",
+            "sequence_order": 13,
+            "description": "Malicious image is programmed and activated on either the CGW or the EBCM.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The item requires trusted firmware signature at activation for COMP-CGW and COMP-EBCM; the scenario assumes the malicious image passes this check."
+            ]
+          },
+          {
+            "node_id": "G-CGW",
+            "parent_node_id": "G-TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 14,
+            "description": "CGW target: programming and activation of the malicious image on the gateway.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CGW-PROG",
+            "parent_node_id": "G-CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 15,
+            "description": "CGW accepts firmware programming using the fixed TCU OTA credential.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CGW-ACT",
+            "parent_node_id": "G-CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 16,
+            "description": "CGW activates the malicious image after complete-image, target-identity, and trusted-signature checks.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The malicious image carries a valid trusted signature or the trusted-signature activation check is bypassed or ineffective; the item does not confirm this."
+            ]
+          },
+          {
+            "node_id": "G-EBCM",
+            "parent_node_id": "G-TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 17,
+            "description": "EBCM target: CGW forwards the image and the EBCM programs and activates it.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CGW-FWD",
+            "parent_node_id": "G-EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 18,
+            "description": "CGW forwards the OTA image or diagnostic requests to the EBCM over CAN-FD.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-EBCM-PROG",
+            "parent_node_id": "G-EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 19,
+            "description": "EBCM accepts firmware programming without a credential check.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-EBCM-ACT",
+            "parent_node_id": "G-EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 20,
+            "description": "EBCM activates the malicious image after complete-image, target-identity, and trusted-signature checks.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The malicious image carries a valid trusted signature or the trusted-signature activation check is bypassed or ineffective; the item does not confirm this."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

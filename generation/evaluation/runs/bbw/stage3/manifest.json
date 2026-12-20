@@ -1,0 +1,18 @@
+{
+  "mode": "stage3",
+  "client_image_sha256": "ecb52c9021f57693364c3cff617486c347a9b3fc31bddbd11e5c1cfcbc818e70",
+  "job_script_sha256": "262c2dc433e82eb1ed7794acf6aacb5c76bacb3a7c1ae5d8129c1a0b83f7c7fa",
+  "model_weights": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9-Qwen3.8-27B-UD-Q4_K_M.gguf",
+  "chat_settings": {
+    "ASSET_IDENTIFICATION_CHAT": "temperature=0.1, timeout_s=1440, max_tokens=32768",
+    "THREAT_SCENARIO_CHAT": "temperature=0.1, timeout_s=1440, max_tokens=32768",
+    "ATTACK_PATH_CHAT": "temperature=0.1, timeout_s=2880, max_tokens=65536"
+  },
+  "item_sha256": "b073fa91e25a112acc307ac25effef75f632d2e9f9d9b768b108944647ef8893",
+  "base_scenarios_sha256": "24406bd00a4d539ebca64d7f38b7040577b2113aea430885569fdf1b5d37e830",
+  "created_at": "2026-12-10T12:01:49Z",
+  "git": {
+    "commit": "502f6ca67b815472aed0d6d730b52bb94a4f5b45",
+    "uncommitted_changes": false
+  }
+}
