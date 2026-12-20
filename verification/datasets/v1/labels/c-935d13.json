@@ -1,0 +1,55 @@
+{
+  "case_id": "c-935d13",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C2",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "TS-OTA-01",
+        "field": "traceability_and_risk_summary.treatment_decision"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-01",
+          "field": "traceability_and_risk_summary.treatment_decision",
+          "quote": "Reduce (CG-OTA-03)",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-03",
+          "field": "goal_id",
+          "quote": "CG-OTA-03",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/traceability_and_risk_summary/0/treatment_decision",
+          "before": "Reduce (CG-OTA-01)",
+          "after": "Reduce (CG-OTA-03)"
+        }
+      ]
+    }
+  ]
+}

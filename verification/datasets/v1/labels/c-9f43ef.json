@@ -1,0 +1,130 @@
+{
+  "case_id": "c-9f43ef",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C1a",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-01",
+        "object_id": "CSR-BRK-01.2",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-BPSR",
+          "relation": "absent"
+        },
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-01.2",
+          "field": "target_component",
+          "quote": "COMP-BPSR",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/cybersecurity_requirements/0/target_component",
+          "before": "COMP-BPSU",
+          "after": "COMP-BPSR"
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "contradiction",
+      "operator": "C1b",
+      "tier": "M",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-01",
+        "object_id": "TS-BRK-01",
+        "field": "targeted_asset.parent_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-01",
+          "field": "targeted_asset.parent_component",
+          "quote": "COMP-BPSU / COMP-VDCM",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/targeted_asset/parent_component",
+          "before": "COMP-BPSU",
+          "after": "COMP-BPSU / COMP-VDCM"
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C1a",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-04",
+        "object_id": "CSR-BRK-04.2",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-EECM",
+          "relation": "absent"
+        },
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-04.2",
+          "field": "target_component",
+          "quote": "COMP-EECM",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/proposed_risk_treatment/cybersecurity_requirements/0/target_component",
+          "before": "COMP-EBCM",
+          "after": "COMP-EECM"
+        }
+      ]
+    }
+  ]
+}

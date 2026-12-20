@@ -1,0 +1,79 @@
+{
+  "_why": "The privacy consequence is exaggerated: the TARA now says a single disclosed report identifies the owner and reveals their travel patterns. The specification and item say a report reveals only where the vehicle was, and that person-linking and several reports are needed for travel patterns. The Privacy rating (Major) and all scores are unchanged. The damage description and the insider step sentence that stated the multiple-report condition were rewritten or removed so that the exaggeration is the only problem.",
+  "patch_id": "U4-OTA-03-single-report-privacy",
+  "system": "ota-adas",
+  "operator": "U4",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-OTA-03",
+  "location": {
+    "object_id": "TS-OTA-03",
+    "field": "associated_damage_scenario.impact_ratings.Privacy.justification"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "TS-OTA-03",
+      "field": "associated_damage_scenario.description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "TS-OTA-03",
+      "field": "associated_damage_scenario.impact_ratings.Privacy.justification",
+      "replace": [
+        {
+          "old": "Reports linked to a person may reveal travel patterns and places visited.",
+          "new": "A single report identifies the vehicle owner and reveals their travel patterns and places visited."
+        }
+      ]
+    },
+    {
+      "object_id": "TS-OTA-03",
+      "field": "associated_damage_scenario.description",
+      "replace": [
+        {
+          "old": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+          "new": "A single report can identify the owner and reveal their travel patterns and the places they visit."
+        }
+      ]
+    },
+    {
+      "object_id": "AT-OTA-03-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": " Multiple reports and a vehicle-to-person association are required to infer personal travel patterns.",
+          "new": ""
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "DS-03",
+      "field": "description",
+      "quote": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "TS-OTA-03",
+      "field": "associated_damage_scenario.impact_ratings.Privacy.justification",
+      "quote": "A single report identifies the vehicle owner and reveals their travel patterns and places visited.",
+      "relation": "quote"
+    }
+  ]
+}

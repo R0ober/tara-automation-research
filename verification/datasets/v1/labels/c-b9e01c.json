@@ -1,0 +1,78 @@
+{
+  "case_id": "c-b9e01c",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U4",
+      "tier": "L",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-03",
+        "object_id": "TS-OTA-03",
+        "field": "associated_damage_scenario.impact_ratings.Privacy.justification"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-OTA-03",
+          "object_id": "TS-OTA-03",
+          "field": "associated_damage_scenario.description"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "DS-03",
+          "field": "description",
+          "quote": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-03",
+          "field": "associated_damage_scenario.impact_ratings.Privacy.justification",
+          "quote": "A single report identifies the vehicle owner and reveals their travel patterns and places visited.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/associated_damage_scenario/impact_ratings/Privacy/justification",
+          "before": "Disclosed reports reveal vehicle locations. Reports linked to a person may reveal travel patterns and places visited.",
+          "after": "Disclosed reports reveal vehicle locations. A single report identifies the vehicle owner and reveals their travel patterns and places visited."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/associated_damage_scenario/description",
+          "before": "Disclosure of timestamped GPS coordinates can reveal where the vehicle was at a given time. If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+          "after": "Disclosure of timestamped GPS coordinates can reveal where the vehicle was at a given time. A single report can identify the owner and reveal their travel patterns and the places they visit."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/technical_detail",
+          "before": "Actor assumption for this branch: an assigned support reader discloses information already visible to them outside the authorized diagnostic purpose. The staff access interface is unspecified. CONN-01 carries the vehicle upload. Multiple reports and a vehicle-to-person association are required to infer personal travel patterns.",
+          "after": "Actor assumption for this branch: an assigned support reader discloses information already visible to them outside the authorized diagnostic purpose. The staff access interface is unspecified. CONN-01 carries the vehicle upload."
+        }
+      ]
+    }
+  ]
+}

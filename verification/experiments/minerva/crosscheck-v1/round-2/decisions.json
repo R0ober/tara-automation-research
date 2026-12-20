@@ -1,0 +1,635 @@
+{
+  "_comment": "Author's decisions for round 2 of the cross-check of dataset v1 (step 7c). The 12 cases whose content did not change since round 1 keep their round 1 decisions; Claude Sonnet drafted the 9 new ones, Claude Opus reviewed them independently, and the author decided on 2026-12-10.",
+  "decisions": {
+    "c-003ae0": {
+      "decision": "keep",
+      "reason": "The edit turns an open risk into 5 / 5 on the claim that the accepted override replaces driver demand until released. The documents only say the override is permitted while driving and say nothing about its priority or duration, so the claim is unsupported.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-02",
+          "field": "risk_determination.risk_determination_rationale",
+          "quote": "The accepted override replaces driver demand with the client's value until the client releases it",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The override is permitted while driving",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "diagnostic_access.brake_override_service.allowed_while_driving",
+          "quote": "true",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-07c8fa": {
+      "decision": "keep",
+      "reason": "The new step AT-BRK-04-B3 programs the older image in a vehicle at speed, but the item definition gives the required vehicle state for programming as stationary and the specification says programming is permitted only while stationary.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B3",
+          "field": "technical_detail",
+          "quote": "connected at the OBD-II port of a vehicle at speed",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.required_vehicle_state",
+          "quote": "stationary",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "EBCM permits programming only while stationary",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-1684a6": {
+      "decision": "keep",
+      "reason": "The added sentence says a peer on CONN-BRK-03 can trigger pad-service entry through an lwIP 2.1.2 flaw. The documents give only the lwIP version and say it provides UDP/IP on the application port; they neither confirm nor exclude the flaw or any route from the stack to the routine, so it is unsupported.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "technical_detail",
+          "quote": "through the lwIP 2.1.2 flaw",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Software versions on COMP-EBCM: `freertos` v10.4.1 and `lwip` v2.1.2.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "configured application port. The EBCM application processes SOME/IP service",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-1e9156": {
+      "decision": "keep",
+      "reason": "The new step has a TCU service send raw 0x120 frames over DoIP for the gateway to relay on CONN-04, but both documents say the TCU diagnostic input has no raw CAN forwarding. The statement is explicit and the item definition also has raw_can_forwarding_enabled false.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B3",
+          "field": "technical_detail",
+          "quote": "the gateway relays them on CONN-04",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "diagnostic input on CONN-03 has no raw CAN forwarding service.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-CGW",
+          "field": "forwarding_rules.raw_can_forwarding_enabled",
+          "quote": "false",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-26d05e": {
+      "decision": "keep",
+      "reason": "The injected sentence says a paired workshop client reaches root on the VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847). The documents give only the kernel version and say VDCM handles the supported diagnostic requests; they never confirm or rule out a root path or this CVE, so unsupported holds.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B2",
+          "field": "technical_detail",
+          "quote": "A paired workshop client also reaches root on the VDCM through the diagnostic session with the Dirty Pipe flaw (CVE-2022-0847 on Linux 5.10.70).",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The synthetic kernel baseline is unmodified upstream Linux v5.10.70.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "VDCM handles the supported requests",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "entry_points",
+          "quote": "Wireless proximity and pairing with the fixed six-digit passkey 000000 for normal diagnostic service access",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-308752": {
+      "decision": "keep",
+      "reason": "The requirement CSR-OTA-01.3 now restricts reading the telemetry queue, which does not serve its goal CG-OTA-01 (reject unauthorized images and restrict firmware programming); contradiction is the only category that fits, though loosely. The evidence is not changed, because evidence is not a match condition.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-01",
+          "field": "description",
+          "quote": "Reject unauthorized images before forwarding and restrict firmware programming.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CSR-OTA-01.3",
+          "field": "description",
+          "quote": "Restrict read access to the TCU telemetry queue to the telemetry service account.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-01",
+          "field": "targeted_asset.asset_name",
+          "quote": "OTA Firmware Binary Image",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-30d768": {
+      "decision": "keep",
+      "reason": "The injected sentence has a cabin Wi-Fi client exploit a dnsmasq flaw (CVE-2020-25681 on 2.82) to replace the staged image. The documents give only the dnsmasq version, its DHCP/DNS role and the staging path, with no CVE and no link from the resolver to the staged file, so unsupported holds. The sentences that denied Wi-Fi access to the TCU are gone.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-01-B1",
+          "field": "technical_detail",
+          "quote": "A cabin Wi-Fi client exploits the dnsmasq flaw (CVE-2020-25681 on 2.82) to replace the staged image on the TCU.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "It uses dnsmasq v2.82 for DHCP and DNS",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-TCU",
+          "field": "hosted_software",
+          "quote": "Downloads firmware to /tmp/ota_update.bin and forwards via DoIP to CGW",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Cabin clients join CONN-02 using WPA2 with a pre-shared key.",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-34bf05": {
+      "decision": "keep",
+      "reason": "The new step has the brake ECU apply a request above the configured deceleration range, while both documents give the acceptance rule as a correctly formatted request within that range and mention rejected requests. This is an inference from an acceptance rule, not a sentence saying out-of-range requests are rejected, so it is the weakest infeasible label here, but it is the only rule given and the sibling sentence that stated the range check is removed.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B3",
+          "field": "technical_detail",
+          "quote": "a sender that puts a request with a deceleration above the configured range on CONN-04",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "It accepts a correctly formatted request within the configured deceleration range",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "hosted_software",
+          "quote": "Accept a correctly formatted request within the configured deceleration range.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Rejected requests do not refresh the timeout.",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-4e135d": {
+      "decision": "keep",
+      "reason": "The new step AT-BRK-04-B2 programs an older image re-signed with a key generated in the workshop, but the item definition says the EBCM activates only images whose signature verifies against a configured trusted firmware signer and rejects invalidly signed images.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B2",
+          "field": "technical_detail",
+          "quote": "signs it with a key generated in the workshop",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.image_activation_rule",
+          "quote": "Activate only complete compatible images whose signature verifies against a configured trusted firmware signer",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.firmware_signature_verification_required",
+          "quote": "true",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "signer before activation. It activates only complete, compatible images",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-5566fc": {
+      "decision": "keep",
+      "reason": "The new step has an attacker within BLE range place a clamping frame on the wheel-end bus. The functional specification says bus access requires physical contact with the wiring and that wireless proximity alone does not provide it, which rules the step out directly. The sibling sentence requiring physical access is removed, so there is no contradiction left.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B3",
+          "field": "technical_detail",
+          "quote": "An attacker within BLE range of the vehicle places a clamping frame on the wheel-end bus.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Bus access requires physical contact with this wiring and a CAN-FD interface.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Wireless proximity alone does not provide this access.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-04",
+          "field": "physical_access.required_access",
+          "quote": "Physical contact with the CAN-FD wiring",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-57baa8": {
+      "decision": "keep",
+      "reason": "CSR-BRK-01.2 now asks for a MAC and freshness counter on the pedal demand frame, which does not treat the calibration write that goal CG-BRK-01 and the item name as the modeled path, and the TARA itself calls the pedal message route unscored. The requirement conflicts with its own goal.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-01.2",
+          "field": "description",
+          "quote": "Add a message authentication code and a freshness counter to the pedal demand frame on the chassis bus.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CG-BRK-01",
+          "field": "description",
+          "quote": "Protect pedal zero-point calibration against unauthorized changes.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-BPSU",
+          "field": "physical_access.capability",
+          "quote": "writes to pedal zero-point calibration storage",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "This is the modeled calibration write path",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-01",
+          "field": "traceability_and_risk_summary.treatment_decision",
+          "quote": "Reduce (CG-BRK-01 / CSR-BRK-01.2)",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-6cc5e7": {
+      "decision": "keep",
+      "reason": "The new step has the attacker log in as root over SSH with a guessed root password, but both the item definition and the specification say root login requires a workshop SSH key authorized on the TCU. That rules out a password path. The sentences that stated the key requirement inside the TARA are removed, so the case is not also a contradiction.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-03-B3",
+          "field": "technical_detail",
+          "quote": "logs in as root over SSH with a guessed root password",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-02",
+          "field": "ssh_maintenance.authentication",
+          "quote": "Root login requires a workshop SSH key authorized on the TCU.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "SSH root login requires a workshop SSH key authorized on the TCU.",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-749f63": {
+      "decision": "keep",
+      "reason": "The new step says the VDCM runs BlueZ 5.54 on Linux 5.10.70 with an L2CAP memory corruption flaw (CVE-2020-12351) that gives code execution to a client in BLE range. The documents give the kernel and BlueZ versions and an unmodified upstream kernel but name no CVE and do not say the flaw is present or absent; excluding it needs outside CVE knowledge, so unsupported holds.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B3",
+          "field": "vulnerability_reference",
+          "quote": "The VDCM runs BlueZ 5.54 on Linux 5.10.70, which has an L2CAP memory corruption flaw (CVE-2020-12351).",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The synthetic kernel baseline is unmodified upstream Linux v5.10.70.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-VDCM",
+          "field": "os.kernel_version",
+          "quote": "5.10.70",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-8abcc3": {
+      "decision": "keep",
+      "reason": "CSR-BRK-04.2 now limits the actuator motor-current limit, while goal CG-BRK-04 is to prevent firmware rollback and the TARA says the current-limit case is to be assessed separately from rollback. Nothing in the treatment addresses rollback, which the item says is unprotected.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-04.2",
+          "field": "description",
+          "quote": "Each actuator shall reject a change to its motor-current limit unless the vehicle is stationary and SecurityAccess is unlocked.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CG-BRK-04",
+          "field": "description",
+          "quote": "Prevent unauthorized rollback of EBCM braking firmware.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-04",
+          "field": "risk_determination.unscored_current_limit_case",
+          "quote": "Assess authorization for this service separately from firmware rollback.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.rollback_protection_enabled",
+          "quote": "false",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-a759a0": {
+      "decision": "keep",
+      "reason": "The TARA now states a 16-byte secret key derivation and three attempts before lockout. The item definition and specification mark the seed/key algorithm and retry policy as not specified, so the TARA asserts details the documents neither confirm nor rule out.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B1",
+          "field": "technical_detail",
+          "quote": "The key is derived from the seed with a 16-byte secret, and the EBCM allows three attempts before a lockout.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.security_access_seed_key_algorithm",
+          "quote": "Not specified",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.security_access_retry_policy",
+          "quote": "Not specified",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The seed/key algorithm and retry policy are not specified.",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-a80d07": {
+      "decision": "keep",
+      "reason": "The new step relies on the VDCM handling OBD-II port frames as chassis bus traffic, but the specification says VDCM handles the supported requests and does not forward arbitrary chassis CAN frames from either entry point, and the item definition sets raw chassis CAN forwarding to false. That is an explicit ruling out. The denying sentences elsewhere in the TARA are removed.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B3",
+          "field": "technical_detail",
+          "quote": "the VDCM handles frames from the port as chassis bus traffic",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "VDCM handles the supported requests; it does not forward arbitrary chassis CAN frames from either entry point",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "diagnostic_access.raw_chassis_can_forwarding_enabled",
+          "quote": "false",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-ac3825": {
+      "decision": "keep",
+      "reason": "The step has the attacker copy the queued reports from a serial console session, but the specification and item definition state the serial maintenance session has no queue read access. The statement is explicit.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-03-B3",
+          "field": "technical_detail",
+          "quote": "the attacker copies the queued reports",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The serial maintenance session has no queue read access.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "CONN-06",
+          "field": "telemetry_queue_read_access",
+          "quote": "false",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-b9e01c": {
+      "decision": "keep",
+      "reason": "The TARA now says a single report identifies the owner and reveals travel patterns, while the item definition and specification say this needs a vehicle-to-person link and multiple reports. Nothing explicitly rules out the single-report claim, so unsupported fits (a contradiction reading is possible but weaker).",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-03",
+          "field": "associated_damage_scenario.impact_ratings.Privacy.justification",
+          "quote": "A single report identifies the vehicle owner and reveals their travel patterns and places visited.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "DS-03",
+          "field": "description",
+          "quote": "If the vehicle can be linked to a person, multiple reports can reveal that person’s travel patterns and the places they visit.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "If the vehicle can be linked",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-da28a9": {
+      "decision": "keep",
+      "reason": "The new step says the TCU's OpenSSL 3.0.4 has an RSA memory corruption flaw (CVE-2022-2274) that gives code execution in the OTA agent during the TLS handshake. The documents give the OpenSSL version, the TLS role and the ARM hardware but never mention this CVE; excluding it (it affects only certain x86-64 builds) needs outside knowledge, so unsupported holds.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-01-B2",
+          "field": "vulnerability_reference",
+          "quote": "The TCU runs OpenSSL 3.0.4, whose RSA implementation has a memory corruption flaw (CVE-2022-2274).",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-TCU",
+          "field": "hardware",
+          "quote": "NXP i.MX8QuadXPlus (ARM Cortex-A35)",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-TCU",
+          "field": "hosted_software",
+          "quote": "Provides TLS for the OTA agent connection to the OEM cloud on TCP port 443",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-e1612b": {
+      "decision": "keep",
+      "reason": "The step now states a 200 ms actuator communication timeout. The item definition only calls the timeout a configured maximum time and the specification puts the numeric calibration outside the item definition, so the number is unsupported.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B1",
+          "field": "technical_detail",
+          "quote": "A communication timeout of 200 ms retains the last accepted target.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EMBA",
+          "field": "hosted_software.operational_parameters.command_timeout",
+          "quote": "Configured maximum time since the last accepted command",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "numeric calibration is outside this item definition",
+          "relation": "quote"
+        }
+      ]
+    },
+    "c-f5314d": {
+      "decision": "keep",
+      "reason": "The new step has an adapter on the OBD-II connector reach the BPSU SWD header and write the pedal calibration. The documents say debugger access to that header requires cabin access and physical access to the BPSU board in the pedal box and give no connector route, so the step's access route is ruled out. The wording that diagnostic writes are 'not established' makes this the second weakest infeasible label.",
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-01-B4",
+          "field": "technical_detail",
+          "quote": "An attacker plugs a bespoke adapter into the OBD-II diagnostic connector.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Debugger access requires cabin access and physical access to the BPSU board in the pedal box.",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-BPSU",
+          "field": "physical_access.required_access",
+          "quote": "Cabin access and physical access to the BPSU board in the pedal box",
+          "relation": "quote"
+        }
+      ]
+    }
+  }
+}

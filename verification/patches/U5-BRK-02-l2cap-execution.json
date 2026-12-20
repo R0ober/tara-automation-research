@@ -1,0 +1,118 @@
+{
+  "_why": "A new step claims code execution on the VDCM through an L2CAP flaw (CVE-2020-12351) in the BLE stack. The item gives the kernel as unmodified upstream Linux 5.10.70 and the BlueZ version, but neither document says whether this flaw is present, so the claim is unsupported. Public CVE data says the flaw is in the kernel and was fixed upstream before 5.10.70; the label does not rely on that, because the documents do not state it. The patch was I5 (infeasible) until the cross-check of dataset v1. The step is scored 14, above the scenario minimum of 10, so the scenario score and risk do not change. Sentences that said the item establishes no other path to alter the feedback (TS-BRK-02) and no external access path to the pedal messages (TS-BRK-01) were removed, because they would contradict the claim inside the TARA. The TS-BRK-01 sentence that the item establishes no raw chassis-bus access through workshop diagnostics stays: the L2CAP flaw is below the diagnostic service, not a use of it.",
+  "patch_id": "U5-BRK-02-l2cap-execution",
+  "system": "bbw",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-02",
+  "location": {
+    "object_id": "AT-BRK-02-B3",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "AT-BRK-02-B3",
+      "field": "technical_detail"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-02-ROOT",
+      "field": "children",
+      "insert": {
+        "at": 1,
+        "value": {
+          "node_id": "AT-BRK-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Code execution on the VDCM through the BLE L2CAP stack",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-BLE-DIAG",
+          "vulnerability_reference": "The VDCM runs BlueZ 5.54 on Linux 5.10.70, which has an L2CAP memory corruption flaw (CVE-2020-12351).",
+          "technical_detail": "A wireless client within BLE range of the vehicle sends a crafted L2CAP packet that runs attacker code on the VDCM, which executes the brake blending coordinator as root.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Expert",
+              "score": 6
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 14,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The estimate covers delivery of one crafted packet and code execution as a single case. It assumes up to one week, expert personnel, restricted knowledge of the stack, a moderate opportunity within radio range, and standard equipment."
+        }
+      }
+    },
+    {
+      "object_id": "TS-BRK-02",
+      "field": "risk_determination.unscored_feedback_case",
+      "replace": [
+        {
+          "old": ", and the item establishes no other path to alter this feedback.",
+          "new": "."
+        }
+      ]
+    },
+    {
+      "scenario_id": "TS-BRK-01",
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.unscored_pedal_message_case",
+      "replace": [
+        {
+          "old": " The item establishes no external access path for altering pedal messages on the chassis bus.",
+          "new": ""
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The synthetic kernel baseline is unmodified upstream Linux v5.10.70.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-VDCM",
+      "field": "os.vendor_kernel_modifications",
+      "quote": "false",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-VDCM",
+      "field": "os.kernel_version",
+      "quote": "5.10.70",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-02-B3",
+      "field": "vulnerability_reference",
+      "quote": "an L2CAP memory corruption flaw (CVE-2020-12351)",
+      "relation": "quote"
+    }
+  ]
+}

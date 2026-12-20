@@ -1,7 +1,8 @@
 """Step 5: rationale checks (U1, U6).
 
 U1: a rated impact has a justification, and a scored attack step has a
-scoring_basis. An empty or blank string counts as missing.
+scoring_basis. A rationale that is not a string, or that is empty or a
+placeholder of the ADR 0001 word list such as "TBD", counts as missing.
 
 U6: a residual feasibility or residual risk is stated only after a measure is
 verified. The TARA format has no record of verified measures, so every stated
@@ -45,6 +46,9 @@ _SUMMARY_INHERENT = {"residual_feasibility": "inherent_feasibility",
                      "residual_risk": "inherent_risk"}
 _NO_MEASURE = ("retain", "accept")
 _PLACEHOLDERS = {"", "n/a", "na", "-", "--", "tbd", "none", "null"}
+# A missing rationale: the word list of ADR 0001, kept apart from the rating
+# placeholders above so that a change to one does not change the other.
+_NO_RATIONALE = frozenset({"", "tbd", "n/a", "na", "-", "--", "none", "null"})
 _UNASSESSED = re.compile(r"^\s*(unassessed|not\s+(yet\s+)?assessed|pending|tbd|to be)",
                          re.IGNORECASE)
 
@@ -166,7 +170,9 @@ def _score_evidence(ts: str, node: dict, path: str, ap: dict) -> list:
 
 
 def _blank(x: object) -> bool:
-    return not isinstance(x, str) or not x.strip()
+    """A missing rationale: not a string, or, trimmed and in lower case, a
+    word of _NO_RATIONALE (empty, "tbd", ...)."""
+    return not isinstance(x, str) or x.strip().lower() in _NO_RATIONALE
 
 
 def _show(value: object) -> str:

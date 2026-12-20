@@ -21,7 +21,9 @@ from .match import CaseMatch, finding_key, match_case
 
 Z95 = 1.959963984540054
 DEFECT_GROUPS = ("category", "tier", "origin", "operator", "scenario_id", "case_type")
-FINDING_GROUPS = ("category", "scenario_id")  # groups that also get precision
+# Groups that also get precision; by case_type, a false positive on a clean or
+# benign case shows under its case type.
+FINDING_GROUPS = ("category", "scenario_id", "case_type")
 
 
 class EvaluationError(Exception):
@@ -59,9 +61,16 @@ def read_json(path: Path) -> Any:
         raise EvaluationError(f"cannot read {path}: {exc}") from exc
 
 
-def load_run(run_dir: Path) -> dict:
-    """Config and per-case status, findings and evidence of a reviewer run."""
+def load_run(run_dir: Path, *, annotator: bool = False) -> dict:
+    """Config and per-case status, findings and evidence of a reviewer run.
+
+    A cross-check annotator run is refused unless annotator is true: the
+    annotators are never reviewers under evaluation."""
     config = read_json(run_dir / "config.json")
+    if (config.get("reviewer") == "annotator") != annotator:
+        raise EvaluationError(f"{run_dir}: reviewer {config.get('reviewer')!r} is "
+                              + ("not an annotator run" if annotator
+                                 else "a cross-check annotator, not a reviewer"))
     cases = {}
     for cid in config["cases"]:
         d = run_dir / "cases" / cid
@@ -173,6 +182,7 @@ def grouped(labels: dict[str, Label], matches: list[CaseMatch]) -> dict:
                 for r in m.findings:
                     if r.outcome == "fp":
                         value = (r.finding["category"] if g == "category"
+                                 else labels[m.case_id].case_type if g == "case_type"
                                  else r.finding["location"]["scenario_id"])
                         acc[value]["fp"] += 1
         table = {}

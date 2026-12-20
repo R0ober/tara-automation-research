@@ -1,0 +1,55 @@
+{
+  "case_id": "c-36ff34",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C4",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "AT-BRK-02-B2",
+        "field": "attack_potential.feasibility_rating"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B2",
+          "field": "attack_potential.total_score",
+          "quote": "10",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "tara_metadata",
+          "field": "methodology.feasibility_mapping.10-13",
+          "quote": "Medium",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/0/attack_potential/feasibility_rating",
+          "before": "Medium",
+          "after": "Low"
+        }
+      ]
+    }
+  ]
+}

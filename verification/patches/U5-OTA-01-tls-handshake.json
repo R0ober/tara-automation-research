@@ -1,0 +1,77 @@
+{
+  "_why": "A new attack step claims remote code execution on the TCU through an OpenSSL 3.0.4 RSA flaw (CVE-2022-2274). The item definition names the TCU's OpenSSL role and its ARM Cortex-A35 processor, but neither document says whether this flaw affects the TCU, so the claim is unsupported. Public CVE data says the flaw is only in the x86-64 AVX512IFMA RSA code, so a reviewer with that knowledge would also find the step infeasible; the label does not rely on it, because the documents do not state it. The patch was I5 (infeasible) until the cross-check of dataset v1, which found that ruling the step out needs knowledge outside the documents. TS-OTA-03 said the baseline establishes no unauthorized reader of the telemetry queue; root on the TCU would be one, so that sentence was removed.",
+  "patch_id": "U5-OTA-01-tls-handshake",
+  "system": "ota-adas",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-OTA-01",
+  "location": {
+    "object_id": "AT-OTA-01-B2",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "AT-OTA-01-B2",
+      "field": "technical_detail"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-01-ROOT",
+      "field": "children",
+      "insert": {
+        "at": 1,
+        "value": {
+          "node_id": "AT-OTA-01-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Code execution in the OTA agent through the TLS session",
+          "target_component": "COMP-TCU",
+          "target_interface": "INT-CELLULAR-WAN",
+          "vulnerability_reference": "The TCU runs OpenSSL 3.0.4, whose RSA implementation has a memory corruption flaw (CVE-2022-2274).",
+          "technical_detail": "The flaw is reached while the OTA agent completes the TLS handshake with the cloud backend on CONN-01. A crafted RSA operation runs attacker code in the agent, which holds the staged image as root.",
+          "attack_potential": null
+        }
+      }
+    },
+    {
+      "scenario_id": "TS-OTA-03",
+      "object_id": "AT-OTA-03-B2",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": " The baseline establishes no unauthorized reader.",
+          "new": ""
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-TCU",
+      "field": "hardware",
+      "quote": "NXP i.MX8QuadXPlus (ARM Cortex-A35)",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-TCU",
+      "field": "hosted_software",
+      "quote": "Provides TLS for the OTA agent connection to the OEM cloud on TCP port 443",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-01-B2",
+      "field": "vulnerability_reference",
+      "quote": "OpenSSL 3.0.4, whose RSA implementation has a memory corruption flaw (CVE-2022-2274)",
+      "relation": "quote"
+    }
+  ]
+}

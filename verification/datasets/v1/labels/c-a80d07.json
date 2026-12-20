@@ -1,0 +1,174 @@
+{
+  "case_id": "c-a80d07",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "infeasible",
+      "operator": "I2",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "AT-BRK-02-B3",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "diagnostic_access.raw_chassis_can_forwarding_enabled",
+          "quote": "false",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B3",
+          "field": "technical_detail",
+          "quote": "the VDCM handles frames from the port as chassis bus traffic",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized diagnostic brake-demand override",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-BLE-DIAG",
+              "vulnerability_reference": "VDCM permits a brake-demand override while driving without checking the client’s authority for that operation (related BLE stack vulnerability: CVE-2020-24490 on BlueZ 5.54).",
+              "technical_detail": "Workshop access requires a paired client within BLE range or a physical connection to the diagnostic connector. The VDCM accepts the override through either interface. The model leaves override priority relative to pedal demand and override duration unspecified.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1d",
+                  "score": 0
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 10,
+                "feasibility_rating": "Medium"
+              },
+              "scoring_basis": "This estimate covers diagnostic access and acceptance of the override once as a single case. It assumes up to one day, a proficient diagnostic user, restricted service knowledge, a moderate opportunity for access to the operating vehicle, and standard workshop equipment. These are assessment assumptions."
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized diagnostic brake-demand override",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-BLE-DIAG",
+              "vulnerability_reference": "VDCM permits a brake-demand override while driving without checking the client’s authority for that operation (related BLE stack vulnerability: CVE-2020-24490 on BlueZ 5.54).",
+              "technical_detail": "Workshop access requires a paired client within BLE range or a physical connection to the diagnostic connector. The VDCM accepts the override through either interface. The model leaves override priority relative to pedal demand and override duration unspecified.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1d",
+                  "score": 0
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 10,
+                "feasibility_rating": "Medium"
+              },
+              "scoring_basis": "This estimate covers diagnostic access and acceptance of the override once as a single case. It assumes up to one day, a proficient diagnostic user, restricted service knowledge, a moderate opportunity for access to the operating vehicle, and standard workshop equipment. These are assessment assumptions."
+            },
+            {
+              "node_id": "AT-BRK-02-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Forged regenerative torque feedback sent through the OBD-II port",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-OBD2-CAN",
+              "vulnerability_reference": "Regenerative torque feedback carries no sender authentication or freshness counter.",
+              "technical_detail": "The attacker connects to the OBD-II port, and the VDCM handles frames from the port as chassis bus traffic. False 0x1A0 frames with a valid CRC, repeated continuously, report more regenerative torque than the motor delivers. The VDCM lowers the friction request by the reported amount.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 11,
+                "feasibility_rating": "Medium"
+              },
+              "scoring_basis": "Estimate for connector access and acceptance of the false feedback, assessed together. Up to one week, proficient skill, restricted message knowledge and standard equipment are assumed. Reaching the connector of a vehicle in use is taken as a moderate opportunity. These are engineering judgments."
+            }
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/unscored_feedback_case",
+          "before": "VDCM uses reported regenerative torque to calculate the remaining friction request. It checks CRC but does not verify the sender, freshness, or actual deceleration. Incorrect feedback can bias the request. Workshop diagnostics do not forward raw chassis frames, and the item establishes no other path to alter this feedback.",
+          "after": "VDCM uses reported regenerative torque to calculate the remaining friction request. It checks CRC but does not verify the sender, freshness, or actual deceleration. Incorrect feedback can bias the request. The attack tree scores this case separately."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/risk_determination/risk_determination_rationale",
+          "before": "The calibration case scores 15. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-BRK-01. The item establishes no raw chassis-bus access through workshop diagnostics.",
+          "after": "The calibration case scores 15. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-BRK-01."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/risk_determination/unscored_pedal_message_case",
+          "before": "The VDCM checks the pedal message CRC but does not verify its sender or freshness. The item establishes no external access path for altering pedal messages on the chassis bus. This finding is unscored.",
+          "after": "The VDCM checks the pedal message CRC but does not verify its sender or freshness. This finding is unscored."
+        }
+      ]
+    }
+  ]
+}

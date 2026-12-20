@@ -1,0 +1,111 @@
+{
+  "case_id": "c-948422",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C7",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "propagated",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "AT-BRK-03-B1",
+        "field": "attack_potential.window_of_opportunity.label"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "AT-BRK-03-B1",
+          "field": "scoring_basis"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B1",
+          "field": "scoring_basis",
+          "quote": "a moderate opportunity",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B1",
+          "field": "attack_potential.window_of_opportunity.label",
+          "quote": "Unlimited",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/window_of_opportunity/label",
+          "before": "Moderate",
+          "after": "Unlimited"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/window_of_opportunity/score",
+          "before": 4,
+          "after": 0
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/total_score",
+          "before": 11,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/attack_potential/feasibility_rating",
+          "before": "Medium",
+          "after": "High"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/aggregated_attack_potential_score",
+          "before": 10,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/aggregated_attack_feasibility",
+          "before": "Medium",
+          "after": "High"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/critical_attack_path/1",
+          "before": "AT-BRK-03-B2",
+          "after": "AT-BRK-03-B1"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/minimum_attack_potential_score",
+          "before": 10,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/aggregated_attack_feasibility",
+          "before": "Medium",
+          "after": "High"
+        },
+        {
+          "path": "/traceability_and_risk_summary/2/inherent_feasibility",
+          "before": "Medium (Min Attack Potential = 10)",
+          "after": "High (Min Attack Potential = 7)"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/risk_determination/risk_determination_rationale",
+          "before": "Either case can produce uneven or insufficient braking when friction braking is required. The affected wheels, braking demand and road conditions determine the vehicle response. The lower of the two path scores is 10. The project matrix assigns risk 5 to Medium feasibility and the supplied Severe impact of DS-BRK-03.",
+          "after": "Either case can produce uneven or insufficient braking when friction braking is required. The affected wheels, braking demand and road conditions determine the vehicle response. The lower of the two path scores is 7. The project matrix assigns risk 5 to High feasibility and the supplied Severe impact of DS-BRK-03."
+        }
+      ]
+    }
+  ]
+}

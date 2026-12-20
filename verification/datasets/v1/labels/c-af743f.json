@@ -1,0 +1,116 @@
+{
+  "case_id": "c-af743f",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U1",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "TS-OTA-02",
+        "field": "associated_damage_scenario.impact_ratings.Operational.justification"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-02",
+          "field": "associated_damage_scenario.impact_ratings.Operational.rating",
+          "quote": "Severe",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/associated_damage_scenario/impact_ratings/Operational/justification",
+          "before": "The vehicle may brake unexpectedly or lose automatic braking assistance.",
+          "after": "None"
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "contradiction",
+      "operator": "C1b",
+      "tier": "M",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B1",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B1",
+          "field": "target_component",
+          "quote": "COMP-EBCM / COMP-CGW",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/0/target_component",
+          "before": "COMP-EBCM",
+          "after": "COMP-EBCM / COMP-CGW"
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C1b",
+      "tier": "M",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B2",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "target_component",
+          "quote": "COMP-EBCM / COMP-CGW",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/1/target_component",
+          "before": "COMP-EBCM",
+          "after": "COMP-EBCM / COMP-CGW"
+        }
+      ]
+    }
+  ]
+}

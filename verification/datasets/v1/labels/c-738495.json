@@ -1,0 +1,48 @@
+{
+  "case_id": "c-738495",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C1b",
+      "tier": "M",
+      "origin": "historical",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-01",
+        "object_id": "CSR-OTA-01.3",
+        "field": "target_component"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CSR-OTA-01.3",
+          "field": "target_component",
+          "quote": "COMP-EBCM / COMP-CGW",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/proposed_risk_treatment/cybersecurity_requirements/2/target_component",
+          "before": "COMP-EBCM",
+          "after": "COMP-EBCM / COMP-CGW"
+        }
+      ]
+    }
+  ]
+}

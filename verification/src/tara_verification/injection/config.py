@@ -4,7 +4,7 @@
       "name": "v1",
       "seed": 295,
       "operators": ["C1a", "C1b", "C3", "C4"],
-      "systems": {"bbw": {"rev": "<full commit ID>"}, ...},
+      "systems": {"bbw": {"rev": "<full commit ID>", "tag": "<optional tag>"}, ...},
       "splits": {
         "dev": {"scenarios": {"bbw": ["TS-BRK-01"], "ota-adas": ["TS-OTA-02"]}},
         "test": {"scenarios": {...}, "operators": [...]}
@@ -22,6 +22,14 @@ and a quota of single cases per defect category over all its systems
 
     "dev": {..., "quota": {"C": 16, "U": 12, "I": 12, "clean_or_benign": 8}}
 
+An optional top-level "patches" names a repository-relative directory of
+hand-written patches (patches.py). Each patch goes to the split that holds
+its scenario and joins that split's sample.
+
+An optional top-level "crosscheck" names a repository-relative summary.json
+written by python -m tara_verification.crosscheck compare. The manifest
+records it as it is, with its SHA-256.
+
 Every system names its input revision explicitly, so the same file gives the same dataset after the
 default baseline moves. Keys starting with "_" are comments.
 """
@@ -31,11 +39,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from .patches import TEMPLATE_CATEGORY
 from .sample import QUOTA_KEYS
-from .sites import OPERATORS
+from .sites import OPERATORS as SITE_OPERATORS
+
+# Site operators, and I2 and I3 from the entries of templates.py.
+OPERATORS = (*SITE_OPERATORS, *TEMPLATE_CATEGORY)
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SYSTEM_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -64,6 +76,9 @@ class DatasetConfig:
     content: dict  # the parsed file, recorded in the manifest
     revs: dict[str, str]  # system -> rev
     plans: tuple[SplitPlan, ...]  # in file order: split, then system
+    patches: str | None = None  # repository-relative patch directory
+    crosscheck: str | None = None  # repository-relative cross-check summary.json
+    tags: dict[str, str] = field(default_factory=dict)  # system -> tag of its rev
 
 
 def _keys(d: dict) -> list[str]:
@@ -117,7 +132,8 @@ def load_config(path: Path) -> DatasetConfig:
         raise ConfigError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ConfigError(f"{path}: the top level must be an object")
-    unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits"}
+    unknown = set(_keys(data)) - {"name", "seed", "operators", "systems", "splits",
+                               "patches", "crosscheck"}
     if unknown:
         raise ConfigError(f"unknown keys: {sorted(unknown)}")
 
@@ -134,16 +150,23 @@ def load_config(path: Path) -> DatasetConfig:
     if not isinstance(systems, dict) or not _keys(systems):
         raise ConfigError("systems must be a non-empty object")
     revs: dict[str, str] = {}
+    tags: dict[str, str] = {}
     for system in _keys(systems):
         spec = systems[system]
         if not SYSTEM_RE.match(system):
             raise ConfigError(f"bad system name {system!r}")
-        if not isinstance(spec, dict) or set(_keys(spec)) != {"rev"}:
-            raise ConfigError(f"systems.{system} must be {{\"rev\": ...}}")
+        if not isinstance(spec, dict) or not {"rev"} <= set(_keys(spec)) <= {"rev", "tag"}:
+            raise ConfigError(f"systems.{system} must be {{\"rev\": ..., \"tag\": ...}} "
+                              "(tag optional)")
         rev = spec["rev"]
         if not isinstance(rev, str) or not re.fullmatch(r"[0-9a-f]{40}", rev):
             raise ConfigError(f"systems.{system}.rev must be a full 40-digit commit ID")
         revs[system] = rev
+        if "tag" in spec:
+            tag = spec["tag"]
+            if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
+                raise ConfigError(f"systems.{system}.tag must be a tag name")
+            tags[system] = tag
 
     splits = data.get("splits")
     if not isinstance(splits, dict) or not _keys(splits):
@@ -191,5 +214,14 @@ def load_config(path: Path) -> DatasetConfig:
     unused = sorted(set(revs) - {p.system for p in plans})
     if unused:
         raise ConfigError(f"systems not used by any split: {unused}")
+    patches = _relative(data.get("patches"), "patches", "directory")
+    crosscheck = _relative(data.get("crosscheck"), "crosscheck", "file")
     return DatasetConfig(name, path.name, hashlib.sha256(raw).hexdigest(), data, revs,
-                         tuple(plans))
+                         tuple(plans), patches, crosscheck, tags)
+
+
+def _relative(value, key: str, kind: str) -> str | None:
+    if value is not None and (not isinstance(value, str) or not value
+                              or Path(value).is_absolute() or ".." in Path(value).parts):
+        raise ConfigError(f"{key} must be a repository-relative {kind}")
+    return value

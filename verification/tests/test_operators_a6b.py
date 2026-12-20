@@ -8,12 +8,13 @@ import pytest
 
 from tara_verification.contract import Base, Label, check_label
 from tara_verification.injection.config import load_config
-from tara_verification.injection.operators import Candidate, Skip, apply, make_context
+from tara_verification.injection.operators import Candidate, Skip, apply, make_context, u1
 from tara_verification.injection.sites import IMPACTS, TREATMENT, enumerate_sites
 from tara_verification.injection.validate import Violation, check_case, violations
 from tara_verification.review.rules.case import Case as ReviewCase
 from tara_verification.review.rules.engine import review
-from tara_verification.selfcheck import matches
+
+from review_fixtures import matches
 
 OPS = ["U1", "U6", "I1"]
 SEED = 295
@@ -62,7 +63,7 @@ def new_violations(inputs, mutant):
 
 # --- validator rules --------------------------------------------------------
 
-@pytest.mark.parametrize("blank", ["", "  ", "TBD", "n/a", None])
+@pytest.mark.parametrize("blank", ["", "  ", "TBD", " n/a ", "NA", "-", "--", "None", "null", None])
 def test_rule_rationale_justification(bbw, blank):
     m = copy.deepcopy(bbw.tara)
     scenario(m, "TS-BRK-01")["associated_damage_scenario"]["impact_ratings"]["Safety"][
@@ -169,12 +170,16 @@ def test_categories(results):
     assert {r.defect.tier for _, r in results} == {"M"}
 
 
-def test_u1_empties_the_text(results):
+def test_u1_blanks_the_text(results):
+    """U1 writes "" or a placeholder, and over all sites more than one form."""
+    seen = set()
     for _, r in results:
         if r.site.operator == "U1":
             (e,) = r.defect.edits
-            assert e.before.strip() and e.after == ""
+            assert e.before.strip() and e.after in u1.REPLACEMENTS
+            seen.add(e.after)
             assert r.expected == {Violation("R-RATIONALE", r.site.object_id, r.site.field)}
+    assert "" in seen and len(seen) > 2
 
 
 def test_u6_fills_treatment_and_summary_together(baseline, results):

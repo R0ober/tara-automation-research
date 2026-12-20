@@ -1,0 +1,55 @@
+{
+  "case_id": "c-b94139",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "single",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C2",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "TS-BRK-02",
+        "field": "traceability_and_risk_summary.treatment_decision"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-BRK-02",
+          "field": "traceability_and_risk_summary.treatment_decision",
+          "quote": "Reduce (CG-BRK-02 / CSR-BRK-03.1 and CSR-BRK-02.2)",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "CSR-BRK-03.1",
+          "field": "requirement_id",
+          "quote": "CSR-BRK-03.1",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/traceability_and_risk_summary/1/treatment_decision",
+          "before": "Reduce (CG-BRK-02 / CSR-BRK-02.1 and CSR-BRK-02.2)",
+          "after": "Reduce (CG-BRK-02 / CSR-BRK-03.1 and CSR-BRK-02.2)"
+        }
+      ]
+    }
+  ]
+}

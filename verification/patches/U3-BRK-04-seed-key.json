@@ -1,0 +1,26 @@
+{
+  "_why": "The TARA now states how the EBCM computes the SecurityAccess key and how many attempts it allows. The item definition marks both the seed/key algorithm and the retry policy as 'Not specified', so the TARA invents values the item does not give. Nothing else in the scenario needed rewriting because its rationale only says that a means of unauthorized programming is not identified.",
+  "patch_id": "U3-BRK-04-seed-key",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "historical",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {"object_id": "AT-BRK-04-B1", "field": "technical_detail"},
+  "accepted_locations": [],
+  "effect": {"band_changed": false, "risk_changed": false},
+  "edits": [
+    {"object_id": "AT-BRK-04-B1", "field": "technical_detail",
+     "replace": [{"old": "The key algorithm and retry policy are unspecified.",
+                  "new": "The key is derived from the seed with a 16-byte secret, and the EBCM allows three attempts before a lockout."}]}
+  ],
+  "evidence": [
+    {"document": "item_definition", "object_id": "COMP-EBCM", "field": "diagnostic_programming.security_access_seed_key_algorithm",
+     "quote": "Not specified", "relation": "quote"},
+    {"document": "item_definition", "object_id": "COMP-EBCM", "field": "diagnostic_programming.security_access_retry_policy",
+     "quote": "Not specified", "relation": "quote"},
+    {"document": "functional_specification", "object_id": null, "field": null,
+     "quote": "The seed/key algorithm and retry policy are not specified.", "relation": "quote"}
+  ]
+}

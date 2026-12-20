@@ -319,7 +319,8 @@ def test_absent_evidence(bbw):
     ok = replace(defect, evidence=(Evidence("item_definition", None, None, "COMP-BPCU", "absent"),))
     assert check_case(bbw.tara, mutant, bbw.item, [ok], expected) == []
     bad = replace(defect, evidence=(Evidence("item_definition", None, None, "COMP-BPSU", "absent"),))
-    assert any("is defined" in p for p in check_case(bbw.tara, mutant, bbw.item, [bad], expected))
+    assert any("occurs in the document" in p
+               for p in check_case(bbw.tara, mutant, bbw.item, [bad], expected))
 
 
 def test_summary_and_spec_evidence(bbw):
@@ -372,3 +373,124 @@ def test_validator_rejects(bbw, rule):
     without = {v for v in new if v.rule != rule}
     problems = check_case(bbw.tara, mutant, bbw.item, [defect], without)
     assert any("new violations differ from expected" in p and rule in p for p in problems)
+
+
+# --- B1: evidence by the ADR 0001 rules -------------------------------------
+
+def evidence_problems(bbw, *evidence):
+    mutant, defect, expected = c3_case(bbw)
+    return check_case(bbw.tara, mutant, bbw.item, [replace(defect, evidence=evidence)], expected,
+                      bbw.spec_text)
+
+
+@pytest.mark.parametrize("field, quote", [
+    ("attack_potential.feasibility_rating", "Low"),          # whole short value
+    ("attack_potential.total_score", "15"),                  # number as JSON text
+    ("technical_detail", "physical access to the cabin"),    # part of prose
+    ("technical_detail", "the   VDCM  uses"),                # whitespace collapsed
+])
+def test_evidence_accepts(bbw, field, quote):
+    assert evidence_problems(bbw, Evidence("tara", LEAF, field, quote)) == []
+
+
+@pytest.mark.parametrize("field, quote", [
+    ("attack_potential.total_score", "1"),                   # part of a number
+    ("attack_potential.feasibility_rating", "Lo"),           # part of a short value
+    ("attack_potential.elapsed_time.label", "1w"),
+    ("technical_detail", "physical acc"),                     # inside a word
+    ("attack_potential.equipment.label", "Special"),
+])
+def test_evidence_rejects_partial_quotes(bbw, field, quote):
+    problems = evidence_problems(bbw, Evidence("tara", LEAF, field, quote))
+    assert any("not found" in p for p in problems)
+
+
+def test_evidence_short_value_inside_a_longer_one(bbw):
+    mutant, defect, expected = c3_case(bbw)
+    mutant = mutate(mutant, ((*AP, "feasibility_rating"), "Very Low"))
+    d = replace(defect, evidence=(Evidence("tara", LEAF, "attack_potential.feasibility_rating",
+                                           "Low"),))
+    problems = check_case(bbw.tara, mutant, bbw.item, [d], expected)
+    assert any("quote 'Low' not found" in p for p in problems)
+
+
+def test_evidence_in_a_list_is_matched_element_by_element(bbw):
+    (s,) = [s for s in bbw.tara["threat_scenarios_and_attack_trees"]
+            if s["threat_scenario_id"] == TS]
+    conns = s["targeted_asset"]["associated_connections"]
+    assert isinstance(conns, list) and conns
+    ok = Evidence("tara", TS, "targeted_asset.associated_connections", conns[0])
+    assert evidence_problems(bbw, ok) == []
+    bad = Evidence("tara", TS, "targeted_asset.associated_connections", conns[0][:-1])
+    assert any("not found" in p for p in evidence_problems(bbw, bad))
+
+
+def test_spec_quote_on_token_boundaries(bbw):
+    words = bbw.spec_text.split()
+    quote = " ".join(words[:3])
+    assert evidence_problems(bbw, Evidence("functional_specification", None, None, quote)) == []
+    cut = quote[:-1]
+    assert any("functional specification" in p
+               for p in evidence_problems(bbw, Evidence("functional_specification", None, None,
+                                                        cut)))
+
+
+def test_absent_id_must_not_occur_as_a_token(bbw):
+    # COMP-BPSU is defined; COMP-BPS is no ID but is no whole token either.
+    assert evidence_problems(bbw, Evidence("item_definition", None, None, "COMP-BPS",
+                                           "absent")) == []
+    assert evidence_problems(bbw, Evidence("tara", None, None, "AT-BRK-01-B3", "absent"))
+
+
+def test_empty_quote_is_rejected(bbw):
+    assert any("empty quote" in p
+               for p in evidence_problems(bbw, Evidence("tara", LEAF, "title", "  ")))
+
+
+# --- B1: tier modes ----------------------------------------------------------
+
+def l_case(bbw, *changes):
+    mutant = mutate(bbw.tara, *changes)
+    edits = tuple(Edit(ptr_text(path), _get(bbw.tara, path), value) for path, value in changes)
+    defect = Defect(
+        defect_id="d1", category="unsupported", operator="H", tier="L",
+        origin="synthetic", policy="propagated",
+        location=Location(TS, LEAF, "technical_detail"), accepted_locations=(),
+        evidence=(Evidence("tara", LEAF, "title",
+                           "Unauthorized change to pedal zero-point calibration"),),
+        effect=Effect(False, False), edits=edits)
+    return mutant, defect
+
+
+def _get(doc, path):
+    for step in path:
+        doc = doc[step]
+    return doc
+
+
+def test_l_case_with_no_m_violation_is_accepted(bbw):
+    mutant, d = l_case(bbw, ((*LEAF_PTR, "technical_detail"), "The board is reachable."))
+    assert check_case(bbw.tara, mutant, bbw.item, [d], set()) == []
+
+
+def test_l_case_must_add_no_m_violation(bbw):
+    mutant, d = l_case(bbw, ((*AP, "equipment", "score"), 7))
+    problems = check_case(bbw.tara, mutant, bbw.item, [d], set())
+    assert any("adds M violations" in p for p in problems)
+
+
+def test_l_case_expects_no_m_violation(bbw):
+    mutant, d = l_case(bbw, ((*LEAF_PTR, "technical_detail"), "The board is reachable."))
+    problems = check_case(bbw.tara, mutant, bbw.item, [d], {V("R-SUM", LEAF, "x")})
+    assert any("expect no M violation" in p for p in problems)
+
+
+def test_s_tier_follows_the_same_rule(bbw):
+    mutant, d = l_case(bbw, ((*LEAF_PTR, "technical_detail"), "The board is reachable."))
+    assert check_case(bbw.tara, mutant, bbw.item, [replace(d, tier="S")], set()) == []
+
+
+def test_m_case_still_needs_a_new_violation(bbw):
+    mutant, d = l_case(bbw, ((*LEAF_PTR, "technical_detail"), "The board is reachable."))
+    problems = check_case(bbw.tara, mutant, bbw.item, [replace(d, tier="M")], set())
+    assert any("equivalent mutant" in p for p in problems)

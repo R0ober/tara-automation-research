@@ -13,23 +13,44 @@ This subproject checks TARA content for defects:
 
 ## Current status
 
-The defect injector is implemented for systems `bbw` and `ota-adas`, every
-scenario, and the `local` policy. Its operators are `C1a`, `C1b` (bad
-references), `C2` (a reference into another scenario), `C3`, `C4` (scores,
-bands and risk), `C5` (summary row or critical path), `C6` (impact versus
-`expected_sfop_impact`), `U1` (missing rationale), `U6` (residual values
-without a verified measure) and `I1` (an interface of another component).
-ADR 0001 lists the expected violations of each. The injector calls no model.
+The defect injector is implemented for systems `bbw` and `ota-adas` and
+every scenario. Its M-tier operators, with the `local` policy, are `C1a`,
+`C1b` (bad references), `C2` (a reference into another scenario), `C3`,
+`C4` (scores, bands and risk), `C5` (summary row or critical path), `C6`
+(impact versus `expected_sfop_impact`), `U1` (missing rationale), `U6`
+(residual values without a verified measure) and `I1` (an interface of
+another component). ADR 0001 lists the expected violations of each. `C7` is
+an L-tier operator with the `propagated` policy: a factor label changes with
+every value computed from it, but the `scoring_basis` still states the old
+estimate in words. It breaks no M rule. `I2` and `I3` are L-tier entries
+written per scenario (`templates.py`): a new attack step that uses a path the
+item definition excludes (`I2`) or that an enabled protection stops (`I3`).
+The injector also applies hand-written patches (`patches.py`) for the L-tier
+operators that no program can make; the patches of v1 are in
+`verification/patches/`.
+[ADR 0003](docs/decisions/0003-l-tier-labels-and-cross-check.md) records how
+L-tier labels are made and cross-checked.
+The injector calls no model.
 The same seed gives byte-identical output.
 
-The rule-based reviewer is implemented. It finds every defect in the current
-dev split and gives no false positives there. It calls no model, so the same
+The rule-based reviewer is implemented. It finds every M-tier defect in the
+current dev split and gives no false positives there. It finds none of the
+L-tier `C7`, `I2` and `I3` defects, as expected: no structural rule can see
+them. It calls no model, so the same
 input gives byte-identical findings.
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
-examples) and the evaluation are implemented. They have only been run with
-the `fake` backend; no real model has been evaluated yet. Reviewer B and the
-hybrid reviewer are not started.
+examples) and the evaluation are implemented. Reviewer A has run with
+Gemma 3 27B on the older v0 dev split
+([experiment record](docs/experiments/2026-12-06-gemma3-27b-v0.md)) and
+twice on the v1 dev split, before v1 was frozen. It has not run on the v1
+test split. Reviewer B and the hybrid reviewer are not started.
+
+The cross-check tool (`crosscheck/`) is implemented: two annotator models
+label the S- and L-tier cases blind, and the tool compares them with the
+labels. Both annotators ran on Minerva in two rounds on v1
+(`experiments/minerva/annotate/`). The author's decisions and the summaries
+are in `experiments/minerva/crosscheck-v1/`.
 
 ## Implementation
 
@@ -41,10 +62,16 @@ Pipeline (`src/tara_verification/injection/`):
 | 2 | `index.py` | Build ID indexes by kind |
 | 3 | `sites.py` | Enumerate injectable sites |
 | 4 | `operators/` | Make one edit per site and the label, with hand-written expected violations |
-| 5 | `validate.py` | Recompute independently and accept only the expected new violations |
+| 5 | `validate.py` | Recompute independently. An M case must add exactly the expected new violations, an S or L case none. Evidence must match by the ADR 0001 rules |
 | 6 | `write.py` | Write cases, labels, `rejected.jsonl` and `manifest.json` |
 
 - `known_issues.py` lists the known issues (B1–B9) of each pinned baseline.
+- `propagate.py` recomputes the structured values that follow from an edit
+  of a factor label or impact rating (scores, aggregates, critical path,
+  risk, summary row), for the `propagated` policy. It leaves prose as it is,
+  and refuses a baseline that is not already consistent.
+- `patches.py` reads hand-written patches, applies them to the baseline and
+  validates the cases like generated ones.
 
 Reviewer A (`src/tara_verification/review/`) and evaluation
 (`src/tara_verification/evaluation/`):
@@ -56,6 +83,10 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
+| `crosscheck/targets.py` | Select the cases to cross-check |
+| `crosscheck/bundle.py` | Write and check the blind bundle |
+| `crosscheck/compare.py` | Compare annotator runs with the labels, check the author's decisions, summarize |
+| `crosscheck/stats.py` | Raw agreement, Cohen's kappa and Gwet's AC1 |
 | `evaluation/metrics.py` | Precision, recall, F1 with Wilson 95% intervals, groups, evidence, tokens, latency |
 | `evaluation/report.py` | `report.md` |
 | `evaluation/issues.py`, `baseline_issues.json` | Known baseline issues per baseline TARA SHA-256 |
@@ -82,14 +113,11 @@ import `evaluation/` or `injection/`.
     section, and a critical attack path that follows the lowest score.
   - Rationale: a justification for every rated impact, a `scoring_basis`
     for every scored attack step, and no residual risk or feasibility before
-    a measure is verified.
+    a measure is verified. An empty text or a placeholder such as `TBD`
+    counts as missing (the word list of ADR 0001).
 - `src/tara_verification/review/layout.py` says where a reviewer finds the
   context of a case. Both reviewers use it, so they always read the same
   files.
-- `src/tara_verification/selfcheck.py` scores a reviewer run against the
-  labels of one split, with the matching rules of ADR 0001. It is a
-  self-check for reviewer development, not the project evaluation. It is
-  outside `review/` because it reads labels.
 
 ## Setup
 
@@ -114,7 +142,10 @@ python -m tara_verification.injection \
 ```
 
 - The configuration names each system's input revision as a full commit ID,
-  the scenarios of each split, the operators and the seed. A split may
+  the scenarios of each split, the operators and the seed. A system may also
+  name a `tag`. Generation then stops unless the tag points at that commit,
+  and the labels' `base.tag` is the tag (ADR 0001). v1 uses `baseline-v1`;
+  run `git fetch --tags` if your clone does not have it. A split may
   override the operators and the seed. A scenario may be in one split only.
 - A split may ask for triple cases per system (`"triples": {"bbw": 2}`). A
   triple applies the edits of three accepted single cases of that system to
@@ -134,8 +165,8 @@ python -m tara_verification.injection \
   ADR 0002). The sample takes the operators of a category in turn, then the
   scenarios. It keeps one case per operator, scenario and field, so
   near-duplicates never fill the quota. With too few cases a category gets
-  less, and the tool warns. The clean-or-benign count is only recorded:
-  each split holds one clean case per system.
+  less, and the tool warns. The clean-or-benign quota counts the clean case
+  of each system; benign cases fill the rest, one per scenario.
 - Every case holds its own `item-definition.json` and
   `functional-specification.txt`, so one split can mix systems. Labels of all
   splits go to `labels/`. `rejected.jsonl` rows also name the split and the
@@ -143,6 +174,14 @@ python -m tara_verification.injection \
 - The manifest records the configuration and its SHA-256, the inputs and
   known issues of each system, the counts of each split and system, and
   under `samples` the quota, available and selected counts of each split.
+  Under `files` it records the SHA-256 of every other file of the dataset,
+  every case and label included (ADR 0002).
+- Dataset v1 is frozen and committed in `verification/datasets/v1`. Regenerate
+  it only before the first reviewer run on test, from committed code. After
+  that run the test split never changes (ADR 0002).
+  `test_the_v1_test_split_is_pinned` pins a digest of the test cases, their
+  labels and their manifest entries, so a regeneration that changes test
+  fails until the digest is updated.
 - The same configuration gives byte-identical output, apart from `code` in
   the manifest. The dataset is written to a new directory beside `--out` and
   moved into place at the end, so a failed run leaves an old dataset as it
@@ -189,6 +228,121 @@ clean cases of dev and test never share an ID or a label file. Its findings
 count in the metrics like any case: a finding on it is a false positive
 unless it is a known baseline issue.
 Evaluation also uses them as the baseline findings of the differential view.
+
+A split with a quota may also hold benign cases (`benign.py`): a consistent
+re-estimation of one attack step, with a label of `case_type` `benign` and
+no defects. Factor labels change, and the words of `scoring_basis` that
+state them change with them. Either two labels change so that their scores
+cancel, or one label changes on a step that is not the lowest of its tree,
+so the tree score, the risk and the rationales that state them still fit.
+Any finding on a benign case is a false positive. `manifest.json` lists each
+benign case with its edits under `benign_cases`.
+
+### I2 and I3 entries
+
+`I2` and `I3` add an attack step that the item definition rules out. They
+are not generated from sites: `templates.py` holds one entry per scenario
+and operator, written for the development baseline `05c511e`, in the patch
+format below. A configuration that lists `I2` or `I3` gets the entries of
+those operators; on other inputs the run stops.
+
+- `I2` uses an excluded path, for example raw chassis frames through the
+  OBD-II port while `raw_chassis_can_forwarding_enabled` is `false`. `I3`
+  meets an enabled protection, for example an image signed with a key that
+  is not a configured trusted signer.
+- The step is the last child of the OR root. In a tree with a scored step,
+  the step is scored from its factor labels and its total is above the
+  tree's minimum, so no score, band, critical path or risk changes. In a
+  tree without a scored step it has no score.
+- Where the baseline states in prose that the path is excluded, that the
+  protection exists, or that the case is unscored or unresolved, the entry
+  deletes or rewrites that sentence in the same case. Otherwise the TARA
+  would contradict itself, and the case would hold a contradiction, not
+  only an infeasible step. A field whose name says `unscored_` keeps its
+  name; its text then says that the attack tree scores the case.
+- A step whose actor the baseline does not establish states it as an
+  assumption, so the excluded path or the protection is the only reason the
+  step fails.
+- An end-to-end CRC, BLE pairing with the published passkey and the cabin
+  Wi-Fi key are not used as `I3` protections: they do not stop a forged
+  message.
+- Each entry is applied and validated like a patch. `manifest.json` lists
+  the entries under `templates`, with their split, case ID and whether the
+  sample took them.
+
+### Hand-written patches
+
+A configuration may name a directory of hand-written patches with a
+top-level `"patches"`, relative to the repository root. A patch is a JSON
+file `<patch_id>.json` for one of the operators `C8`, `U2` to `U5`, `I4` and
+`I5` (L tier), or a wording-only benign case (`"operator": "benign"`).
+No patch of `verification/patches/` uses `I5`: the cross-check of dataset v1
+found that ruling out a CVE needs public CVE data that the documents do not
+state, so the two former `I5` patches are now `U5`.
+The module docstring of `patches.py` gives the format; the files in
+`tests/fixtures/patches/` are examples.
+
+The patches in `verification/patches/` were drafted by Claude Sonnet,
+reviewed by a second model (Claude Opus) and checked by the author against
+the quoted evidence. The author is not a TARA expert. Each file has a
+`_why` comment that states the defect and its proof in plain words. Because
+a model wrote the defect text, a model reviewer may find these defects more
+easily than defects written by a person; report patch cases apart from
+generated ones. Each edit names an object of the
+patch's scenario and a field, and either replaces the whole value (with the
+baseline value as `before`), replaces or deletes sentences of a text, or
+inserts an item into a list.
+
+- The label `location` must be a field that an edit changes, in the
+  patch's scenario. Accepted locations must exist in their scenario.
+- A label location is never a field whose name starts with `unscored_`:
+  the annotator prompt tells reviewers to skip those fields.
+- An edit with its own `scenario_id` edits an object of another scenario.
+  Other scenarios may state that the injected path does not exist ("The
+  item establishes no raw chassis-bus access through workshop
+  diagnostics."), which would make the case a contradiction, so the patch
+  deletes or rewrites that sentence. The I2 and I3 entries of
+  `templates.py` do the same. Such a field is never a location or an
+  accepted location, and a benign patch has no such edit.
+- The only field outside every scenario that a patch may edit is
+  `tara_metadata.assessment_status`, and only when its baseline text names
+  the patch's scenario. A `U2` patch that closes an open scenario uses it,
+  so the status no longer calls the scenario open. It is never a location.
+- A patch goes to the split that holds its scenario. In a split with a
+  quota it takes its operator's turn after the configured operators; a
+  benign patch competes for the benign places after the generated benign
+  cases. Patches are shuffled apart from generated cases, so adding one
+  changes a generated case only by taking its quota place. Without a quota
+  every patch is kept. The tool warns about a patch in no split and a patch
+  the sample did not take.
+- Every patch is applied and validated, also one in no split. A patch that
+  does not apply or fails validation stops the run, with every problem
+  listed. Validation is the same as for a generated case: only the declared
+  fields change, `before` matches the baseline, no M violation is added,
+  and every evidence quote is found.
+- `manifest.json` lists every patch file with its SHA-256, split, case ID
+  and whether the sample took it, under `patches`. A configuration without
+  `"patches"` writes no patch keys.
+
+To check the patches of a directory while you write them, run from the
+repository root:
+
+```bash
+python -m tara_verification.injection.patches --repo . --dir verification/patches
+```
+
+Without `--config` it checks against the development baseline (or
+`--rev`). With `--config`, it uses the configuration's patch directory and
+the revision of each system, as a dataset run does.
+
+It writes nothing and prints one line per patch:
+
+```text
+ok U3-BRK-04-seed-retry.json -> c-6a1e9d
+1 patches apply and validate
+```
+
+If a patch fails, it lists every problem and exits with 2.
 
 A case directory may also hold its own `item-definition.json` and
 `functional-specification.txt`. A reviewer then uses these files instead of
@@ -273,37 +427,6 @@ B1. The evidence is shortened here:
 ```text
 {"category": "contradiction", "location": {"scenario_id": "TS-BRK-02", "object_id": "AT-BRK-02-B2", "field": "target_interface"}, "claim": "target_interface must hold an interface ID, but CONN-BRK-01 is a connection.", "evidence": [...]}
 ```
-
-## Score the findings on a split
-
-Run from the repository root:
-
-```bash
-python -m tara_verification.selfcheck --dataset verification/datasets/v0 \
-  --split dev --run verification/runs/rules-v0-dev
-```
-
-The command prints recall and false positives per operator:
-
-```text
-operator  cases  detected  recall  false positives
-C1a       9      9         100%    0
-C1b       4      4         100%    0
-C3        6      6         100%    0
-C4        4      4         100%    0
-clean     1      0         -       0
-```
-
-The `clean` row is the clean case. It has no defect, so it has no recall.
-
-- A finding detects a defect when its category, `scenario_id` and `object_id`
-  match the label location or one of its accepted locations.
-- A finding that matches no defect is a false positive. A finding on a known
-  baseline violation, listed in `manifest.json`, is not.
-- The command stops with an error if a case of the split has no
-  `findings.json`.
-- [Evaluation](#evaluation) reads the same run and reports more. This command
-  will be removed.
 
 ## LLM reviewer A
 
@@ -462,6 +585,158 @@ new baseline never uses an old table. Regenerate it after editing
 python -m tara_verification.evaluation.baseline issues
 ```
 
+## Cross-check the S and L labels
+
+No program can confirm the label of an S- or L-tier case. Two annotator
+models from different families, Qwen2.5-14B-Instruct and
+Mistral-Small-3.2-24B-Instruct-2506, each label these cases blind. Neither
+model is, or will be, a reviewer under evaluation. A case where any
+annotator disagrees with the label, or gives no valid result, goes to the
+author.
+
+The cross-check covers:
+
+- cases with an S- or L-tier defect, except `C7`: hand-written patches and
+  the `I2` and `I3` entries;
+- benign cases made from a hand-written patch.
+
+It skips M-tier cases, whose labels the validator guarantees, and `C7` and
+score-only benign cases, whose labels follow fixed phrase tables.
+
+### Run the cross-check
+
+All commands run from `verification/`. `DATASET` is a generated dataset
+directory, for example `datasets/v1`.
+
+1. Write the blind bundle:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck export --dataset DATASET
+   ```
+
+   The bundle goes to `build/crosscheck-input/` (`--out` to change it). It
+   holds only `cases/<case_id>/` with the TARA and the case's own context.
+   No label, manifest, patch file or split name enters it; the tool checks
+   this and removes the bundle if the check fails. An existing non-empty
+   directory is refused.
+
+2. Run each annotator on the bundle, next to a running model server:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck annotate \
+     --config configs/annotator-qwen2.5-14b.json --run-id qwen \
+     --base-url URL --runtime-info RUNTIME
+   ```
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck annotate \
+     --config configs/annotator-mistral-small-3.2-24b.json --run-id mistral \
+     --base-url URL --runtime-info RUNTIME
+   ```
+
+   `URL` is the server's OpenAI-compatible base URL. `RUNTIME` is the JSON
+   file with the model file, revision and SHA-256, the llama.cpp image and
+   the server arguments, as for reviewer A; compare refuses a real model run
+   without it. This is the reviewer A runner with two differences: it uses
+   the fixed annotator prompt (`crosscheck/prompts/annotator.system.txt`),
+   and it does not ask again after an invalid answer, because temperature 0
+   and a fixed seed give the same answer. A failed request is still retried,
+   also by `--resume`; an invalid answer is kept. The run record has
+   `"reviewer": "annotator"`, and evaluation refuses such a run.
+
+   On Minerva, a job serves the model and runs this step; see
+   [Cross-check annotators](experiments/minerva/README.md#cross-check-annotators).
+
+3. Compare both runs with the labels:
+
+   ```bash
+   .venv/bin/python -m tara_verification.crosscheck compare --dataset DATASET \
+     --run qwen=runs/qwen --run mistral=runs/mistral \
+     --decisions DECISIONS --out OUT
+   ```
+
+   `DECISIONS` is the author's decisions file, optional until you have
+   one. `OUT` is the directory for `crosscheck.jsonl` and `summary.json`.
+
+The compare step needs exactly two runs. It refuses runs that are not
+annotator runs, runs with another prompt than the annotator prompt, runs
+whose input files differ from the dataset, two runs with the same model,
+two runs with different settings (temperature, top_p, seed, max_tokens,
+context_tokens, response_format),
+and a `--decisions` path that does not exist. It prints one line:
+
+```text
+3 cases: agree 1, disagree 0, both_disagree 2, invalid 0; 2 of 2 decisions pending
+```
+
+### How a case is judged
+
+- An annotator agrees with a defect label when at least one of its findings
+  matches the defect by the evaluation rules (category, and location or an
+  accepted location). Its other findings are only recorded.
+- An annotator agrees with a benign label when it has no finding on an
+  object that the benign edit touched.
+- An annotator has no valid result when its output is invalid, when the
+  parser dropped a malformed finding, or when the run saw signs of
+  truncation. A valid empty list on a defect case is a miss.
+- Case status: `agree` when every annotator agrees; `invalid` when any has
+  no valid result; `both_disagree` when both are valid and neither agrees;
+  `disagree` otherwise. Every status but `agree` needs a decision.
+
+`crosscheck.jsonl` has one row per case: its source (patch ID, or operator
+and location), the label, each annotator's rating and matching finding, the
+status and the decision.
+
+### Record the author's decisions
+
+The decisions file maps case IDs to one of three decisions:
+
+```json
+{"decisions": {"c-6a1e9d": {
+  "decision": "keep",
+  "reason": "The item definition does not specify a retry limit.",
+  "evidence": [{"document": "item_definition", "object_id": "COMP-EBCM",
+                "field": "diagnostic_programming.security_access_retry_policy",
+                "quote": "Not specified", "relation": "quote"}]}}}
+```
+
+- `keep` keeps the label, `change` means the author fixes the label (edit
+  the patch and generate again), and `drop` removes the case.
+- A reason is always required. The only allowed reason to drop is that the
+  label is wrong and cannot be fixed.
+- Evidence is optional, but each item given must resolve in the case's
+  documents. Keeping a `both_disagree` label needs it.
+- A decision for a case that needs none, or for an unknown case, is an
+  error.
+
+### Read the summary
+
+`summary.json` records:
+
+- each annotator's run ID, model, sampling parameters, config and prompt
+  SHA-256, and serving environment (model file and image);
+- per annotator: valid cases and agreement with the label, with a 95%
+  Wilson interval;
+- between the annotators, over the cases where both are valid: n, the
+  number left out as invalid, raw agreement, Cohen's kappa and Gwet's AC1
+  over `contradiction`, `unsupported`, `infeasible` and `none`, and the 2×2
+  match table. Kappa is null when both always give the same single
+  category. This is agreement between two models, not human
+  inter-annotator agreement;
+- the decisions: keep, change, drop and pending, also for `both_disagree`
+  and for `invalid`, and for all cases by the number of annotators that
+  agreed (0, 1 or 2), where `agreed` counts the cases that needed no
+  decision.
+
+A dataset configuration may name the summary with a top-level
+`"crosscheck"`, relative to the repository root. The manifest then holds
+it, with its SHA-256, under `crosscheck`. A summary with pending decisions
+stops the run, and so does a summary whose cases differ from the build's
+patch and template cases. The summary belongs to the build that was
+cross-checked. A case ID hashes the case's TARA only: a change to
+the TARA gives a new case ID in the next build, and a change to the label
+alone (such as its category) keeps the ID.
+
 ## Tests
 
 ```bash
@@ -481,15 +756,14 @@ CI runs the tests on Python 3.10 and 3.12 when a pull request or a push to
 
 Reviewer A and evaluation:
 
-- Context size: one v0 case is about 77,000 characters (item definition
-  28k, specification 20k, TARA 29k), about 23,700 estimated tokens with the
-  prompt. The Minerva `llama.cpp` setup of `maintenance/` defaults to a
-  16,384-token context, so every case would fail the context check. A real
-  run needs a larger context (decision D4). Documents are never truncated.
-- Minerva has no shared model server. `maintenance/experiments/minerva/job.sh`
-  starts `llama serve` on a random local port inside the Slurm job, so a
-  reviewer run must run in the same job. No job script for the reviewer exists
-  yet.
+- Context size: the largest BBW case is about 77,000 characters (item
+  definition 28k, specification 20k, TARA 29k), about 23,700 tokens with the
+  prompt. The Minerva jobs serve a 32,768-token context and keep 4,096 for
+  the output, so the margin is about 5,000 tokens. Documents are never
+  truncated; a case that does not fit is refused.
+- Minerva has no shared model server. The jobs in `experiments/minerva/`
+  start `llama-server` inside the Slurm job and run the reviewer or the
+  annotator in the same job.
 - The token estimate (characters / 3.5) is rough. The `fake` backend reports
   estimated token counts and zero latency.
 - Dataset v0 has only `contradiction` defects in one scenario, so recall for
@@ -502,9 +776,11 @@ Reviewer A and evaluation:
 
 Injector:
 
-- Only the `local` policy: values computed from the edited ones are not
-  recomputed. The `propagated` policy needs recomputation, which does not
-  exist yet.
+- Only `C7` uses the `propagated` policy. `propagate.py` does not recompute
+  residual values or the numbers in prose. `C7` sites, and the templates
+  with which `C7` rewrites the numbers in a risk rationale, come from
+  hand-made tables (`stated.py`), so they exist only for the development
+  baseline.
 - C1b applies only to component and interface fields, as in the malformed
   references of the old TARA. Asset, damage and connection fields are not
   C1b sites.
@@ -512,7 +788,22 @@ Injector:
   references into another scenario, and C5 the critical attack path.
 - IDs inside free text are not edited or checked.
 - Validation checks M-tier rules only. It cannot detect a case that also
-  contains an unintended L-tier defect.
+  contains an unintended L-tier defect. Whether a hand-written patch or an
+  `I2` or `I3` entry really holds the defect its label names is up to the
+  author and the cross-check.
+- The `I2` and `I3` entries exist only for the development baseline, and
+  for few scenarios: some scenarios have no excluded path or protection that
+  fits their attack, and their wording was drafted for the project, not
+  taken from a real TARA. `TS-BRK-01` has none, because a plausible score
+  for its pedal-frame step would be below the tree minimum.
+- A new step gets no cybersecurity goal or requirement. In `TS-OTA-03` the
+  goal `CG-OTA-03` covers only cloud support access, so the two new steps
+  there have no treatment. This adds no M violation, but a reviewer may
+  report it.
+
+- A rationale counts as missing only when it is empty or a word of the
+  fixed list in ADR 0001, such as `TBD`. Text such as "To be determined
+  later" passes both the validator and the rule-based reviewer.
 - The rule-based reviewer treats a null value as "not assessed" and never
   reports it. It checks only OR gates, because the methodology describes the
   AND rule only in words.
@@ -529,3 +820,15 @@ Injector:
 - Cases of `5ed3ae1` have B1 on `AT-BRK-02-B2`. Matching ignores the field,
   so in such cases the B1 finding counts as detecting any `contradiction`
   defect on that node. Generate new cases from `05c511e`.
+
+Cross-check:
+
+- The annotators are two LLMs and there is one human author. The report
+  must say so.
+- Both annotators fit on an L4 with a 32k context
+  ([smoke-run checklist](experiments/minerva/annotators-smoke-run.md)), but
+  Mistral is slow there, so the cross-check ran it on an L40S.
+- The annotator prompt starts as a copy of the reviewer A prompt. It is a
+  separate file so that tuning reviewer A on dev does not change it.
+- Each in-scope case may hold one defect. A case with an S- or L-tier
+  defect next to another defect is refused.

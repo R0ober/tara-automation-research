@@ -1,0 +1,27 @@
+{
+  "comment": "The two cross-check annotator models. stage_annotate.py copies one entry into run.json; annotate.sh serves it. The files and SHA-256 values must equal those in prepare-annotators/job.sh (tests/test_minerva_annotate.py checks this). alias must equal model in the config.",
+  "qwen": {
+    "config": "annotator-qwen2.5-14b.json",
+    "alias": "qwen2.5-14b-instruct",
+    "repo": "Qwen/Qwen2.5-14B-Instruct-GGUF",
+    "revision": "b466e1f8c07172155743e8e1307507d8a4f91fbd",
+    "files": [
+      {"name": "qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf",
+       "sha256": "a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68"},
+      {"name": "qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf",
+       "sha256": "21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae"},
+      {"name": "qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf",
+       "sha256": "c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976"}
+    ]
+  },
+  "mistral": {
+    "config": "annotator-mistral-small-3.2-24b.json",
+    "alias": "mistral-small-3.2-24b-instruct-2506",
+    "repo": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+    "revision": "b750ec2299225e492f1bd27cab88a0a595fa848f",
+    "files": [
+      {"name": "Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+       "sha256": "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c"}
+    ]
+  }
+}

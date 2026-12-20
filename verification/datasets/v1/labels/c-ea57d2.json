@@ -1,0 +1,175 @@
+{
+  "case_id": "c-ea57d2",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "test",
+  "case_type": "triple",
+  "seed": 295,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C3",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-02",
+        "object_id": "AT-BRK-02-B2",
+        "field": "attack_potential.knowledge_of_item.score"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-BRK-02",
+          "object_id": "AT-BRK-02-B2",
+          "field": "attack_potential.total_score"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-02-B2",
+          "field": "attack_potential.knowledge_of_item.label",
+          "quote": "Restricted",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "tara_metadata",
+          "field": "methodology.attack_potential_parameters.knowledge_of_item.Restricted",
+          "quote": "3",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/0/attack_potential/knowledge_of_item/score",
+          "before": 3,
+          "after": 7
+        }
+      ]
+    },
+    {
+      "defect_id": "d2",
+      "category": "contradiction",
+      "operator": "C3",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "AT-BRK-03-B2",
+        "field": "attack_potential.total_score"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "AT-BRK-03-ROOT",
+          "field": "aggregated_attack_potential_score"
+        },
+        {
+          "scenario_id": "TS-BRK-03",
+          "object_id": "AT-BRK-03-ROOT",
+          "field": "critical_attack_path"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "attack_potential.elapsed_time.score",
+          "quote": "0",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "attack_potential.specialist_expertise.score",
+          "quote": "3",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "attack_potential.knowledge_of_item.score",
+          "quote": "3",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "attack_potential.window_of_opportunity.score",
+          "quote": "4",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B2",
+          "field": "attack_potential.equipment.score",
+          "quote": "0",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/1/attack_potential/total_score",
+          "before": 10,
+          "after": 13
+        }
+      ]
+    },
+    {
+      "defect_id": "d3",
+      "category": "contradiction",
+      "operator": "C1a",
+      "tier": "M",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-03",
+        "object_id": "AT-BRK-03-B1",
+        "field": "target_interface"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": null,
+          "field": null,
+          "quote": "INT-CANFD-LCTUATOR",
+          "relation": "absent"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-03-B1",
+          "field": "target_interface",
+          "quote": "INT-CANFD-LCTUATOR",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/2/attack_tree/children/0/target_interface",
+          "before": "INT-CANFD-ACTUATOR",
+          "after": "INT-CANFD-LCTUATOR"
+        }
+      ]
+    }
+  ]
+}
