@@ -181,7 +181,8 @@ whether the supplied TARA needs review because of the supplied change.
 
 - `decision` — one of the three values above.
 - `affected_tara_elements` — for `review_required`, list the TARA element
-  identifiers (`TS-*`, `AP-*` node ids) that would change. Use `[]` otherwise.
+  identifiers (threat scenario ids such as `TS-*` and attack-tree node ids
+  such as `AT-*`) that would change. Use `[]` otherwise.
 - `reason_class` — one of the closed set below.
 - `confidence` — `high`, `medium` or `low`.
 - `note` — one sentence explaining the decision.

@@ -312,6 +312,42 @@ original builder did not attach NVD API provenance. Traceability for these runs
 is through hashed `changes.json`, raw/derived manifest records, and report input
 hashes; the null fields are not presented as complete snapshot provenance.
 
+### Second-TARA set (ota-adas, Set C)
+
+`datasets/evaluation-ota-adas/` (41 cases) evaluates the reviewer against the
+ota-adas reference TARA and item definition instead of BBW. It was built with
+the `ota-adas` profile of `build_evaluation_set.py` and frozen before any tool
+output; the blind pack and `annotation-mapping.json` follow the Set A layout
+(dual annotation). Strata: S1 10, S2 1, S3 10, S4 6, S5 13, S6 1, so all six
+protocol target ranges are met. S2 is `CVE-2020-25681`, which the ota-adas
+TARA names against dnsmasq 2.82; S6 is `CVE-2023-44487`.
+
+Two independent blind model annotation runs used the analyst prompt recorded in
+`annotation-prompt.txt`; both runs (subagents of the same model) agreed on all
+41 decisions (raw agreement 1.0, Cohen's kappa 1.0) and differed only on the
+reason class of the two unknown-component cases (EV-020, EV-038), adjudicated
+to `component_unknown` in `labels/reference.json`. A pilot run driven only by
+the pack README applied a different convention (several applicable CVEs as
+`no_review`) and was not used. The labels are a model annotation, not a human
+analyst; model identifier and temperature were not available and are recorded
+as missing. `run_evaluation.py seal`/`run` produced byte-identical reports.
+
+Observed on 2026-12-23 (Wilson 95% intervals in brackets):
+
+| Experiment | Recall | FPR | Structural evidence | Unresolved |
+| --- | ---: | ---: | ---: | ---: |
+| Set C overall | 16/17 [0.730, 0.990] | 3/10 [0.108, 0.603] | 19/19 [0.832, 1] | 14/41 |
+| Set C strict recall | 16/18 = 0.889 | - | - | - |
+
+| Stratum | Cases | Tool outcome | Notes |
+| --- | ---: | --- | --- |
+| S1 | 10 | 9 review_required, 1 unresolved | Recall 1.0 (strict 0.9); EV-037 abstained (platform criteria). |
+| S2 | 1 | 1 no_review | Miss: the engine treats an existing reference as no_review; the reference says review_required. |
+| S3 | 10 | 5 no_review, 5 unresolved | FPR 0.0; excluded versions with nonnumeric bounds or platform criteria abstain. |
+| S4 | 6 | 6 unresolved | EV-019 is a correct undecidable agreement; the other five are abstained negatives (non-numeric bounds were resolvable by the annotator). |
+| S5 | 13 | 6 review_required, 3 false alarms, 2 no_review, 2 unresolved | Recall 1.0, FPR 3/5; false alarms: nginx version, VLAN isolation, kernel version. |
+| S6 | 1 | 1 review_required | - |
+
 ## Remaining validity limits
 
 - Three successful sessions are a smoke result, not a statistical guarantee of
@@ -325,6 +361,11 @@ hashes; the null fields are not presented as complete snapshot provenance.
   unevaluated.
 - Model responses remain explanatory views of the JSON report. The deterministic
   report is authoritative.
+- Set C labels are a model annotation by subagents, not independent experts. Its
+  S4 stratum includes five records whose non-numeric version bounds the
+  annotators could resolve as excluded, so only EV-019 is undecidable in the
+  reference. Its results manifest was produced with an uncommitted working tree
+  (`working_tree_dirty: true`).
 
 ## Enrichment datasets
 

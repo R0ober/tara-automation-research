@@ -1,8 +1,9 @@
 # Maintenance evaluation protocol
 
-Status: Active; scoring and audit amendment 2026-12-16
+Status: Active; scoring and audit amendment 2026-12-16; second-TARA set
+added 2026-12-23
 
-Date: 2026-12-13; amended 2026-12-16
+Date: 2026-12-13; amended 2026-12-16 and 2026-12-23
 
 ## 1. Purpose and pre-registration
 
@@ -50,6 +51,39 @@ The first command fetches NVD records, classifies them, writes `cases.json`,
 The builder refuses to overwrite a non-empty dataset. The second command writes
 the blind annotation pack and opaque-identifier mapping, removes provenance and
 scenario hints, and refuses to delete or overwrite non-generated files.
+
+### 2.1 Set C: second TARA (ota-adas)
+
+`experiments/datasets/evaluation-ota-adas/` is the second-TARA case set. It is
+built against `shared/reference-tara/ota-adas/reference-tara.json` and
+`shared/architecture/ota-adas/item-definition.json` with the `ota-adas`
+builder profile, and was frozen before any tool output was produced. It has 41
+cases: S1 10, S2 1, S3 10, S4 6, S5 13, S6 1.
+
+```bash
+.venv/bin/python experiments/evaluation/build_evaluation_set.py \
+  --profile ota-adas --output experiments/datasets/evaluation-ota-adas
+.venv/bin/python experiments/evaluation/build_annotation_pack.py \
+  --dataset experiments/datasets/evaluation-ota-adas \
+  --tara ../shared/reference-tara/ota-adas/reference-tara.json \
+  --architecture ../shared/architecture/ota-adas/item-definition.json \
+  --seed 20261223
+```
+
+The profile queries the CPE products in the ota-adas inventory
+(`f5:nginx`, `openssl:openssl`, `thekelleys:dnsmasq`, `w1.fi:wpa_supplicant`,
+`amazon:freertos`); the linux kernel is not queried because its NVD product has
+more than 20,000 records. TARA-referenced CVE identifiers are derived from the
+TARA text (`CVE-2020-25681` on dnsmasq 2.82 becomes S2), and applicable KEV
+transitions after the reconstructed previous snapshot are forced into the set
+(`CVE-2023-44487` becomes S6). S1/S3/S4 are sampled round-robin across products,
+newest first, instead of globally newest. S5 cases are anchored to the ota-adas
+item definition: six `security_configuration` boolean flips, three declared
+version changes, two unchanged states, and two components outside the
+architecture. The set uses the default open inventory; the shared ota-adas item
+definition has no `authoritative_parts` declaration, so no declared variant is
+used. The analyst prompt is recorded in `annotation-prompt.txt`; labels are in
+`labels/` and sealed results in `results/`.
 
 ## 3. Annotation
 
