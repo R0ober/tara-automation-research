@@ -350,8 +350,9 @@ safety coverage without changing the eight-record expected labels.
   different convention and was not used. The analyst prompt is recorded in
   `annotation-prompt.txt`; model identifier and temperature are missing.
 - Sealed and scored with `run_evaluation.py`; reports are byte-identical;
-  structural evidence support 19/19. `results/evidence-review.json` still has
-  ten `pending_human_review` rows.
+  structural evidence support 19/19. `results/manifest.json` records tool
+  commit 2f8c4a0 with `working_tree_dirty: false`.
+  `results/evidence-review.json` still has ten `pending_human_review` rows.
 
 ### Observed on 2026-12-23
 
@@ -373,5 +374,3 @@ safety coverage without changing the eight-record expected labels.
   inventory, which drives the 14/41 unresolved rate.
 - The S2 miss and the three S5 false alarms are policy questions
   (existing-reference handling; component-change over-reporting).
-- The results manifest was produced with a dirty working tree because the
-  branch was not yet committed when scored.

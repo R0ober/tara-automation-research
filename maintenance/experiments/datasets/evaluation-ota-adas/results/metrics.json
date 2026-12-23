@@ -1,0 +1,279 @@
+{
+  "cases": 41,
+  "missing_predictions": [],
+  "extra_predictions": [],
+  "overall": {
+    "recall": 0.9411764705882353,
+    "recall_wilson_95": [
+      0.7301796936242461,
+      0.9895395990150025
+    ],
+    "fpr": 0.3,
+    "fpr_wilson_95": [
+      0.10779126740630099,
+      0.6032218525388546
+    ],
+    "tp": 16,
+    "fn": 1,
+    "abstained_positive": 1,
+    "fp": 3,
+    "tn": 7,
+    "abstained_negative": 12,
+    "unresolved": 14,
+    "unresolved_rate": 0.34146341463414637,
+    "cases": 41
+  },
+  "strict": {
+    "recall": 0.8888888888888888,
+    "recall_wilson_95": [
+      0.672002348698212,
+      0.9689804773543876
+    ],
+    "fpr": 0.3,
+    "fpr_wilson_95": [
+      0.10779126740630099,
+      0.6032218525388546
+    ],
+    "tp": 16,
+    "fn": 1,
+    "abstained_positive": 1,
+    "fp": 3,
+    "tn": 7,
+    "abstained_negative": 12,
+    "unresolved": 14,
+    "unresolved_rate": 0.34146341463414637,
+    "cases": 41
+  },
+  "bootstrap_95": {
+    "strict_recall": [
+      0.7142857142857143,
+      1.0
+    ],
+    "fpr": [
+      0.0,
+      0.625
+    ]
+  },
+  "bootstrap": {
+    "seed": 7,
+    "rounds": 2000,
+    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper"
+  },
+  "by_stratum": {
+    "S1": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.7008549515804559,
+        1.0
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 9,
+      "fn": 0,
+      "abstained_positive": 1,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 1,
+      "unresolved_rate": 0.1,
+      "cases": 10,
+      "strict_recall": 0.9,
+      "strict_recall_wilson_95": [
+        0.5958499732047615,
+        0.9821237869049271
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.7008549515804559,
+        1.0
+      ],
+      "predicted_review_required": 9,
+      "evidence_supported": 9
+    },
+    "S2": {
+      "recall": 0.0,
+      "recall_wilson_95": [
+        0.0,
+        0.7934506856227626
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 0,
+      "fn": 1,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 1,
+      "strict_recall": 0.0,
+      "strict_recall_wilson_95": [
+        0.0,
+        0.7934506856227626
+      ],
+      "evidence_support_rate": null,
+      "evidence_support_wilson_95": [
+        null,
+        null
+      ],
+      "predicted_review_required": 0,
+      "evidence_supported": 0
+    },
+    "S3": {
+      "recall": null,
+      "recall_wilson_95": [
+        null,
+        null
+      ],
+      "fpr": 0.0,
+      "fpr_wilson_95": [
+        0.0,
+        0.43448246478317476
+      ],
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 5,
+      "abstained_negative": 5,
+      "unresolved": 5,
+      "unresolved_rate": 0.5,
+      "cases": 10,
+      "strict_recall": null,
+      "strict_recall_wilson_95": [
+        null,
+        null
+      ],
+      "evidence_support_rate": null,
+      "evidence_support_wilson_95": [
+        null,
+        null
+      ],
+      "predicted_review_required": 0,
+      "evidence_supported": 0
+    },
+    "S4": {
+      "recall": null,
+      "recall_wilson_95": [
+        null,
+        null
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 0,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 5,
+      "unresolved": 6,
+      "unresolved_rate": 1.0,
+      "cases": 6,
+      "strict_recall": null,
+      "strict_recall_wilson_95": [
+        null,
+        null
+      ],
+      "evidence_support_rate": null,
+      "evidence_support_wilson_95": [
+        null,
+        null
+      ],
+      "predicted_review_required": 0,
+      "evidence_supported": 0
+    },
+    "S5": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.6096657120978346,
+        1.0
+      ],
+      "fpr": 0.6,
+      "fpr_wilson_95": [
+        0.2307242812760128,
+        0.882379225767352
+      ],
+      "tp": 6,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 3,
+      "tn": 2,
+      "abstained_negative": 2,
+      "unresolved": 2,
+      "unresolved_rate": 0.15384615384615385,
+      "cases": 13,
+      "strict_recall": 1.0,
+      "strict_recall_wilson_95": [
+        0.6096657120978346,
+        1.0
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.7008549515804559,
+        1.0
+      ],
+      "predicted_review_required": 9,
+      "evidence_supported": 9
+    },
+    "S6": {
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "fpr": null,
+      "fpr_wilson_95": [
+        null,
+        null
+      ],
+      "tp": 1,
+      "fn": 0,
+      "abstained_positive": 0,
+      "fp": 0,
+      "tn": 0,
+      "abstained_negative": 0,
+      "unresolved": 0,
+      "unresolved_rate": 0.0,
+      "cases": 1,
+      "strict_recall": 1.0,
+      "strict_recall_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "evidence_support_rate": 1.0,
+      "evidence_support_wilson_95": [
+        0.20654931437723745,
+        1.0
+      ],
+      "predicted_review_required": 1,
+      "evidence_supported": 1
+    }
+  },
+  "by_sample_group": {},
+  "evidence_support_rate": 1.0,
+  "evidence_support_wilson_95": [
+    0.8318207759473837,
+    1.0
+  ],
+  "predicted_review_required": 19,
+  "evidence_supported": 19,
+  "confusion": {
+    "no_review->no_review": 7,
+    "no_review->review_required": 3,
+    "no_review->undecidable": 12,
+    "review_required->no_review": 1,
+    "review_required->review_required": 16,
+    "review_required->undecidable": 1,
+    "undecidable->undecidable": 1
+  }
+}

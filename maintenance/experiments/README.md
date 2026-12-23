@@ -364,8 +364,7 @@ Observed on 2026-12-23 (Wilson 95% intervals in brackets):
 - Set C labels are a model annotation by subagents, not independent experts. Its
   S4 stratum includes five records whose non-numeric version bounds the
   annotators could resolve as excluded, so only EV-019 is undecidable in the
-  reference. Its results manifest was produced with an uncommitted working tree
-  (`working_tree_dirty: true`).
+  reference.
 
 ## Enrichment datasets
 
