@@ -1,0 +1,79 @@
+{
+  "path_base": "dataset",
+  "annotation_mode": "dual",
+  "runs": [
+    "labels/labels-model-a.json",
+    "labels/labels-model-b.json"
+  ],
+  "annotations": {
+    "a": {
+      "role": "a",
+      "path": "labels/labels-model-a.json",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "temperature"
+      ]
+    },
+    "b": {
+      "role": "b",
+      "path": "labels/labels-model-b.json",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "temperature"
+      ]
+    }
+  },
+  "cases": 41,
+  "status": "complete",
+  "raw_agreement": 1.0,
+  "decision_agreement": 1.0,
+  "cohen_kappa": 1.0,
+  "kappa_bootstrap_95": [
+    1.0,
+    1.0
+  ],
+  "bootstrap": {
+    "seed": 7,
+    "rounds": 2000,
+    "confidence": 0.95,
+    "percentile_method": "zero-based ranks: floor(0.025*N) lower; ceil(0.975*N)-1 upper"
+  },
+  "confusion_matrix": {
+    "no_review->no_review": 22,
+    "review_required->review_required": 18,
+    "undecidable->undecidable": 1,
+    "review_required->no_review": 0,
+    "review_required->undecidable": 0,
+    "no_review->review_required": 0,
+    "no_review->undecidable": 0,
+    "undecidable->review_required": 0,
+    "undecidable->no_review": 0
+  },
+  "adjudicated_count": 2,
+  "adjudicated_count_scope": "All reference adjudications, including reason-class-only cases; decision disagreements are listed separately",
+  "disagreements": [],
+  "metadata_complete": false,
+  "metadata_status": "missing_historical_metadata"
+}

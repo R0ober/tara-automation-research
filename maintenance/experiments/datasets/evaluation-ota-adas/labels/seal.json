@@ -1,0 +1,46 @@
+{
+  "seal_version": 1,
+  "dataset": ".",
+  "sealed_at": "2026-12-23T13:49:41.871814Z",
+  "sealed_by": "second-TARA set C dual subagent annotation",
+  "annotation_mode": "dual",
+  "files": {
+    "labels_a": {
+      "path": "labels/labels-model-a.json",
+      "relative_path": "labels/labels-model-a.json",
+      "sha256": "7b6a6c27dcef4c49af639b0c73f5ec3d9c7be09d966c461e4f8634e76e627ed5",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null
+    },
+    "reference": {
+      "path": "labels/reference.json",
+      "relative_path": "labels/reference.json",
+      "sha256": "d70cfe89f4a6cc45ddc5a0a73551e27ea98ab26c85222c2c9a8144f5e2eb00e2",
+      "annotation": null,
+      "model": null
+    },
+    "labels_b": {
+      "path": "labels/labels-model-b.json",
+      "relative_path": "labels/labels-model-b.json",
+      "sha256": "bd6e4859cf65835de2369173f3653f559ba92fad009c7db380b3f979b3864433",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null
+    }
+  }
+}

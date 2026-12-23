@@ -296,5 +296,189 @@ class EvaluationSetTests(unittest.TestCase):
             self.assertEqual(output.read_text(encoding="utf-8"), "not a directory")
 
 
+
+class EvaluationProfileTests(unittest.TestCase):
+    def test_referenced_cves_collects_nested_identifiers(self) -> None:
+        tara = {
+            "a": "see cve-2020-25681 and CVE-2021-1234",
+            "b": [{"c": "duplicate CVE-2020-25681"}, {"d": 5}],
+        }
+        self.assertEqual(
+            build_evaluation_set.referenced_cves(tara),
+            {"CVE-2020-25681", "CVE-2021-1234"},
+        )
+
+    def test_profiles_resolve_the_ota_adas_reference_artifacts(self) -> None:
+        profile = build_evaluation_set.PROFILES["ota-adas"]
+        self.assertEqual(profile["tara"], build_evaluation_set.OTA_ADAS_TARA)
+        self.assertEqual(
+            profile["architecture"], build_evaluation_set.OTA_ADAS_ARCHITECTURE
+        )
+        self.assertTrue(profile["tara"].is_file())
+        self.assertTrue(profile["architecture"].is_file())
+        self.assertEqual(profile["selection"], "balanced")
+        self.assertFalse(profile["include_tracked_nvd"])
+
+    def test_ota_adas_component_changes_are_anchored_to_the_architecture(self) -> None:
+        architecture = json.loads(
+            build_evaluation_set.OTA_ADAS_ARCHITECTURE.read_text(encoding="utf-8")
+        )
+        before = json.dumps(architecture, sort_keys=True)
+        cases = build_evaluation_set.component_changes_ota_adas(architecture, "a")
+        self.assertEqual(json.dumps(architecture, sort_keys=True), before)
+        self.assertEqual(len(cases), 13)
+        self.assertEqual(
+            [case["change_id"] for case in cases],
+            [f"EV-COMP-{index:03d}" for index in range(1, 14)],
+        )
+        for case in cases[:6]:
+            old = case["before"]["security_configuration"]
+            new = case["after"]["security_configuration"]
+            changed = [key for key in old if old[key] != new[key]]
+            self.assertEqual(len(changed), 1)
+            self.assertNotEqual(old[changed[0]], new[changed[0]])
+
+        broken = json.loads(json.dumps(architecture))
+        for component in broken["components"]:
+            if component["component_id"] == "COMP-TCU":
+                for software in component["hosted_software"]:
+                    if software["name"] == "ota_agent_daemon":
+                        del software["security_configuration"]["runs_as_root"]
+        with self.assertRaises(SystemExit):
+            build_evaluation_set.component_changes_ota_adas(broken, "a")
+
+        moved = json.loads(json.dumps(architecture))
+        for component in moved["components"]:
+            if component["component_id"] == "COMP-CLOUD":
+                for software in component["hosted_software"]:
+                    if software["name"] == "nginx":
+                        software["version"] = "1.21.0"
+        with self.assertRaises(SystemExit):
+            build_evaluation_set.component_changes_ota_adas(moved, "a")
+
+    def test_balanced_selection_spreads_products_and_forces_boundaries(self) -> None:
+        entries = [
+            {"component_id": "C1", "name": "alpha", "version": "1.0",
+             "cpe": "cpe:2.3:a:acme:alpha:1.0:*:*:*:*:*:*:*"},
+            {"component_id": "C2", "name": "beta", "version": "2.0",
+             "cpe": "cpe:2.3:a:acme:beta:2.0:*:*:*:*:*:*:*"},
+        ]
+
+        def cve(cve_id: str, published: str, product: str, version: str) -> dict:
+            return {
+                "id": cve_id,
+                "published": published,
+                "vulnStatus": "Modified",
+                "configurations": [{"nodes": [{"cpeMatch": [{
+                    "criteria": f"cpe:2.3:a:acme:{product}:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": version,
+                    "vulnerable": True,
+                }]}]}],
+            }
+
+        applicable = [
+            cve("CVE-0000-0001", "2024-01-01", "alpha", "1.1"),
+            cve("CVE-0000-0002", "2024-02-01", "alpha", "1.1"),
+            cve("CVE-0000-0003", "2024-03-01", "alpha", "1.1"),
+            cve("CVE-0000-0004", "2024-04-01", "beta", "2.1"),
+            cve("CVE-0000-0005", "2024-01-15", "beta", "2.1"),
+        ]
+        chosen = build_evaluation_set.choose_cases(
+            {"applicable": applicable},
+            {"applicable": 4, "excluded": 0, "undecidable": 0},
+            entries,
+            {"CVE-0000-0001"},
+            {"CVE-0000-0005": "2023-01-01"},
+            "balanced",
+        )
+        ids = [item["id"] for item in chosen["applicable"]]
+        self.assertEqual(len(ids), 4)
+        self.assertIn("CVE-0000-0001", ids)  # referenced by the TARA
+        self.assertIn("CVE-0000-0005", ids)  # applicable KEV transition
+        # The remaining two slots alternate between products, newest first.
+        self.assertEqual(ids[2:], ["CVE-0000-0003", "CVE-0000-0004"])
+
+    def test_ota_adas_profile_builds_the_expected_strata(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            output = root / "evaluation"
+            architecture = root / "architecture.json"
+            tara = root / "tara.json"
+            architecture.write_text(
+                build_evaluation_set.OTA_ADAS_ARCHITECTURE.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            tara.write_text(
+                build_evaluation_set.OTA_ADAS_TARA.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+
+            def cve(cve_id: str) -> dict:
+                return {
+                    "id": cve_id,
+                    "published": "2024-01-01T00:00:00Z",
+                    "vulnStatus": "Modified",
+                    "configurations": [{"nodes": [{"cpeMatch": [{
+                        "criteria": "cpe:2.3:a:f5:nginx:*:*:*:*:*:*:*:*",
+                        "versionEndExcluding": "1.23.0",
+                        "vulnerable": True,
+                    }]}]}],
+                }
+
+            pools = [
+                [cve("CVE-2099-0001"), cve("CVE-2023-44487")],
+                [], [], [], [],
+                [cve("CVE-2020-25681")],
+            ]
+
+            def classify(payload, entries):
+                if payload["id"] in {"CVE-2099-0001", "CVE-2020-25681", "CVE-2023-44487"}:
+                    return "applicable"
+                return "excluded"
+
+            def convert(document):
+                payload = document["vulnerabilities"][0]["cve"]
+                return [{
+                    "change_id": f"NVD-{payload['id']}",
+                    "type": "vulnerability",
+                    "cve_id": payload["id"],
+                    "configurations": [],
+                }]
+
+            with (
+                patch.object(build_evaluation_set, "ROOT", root / "maintenance"),
+                patch.object(build_evaluation_set, "query", side_effect=pools),
+                patch.object(build_evaluation_set, "classify", side_effect=classify),
+                patch.object(
+                    build_evaluation_set, "kev_dates",
+                    return_value={"CVE-2023-44487": "2023-10-10"},
+                ),
+                patch("tara_maintenance.nvd.nvd_to_changes", side_effect=convert),
+                redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(
+                    build_evaluation_set.main([
+                        "--profile", "ota-adas",
+                        "--architecture", str(architecture),
+                        "--tara", str(tara),
+                        "--output", str(output),
+                        "--delay", "0",
+                    ]),
+                    0,
+                )
+
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            cases = json.loads((output / "cases.json").read_text(encoding="utf-8"))["cases"]
+            by_stratum: dict[str, list[str]] = {}
+            for case in cases:
+                by_stratum.setdefault(case["stratum"], []).append(case.get("cve_id") or "")
+            self.assertEqual(manifest["profile"], "ota-adas")
+            self.assertEqual(manifest["referenced_cves"], ["CVE-2020-25681"])
+            self.assertEqual(by_stratum["S1"], ["CVE-2099-0001"])
+            self.assertEqual(by_stratum["S2"], ["CVE-2020-25681"])
+            self.assertEqual(by_stratum["S6"], ["CVE-2023-44487"])
+            self.assertEqual(len(by_stratum["S5"]), 13)
+
+
 if __name__ == "__main__":
     unittest.main()
