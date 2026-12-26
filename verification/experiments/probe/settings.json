@@ -1,0 +1,26 @@
+{
+  "comment": "Request parameters of the focused probe. Seeds are added per request. Official sampling values are those of the model cards Qwen/Qwen3.8-27B and Qwen/Qwen3.6-35B-A3B, read on 2026-12-26. Gemma keeps the request of configs/minerva-gemma3-27b.json, with the shorter max_tokens of the probe. A change to any value is a new run ID.",
+  "context_tokens": 32768,
+  "seed": 295,
+  "max_tokens": {"none": 2048, "off": 2048, "on": 6144},
+  "thinking": {
+    "none": {},
+    "off": {"chat_template_kwargs": {"enable_thinking": false}, "cache_prompt": false},
+    "on": {"chat_template_kwargs": {"enable_thinking": true}, "cache_prompt": false,
+           "reasoning_budget_tokens": 4096,
+           "reasoning_budget_message": "\nThe thinking budget is used up. I give the answer now.\n"}
+  },
+  "sampling": {
+    "greedy": {"temperature": 0},
+    "official": {
+      "qwen3.8-27b": {
+        "off": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5},
+        "on": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0, "presence_penalty": 0}
+      },
+      "qwen3.6-35b-a3b": {
+        "off": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5},
+        "on": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0, "presence_penalty": 1.5}
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 # Focused probe: design
 
-Date: 2026-12-26. Status: design, not implemented and not run.
+Date: 2026-12-26. Status: approved by the author and
+implemented in `experiments/probe/`; not run.
 
 ## Question
 
@@ -95,10 +96,15 @@ findings follow ADR 0001. There is no retry; an invalid answer is counted.
   `"chat_template_kwargs": {"enable_thinking": true|false}`. With thinking,
   `reasoning_budget_tokens` is 4096 and `max_tokens` 6144. Without it,
   `max_tokens` is 2048. Qwen3.8 keeps its default effort, `xhigh`; the budget
-  limits its length.
+  limits its length. At the budget the server inserts one fixed sentence,
+  which also marks the answer as a budget stop.
+- The Qwen requests set `cache_prompt` to false, so an answer does not depend
+  on the request before it. Gemma keeps the request of its step 10 config,
+  except for `max_tokens`.
 - `OpenAIClient.complete` passes extra request parameters through, so
-  `review/llm/client.py` does not change. The settings of each arm go into a
-  new file of the probe, because `load_config` refuses unknown fields.
+  `review/llm/client.py` does not change. The settings of each arm are in
+  `experiments/probe/settings.json`, because `load_config` refuses unknown
+  fields.
 
 ## Smoke run
 
@@ -130,8 +136,10 @@ and c-22c335.
 Checks:
 
 1. **Repetition:** `finish_reason` is `length`, or more than 20% of the
-   8-word sequences of the answer or the reasoning occur more than once.
-   Flagged answers are read.
+   8-word sequences of the analysis or the reasoning occur more than once.
+   Flagged answers are read. A flag counts as a failure if the output stopped
+   at `max_tokens` or if it is a loop; a model that quotes the same text twice
+   is not one.
 2. **Thinking with JSON schema:** `reasoning_content` is filled with thinking
    on and empty with thinking off; `content` holds no `<think>` tag, parses
    and fits the schema. The four requests without a schema show whether the
@@ -152,8 +160,10 @@ schema and the answer is parsed as before.
 
 ## Main run
 
-18 positions for each of the five arms (Gemma, two Qwen models with thinking
-off and on).
+18 positions for each of the five arms: Gemma as the baseline, and the two
+Qwen models with thinking off and on. Gemma needs no smoke run. The result
+table lists the three models side by side, with thinking off and on in
+separate columns.
 
 - A greedy arm asks once per position.
 - An official-sampling arm asks with seeds 295, 296 and 297. The report gives
@@ -198,8 +208,10 @@ first.
   occur in v1 dev.
 - The probe is told where to look, so its detection rate is an upper estimate
   for a reviewer that must check every object.
-- The controls come from two baseline documents. Their false positive rate
-  says little about other TARAs.
+- The control group is small: 8 objects of two clean cases and one benign
+  step. One false positive is 11 percentage points, and 0 of 9 still allows a
+  true rate of up to 30% (Wilson 95%). The controls come from two baseline
+  documents, so the rate says little about other TARAs.
 - Added steps have IDs that follow the baseline steps. A model cannot see
   this from one object, but the defect and control steps differ in wording.
 - Qwen2.5 was an annotator in the cross-check of the L labels (ADR 0003).
