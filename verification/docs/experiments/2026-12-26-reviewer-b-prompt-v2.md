@@ -49,6 +49,8 @@ content, and the rules that turn an answer into an effective decision.
 
 ## Evaluation of B
 
+Results: [b2 runs](2026-12-26-gemma3-27b-v1-dev-b2-runs.md).
+
 One run cannot show both kinds of error, so B checks two source runs. b1 also
 checks the rules run, as a control on the same 39 real defects:
 
