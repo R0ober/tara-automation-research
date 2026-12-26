@@ -2,7 +2,7 @@
 
     python -m tara_verification.review.llm.verify --source-run RUN --split-dir SPLIT \
         --config CONFIG --run-id ID [--runs-dir DIR] [--resume] [--base-url URL] \
-        [--runtime-info FILE]
+        [--runtime-info FILE] [--prompt-version v1|v2]
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 from .__main__ import BASE_URL_ENV, DEFAULT_RUNS
 from .client import ConfigError, load_config, make_client
 from .reviewer_a import ReviewerError, load_runtime_info
-from .reviewer_b import run_verify
+from .reviewer_b import DEFAULT_PROMPT_VERSION, PROMPT_VERSIONS, run_verify
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,8 +25,8 @@ def main(argv: list[str] | None = None) -> int:
                     "request per finding, and write a new run directory. Reads only the "
                     "source run and the split directory; never labels or manifests.")
     p.add_argument("--source-run", required=True, type=Path,
-                   help="run directory of the reviewer A run to check (it may be "
-                        "post-filtered)")
+                   help="run directory of the reviewer run to check: a reviewer A run "
+                        "(it may be post-filtered) or a rule reviewer run")
     p.add_argument("--split-dir", required=True, type=Path,
                    help="the split the source run reviewed, for example "
                         "verification/datasets/v1/dev")
@@ -41,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--runtime-info", type=Path,
                    help="JSON file describing the serving environment; recorded in "
                         "config.json")
+    p.add_argument("--prompt-version", choices=tuple(PROMPT_VERSIONS),
+                   default=DEFAULT_PROMPT_VERSION,
+                   help=f"reviewer B system prompt (default: {DEFAULT_PROMPT_VERSION})")
     args = p.parse_args(argv)
     overrides = {}
     if args.base_url is not None:
@@ -55,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
                              config_raw=raw, config_path=args.config,
                              client=make_client(config), run_dir=run_dir,
                              resume=args.resume, overrides=overrides, runtime=runtime,
+                             prompt_version=args.prompt_version,
                              log=lambda m: print(m, file=sys.stderr))
     except (ConfigError, ReviewerError) as exc:
         print(f"error: {exc}", file=sys.stderr)

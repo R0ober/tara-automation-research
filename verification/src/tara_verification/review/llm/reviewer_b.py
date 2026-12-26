@@ -1,4 +1,7 @@
-"""LLM reviewer B: check each finding of a reviewer A run, one request per finding.
+"""LLM reviewer B: check each finding of a reviewer run, one request per finding.
+
+The source run is usually a reviewer A run. A rule reviewer run has the same
+format and can be checked too; it measures how often B drops a real defect.
 
 B reads the source run (config.json and, per case, findings.json,
 evidence.json and status.json) and the split the source run reviewed (through
@@ -44,13 +47,20 @@ from .reviewer_a import (EVIDENCE_KEYS, SECTIONS, ContextLimitError, ReviewerErr
                          sha256_text, strip_fences, token_summary, truncation_reasons)
 
 PROMPT_NAME = "reviewer_b.system.txt"
-PROMPT_VERSION = "v1"
+# Reviewer B prompt versions. A prompt file is never edited: a change is a new
+# file and a new version; v1 stays the default.
+PROMPT_VERSIONS = {"v1": PROMPT_NAME, "v2": "reviewer_b.v2.system.txt"}
+DEFAULT_PROMPT_VERSION = "v1"
 REVIEWER = "llm_b"
 DECISIONS = ("keep", "drop", "recategorize")
 CATEGORIES = ("contradiction", "infeasible", "unsupported")
 EFFECTIVE = ("keep", "recategorize", "drop", "drop_unverified", "b_invalid", "b_error")
 KEPT = ("keep", "recategorize", "b_invalid", "b_error")
-VERDICT_KEYS = {"decision", "category", "evidence", "reason"}
+# The answer's fields in output order, per prompt version. v2 puts the analysis
+# before the decision: with response_format json_schema the server generates the
+# fields in this order, so the model checks the evidence before it decides.
+VERDICT_FIELDS = {"v1": ("decision", "category", "evidence", "reason"),
+                  "v2": ("analysis", "category", "evidence", "decision")}
 # Files of a source run that B reads. Nothing else of the source run is used.
 SOURCE_CASE_FILES = ("status.json", "findings.json", "evidence.json")
 
@@ -59,12 +69,20 @@ class VerifierError(ReviewerError):
     """Reviewer B cannot run on the given input."""
 
 
-def prompt_path() -> Path:
-    return Path(str(resources.files(__package__) / "prompts" / PROMPT_NAME))
+def prompt_path(version: str = DEFAULT_PROMPT_VERSION) -> Path:
+    if version not in PROMPT_VERSIONS:
+        raise VerifierError(f"unknown reviewer B prompt version {version!r}; "
+                            f"known: {', '.join(PROMPT_VERSIONS)}")
+    return Path(str(resources.files(__package__) / "prompts" / PROMPT_VERSIONS[version]))
 
 
-def load_prompt() -> str:
-    return prompt_path().read_text("utf-8")
+def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
+    return prompt_path(version).read_text("utf-8")
+
+
+def text_field(version: str) -> str:
+    """The free-text field of the answer: "reason" (v1) or "analysis" (v2)."""
+    return "analysis" if "analysis" in VERDICT_FIELDS[version] else "reason"
 
 
 # ---------------------------------------------------------------- source run
@@ -127,37 +145,41 @@ def build_messages(system_prompt: str, item_text: str, spec_text: str, tara_text
     return [{"role": "system", "content": system_prompt}, {"role": "user", "content": user}]
 
 
-def verdict_schema() -> dict:
+def verdict_schema(version: str = DEFAULT_PROMPT_VERSION) -> dict:
     evidence = findings_schema()["properties"]["findings"]["items"]["properties"]["evidence"]
     evidence = {**evidence, "minItems": 0}
-    return {"type": "object", "additionalProperties": False,
-            "required": ["decision", "category", "evidence", "reason"],
-            "properties": {"decision": {"enum": list(DECISIONS)},
-                           "category": {"enum": list(CATEGORIES)},
-                           "evidence": evidence,
-                           "reason": {"type": "string"}}}
+    properties = {"decision": {"enum": list(DECISIONS)},
+                  "category": {"enum": list(CATEGORIES)},
+                  "evidence": evidence,
+                  text_field(version): {"type": "string"}}
+    fields = VERDICT_FIELDS[version]
+    return {"type": "object", "additionalProperties": False, "required": list(fields),
+            "properties": {k: properties[k] for k in fields}}
 
 
-def request_params(config: ModelConfig) -> dict:
+def request_params(config: ModelConfig, version: str = DEFAULT_PROMPT_VERSION) -> dict:
     params = config.sampling_params()
     if config.response_format == "json_schema":
         params["response_format"] = {"type": "json_schema", "json_schema": {
-            "name": "tara_finding_verdict", "strict": True, "schema": verdict_schema()}}
+            "name": "tara_finding_verdict", "strict": True, "schema": verdict_schema(version)}}
     elif config.response_format == "json_object":
         params["response_format"] = {"type": "json_object"}
     return params
 
 
-def retry_message(error: str) -> dict:
+def retry_message(error: str, version: str = DEFAULT_PROMPT_VERSION) -> dict:
+    shape = ", ".join(f'"{k}": ' + ("[...]" if k == "evidence" else "...")
+                      for k in VERDICT_FIELDS[version])
     return {"role": "user", "content": (
         f"Your previous answer could not be used: {error}. Answer again with exactly one "
-        'JSON object {"decision": ..., "category": ..., "evidence": [...], "reason": ...} '
+        f"JSON object {{{shape}}} "
         "that follows the format in the instructions, and no other text.")}
 
 
 # ---------------------------------------------------------------- parsing
 
-def parse_verdict(text: str | None) -> tuple[dict | None, str | None]:
+def parse_verdict(text: str | None, version: str = DEFAULT_PROMPT_VERSION
+                  ) -> tuple[dict | None, str | None]:
     """(verdict, None) or (None, error)."""
     if text is None or not text.strip():
         return None, "empty output"
@@ -167,14 +189,15 @@ def parse_verdict(text: str | None) -> tuple[dict | None, str | None]:
         return None, f"output is not valid JSON: {exc}"
     if not isinstance(data, dict):
         return None, "output must be a JSON object"
-    if set(data) != VERDICT_KEYS:
-        return None, f"output must have exactly the keys {sorted(VERDICT_KEYS)}"
+    if set(data) != set(VERDICT_FIELDS[version]):
+        return None, f"output must have exactly the keys {sorted(VERDICT_FIELDS[version])}"
     if data["decision"] not in DECISIONS:
         return None, f"decision must be one of {list(DECISIONS)}"
     if data["category"] not in CATEGORIES:
         return None, f"category must be one of {list(CATEGORIES)}"
-    if not isinstance(data["reason"], str) or not data["reason"].strip():
-        return None, "reason must be a non-empty string"
+    text_key = text_field(version)
+    if not isinstance(data[text_key], str) or not data[text_key].strip():
+        return None, f"{text_key} must be a non-empty string"
     evidence = data["evidence"]
     if not isinstance(evidence, list):
         return None, "evidence must be a list"
@@ -280,12 +303,13 @@ def effective_decision(finding: dict, verdict: dict | None, docs: Documents
 
 def verify_finding(*, case_id: str, index: int, finding: dict, resolution: dict | None,
                    tara_text: str, item_text: str, spec_text: str, system_prompt: str,
-                   config: ModelConfig, client: ModelClient) -> dict:
+                   config: ModelConfig, client: ModelClient,
+                   prompt_version: str = DEFAULT_PROMPT_VERSION) -> dict:
     """One B check: request, retry once if invalid, parse, decide. Returns the
     verdict record (see the module docstring)."""
     messages = build_messages(system_prompt, item_text, spec_text, tara_text, finding,
                               resolution)
-    params = request_params(config)
+    params = request_params(config, prompt_version)
     key = f"{case_id}#{index}"
     requests, responses = [], []
     verdict, error, client_error = None, "not requested", None
@@ -295,11 +319,11 @@ def verify_finding(*, case_id: str, index: int, finding: dict, resolution: dict 
             requests.append({"messages": messages, "params": params})
             completion = client.complete(messages, case_id=key, **params)
             responses.append(completion.to_dict())
-            verdict, error = parse_verdict(completion.content)
+            verdict, error = parse_verdict(completion.content, prompt_version)
             if verdict is not None or attempt == 1:
                 break
             messages = messages + [{"role": "assistant", "content": completion.content or ""},
-                                   retry_message(error)]
+                                   retry_message(error, prompt_version)]
     except (ContextLimitError, ClientError) as exc:
         client_error = f"{type(exc).__name__}: {exc}"
     docs = Documents.from_texts(tara_text, item_text, spec_text)
@@ -318,8 +342,12 @@ def verify_finding(*, case_id: str, index: int, finding: dict, resolution: dict 
 
 def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw: dict,
                config_path: Path, client: ModelClient, run_dir: Path, resume: bool = False,
-               overrides: dict | None = None, runtime: dict | None = None, log=None) -> dict:
-    """Check every finding of the source run into run_dir. Return summary.json."""
+               overrides: dict | None = None, runtime: dict | None = None, log=None,
+               prompt_version: str = DEFAULT_PROMPT_VERSION) -> dict:
+    """Check every finding of the source run into run_dir with a reviewer B prompt
+    version (PROMPT_VERSIONS). Return summary.json."""
+    system_prompt = load_prompt(prompt_version)
+    prompt_name = PROMPT_VERSIONS[prompt_version]
     src = load_source_run(source)
     try:
         inputs = load_split(split_dir, case_ids=list(src["cases"]))
@@ -330,7 +358,6 @@ def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw
         if key.endswith("tara.json") and hashes.get(key) != digest:
             raise VerifierError(f"{split_dir}: {key} differs from the input the source run "
                                 "reviewed")
-    system_prompt = load_prompt()
     config_bytes = Path(config_path).read_bytes()
     record = {
         "run_id": run_dir.name,
@@ -346,8 +373,8 @@ def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw
         "model_config_overrides": overrides or {},
         "model_config_path": str(config_path),
         "model_config_sha256": hashlib.sha256(config_bytes).hexdigest(),
-        "prompt": {"path": f"prompt/{PROMPT_NAME}", "source": str(prompt_path()),
-                   "sha256": sha256_text(system_prompt), "version": PROMPT_VERSION},
+        "prompt": {"path": f"prompt/{prompt_name}", "source": str(prompt_path(prompt_version)),
+                   "sha256": sha256_text(system_prompt), "version": prompt_version},
         "dataset": {"split_dir": str(inputs.split_dir), "split": inputs.split_dir.name,
                     "tara_file": None},
         "input_hashes": inputs.hashes,
@@ -380,7 +407,7 @@ def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw
         record["started_at"] = utc_now()
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "prompt").mkdir(exist_ok=True)
-    (run_dir / "prompt" / PROMPT_NAME).write_text(system_prompt, "utf-8")
+    (run_dir / "prompt" / prompt_name).write_text(system_prompt, "utf-8")
     write_json(config_file, record)
 
     for cid, case in src["cases"].items():
@@ -389,7 +416,8 @@ def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw
         if resume and status_file.exists() and \
                 json.loads(status_file.read_text("utf-8")).get("complete"):
             continue
-        status = verify_case(cid, case, inputs, system_prompt, config, client, case_dir)
+        status = verify_case(cid, case, inputs, system_prompt, config, client, case_dir,
+                             prompt_version)
         if log:
             log(f"{cid}: " + ", ".join(f"{k} {v}" for k, v in status["decisions"].items() if v))
 
@@ -401,14 +429,15 @@ def run_verify(*, source: Path, split_dir: Path, config: ModelConfig, config_raw
 
 
 def verify_case(cid: str, case: dict, inputs, system_prompt: str, config: ModelConfig,
-                client: ModelClient, case_dir: Path) -> dict:
+                client: ModelClient, case_dir: Path,
+                prompt_version: str = DEFAULT_PROMPT_VERSION) -> dict:
     case_dir.mkdir(parents=True, exist_ok=True)
     ctx = inputs.contexts[cid]
     tara_text = inputs.cases[cid]
     verdicts = [verify_finding(case_id=cid, index=i, finding=f, resolution=r,
                                tara_text=tara_text, item_text=ctx.item_text,
                                spec_text=ctx.spec_text, system_prompt=system_prompt,
-                               config=config, client=client)
+                               config=config, client=client, prompt_version=prompt_version)
                 for i, (f, r) in enumerate(zip(case["findings"], case["evidence"]))]
     kept = [v["finding"] for v in verdicts if v["effective"] in KEPT]
     docs = Documents.from_texts(tara_text, ctx.item_text, ctx.spec_text)

@@ -68,13 +68,19 @@ def source(tmp_path, split):
     return tmp_path / "runs" / "a-run"
 
 
-def run_b(tmp_path, split, source, responses, run_id="b-run", client=None):
+def verdict2(decision, category="contradiction", evidence=(), analysis="Checked."):
+    """An answer in the format of prompt v2."""
+    return {"analysis": analysis, "category": category, "evidence": list(evidence),
+            "decision": decision}
+
+
+def run_b(tmp_path, split, source, responses, run_id="b-run", client=None, version="v1"):
     cfg = write_config(tmp_path / f"{run_id}.json", responses)
     config = ModelConfig(backend="fake", model="fake", context_tokens=100_000,
                          responses_file=str(tmp_path / f"{run_id}.responses.json"))
     summary = rb.run_verify(source=source, split_dir=split, config=config, config_raw={},
                             config_path=cfg, client=client or FakeClient(responses),
-                            run_dir=tmp_path / "runs" / run_id)
+                            run_dir=tmp_path / "runs" / run_id, prompt_version=version)
     run = tmp_path / "runs" / run_id
     verdicts = json.loads((run / "cases/c-aaaaaa/verdicts.json").read_text())["verdicts"]
     return summary, run, verdicts
@@ -246,6 +252,72 @@ def _section(text, heading):
 def test_b_prompt_reuses_the_v2_sections(heading):
     b, v2 = rb.load_prompt(), ra.load_prompt("v2")
     assert _section(b, heading) == _section(v2, heading)
+
+
+def test_v1_prompt_is_unchanged():
+    # The prompt of runs a2b1-r1 and t2b1-r1.
+    assert ra.sha256_text(rb.load_prompt("v1")) == \
+        "0359e045c7bdcee24e9abf70541bfc7013f6689ac6c640d36e2e820a6b0376bb"
+
+
+def test_v2_prompt_keeps_methodology_and_ids_and_drops_the_explicit_wording():
+    v1, v2 = rb.load_prompt("v1"), rb.load_prompt("v2")
+    for heading in ("Methodology", "IDs"):
+        assert _section(v2, heading) == _section(v1, heading)
+    assert "explicit" not in v2.lower()
+    decision = _section(v2, "Decision")
+    assert "must agree with the analysis" in decision and "equally serious" in decision
+    for tilt in ("insufficient", "in doubt", "not sure", "unsure", "sounds plausible"):
+        assert tilt not in decision.lower()
+
+
+def test_v2_asks_for_the_analysis_first_and_the_decision_last():
+    schema = rb.verdict_schema("v2")
+    assert list(schema["properties"]) == schema["required"] == \
+        ["analysis", "category", "evidence", "decision"]
+    output = _section(rb.load_prompt("v2"), "Output")
+    keys = ['{"analysis"', '"category":', '"evidence":', '"decision":']
+    assert [output.index(k) for k in keys] == sorted(output.index(k) for k in keys)
+    assert list(rb.verdict_schema()["properties"]) == \
+        ["decision", "category", "evidence", "reason"]
+
+
+def test_v2_run_records_the_version_and_the_analysis(tmp_path, split, source):
+    client = FakeClient({"c-aaaaaa#0": verdict2("keep", evidence=[TARA_COMP, SPEC_OFF]),
+                         "c-aaaaaa#1": verdict2("drop", "unsupported"),
+                         # The v1 format is invalid under v2, twice: b_invalid.
+                         "c-aaaaaa#2": [verdict("drop"), verdict("drop")]})
+    _, run, verdicts = run_b(tmp_path, split, source, {}, client=client, version="v2")
+    assert [v["effective"] for v in verdicts] == ["keep", "drop", "b_invalid"]
+    assert verdicts[0]["verdict"]["analysis"] == "Checked."
+    config = json.loads((run / "config.json").read_text())
+    assert config["prompt"]["version"] == "v2"
+    assert config["prompt"]["path"] == "prompt/reviewer_b.v2.system.txt"
+    assert config["prompt"]["sha256"] == ra.sha256_text(rb.load_prompt("v2"))
+    assert (run / config["prompt"]["path"]).read_text("utf-8") == rb.load_prompt("v2")
+    assert client.calls[0]["messages"][0]["content"] == rb.load_prompt("v2")
+    retry = client.calls[-1]["messages"][-1]["content"]
+    assert retry.index('"analysis"') < retry.index('"decision"') and '"reason"' not in retry
+
+
+def test_unknown_prompt_version_is_refused(tmp_path, split, source):
+    with pytest.raises(rb.VerifierError, match="unknown reviewer B prompt version"):
+        run_b(tmp_path, split, source, {}, version="v9")
+
+
+def test_b_checks_a_rule_reviewer_run(tmp_path, split):
+    from tara_verification.review.rules.__main__ import main as rules_main
+    assert rules_main(["--split", str(split), "--out", str(tmp_path / "runs" / "rules-run")]) == 0
+    rules = rb.load_source_run(tmp_path / "runs" / "rules-run")
+    n = sum(len(c["findings"]) for c in rules["cases"].values())
+    assert n > 0
+    client = FakeClient({f"{cid}#{i}": verdict2("drop", f["category"])
+                         for cid, c in rules["cases"].items()
+                         for i, f in enumerate(c["findings"])})
+    summary, run, _ = run_b(tmp_path, split, tmp_path / "runs" / "rules-run", {},
+                            client=client, version="v2")
+    assert summary["source_findings"] == summary["decisions"]["drop"] == n
+    assert json.loads((run / "config.json").read_text())["source_run"]["reviewer"] == "rules"
 
 
 def test_b_prompt_states_keep_and_drop_conditions():
