@@ -1,7 +1,8 @@
 # Focused probe: design
 
 Date: 2026-12-26. Status: approved by the author and
-implemented in `experiments/probe/`; not run.
+implemented in `experiments/probe/`. The smoke run is done
+([results](2026-12-26-focused-probe-smoke.md)); the main run is not.
 
 ## Question
 
@@ -99,8 +100,12 @@ findings follow ADR 0001. There is no retry; an invalid answer is counted.
   limits its length. At the budget the server inserts one fixed sentence,
   which also marks the answer as a budget stop.
 - The Qwen requests set `cache_prompt` to false, so an answer does not depend
-  on the request before it. Gemma keeps the request of its step 10 config,
-  except for `max_tokens`.
+  on the request before it.
+- Gemma runs with a probe-specific configuration, not with the reviewer A
+  configuration of step 10 (`configs/minerva-gemma3-27b.json`): `max_tokens`
+  is 2048 instead of 4096, and the prompt and the answer schema are those of
+  the probe. Model file, image, server arguments, temperature 0 and seed are
+  the same. Its probe results are therefore not a rerun of step 10.
 - `OpenAIClient.complete` passes extra request parameters through, so
   `review/llm/client.py` does not change. The settings of each arm are in
   `experiments/probe/settings.json`, because `load_config` refuses unknown
