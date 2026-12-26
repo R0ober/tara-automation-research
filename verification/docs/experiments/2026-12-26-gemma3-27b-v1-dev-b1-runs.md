@@ -10,6 +10,10 @@ reviewer A runs:
 
 ## Result in short
 
+**B with prompt v1 (b1) is a negative result.** It is biased towards `drop`,
+and its decisions do not follow from its own reasons: in several drops the
+reason states the fact that proves the defect.
+
 - B removes almost every FP (106 of 111 and 50 of 50), and also every TP
   (6 of 6 and 2 of 2). c-f5314d is lost in both runs.
 - With B, H1 finds nothing that the rule reviewer does not find: 39 / 5 / 9
@@ -168,7 +172,9 @@ there were no duplicates of a rule finding in either composition.
   5 FPs and no TP, so H1 is worse than the rules alone. On t2 it adds only
   the 29 B9 known issues.
 
-## Open decisions
+## Decisions
 
-- Whether B gets a revised prompt before S6, or is reported as it is.
-- Prompt v3 of reviewer A. Nothing was changed for it here.
+Decided by the author on 2026-12-26:
+- B gets a revised prompt, b2
+  ([change record](2026-12-26-reviewer-b-prompt-v2.md)).
+- Reviewer A is fixed to prompt v1. Prompt v3 is not done for now.

@@ -82,7 +82,7 @@ Reviewer A (`src/tara_verification/review/`) and evaluation
 | `review/llm/prompts/reviewer_a.system.txt`, `reviewer_a.v2.system.txt` | System prompts v1 and v2 (`--prompt-version`) |
 | `review/llm/reviewer_a.py` | Build the request, check the context size, call, parse, retry once, write the run record |
 | `review/llm/postfilter.py` | Model-free post-filter of a reviewer run (F1 null, F2 mechanical field, F3a factor table) |
-| `review/llm/reviewer_b.py`, `review/llm/verify.py`, `prompts/reviewer_b.system.txt` | Reviewer B: check each finding of an A run (keep, drop, recategorize) |
+| `review/llm/reviewer_b.py`, `review/llm/verify.py`, `prompts/reviewer_b.system.txt`, `reviewer_b.v2.system.txt` | Reviewer B: check each finding of a reviewer run (keep, drop, recategorize); prompts v1 and v2 (`--prompt-version`) |
 | `review/hybrid.py` | Hybrid reviewer H1: rule findings plus an LLM run after F2, without duplicates |
 | `review/evidence.py` | Check that each evidence quote occurs in the cited field (or that an `absent` ID does not occur) |
 | `evaluation/match.py` | Match findings to label defects, duplicates, known issues, location-only matching |
@@ -573,7 +573,8 @@ why.
 
 ## LLM reviewer B
 
-Reviewer B checks the findings of a reviewer A run (raw or post-filtered),
+Reviewer B checks the findings of a reviewer A run (raw or post-filtered) or
+of a rule reviewer run,
 one model request per finding, and writes a new run in the A format. Each
 request holds the three documents, as for A, then the finding and the result
 of A's evidence check for each of its quotes. B sees no other finding of the
@@ -585,6 +586,10 @@ python -m tara_verification.review.llm.verify \
   --source-run verification/runs/<a_run_id> --split-dir verification/datasets/v1/dev \
   --config verification/configs/fake.json --run-id <b_run_id>
 ```
+
+`--prompt-version` selects the system prompt, `v1` (default) or `v2`
+([change record](docs/experiments/2026-12-26-reviewer-b-prompt-v2.md)). With
+`v2`, B writes its analysis first and its decision last.
 
 B answers `keep`, `drop` or `recategorize`, with evidence and a reason. The
 effective decision per finding:
