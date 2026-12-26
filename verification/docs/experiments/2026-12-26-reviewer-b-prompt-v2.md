@@ -2,7 +2,8 @@
 
 Date: 2026-12-26. Step 10. File: `review/llm/prompts/reviewer_b.v2.system.txt`,
 selected with `--prompt-version v2`. Prompt v1 (b1) is unchanged and stays the
-default. Each run records the version and the SHA-256.
+default. Each run records the version and the SHA-256. SHA-256 of b2:
+`6e658ece9ae6b57f2a614d036206394fc9e3cc875d4b71500054bd288791dea4`.
 
 ## Decisions of the author
 
@@ -27,6 +28,16 @@ B9.
 | 5 | `infeasible` no longer needs a statement that the step is impossible. A step whose access route, interface or vehicle state does not match what the documents state, or is excluded by them, is infeasible. The evidence rule and the infeasible / unsupported boundary follow | c-f5314d (t2b1): dropped because the documents do not "explicitly" rule the path out |
 | 6 | The precondition bullet of "Not defects" follows change 5: a step that uses the route the documents state, and only needs a precondition for it, is not a defect | keeps the P1 drops, which were correct in b1 |
 | 7 | Phrases for a reviewer who reports defects ("do not report it", "before you report it") are reworded for one who checks them | they only push towards `drop` |
+| 8 | `unsupported` also covers a rating or scored step without a rationale, and a residual risk or feasibility filled in although no security measure has been verified | the defect-type list (U1, U6) and the checklist of A v2 name both; b1's definition did not. Found when the rules run was checked as a source: its 12 `unsupported` findings are all of these two kinds. No B verdict was involved |
+
+Changes 1, 2 and 5 were set by the author. Changes 3, 4, 6 and 7 were
+proposed with the draft and accepted; change 8 was accepted before any b2
+run.
+
+Change 3 is only about how B reads the result of the automatic check on A's
+evidence. The code rule for B's own evidence (decision B2 of the design) is
+unchanged: a `keep` or `recategorize` whose evidence is not verified is
+`drop_unverified`.
 
 No change uses the wording, IDs or values of a case. The prompt passes the
 leak tests. The "Methodology" and "IDs" sections are those of b1; the
@@ -38,14 +49,16 @@ content, and the rules that turn an answer into an effective decision.
 
 ## Evaluation of B
 
-One run cannot show both kinds of error, so b2 checks two source runs:
+One run cannot show both kinds of error, so B checks two source runs. b1 also
+checks the rules run, as a control on the same 39 real defects:
 
 | Run | Source | What it measures |
 |---|---|---|
 | `gemma3-27b-v1-dev-t2b2-r1` | `gemma3-27b-v1-dev-t2-f13a`, 81 findings: 2 TP, 50 FP, 29 known issues | how many FPs B removes; whether c-f5314d is kept |
-| `gemma3-27b-v1-dev-rulesb2-r1` | `rules-v1-dev`, 39 findings, all TP | how many real defects B drops |
+| `gemma3-27b-v1-dev-rulesb2-r1` | `rules-v1-dev`, 39 findings, all TP | how many real defects b2 drops |
+| `gemma3-27b-v1-dev-rulesb1-r1` | the same, checked with b1 | the same for b1, as the control |
 
-For the rules run:
+For the rules runs:
 - The wrong-drop rate is (`drop` + `drop_unverified`) / 39, with a Wilson
   interval. `b_invalid` and `b_error` keep the finding without a verdict of B
   and are reported separately, as is `recategorize`.
@@ -56,10 +69,9 @@ Limits of the rules run:
 - All 39 defects are M-tier. The claims are precise and every quote
   resolves, so they are easier to confirm than findings of A. The result says
   nothing direct about the L tier.
-- B b1 was not run on it, so it gives b2's wrong-drop rate but no comparison
-  with b1.
-- All 12 `unsupported` findings are of two kinds that B's definition of
-  `unsupported` does not name: a rating or scored step without a rationale
-  (7), and a residual value filled in before the residual risk is assessed
-  (5). B may drop them because of the definition, not because of a bias. The
-  results are therefore reported per category.
+- All 12 `unsupported` findings are of two kinds that only b2's definition
+  names (change 8): a rating or scored step without a rationale (7), and a
+  residual value filled in before the residual risk is assessed (5). b1 may
+  drop them because of its definition, not because of a bias. The results are
+  therefore reported per category, with the 27 contradiction and infeasible
+  findings on a row of their own.

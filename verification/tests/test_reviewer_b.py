@@ -271,6 +271,16 @@ def test_v2_prompt_keeps_methodology_and_ids_and_drops_the_explicit_wording():
         assert tilt not in decision.lower()
 
 
+def test_v2_prompt_is_unchanged_and_names_values_without_a_basis():
+    # The prompt of runs t2b2-r1 and rulesb2-r1.
+    text = rb.load_prompt("v2")
+    assert ra.sha256_text(text) == \
+        "6e658ece9ae6b57f2a614d036206394fc9e3cc875d4b71500054bd288791dea4"
+    categories = _section(text, "Defect categories")
+    assert "gives no rationale" in categories
+    assert "no security measure has been verified" in categories
+
+
 def test_v2_asks_for_the_analysis_first_and_the_decision_last():
     schema = rb.verdict_schema("v2")
     assert list(schema["properties"]) == schema["required"] == \
