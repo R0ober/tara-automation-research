@@ -192,7 +192,8 @@ verify() {
     PYTHONPATH=input/src python3 -m tara_verification.review.llm.verify \
         --source-run "input/$source_run" \
         --split-dir "input/data/$split" --config "$config" --runs-dir output/runs \
-        --base-url "$endpoint/v1" --runtime-info output/runtime.json "$@"
+        --base-url "$endpoint/v1" --runtime-info output/runtime.json \
+        --prompt-version "$prompt_version" "$@"
 }
 
 rc=0

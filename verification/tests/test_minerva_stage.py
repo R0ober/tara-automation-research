@@ -297,7 +297,7 @@ def test_stage_reviewer_b_copies_only_the_whitelist(tmp_path, dataset):
     out = tmp_path / "bundle"
     assert (run["reviewer"], run["source_run_id"], run["source_run"]) == \
         ("b", "a-run", "source/a-run")
-    assert run["prompt_version"] is None and run["with_clean"] is False
+    assert run["prompt_version"] == "v1" and run["with_clean"] is False
     assert run["cases"] == ["c-aaaaaa", "c-bbbbbb"]
     assert run["config"] == "configs/minerva-gemma3-27b-b.json"
     staged = [f for f in files(out) if f.startswith("source/")]
@@ -326,9 +326,9 @@ def test_stage_reviewer_b_refuses_labels_and_evaluation_output(tmp_path, dataset
 @pytest.mark.parametrize("change, kw, message", [
     ("tara", {}, "differs from the one the source run reviewed"),
     (None, {"cases": ["c-aaaaaa"]}, "source run's cases"),
-    (None, {"with_clean": True, "clean_text": "{}"}, "neither --with-clean"),
-    (None, {"prompt_version": "v2"}, "neither --with-clean nor --prompt-version"),
-    ("b-run", {}, "not a reviewer A run"),
+    (None, {"with_clean": True, "clean_text": "{}"}, "does not take --with-clean"),
+    (None, {"prompt_version": "v9"}, "unknown prompt version"),
+    ("b-run", {}, "not a reviewer A or rule reviewer run"),
     ("missing", {}, "has no cases/c-aaaaaa/evidence.json"),
 ])
 def test_stage_reviewer_b_refuses_bad_sources(tmp_path, dataset, change, kw, message):
@@ -340,6 +340,21 @@ def test_stage_reviewer_b_refuses_bad_sources(tmp_path, dataset, change, kw, mes
         (source / "cases" / "c-aaaaaa" / "evidence.json").unlink()
     with pytest.raises(stage_mod.StageError, match=message):
         run_stage(tmp_path, dataset, source_run=source, config=B_CONFIG, **kw)
+
+
+def test_stage_reviewer_b_prompt_version_and_rule_run(tmp_path, dataset):
+    source = a_run(tmp_path / "runs", dataset, run_id="rules-run", reviewer="rules")
+    run = run_stage(tmp_path, dataset, source_run=source, config=B_CONFIG, prompt_version="v2")
+    assert (run["reviewer"], run["prompt_version"], run["source_run_id"]) == \
+        ("b", "v2", "rules-run")
+    staged = {f.split("/")[-1] for f in files(tmp_path / "bundle") if f.startswith("source/")}
+    assert staged == {"config.json", "findings.json", "evidence.json", "status.json"}
+
+
+def test_stage_knows_the_prompt_versions_of_both_reviewers():
+    from tara_verification.review.llm import reviewer_a, reviewer_b
+    assert stage_mod.PROMPT_VERSIONS == tuple(reviewer_a.PROMPT_VERSIONS) \
+        == tuple(reviewer_b.PROMPT_VERSIONS)
 
 
 def test_b_config_differs_from_a_only_in_max_tokens_and_comment():
@@ -354,5 +369,5 @@ def test_job_switches_between_reviewers():
     job = (STAGE_PY.parent / "job.sh").read_text()
     assert "-m tara_verification.review.llm.verify" in job
     assert '--source-run "input/$source_run"' in job
-    assert '--prompt-version "$prompt_version"' in job
+    assert job.count('--prompt-version "$prompt_version"') == 2  # reviewers A and B
     assert "prompt_version=${prompt_version:-v1}" in job and "reviewer=${reviewer:-a}" in job

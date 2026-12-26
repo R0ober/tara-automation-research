@@ -51,7 +51,7 @@ closest to the context limit. Leave out `--cases` for a full run.
 | `--with-clean` | also review the canonical clean baseline; only for older datasets without a clean case (refused otherwise) |
 | `--clean-run-id` | run ID of the clean run; default `<run-id>-clean` |
 | `--dataset` | dataset directory; default `verification/datasets/v1` (committed and frozen, see the [verification README](../../README.md#generate-a-defect-dataset)) |
-| `--prompt-version` | reviewer A system prompt, `v1` (default) or `v2`; recorded in `run.json` and passed to the reviewer by `job.sh` |
+| `--prompt-version` | system prompt of the staged reviewer (A or B), `v1` (default) or `v2`; recorded in `run.json` and passed to the reviewer by `job.sh` |
 | `--source-run` | stage reviewer B instead of A: B checks the findings of this local reviewer A run directory (see below) |
 | `--config` | model config; default `verification/configs/minerva-gemma3-27b.json`; reviewer B uses `minerva-gemma3-27b-b.json` |
 
@@ -87,11 +87,11 @@ is found:
 python verification/experiments/minerva/stage.py \
   --run-id gemma3-27b-v1-dev-a2b1-r1 \
   --source-run verification/runs/postfilter/<a_run_id>-f13a \
-  --config verification/configs/minerva-gemma3-27b-b.json
+  --config verification/configs/minerva-gemma3-27b-b.json --prompt-version v2
 ```
 
 The source run is a reviewer A run that was fetched and possibly
-post-filtered. Its cases become the staged cases, and each staged TARA must
+post-filtered, or a rule reviewer run (`verification/runs/rules-v1-dev`). Its cases become the staged cases, and each staged TARA must
 have the hash that the source run recorded. Only `config.json` and, per
 case, `findings.json`, `evidence.json` and `status.json` are copied, to
 `source/<source_run_id>/`. Requests, responses, prompts, `postfilter.json`

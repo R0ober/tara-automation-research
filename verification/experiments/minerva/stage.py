@@ -5,10 +5,10 @@
         [--prompt-version v1|v2]
     python verification/experiments/minerva/stage.py --run-id gemma3-27b-v1-dev-a2b1-r1 \
         --source-run verification/runs/<a_run_id> \
-        --config verification/configs/minerva-gemma3-27b-b.json
+        --config verification/configs/minerva-gemma3-27b-b.json [--prompt-version v1|v2]
 
 With --source-run the bundle is for reviewer B, which checks the findings of
-that reviewer A run (it may be post-filtered). The cases are the source run's
+that reviewer A run (it may be post-filtered) or rule reviewer run. The cases are the source run's
 cases, and their TARA files must have the hashes the source run recorded.
 Only a whitelist of the source run is staged: config.json and, per case,
 findings.json, evidence.json and status.json, under source/<source_run_id>/.
@@ -24,7 +24,7 @@ Writes verification/build/minerva-input/:
     configs/<config>.json       model config
     source/<id>/                reviewer B only: the whitelisted source run
     run.json                    reviewer (a or b), run IDs, split, case selection,
-                                clean run on/off, prompt version (A), source run
+                                clean run on/off, prompt version, source run
                                 (B), code commit, SHA-256 of the dataset manifest
 
 The dev split is the default. The test split is staged only from a frozen
@@ -59,7 +59,8 @@ PACKAGE = VERIFICATION / "src" / "tara_verification"
 SPLITS = ("dev", "test")  # test only from a frozen dataset (ADR 0002)
 FORBIDDEN_DIRS = {"labels"}
 FORBIDDEN_FILES = {"manifest.json", "rejected.jsonl", "metrics.json", "report.md"}
-PROMPT_VERSIONS = ("v1", "v2")  # reviewer A prompts (review/llm/reviewer_a.py)
+# Prompt versions of reviewer A (reviewer_a.py) and of reviewer B (reviewer_b.py).
+PROMPT_VERSIONS = ("v1", "v2")
 # The files of a source run that reviewer B reads; nothing else is staged.
 SOURCE_RUN_FILES = ("config.json",)
 SOURCE_CASE_FILES = ("findings.json", "evidence.json", "status.json")
@@ -114,7 +115,7 @@ def bundle_problems(root: Path) -> list[str]:
 
 
 def read_source_run(source: Path, split: Path, cases: list[str] | None) -> tuple[dict, list[str]]:
-    """(config, cases) of a reviewer A run for reviewer B. The staged cases are the
+    """(config, cases) of a reviewer A or rule reviewer run, for reviewer B. The staged cases are the
     run's cases; each TARA file must have the hash the run recorded."""
     resolved = Path(source).resolve()
     if any(part.lower() in FORBIDDEN_DIRS for part in resolved.parts):
@@ -124,7 +125,7 @@ def read_source_run(source: Path, split: Path, cases: list[str] | None) -> tuple
     except (OSError, ValueError) as exc:
         raise StageError(f"cannot read the source run {source}: {exc}") from exc
     if config.get("reviewer") in ("annotator", "llm_b") or not config.get("run_id"):
-        raise StageError(f"{source} is not a reviewer A run "
+        raise StageError(f"{source} is not a reviewer A or rule reviewer run "
                          f"(reviewer {config.get('reviewer')!r})")
     run_cases = list(config.get("cases") or [])
     if cases and sorted(cases) != sorted(run_cases):
@@ -236,11 +237,10 @@ def stage(*, run_id: str, cases: list[str] | None, with_clean: bool, clean_run_i
           clean_text: str | None = None, split_name: str = "dev",
           prompt_version: str | None = None, source_run: Path | None = None) -> dict:
     reviewer = "b" if source_run is not None else "a"
-    if reviewer == "b" and (with_clean or prompt_version is not None):
-        raise StageError("--source-run (reviewer B) takes neither --with-clean nor "
-                         "--prompt-version")
-    prompt_version = prompt_version or ("v1" if reviewer == "a" else None)
-    if reviewer == "a" and prompt_version not in PROMPT_VERSIONS:
+    if reviewer == "b" and with_clean:
+        raise StageError("--source-run (reviewer B) does not take --with-clean")
+    prompt_version = prompt_version or "v1"
+    if prompt_version not in PROMPT_VERSIONS:
         raise StageError(f"unknown prompt version {prompt_version!r}; use one of "
                          f"{PROMPT_VERSIONS}")
     for rid in (run_id, clean_run_id):
@@ -360,9 +360,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--prompt-version", choices=PROMPT_VERSIONS,
-                   help="reviewer A system prompt (default: v1)")
+                   help="system prompt version of the staged reviewer, A or B (default: v1)")
     p.add_argument("--source-run", type=Path,
-                   help="stage a reviewer B run that checks this reviewer A run directory")
+                   help="stage a reviewer B run that checks this run directory of "
+                        "reviewer A or of the rule reviewer")
     args = p.parse_args(argv)
     cases = [c.strip() for c in args.cases.split(",") if c.strip()] if args.cases else None
     try:
