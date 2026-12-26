@@ -2,7 +2,8 @@
 
 Date: 2026-12-26. Status: approved by the author and
 implemented in `experiments/probe/`. The smoke run is done
-([results](2026-12-26-focused-probe-smoke.md)); the main run is not.
+([record](2026-12-26-focused-probe-smoke.md)), and so is the main run
+([results](2026-12-26-focused-probe-results.md)).
 
 ## Question
 
