@@ -111,9 +111,32 @@ The rule reviewer and the evaluation have no parameters to set.
 - The datasets, the injector, the rule reviewer, the evaluation, `shared/` and
   `infrastructure/` have not changed since the dataset freeze (`e593d2b`).
 
-## Open point for step 11
+## Failed jobs
 
-What counts as the one run if a job fails? Proposal, not yet decided: a job
-that ends before the first model answer, like job 325619, has produced no
-result and is resubmitted unchanged. Any other failure is reported to the
-author before anything is run again.
+"A and B each run once on test" means the following (decided by the author on
+2026-12-26):
+
+1. **The job fails before the model gives any answer** (the model does not
+   load, a node problem, and so on): resubmit the same bundle unchanged, with
+   the same run ID. Record the job IDs and the reason of the failure.
+2. **The job is interrupted partway for an infrastructure reason** (time
+   limit, node failure): continue the same run with `--resume`, for the
+   unfinished cases only. Finished cases are not run again. Record the
+   interruption, the job IDs and the cases that the second job ran.
+3. **Anything else, including a disappointing result:** nothing is run again.
+   Report to the author first.
+
+### Limits of the frozen code for rule 2
+
+Found when the rules were written, by reading the code. None matters unless
+a job is interrupted.
+
+- `job.sh` does not pass `--resume`, and `stage.py` does not stage a partial
+  run. Rule 2 needs a change to `experiments/minerva` first.
+- A finished case of A with the status `invalid_output` is asked again on
+  `--resume` when `retry_invalid` is on, the default. This breaks rule 2.
+- If the model server dies while B is running, the remaining findings become
+  `b_error` and their cases are still marked `complete`. `--resume` then
+  skips them, although they were never checked.
+
+Until this is solved, an interrupted job is handled as rule 3: report first.
