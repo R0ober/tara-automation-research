@@ -1,6 +1,6 @@
 """Hybrid reviewer H1: the rule reviewer plus a filtered LLM run.
 
-    H1 = rules + (A v2 -> F1 + F3a -> B -> F2)
+    H1 = rules + (A -> F1 + F3a -> B -> F2)
 
 The LLM side arrives already through F1 + F3a (post-filter) and, for H1
 proper, reviewer B. This module applies F2 to it (once; an LLM run that went
