@@ -44,7 +44,14 @@ examples) and the evaluation are implemented. Reviewer A has run with
 Gemma 3 27B on the older v0 dev split
 ([experiment record](docs/experiments/2026-12-06-gemma3-27b-v0.md)) and
 twice on the v1 dev split, before v1 was frozen. It has not run on the v1
-test split. Reviewer B and the hybrid reviewer are not started.
+test split.
+
+Reviewer B, which checks the findings of another reviewer, and the hybrid
+reviewer H1 are implemented and tuned on dev.
+[ADR 0004](docs/decisions/0004-reviewer-b-and-hybrid.md) records the design,
+[the dev summary](docs/experiments/2026-12-26-dev-summary.md) compares all
+configurations, and
+[the test configurations](docs/experiments/test-configs.md) are frozen.
 
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the
@@ -618,7 +625,8 @@ The run refuses a split whose TARA files differ from the source run's
 
 ## Hybrid reviewer H1
 
-H1 = the rule reviewer + (A v2 → F1 + F3a → B → F2). The tool takes a rule
+H1 = the rule reviewer + (A → F1 + F3a → B → F2), with prompt v1 of A and
+prompt v2 of B ([ADR 0004](docs/decisions/0004-reviewer-b-and-hybrid.md)). The tool takes a rule
 run and an LLM run that went through F1 + F3a (and B), applies F2 to the LLM
 side, and adds the rule findings. It makes no model calls. An LLM finding
 with the same `(scenario_id, object_id, category, field)` as a rule finding
