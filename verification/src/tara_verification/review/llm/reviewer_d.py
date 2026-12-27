@@ -56,7 +56,7 @@ from .request_config import load_request_config
 from .reviewer_a import (EVIDENCE_KEYS, ReviewerError, _runtime_identity, _usage, call_records,
                          check_context, findings_schema, load_runtime_info, load_split,
                          sha256_text, strip_fences, token_summary, truncation_reasons)
-from .units import Unit, feasibility_units
+from .units import Unit, claim_units, feasibility_units
 
 REVIEWER = "llm_d"
 MAX_LOOKS = 3
@@ -77,6 +77,7 @@ class Checker:
 
 CHECKERS = {
     "feasibility": Checker("infeasible", feasibility_units, ("v1", "v2", "v3")),
+    "claim": Checker("unsupported", claim_units, ("v1",)),
 }
 
 

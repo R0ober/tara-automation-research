@@ -16,7 +16,7 @@ from tara_verification.review.llm.answers import (AnswerStore, MissingAnswer, re
                                                   shard_of)
 from tara_verification.review.llm.client import ClientError, Completion
 from tara_verification.review.llm.postfilter import run_postfilter
-from tara_verification.review.llm.units import feasibility_units
+from tara_verification.review.llm.units import claim_units, feasibility_units
 from tara_verification.review.rules.__main__ import main as rules_main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +59,7 @@ class Client:
 def plan(tmp_path, run_id="d1", split=V1 / "dev", cases=None, **kw):
     kw.setdefault("ledger", tmp_path / "ledger.json")
     return rd.plan_run(split_dir=split, config_path=CONFIG, run_dir=tmp_path / run_id,
-                       checkers={"feasibility": "v1"}, case_ids=cases, **kw)
+                       checkers=kw.pop("checkers", {"feasibility": "v1"}), case_ids=cases, **kw)
 
 
 def answer(tmp_path, client, run_id="d1", out="answers-out", shard="1/1"):
@@ -72,9 +72,9 @@ def read(path):
     return json.loads(Path(path).read_text("utf-8"))
 
 
-def case_units(cid, dataset=V1):
+def case_units(cid, dataset=V1, units=feasibility_units):
     d = dataset / "dev/cases" / cid
-    return {u.object_id: u for u in feasibility_units(
+    return {u.object_id: u for u in units(
         read(d / "tara.json"), read(d / "item-definition.json"),
         (d / "functional-specification.txt").read_text("utf-8"))}
 
@@ -107,28 +107,45 @@ def test_components_named_in_the_text_are_in_the_context():
     assert {"CONN-04", "CONN-05"} <= {c["connection_id"] for c in item["connections"]}
 
 
-@pytest.mark.parametrize("dataset", [V1, TUNE], ids=["v1", "tune"])
-def test_context_holds_the_label_evidence_of_every_infeasible_defect(dataset):
+@pytest.mark.parametrize("dataset, units, category, defects", [
+    (V1, feasibility_units, "infeasible", 5), (TUNE, feasibility_units, "infeasible", 7),
+    (V1, claim_units, "unsupported", 1), (TUNE, claim_units, "unsupported", 12)],
+    ids=["feasibility-v1", "feasibility-tune", "claim-v1", "claim-tune"])
+def test_context_holds_the_label_evidence_of_every_defect(dataset, units, category, defects):
     found = 0
     for case in sorted((dataset / "dev/cases").iterdir()):
         label = read(dataset / "labels" / f"{case.name}.json")
         for d in label["defects"]:
-            if d["tier"] != "L" or d["category"] != "infeasible":
+            if d["tier"] != "L" or d["category"] != category:
                 continue
-            unit = case_units(case.name, dataset)[d["location"]["object_id"]]
+            unit = case_units(case.name, dataset, units)[d["location"]["object_id"]]
+            assert d["location"]["field"] in unit.fields
             text = " ".join("\n".join(t for _, t in unit.parts).split())
             for e in d["evidence"]:
-                assert " ".join(e["quote"].split()) in text, (case.name, e)
+                if e["quote"] and e["relation"] == "quote":
+                    assert " ".join(e["quote"].split()) in text, (case.name, e)
             found += 1
-    assert found == {V1: 5, TUNE: 7}[dataset]
+    assert found == defects
+
+
+def test_claim_units_are_the_steps_with_the_whole_documents():
+    steps, claims = case_units("c-de5c78"), case_units("c-de5c78", units=claim_units)
+    case = V1 / "dev/cases/c-de5c78"
+    assert list(claims) == list(steps)
+    for oid, u in claims.items():
+        assert (u.fields, u.parts[:2]) == (steps[oid].fields, steps[oid].parts[:2])
+        assert json.loads(u.parts[2][1]) == read(case / "item-definition.json")
+        assert u.parts[3][1] == (case / "functional-specification.txt").read_text().rstrip()
 
 
 # ---------------------------------------------------------------- plan
 
+@pytest.mark.parametrize("checker, version", [("feasibility", "v3"), ("claim", "v1")])
 @pytest.mark.parametrize("dataset, units, distinct", [(V1, 220, 36), (TUNE, 218, 39)],
                          ids=["v1", "tune"])
-def test_plan_sizes_are_those_of_the_design(tmp_path, dataset, units, distinct):
-    r = plan(tmp_path, split=dataset / "dev")
+def test_plan_sizes_are_those_of_the_design(tmp_path, dataset, units, distinct, checker,
+                                            version):
+    r = plan(tmp_path, split=dataset / "dev", checkers={checker: version})
     assert r["requests"] == {"units": units, "distinct": distinct,
                              "cache_hits": units - distinct}
     doc = read(tmp_path / "d1" / "requests.json")
@@ -361,6 +378,18 @@ def test_run_through_postfilter_hybrid_and_evaluation(tmp_path):
     for path, tp in ((run, 1), (tmp_path / "h", 40)):
         t = evaluate(V1 / "labels", path, None, table)["totals"]
         assert (t["tp"], t["fp"]) == (tp, 0)
+
+
+def test_a_claim_finding_is_unsupported_and_the_checkers_run_together(tmp_path):
+    case = "c-f5314d"
+    r = plan(tmp_path, cases=[case], checkers={"feasibility": "v3", "claim": "v1"})
+    n = r["requests"]["units"]
+    assert r["requests"]["distinct"] == n and set(r["prompts"]) == {"feasibility", "claim"}
+    assert answer(tmp_path, Client(lambda t: F5314D if is_f5314d(t) else EMPTY)) == 0
+    rd.assemble_run(run_dir=tmp_path / "d1", answers=[tmp_path / "answers-out"])
+    found = read(tmp_path / "d1/cases" / case / "findings.json")["findings"]
+    assert [f["category"] for f in found] == ["infeasible", "unsupported"]
+    assert len({f["location"]["object_id"] for f in found}) == 1
 
 
 def test_an_invalid_answer_is_retried_once_and_replayed(tmp_path):

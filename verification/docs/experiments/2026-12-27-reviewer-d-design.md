@@ -51,6 +51,7 @@ Common rules:
 - Unit: each node with a non-null `attack_potential` and a `scoring_basis`.
 - Object: the five factor labels and the `scoring_basis` text.
 - Context: the factor tables of this TARA. No item definition or specification.
+- `field`: the model names the factor, and the program completes it to the path of the rating. A name that is not one of the five factors of the node is an invalid answer: it goes through the existing retry and counts as invalid. It is never dropped silently (author, 2026-12-27).
 - **Limit:** all 5 C7 defects of tune, and the one of v1 dev, are on the same object, AT-BRK-01-B3. Holdout has no C7. rationale cannot be tested on holdout; its recall is reported for v1 dev and tune only.
 - Because of this, rationale gets at most 2 prompt versions instead of 4.
 
@@ -145,7 +146,7 @@ Chain: `rules + (reviewer_d -> F1 + F3a -> B b3 -> F2)`, with the four-part dupl
 
 ## 7. Prompt drafts (v1 of each checker)
 
-Each file holds the full text. Shared blocks are shown once. Every example and every "not a defect" rule has its case under "Grounds"; the grounds are not part of the prompt. Rules of the first draft without a case are removed: low chance of success (feasibility), a factor the text does not mention and scores (rationale), a better control (control).
+Each file holds the full text. Shared blocks are shown once. rationale and claim were reworded on 2026-12-27 ("rating" for "label", "consequence" for "effect"), because the leak test bans the old words. The later versions of feasibility are in the prompt files. Every example and every "not a defect" rule has its case under "Grounds"; the grounds are not part of the prompt. Rules of the first draft without a case are removed: low chance of success (feasibility), a factor the text does not mention and scores (rationale), a better control (control).
 
 **Shared opening**
 
@@ -184,15 +185,15 @@ Grounds (feasibility):
 
 **`reviewer_d.rationale.v1.system.txt`**
 
-> The object is the attack potential of one node: a label for each factor and the `scoring_basis`, the text that explains the labels. You also receive the factor tables of this TARA.
+> The object is the attack potential of one node: a rating for each factor and the `scoring_basis`, the text that explains the ratings. You also receive the factor tables of this TARA.
 >
-> For each factor, find what the text says about it and compare it with the label. There is a defect if the text describes a different level than the label, so that another label of the same table fits the text.
+> For each factor, find what the text says about it and compare it with the rating. There is a defect if the text describes a different level than the rating, so that another rating of the same table fits the text.
 >
 > Not a defect:
 > - Different wording for the same level.
-> - A level that seems too high or too low to you. Compare the text with the label, not with your own estimate.
+> - A level that seems too high or too low to you. Compare the text with the rating, not with your own estimate.
 >
-> `field` is `attack_potential.<factor>.label`. Quote the words of `scoring_basis` and the label.
+> `field` is the name of the factor as the object spells it. Quote the words of `scoring_basis` and the rating.
 
 Grounds (rationale):
 - Text against label: c-066e6a (v1 dev); c-2a6d1a, c-898001, c-ceef51, c-d9520e, c-fba833 (tune).
@@ -222,11 +223,11 @@ Grounds (control):
 
 > The object is the text of one attack step. Decide whether it states a fact about the item that the documents do not support.
 >
-> Take each statement about the item: its parts, properties, values, protections, software, behavior, access to it, and the effect of a known vulnerability. Search both documents in full, including configuration values. A statement is unsupported if neither document confirms it or if a document says that the matter is not specified or outside the model.
+> Take each statement about the item: its parts, properties, values, protections, software, behavior, access to it, and the consequence of a known vulnerability. Search both documents in full, including configuration values. A statement is unsupported if neither document confirms it or if a document says that the matter is not specified or outside the model.
 >
 > If a document states something different, the statement is not unsupported. Another check covers that. Report nothing.
 >
-> For a known vulnerability, the affected version alone is not enough. The documents must also support that the flaw can be reached as described and has the stated effect. In `scoring_basis`, check the facts that the estimate relies on, not the estimate.
+> For a known vulnerability, the affected version alone is not enough. The documents must also support that the flaw can be reached as described and has the stated consequence. In `scoring_basis`, check the facts that the estimate relies on, not the estimate.
 >
 > Not a defect:
 > - An actor or access that the text names as an assumption.

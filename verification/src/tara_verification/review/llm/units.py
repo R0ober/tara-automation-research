@@ -77,24 +77,43 @@ def spec_excerpt(spec: str, components: set[str]) -> str:
                    if re.match(r"2\.\d+\. ", s) and any(id_occurs(c, s) for c in components))
 
 
-def feasibility_units(tara: dict, item: dict, spec: str) -> list[Unit]:
-    """One unit per attack-tree node without children that has step text."""
-    out = []
+def attack_steps(tara: dict):
+    """(scenario, node, object, TARA context) for every attack-tree node
+    without children that has step text."""
     for s in tara.get("threat_scenarios_and_attack_trees") or []:
         for node, above in walk(s.get("attack_tree")):
             if node.get("children") or not any(node.get(k) for k in STEP_PROSE):
                 continue
             step = {k: node[k] for k in ("node_id", *STEP_FIELDS) if node.get(k) is not None}
-            components = named_components(item, node.get("target_component"), dump(step))
-            context = {"threat_scenario": scenario_head(s),
-                       "titles_of_nodes_above": [n.get("title") for n in above]}
-            out.append(Unit(
-                s["threat_scenario_id"], node["node_id"],
-                tuple(k for k in STEP_FIELDS if k in step),
-                (("OBJECT TO CHECK", dump(step)),
-                 ("TARA CONTEXT", dump(context)),
-                 ("ITEM DEFINITION (excerpt)",
-                  dump(item_excerpt(item, components, node.get("target_interface")))),
-                 ("FUNCTIONAL SPECIFICATION (excerpt)",
-                  spec_excerpt(spec, components).rstrip()))))
+            yield s, node, step, {"threat_scenario": scenario_head(s),
+                                  "titles_of_nodes_above": [n.get("title") for n in above]}
+
+
+def feasibility_units(tara: dict, item: dict, spec: str) -> list[Unit]:
+    """One unit per attack step, with the parts of the documents about the
+    components that the step targets or names."""
+    out = []
+    for s, node, step, context in attack_steps(tara):
+        components = named_components(item, node.get("target_component"), dump(step))
+        out.append(Unit(
+            s["threat_scenario_id"], node["node_id"],
+            tuple(k for k in STEP_FIELDS if k in step),
+            (("OBJECT TO CHECK", dump(step)),
+             ("TARA CONTEXT", dump(context)),
+             ("ITEM DEFINITION (excerpt)",
+              dump(item_excerpt(item, components, node.get("target_interface")))),
+             ("FUNCTIONAL SPECIFICATION (excerpt)",
+              spec_excerpt(spec, components).rstrip()))))
     return out
+
+
+def claim_units(tara: dict, item: dict, spec: str) -> list[Unit]:
+    """One unit per attack step, with both documents in full: an excerpt cannot
+    show that the documents do not mention something."""
+    return [Unit(s["threat_scenario_id"], node["node_id"],
+                 tuple(k for k in STEP_FIELDS if k in step),
+                 (("OBJECT TO CHECK", dump(step)),
+                  ("TARA CONTEXT", dump(context)),
+                  ("ITEM DEFINITION", dump(item)),
+                  ("FUNCTIONAL SPECIFICATION", spec.rstrip())))
+            for s, node, step, context in attack_steps(tara)]
