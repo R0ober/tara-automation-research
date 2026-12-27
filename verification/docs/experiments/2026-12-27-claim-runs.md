@@ -117,3 +117,62 @@ v2 runs twice: with the thinking budget of 4096 and with 8192 (config
 the room for the answer stays 2048). The budget is no prompt version. The
 report lists both side by side with the link between budget stops and false
 positives.
+
+## Results of prompt v2, both budgets
+
+Bundle `d-claim2-r1`, Minerva job 333643, commit `62200b4`, prompt SHA-256
+`36d2c79dd677`, config SHA-256 `cf5c7f8114a6` (4096) and `f74ae7ca10ee`
+(8192). Runs `d-claim2-{v1dev,tune}-b{4096,8192}-r1`. 150 requests, job
+66 min 52 s, no invalid answer.
+
+| | v1 (4096) | v2, 4096 | v2, 8192 |
+|---|---|---|---|
+| TP / FP / FN v1 dev | 2 / 79 / 46 | 1 / 6 / 47 | 1 / 6 / 47 |
+| TP / FP / FN tune | 10 / 59 / 24 | 11 / 7 / 23 | 11 / 7 / 23 |
+| FP per case, v1 dev / tune | 1.84 / 1.44 | 0.14 / 0.17 | 0.14 / 0.17 |
+| U3, reason right | 10/10 | 10/10 | 10/10 |
+| U2, reason right | 0/2 | 1/2 | 1/2 |
+| U5, reason right | 1/1 | 1/1 | 1/1 |
+| a: unchanged baseline objects, distinct | 3 | 0 | 0 |
+| a: baseline objects with edited text | 0 | 1 | 1 |
+| b: correct added steps reported | 0 of 5 | 0 of 5 | 0 of 5 |
+| c: object with a defect, wrong category | 12 | 12 | 12 |
+| Budget used up (of 75) | 20 | 16 | 0 |
+| Mean / longest request | 25.9 s / 35.9 s | 25.9 s / 35.9 s | 27.2 s / 60.0 s |
+
+**Bar:** reached with both budgets. 12 of 13 for the right reason, no false
+positive on an unchanged baseline object, 0 of 5 correct added steps.
+
+**U2:** c-b50e22 is now found, with the field `scoring_basis`. c-93f4fc is
+still missed with both budgets. Its request does not use up the budget, and
+its analysis does not mention the sentence that the key is found within one
+week.
+
+**Baseline objects:** the vague sentence of AT-BRK-01-B3 is no longer reported
+in any case. The five findings left on this object are on defects (U3 in
+c-9ccc70, c-c338b8, c-ebac48, c-fc6447; I1 in c-4ca6e2, class c).
+AT-BRK-02-B2 and AT-BRK-03-B2 have no finding (61 each in v1), so there is
+nothing of them left for reviewer B. The change on AT-BRK-02-B2 is no
+independent sign of generalization (see above). No change was aimed at
+AT-BRK-03-B2, so why its findings disappeared is not known.
+
+The one class a finding is AT-OTA-02-B1 in c-1e9156. The patch of this case
+also edited this object: "The brake ECU does not verify the sender of a
+request." The model reports that the documents only say that SecOC MAC
+verification is disabled. v1 did not report it.
+
+**Steps that hold an infeasible defect:** claim reports 12 of 16 (L tier 10 of
+12, I1 2 of 4). These are all 12 findings of class c. Not reported: c-07c8fa,
+c-34bf05; I1 c-3f6f05, c-ac6ea3. In all 12, feasibility v3 has a finding on
+the same object and the same field. The analyses often call the text a
+contradiction and report it all the same, so v2 does not keep the boundary to
+the other check better than v1.
+
+**Budget:** the larger budget took effect. The 59 requests that did not use up
+4096 gave the same text in both runs. The other 16 all thought further and
+none used up 8192. Every finding is on the same object and field in both runs;
+only the wording of c-b50e22 differs. Among requests on objects without an
+L-tier `unsupported` defect, 4 of 13 that used up 4096 have a finding, and 9
+of 49 others (v1: 13 of 17 and 8 of 45). Since the same findings come back with
+8192, stopping at the budget did not cause them. All requests together took
+1944 s with 4096 and 2041 s with 8192 (5 % more).
