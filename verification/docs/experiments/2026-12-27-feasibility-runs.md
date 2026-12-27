@@ -53,8 +53,8 @@ c-d4ee3a (AT-BRK-01-B3) is reported too.
 | Focused probe, same model, thinking on | 4/5 (c-f5314d as `unsupported`) | 1 of 9 controls |
 | Reviewer D feasibility v1 | 5/5 | 5 baseline objects |
 
-The probe gave the model the object's scenario, all four categories and
-chosen locations. On AT-OTA-02-B1 the probe had no false positive, the
+The probe asked about all three categories at once and only at chosen
+locations; the checker asks about one category at every attack step. On AT-OTA-02-B1 the probe had no false positive, the
 checker has one.
 
 ## Prompt v2
