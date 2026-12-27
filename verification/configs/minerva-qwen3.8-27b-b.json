@@ -1,0 +1,24 @@
+{
+  "comment": "Reviewer B on the findings of reviewer_d: thinking on, greedy, budget 4096 (decision of I2). Same request parameters as the focused probe (experiments/probe/settings.json). model must equal the alias in experiments/probe/models.json. base_url is set at run time. A change to any value is a new run ID.",
+  "backend": "openai",
+  "base_url": null,
+  "model": "qwen3.8-27b",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": 295,
+  "max_tokens": 6144,
+  "context_tokens": 32768,
+  "timeout_s": 1800,
+  "response_format": "json_schema",
+  "max_retries": 1,
+  "backoff_s": 5.0,
+  "request_extra": {
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    },
+    "cache_prompt": false,
+    "reasoning_budget_tokens": 4096,
+    "reasoning_budget_message": "\nThe thinking budget is used up. I give the answer now.\n"
+  }
+}
