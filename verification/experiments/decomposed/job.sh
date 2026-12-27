@@ -161,9 +161,12 @@ PY
 
 rc=0
 answer_start=$(stamp)
-config="input/$(read_run config)"
 shard=$(read_run shard)
-for run_id in $(read_run run_ids); do
+read -ra run_ids <<< "$(read_run run_ids)"
+read -ra run_configs <<< "$(read_run run_configs)"
+for i in "${!run_ids[@]}"; do
+    run_id="${run_ids[$i]}"
+    config="input/${run_configs[$i]}"
     answers="output/runs/$run_id/answers"
     mkdir -p "$answers"
     # Answers of an earlier job of the same run are not asked for again.

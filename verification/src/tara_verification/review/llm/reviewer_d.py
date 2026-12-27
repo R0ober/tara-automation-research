@@ -77,7 +77,7 @@ class Checker:
 
 CHECKERS = {
     "feasibility": Checker("infeasible", feasibility_units, ("v1", "v2", "v3")),
-    "claim": Checker("unsupported", claim_units, ("v1",)),
+    "claim": Checker("unsupported", claim_units, ("v1", "v2")),
 }
 
 

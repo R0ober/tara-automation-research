@@ -61,6 +61,42 @@ def test_bad_arguments_leave_nothing_behind(tmp_path, change):
     assert not (tmp_path / "bundle").exists() and not (tmp_path / "runs").exists()
 
 
+def test_runs_with_their_own_config(tmp_path):
+    big = ROOT / "configs/minerva-qwen3.6-35b-a3b-d-b8192.json"
+    runs = {"d-a": RUNS["d-v1"], "d-b": RUNS["d-v1"]}
+    run = build(tmp_path, runs=runs, run_configs={"d-b": big})
+    assert run["run_configs"] == [f"configs/{CONFIG.name}", f"configs/{big.name}"]
+    out = tmp_path / "bundle"
+    for run_id, config, budget in (("d-a", CONFIG, 4096), ("d-b", big, 8192)):
+        doc = json.loads((out / "runs" / run_id / "requests.json").read_text())
+        assert doc["model_config_sha256"] == sd._sha256(out / "configs" / config.name)
+        assert {r["params"]["reasoning_budget_tokens"] for r in doc["requests"]} == {budget}
+
+
+def test_run_configs_of_another_run_or_model_are_refused(tmp_path):
+    for bad in ({"d-x": CONFIG}, {"d-v1": ROOT / "configs/minerva-qwen3.8-27b-b.json"}):
+        with pytest.raises(sd.StageError):
+            build(tmp_path, run_configs=bad)
+    assert not (tmp_path / "runs").exists()
+
+
+def test_the_job_pairs_every_run_with_its_config(tmp_path):
+    """The loop of job.sh with a stub in place of python's answer command."""
+    text = (EXPERIMENTS / "decomposed/job.sh").read_text("utf-8")
+    helper = text[text.index("read_run() {"):text.index("assets=")]
+    loop = text[text.index("shard=$(read_run shard)"):text.index("answer_end=$(stamp)")]
+    (tmp_path / "input").mkdir()
+    (tmp_path / "input/run.json").write_text(json.dumps({
+        "shard": "1/1", "run_ids": ["r1", "r2"], "run_configs": ["configs/a", "configs/b"]}))
+    stub = 'python3() { if [[ $1 == -m ]]; then echo "$@"; else command python3 "$@"; fi; }\n'
+    r = subprocess.run(["bash", "-euc", helper + stub + "endpoint=E; rc=0\n" + loop],
+                       cwd=tmp_path, capture_output=True, text=True, check=True)
+    lines = r.stdout.splitlines()
+    assert len(lines) == 2
+    assert "input/runs/r1/requests.json --config input/configs/a" in lines[0]
+    assert "input/runs/r2/requests.json --config input/configs/b" in lines[1]
+
+
 def test_job_script():
     job = EXPERIMENTS / "decomposed/job.sh"
     subprocess.run(["bash", "-n", str(job)], check=True)

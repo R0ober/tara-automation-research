@@ -1,0 +1,24 @@
+{
+  "comment": "Budget experiment of the claim checker (author, 2026-12-27): minerva-qwen3.6-35b-a3b-d.json with a thinking budget of 8192 instead of 4096, and max_tokens raised by the same amount. Nothing else differs.",
+  "backend": "openai",
+  "base_url": null,
+  "model": "qwen3.6-35b-a3b",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": 295,
+  "max_tokens": 10240,
+  "context_tokens": 32768,
+  "timeout_s": 1800,
+  "response_format": "json_schema",
+  "max_retries": 1,
+  "backoff_s": 5.0,
+  "request_extra": {
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    },
+    "cache_prompt": false,
+    "reasoning_budget_tokens": 8192,
+    "reasoning_budget_message": "\nThe thinking budget is used up. I give the answer now.\n"
+  }
+}

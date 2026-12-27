@@ -78,3 +78,38 @@ finding, and 8 of 45 others. For feasibility there was no such link.
 
 **Bar:** 11 of 13 for the right reason (reached), 0 of 5 correct added steps
 (reached), false positives on three unchanged baseline objects (not reached).
+
+## Decisions after v1 (author, 2026-12-27)
+
+- If only the two test-scenario objects are left after v2, no prompt is
+  changed for them. They go to reviewer B, and the report says that the bar
+  was not fully reached. Both objects are in the baseline of the brake system,
+  so they come back in every test case of that system. At the volume of v1
+  this is about 2 false positives per such case. After the B run of I6, the
+  report states how many of them B removes.
+- Findings overlap if they name the same object and the same field.
+
+## Prompt v2
+
+| Change | Grounds |
+|---|---|
+| What happens to the vehicle is not checked; parts and component behavior are, also next to such a result | AT-BRK-01-B3 in c-db922d, c-9f43ef, c-d4ee3a, c-f5314d. The second half keeps c-c338b8 and c-f45382 |
+| `scoring_basis`: the ratings are estimates, the facts about the item behind them are checked | c-b50e22, c-93f4fc (U2, both missed by v1) |
+| Known vulnerability: that it affects an installed version is supported; the way to reach it and its consequence need support | c-212f47 (U5; the note of its patch states this principle) |
+
+On the third change: v1 already found c-212f47 for the right reason, so this
+case supports the principle but shows no error. The error that the change
+answers was seen on AT-BRK-02-B2, an object of a test scenario. Among the
+findings of `gemma3-27b-v1-dev-a2-r1`, the only two of the kind "the item
+definition does not mention this CVE" are on AT-BRK-02-B2 and AT-OTA-03-B1,
+both of test scenarios, and no dev scenario of the two baselines names a CVE.
+So if AT-BRK-02-B2 disappears in v2, this is no independent sign of
+generalization.
+
+## Budget experiment
+
+v2 runs twice: with the thinking budget of 4096 and with 8192 (config
+`minerva-qwen3.6-35b-a3b-d-b8192.json`, `max_tokens` 10240 instead of 6144, so
+the room for the answer stays 2048). The budget is no prompt version. The
+report lists both side by side with the link between budget stops and false
+positives.

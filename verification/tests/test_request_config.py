@@ -33,6 +33,15 @@ def test_the_qwen_configs_send_the_request_of_the_probe(name, model):
     assert config.response_format == "json_schema"
 
 
+def test_the_budget_experiment_changes_the_budget_only():
+    base, _, base_extra = load_request_config(ROOT / "configs/minerva-qwen3.6-35b-a3b-d.json")
+    big, _, big_extra = load_request_config(
+        ROOT / "configs/minerva-qwen3.6-35b-a3b-d-b8192.json")
+    assert big_extra == {**base_extra, "reasoning_budget_tokens": 8192}
+    assert {**big.to_dict(), "max_tokens": 6144} == base.to_dict()
+    assert big.max_tokens - 8192 == base.max_tokens - base_extra["reasoning_budget_tokens"]
+
+
 def test_the_old_loader_still_refuses_the_new_field(tmp_path):
     with pytest.raises(ConfigError):
         load_config(write(tmp_path, base_url="http://x", request_extra={}))

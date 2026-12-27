@@ -85,7 +85,9 @@ Contrast cases:
 
 How it is enforced:
 - The prompts of feasibility and claim state the same rule from both sides.
-- If both report the same object and their TARA quotes overlap, the program keeps the infeasible finding. A stated condition beats silence. Both raw findings are recorded, so the effect can be measured.
+- Two findings overlap if they name the same object and the same field. (Changed by the author on 2026-12-27: the first design compared TARA quotes, but the checkers do not quote the TARA in any overlapping pair of v1 dev and tune.)
+- The ablation at I6 compares four treatments on tune and v1 dev only: keep infeasible, keep unsupported, keep both, or give both to B, which may recategorize.
+- Default until then: if both report the same object and field, the program keeps the infeasible finding. A stated condition beats silence. Both raw findings are recorded, so the effect can be measured.
 
 ## 4. Requests, cache, calls and jobs
 

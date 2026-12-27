@@ -2,13 +2,17 @@
 
     python verification/experiments/decomposed/stage_d.py --bundle-id ID --model MODEL \
         --config CONFIG --run RUN_ID=DATASET [--run ...] [--checkers feasibility=v1] \
-        [--shard i/n] [--holdout-look N] [--reuse-plans]
+        [--shard i/n] [--holdout-look N] [--reuse-plans] [--run-config RUN_ID=CONFIG ...]
 
 DATASET is a dataset root; its dev split is planned (reviewer_d.plan_run) into
 verification/runs/decomposed/<run_id>/, which stays on the laptop. The bundle
 in verification/build/<bundle-id>/ holds the reviewer package, the model
 config, run.json and, per run, requests.json: messages, parameters and keys,
 no case IDs and no labels. It passes the label check of stage.py.
+
+--run-config gives one run another config than --config, for example another
+thinking budget. All configs of a bundle need the same model and context size,
+because one server answers them. The job answers the runs in the given order.
 
 --reuse-plans stages runs that are planned already: for another shard, or to
 continue an interrupted job. Answers that are in the run directory are put
@@ -60,22 +64,30 @@ def _sha256(path: Path) -> str:
 def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
           checkers: dict[str, str], out: Path, runs_dir: Path = RUNS, shard: str = "1/1",
           holdout_look: int | None = None, reuse_plans: bool = False,
-          ledger: Path = DEFAULT_LEDGER) -> dict:
+          ledger: Path = DEFAULT_LEDGER, run_configs: dict[str, Path] | None = None) -> dict:
     for name in (bundle_id, *runs):
         if not stage.RUN_ID_RE.match(name):
             raise StageError(f"bad ID {name!r}")
     models = _json(MODELS)
     if model not in models or model == "comment":
         raise StageError(f"unknown model {model!r}")
-    if _json(config).get("model") != models[model]["alias"]:
-        raise StageError(f"{config} is not a config of {model}")
+    if set(run_configs or {}) - set(runs):
+        raise StageError("--run-config names a run that is not staged")
+    configs = {r: Path((run_configs or {}).get(r, config)) for r in runs}
+    if len({c.name for c in configs.values()}) != len(set(configs.values())):
+        raise StageError("two configs have the same file name")
+    for c in configs.values():
+        if _json(c).get("model") != models[model]["alias"]:
+            raise StageError(f"{c} is not a config of {model}")
+    if len({_json(c)["context_tokens"] for c in configs.values()}) > 1:
+        raise StageError("the configs have different context sizes")
     shard_of([], shard)  # refuses a malformed shard
     if not reuse_plans:
         taken = [r for r in runs if (runs_dir / r).exists()]
         if taken:
             raise StageError(f"runs exist: {taken}; use new run IDs or --reuse-plans")
         for run_id, dataset in runs.items():
-            plan_run(split_dir=Path(dataset) / "dev", config_path=config,
+            plan_run(split_dir=Path(dataset) / "dev", config_path=configs[run_id],
                      run_dir=runs_dir / run_id, checkers=checkers, holdout_look=holdout_look,
                      ledger=ledger,
                      dataset_manifest_sha256=_sha256(Path(dataset) / "manifest.json"))
@@ -86,10 +98,11 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
         shutil.copytree(stage.PACKAGE, out / "src" / "tara_verification",
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         (out / "configs").mkdir()
-        shutil.copy2(config, out / "configs" / config.name)
+        for c in set(configs.values()):
+            shutil.copy2(c, out / "configs" / c.name)
         for run_id in runs:
             doc = _json(runs_dir / run_id / "requests.json")
-            if doc["model_config_sha256"] != _sha256(config):
+            if doc["model_config_sha256"] != _sha256(configs[run_id]):
                 raise StageError(f"{run_id} was planned with another config")
             (out / "runs" / run_id).mkdir(parents=True)
             shutil.copy2(runs_dir / run_id / "requests.json", out / "runs" / run_id)
@@ -100,9 +113,10 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
             counts[run_id] = len(mine)
             missing[run_id] = sum(not (stored / f"{r['key']}.json").exists() for r in mine)
         run = {"bundle_id": bundle_id, "model": models[model],
-               "context_tokens": _json(config)["context_tokens"],
-               "config": f"configs/{config.name}", "config_sha256": _sha256(config),
-               "run_ids": list(runs), "shard": shard, "requests": counts,
+               "context_tokens": _json(next(iter(configs.values())))["context_tokens"],
+               "run_ids": list(runs),
+               "run_configs": [f"configs/{configs[r].name}" for r in runs],
+               "config_sha256": {c.name: _sha256(c) for c in configs.values()}, "shard": shard, "requests": counts,
                "requests_to_ask": missing,
                "code": {"commit": stage.git("rev-parse", "HEAD"),
                         "dirty": bool(stage.git("status", "--porcelain", "--",
@@ -126,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", required=True)
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--run", required=True, action="append", metavar="RUN_ID=DATASET")
+    p.add_argument("--run-config", action="append", default=[], metavar="RUN_ID=CONFIG")
     p.add_argument("--checkers", default="feasibility=v1")
     p.add_argument("--shard", default="1/1")
     p.add_argument("--holdout-look", type=int)
@@ -137,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
                     runs={k: Path(v) for k, v in runs.items()},
                     checkers=parse_checkers(a.checkers),
                     out=VERIFICATION / "build" / a.bundle_id, shard=a.shard,
-                    holdout_look=a.holdout_look, reuse_plans=a.reuse_plans)
+                    holdout_look=a.holdout_look, reuse_plans=a.reuse_plans,
+                    run_configs={k: Path(v).resolve() for k, v in
+                                 (r.split("=", 1) for r in a.run_config)})
     except (StageError, ReviewerError, ConfigError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
