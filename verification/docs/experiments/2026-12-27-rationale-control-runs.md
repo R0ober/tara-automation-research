@@ -51,3 +51,58 @@ The false-positive classes are those of `report_d.py`.
 Listed separately, not part of the bar: requirements whose target component is
 wrong (C1a, C1b: c-3fe6e6, c-61eb0a, and two in c-9f43ef) and the node whose
 `scoring_basis` is "N/A" (U1, c-039198). The rule reviewer covers these.
+
+## Results of prompt v1 of both checkers
+
+Bundle `d-ratctl1-r1`, Minerva job 333692, commit `0bca9a9`, config SHA-256
+`f74ae7ca10ee` (budget 8192). Prompt SHA-256: rationale `2d4a4f6463e1`,
+control `457a1717b07d`. Runs `d-rat1-{v1dev,tune}-r1` and
+`d-ctl1-{v1dev,tune}-r1`. 116 requests, job 46 min 40 s, no invalid answer and
+no retry.
+
+| | rationale v1 dev | rationale tune | control v1 dev | control tune |
+|---|---|---|---|---|
+| TP / FP / FN (all defects, this checker alone) | 1 / 0 / 47 | 5 / 0 / 29 | 3 / 6 / 45 | 6 / 8 / 28 |
+| Known baseline issue (neither TP nor FP) | 0 | 0 | 66 | 56 |
+| FP per case | 0 | 0 | 0.14 | 0.195 |
+| Defects found, reason right | C7 1/1 | C7 5/5 | C8 2/2 | C8 6/6 |
+| Budget used up | 0 of 10 | 0 of 16 | 0 of 39 | 2 of 51 |
+| Mean request | 11.9 s | 12.9 s | 26.7 s | 27.7 s |
+
+**rationale: bar reached with v1.** All 6 C7 defects with the right factor and
+reason, no false positive. Neither AT-BRK-01-B4 in c-7f1c1c nor AT-BRK-01-B3 in
+c-d4ee3a is reported.
+
+**control: bar not reached.** All 8 C8 defects for the right reason, but 14
+false positives on two unchanged requirements, both of the dev scenario
+TS-OTA-02. No false positive on the other 10 requirements.
+
+| Object | Cases | Reason given |
+|---|---|---|
+| CSR-OTA-02.2 | c-1994f0, c-47b56a, c-7ac88a, c-de5c78 (one request); c-27fb0b, c-de5c78 of tune (one request) | The step says that the item identifies no attacker capability to interrupt the flow, so the threat does not exist |
+| CSR-OTA-02.2 | c-1e9156 | The same, and detection only |
+| CSR-OTA-02.2 | c-ac6ea3 | The same, and wrong component (gateway instead of brake ECU) |
+| CSR-OTA-02.2 | c-857e52, c-b50e22 | Wrong component, and detection only |
+| CSR-OTA-02.2 | c-9120df, c-bdcb83 | Detection only |
+| CSR-OTA-02.2 | c-c56234 | Compares the requirement with the false statement of the step with the I4 defect |
+| CSR-OTA-02.1 | c-f45382 | Covers freshness but not availability, so only part of the goal |
+
+"Detection only" and "part of the goal" are ruled out by the prompt as it is.
+The reading of "no attacker capability" and of the component is not. The other
+7 requests on an unchanged CSR-OTA-02.2 have no finding. Both requests that
+used up the budget (c-b50e22, c-bdcb83) are among the false positives.
+
+**Known baseline issues:** CSR-BRK-02.1 and CSR-BRK-03.1, of test scenarios,
+are reported in every case of the brake system (33 and 28 cases each, 122
+findings, one request per object and set). Both are entry B2 of
+`baseline_issues.json`: the target component disagrees with the requirement
+text. That is the reason the model gives. The entry is older than these runs.
+
+**Listed separately**
+
+| Case | Object | Result |
+|---|---|---|
+| c-3fe6e6 (C1a) | CSR-OTA-02.2 | Reported, counts as TP. It names the undefined component, but also "no attacker capability", the wrong reason above |
+| c-61eb0a (C1b) | CSR-BRK-04.2 | Not reported |
+| c-9f43ef (C1a) | CSR-BRK-01.2, CSR-BRK-04.2 | Not reported |
+| c-039198 (U1) | AT-BRK-01-B3 | Not reported; "no text to contradict the ratings" |
