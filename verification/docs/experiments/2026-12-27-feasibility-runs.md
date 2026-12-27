@@ -135,8 +135,9 @@ False positives are not concentrated on the requests that use up the budget.
 AT-BRK-01-B3, `technical_detail`: "The resulting braking force depends on
 vehicle conditions." The functional specification says that the pedal-derived
 demand goes to zero at the timeout and that independent fallback braking is
-not modeled. v1 reports this sentence on some texts of the object and v2 on
-most. It may be a vague sentence of the baseline and not only an error of the
+not modeled. v1 and v2 each report this sentence on 6 of the 13 distinct
+texts of the object without an infeasible defect (not the same six); in v2
+the unchanged baseline text is one of them. It may be a vague sentence of the baseline and not only an error of the
 model. It is listed here on its own. The labels and `baseline_issues.json`
 stay as they are, so the findings count as false positives in all numbers.
 
