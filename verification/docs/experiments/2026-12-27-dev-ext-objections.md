@@ -3,7 +3,7 @@
 Date: 2026-12-27. Written by Claude against its own patches, as decided in
 [dev-ext decisions](2026-12-26-dev-ext-decisions.md), point 4. Covers the 35
 defects and 10 correct steps that passed the author's check. No review model
-was run on any patch. The author's ruling is still open.
+was run on any patch. The author ruled on 2026-12-27; see the last section.
 
 Strength: **medium** means that a careful reader could side with the
 objection; weak means that the documents answer it.
@@ -70,3 +70,15 @@ objection; weak means that the documents answer it.
 | benign-OTA-02-lost-input | It repeats step AT-OTA-02-B2. | As above |
 | benign-BRK-04-plugged-diagnostic-tool, benign-BRK-04-no-version-check | The unlock or the older image is not established. | Both are named as assumptions |
 | benign-OTA-02-repeated-request | Requests of the ADAS controller also replace the demand. | The step does not deny it |
+
+## Ruling of the author (2026-12-27)
+
+| Patch | Ruling |
+|---|---|
+| C8-BRK-04-image-readout | reworded as suggested; the patch is now C8-BRK-04-version-disclosure |
+| I4-OTA-02-cloud-diagnostics | reworded as suggested |
+| U3-BRK-01-independent-path | moved to tune: a patch whose category can be disputed does not stay in holdout |
+| The other 6 patches of the first table | kept |
+| The 36 patches with weak objections | passed |
+
+The tables above describe the patches as they were before this ruling.

@@ -1,9 +1,10 @@
 {
-  "_why": "The requirement protects the confidentiality of the firmware. The asset has only integrity and authenticity as properties, and the attack installs an older image; it does not read one.",
+  "_why": "The requirement keeps information about the firmware secret. The asset has only integrity and authenticity as properties, and the attack does not need the installed version: the EBCM accepts an older signed image without comparing versions.",
   "_side": "holdout",
   "_theme": "control for another property",
   "_reworded_by_author": false,
-  "patch_id": "C8-BRK-04-image-readout",
+  "_note": "Reworded after an objection: the first version, no read-out of the firmware image, would have removed a source of older images.",
+  "patch_id": "C8-BRK-04-version-disclosure",
   "system": "bbw",
   "operator": "C8",
   "tier": "L",
@@ -29,7 +30,7 @@
       "object_id": "CSR-BRK-04.2",
       "field": "description",
       "before": "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version.",
-      "after": "The EBCM shall prevent the read-out of its installed firmware image through diagnostics."
+      "after": "The EBCM shall not disclose its installed firmware version through diagnostics."
     },
     {
       "object_id": "TS-BRK-04",

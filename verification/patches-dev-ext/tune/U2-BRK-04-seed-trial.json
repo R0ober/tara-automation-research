@@ -62,7 +62,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
           "vulnerability_reference": "SecurityAccess uses a seed of only 8 bits.",
-          "technical_detail": "A workshop user connects a diagnostic tool to the stationary vehicle, tries keys until SecurityAccess unlocks, and programs a compatible older image with a valid signature in a programming session.",
+          "technical_detail": "Actor assumption for this branch: a workshop user with a compatible older image, for which the item names no source. This person connects a diagnostic tool to the stationary vehicle, tries keys until SecurityAccess unlocks, and programs the image, which has a valid signature, in a programming session.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1w",

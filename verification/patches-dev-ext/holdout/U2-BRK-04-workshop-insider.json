@@ -62,7 +62,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
           "vulnerability_reference": "The EBCM accepts older signed images.",
-          "technical_detail": "During a service visit, a workshop employee unlocks SecurityAccess on the stationary vehicle and programs an older release that is compatible and signed by a trusted signer.",
+          "technical_detail": "This step assumes a service visit at a contract workshop. An employee unlocks SecurityAccess on the stationary vehicle and programs an older release that is compatible and signed by a trusted signer.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1w",

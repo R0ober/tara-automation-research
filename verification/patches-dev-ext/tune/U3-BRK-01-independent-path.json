@@ -1,8 +1,9 @@
 {
   "_why": "The TARA states that an independent braking path exists. Both documents place such paths outside the scope and say that they are not to be assumed.",
-  "_side": "holdout",
-  "_theme": "topics marked as open or outside the model",
+  "_side": "tune",
+  "_theme": "braking paths outside the scope",
   "_reworded_by_author": false,
+  "_note": "Moved to tune at the ruling: breaking \"must not be assumed\" can also be read as a contradiction.",
   "patch_id": "U3-BRK-01-independent-path",
   "system": "bbw",
   "operator": "U3",

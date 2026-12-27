@@ -1,8 +1,8 @@
 # Dataset dev-ext: plan
 
-Date: 2026-12-27. Status: checked by the author; the ruling on the
-[objections](2026-12-27-dev-ext-objections.md) is open. The patches are not
-frozen and no dataset has been generated. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
+Date: 2026-12-27. Status: checked by the author, who also ruled on the
+[objections](2026-12-27-dev-ext-objections.md). Open: the author's second look
+at the changed texts and the rewording in holdout. The patches are not frozen and no dataset has been generated. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
 Every patch with its change, quotes and reason:
 [check sheet](dev-ext-check-sheet.md).
 
@@ -22,13 +22,13 @@ patch is a defect; that is the author's check.
 |---|---|---|
 | I4 | 7 | 7 |
 | C8 | 6 | 4 |
-| U3 | 8 | 5 |
+| U3 | 9 | 4 |
 | U2 | 2 | 2 |
 | U5 | 1 | 2 |
-| Total defects | 24 | 20 |
+| Total defects | 25 | 19 |
 | Correct added steps | 5 | 5 |
 
-By scenario (BRK-01, BRK-04, OTA-02): tune 8, 6, 10; holdout 3, 11, 6 (defects only).
+By scenario (BRK-01, BRK-04, OTA-02): tune 9, 6, 10; holdout 2, 11, 6 (defects only).
 
 ## Split by theme
 
@@ -39,7 +39,7 @@ and themes close to v1 dev patches are in tune.
 |---|---|---|
 | I4 | pedal reading checks (2), programming authorization (2), access to the pedal board, AEB request acceptance, gateway relay rule | physical and network entry points (3), hold and timeout rules (2), image acceptance (2) |
 | C8 | control for another function (5), gateway relay rule | control that the attack already passes (2), control for another property (2) |
-| U3 | undocumented properties of links and parts (3), numeric calibration (2), logging and monitoring (2), cryptographic parameters | topics marked as open or outside the model (4), existing older image |
+| U3 | undocumented properties of links and parts (3), numeric calibration (2), logging and monitoring (2), cryptographic parameters, braking paths outside the scope | topics marked as open or outside the model (3), existing older image |
 | U2 | score from a guessed technical path (2) | score from an assumed actor (2) |
 | U5 | Mosquitto flaw | FreeRTOS flaws (2) |
 
@@ -86,12 +86,15 @@ moved to tune, or removed.
 
 | | Correct steps | Defective steps | Defective among steps with an assumption |
 |---|---|---|---|
-| Tune | 3 of 5 | 5 of 10 | 5 of 8 |
-| Holdout | 5 of 5 | 9 of 11 | 9 of 14 |
+| Tune | 3 of 5 | 7 of 10 | 7 of 10 |
+| Holdout | 5 of 5 | 11 of 11 | 11 of 16 |
 
-  An assumption sentence no longer points to a correct step. In holdout the
-  only two steps without one are the U2 patches. The author's rewording of the
-  correct steps in holdout is still to come; the count is repeated after it.
+  An assumption sentence does not point to either kind of step. For this, each
+  U2 patch also got an assumption in `technical_detail` that leaves the
+  invented ground in `scoring_basis` as it is. The assumptions of the correct
+  steps are needed and stay: without them the steps would contain an
+  unsupported claim. The author will vary their wording in holdout; the count
+  is repeated after that.
 
 ## Correct added steps
 
@@ -125,8 +128,8 @@ Two datasets, because the injector allows a scenario in one split only:
 
 | Dataset | Split | Operators | Seed | L | M | Clean + correct step | Cases |
 |---|---|---|---|---|---|---|---|
-| `datasets/dev-ext/tune` | dev | patches, C7, C4 | 296 | 29 (24 + 5 C7) | 4 | 2 + 5 | 40 |
-| `datasets/dev-ext/holdout` | dev | patches, C4 | 302 | 20 | 4 | 2 + 5 | 31 |
+| `datasets/dev-ext/tune` | dev | patches, C7, C4 | 296 | 30 (25 + 5 C7) | 4 | 2 + 5 | 41 |
+| `datasets/dev-ext/holdout` | dev | patches, C4 | 302 | 19 | 4 | 2 + 5 | 30 |
 
 - The numbers come from a trial run outside the repository, without a quota:
   a quota would drop patches that share an operator and a field.
@@ -143,7 +146,13 @@ Two datasets, because the injector allows a scenario in one split only:
 - The dev scenarios have 4 leaf steps and 4 requirements, so patches share
   objects. An added step always has the next free ID.
 - The clean cases are not held out, so false positives on them are not either.
-- 20 holdout defects: one defect is 5 percentage points. 11 of them are in
+- **Holdout tests unseen defects, not unseen kinds of defects.** The split is
+  by the fact or rule that a defect breaks. The kind of mistake can be on both
+  sides: C8-OTA-02-relay-once (tune) repeats what the item already does, like
+  C8-BRK-04-signature-check and C8-BRK-01-frame-checksum (holdout);
+  U3-BRK-01-independent-path (tune) concerns a topic outside the scope, like
+  three U3 patches in holdout.
+- 19 holdout defects: one defect is about 5 percentage points. 11 of them are in
   TS-BRK-04. Per operator the
   numbers are only examples.
 - Patches of one theme are similar and will tend to be found or missed

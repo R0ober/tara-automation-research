@@ -83,7 +83,7 @@
           "target_component": "COMP-CGW",
           "target_interface": "INT-ETH-INTERNAL",
           "vulnerability_reference": "The gateway serves diagnostic requests and AEB requests.",
-          "technical_detail": "A passenger sends a large number of diagnostic requests to the gateway while the vehicle is moving. The AEB requests of the ADAS controller are then not relayed in time.",
+          "technical_detail": "Actor assumption for this branch: a passenger who can send diagnostic requests to the gateway, for which the item names no access path. This person sends a large number of requests while the vehicle is moving. The AEB requests of the ADAS controller are then not relayed in time.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1d",

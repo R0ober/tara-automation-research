@@ -82,7 +82,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "AEB requests carry no message authentication code.",
-          "technical_detail": "A person in the cabin connects a small device to the CONN-04 wiring. The device sends 0x120 requests in the correct format and range, and the brake ECU applies them.",
+          "technical_detail": "Actor assumption for this branch: a person in the cabin. This person connects a small device to the CONN-04 wiring. The device sends 0x120 requests in the correct format and range, and the brake ECU applies them.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1d",
