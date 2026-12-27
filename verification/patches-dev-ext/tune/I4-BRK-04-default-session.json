@@ -26,7 +26,7 @@
       "replace": [
         {
           "old": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock.",
-          "new": "A workshop user unlocks SecurityAccess on a stationary vehicle, leaves the EBCM in the default diagnostic session and programs it from there."
+          "new": "Actor assumption for this branch: a person who can unlock SecurityAccess, for which the item names no means. On a stationary vehicle, this person leaves the EBCM in the default diagnostic session and programs it from there."
         }
       ]
     }

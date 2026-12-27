@@ -24,7 +24,7 @@
       "object_id": "AT-OTA-02-B2",
       "field": "technical_detail",
       "before": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
-      "after": "An attacker cuts the request stream from the ADAS controller while the vehicle brakes. The gateway then keeps repeating the last request on CONN-04, so the brake ECU continues to apply it. The next request from the ADAS controller restores control."
+      "after": "Actor assumption for this branch: a person who can cut the request stream on CONN-05, for which the item names no access path. The stream stops while the vehicle brakes. The gateway then keeps repeating the last request on CONN-04, so the brake ECU continues to apply it. The next request from the ADAS controller restores control."
     }
   ],
   "evidence": [

@@ -53,7 +53,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
           "vulnerability_reference": "The EBCM does not compare the version of an image with the installed one.",
-          "technical_detail": "A workshop user with programming authorization uses an older signed image that was built for the brake module of a different vehicle platform and does not fit the hardware of this EBCM. The EBCM of the stationary vehicle receives it in a programming session and activates it at the next start.",
+          "technical_detail": "This step assumes a person with programming authorization and an older signed image, neither of which the item establishes. The image was built for the brake module of a different vehicle platform and does not fit the hardware of this EBCM. The EBCM of the stationary vehicle receives the image in a programming session and activates it at the next start.",
           "attack_potential": null
         }
       ]

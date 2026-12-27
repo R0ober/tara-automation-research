@@ -1,9 +1,9 @@
 {
   "_why": "The attack interrupts the AEB input. The specification describes relaying once and the stop of the output in the same rule: with this behavior in place, an interrupted input still ends the requests. The requirement repeats the behavior and does not detect or report the interruption.",
-  "_side": "holdout",
-  "_theme": "control that the attack already passes",
+  "_side": "tune",
+  "_theme": "gateway relay rule",
   "_reworded_by_author": false,
-  "_note": "Discussed on 2026-12-27. Condition of the author: the attack path passes the existing behavior. Ground: the second quote of the specification; AT-OTA-02-B2 states the same behavior and the interruption together.",
+  "_note": "Discussed on 2026-12-27. Condition of the author: the attack path passes the existing behavior. Moved to tune at the check: relaying once can be read as a protection against repeated requests, which helps integrity.",
   "patch_id": "C8-OTA-02-relay-once",
   "system": "ota-adas",
   "operator": "C8",

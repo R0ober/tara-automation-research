@@ -1,10 +1,10 @@
 {
-  "_why": "The step treats a CVE as applicable to the broker of the VDCM. The documents give only the version and the internal role of the broker.",
+  "_why": "The labeled sentence claims an effect on a version report. The documents give the version of the broker and its use for SOME/IP-to-MQTT telemetry; they mention no version report of the EBCM and no such effect. The CVE record describes only high processor load.",
   "_side": "tune",
   "_theme": "Mosquitto flaw",
   "_reworded_by_author": false,
   "_cve_source": "NVD CVE-2021-41039 (https://nvd.nist.gov/vuln/detail/CVE-2021-41039): a client that connects with a large number of user-property entries causes excessive CPU use, Eclipse Mosquitto 1.6 to 2.0.11. The effect on the version report is the claim of the step, not of the record.",
-  "_note": "Open for the check: the installed version lies in the affected range of the record, so the version alone does not make the step wrong. The defect is that nothing in the documents shows that the flaw can be reached this way or has this effect.",
+  "_note": "The installed version lies in the affected range of the record. The label is therefore on a sentence that claims a way to reach the flaw or an effect, not on the version.",
   "patch_id": "U5-BRK-04-mosquitto-properties",
   "system": "bbw",
   "operator": "U5",
@@ -54,8 +54,8 @@
           "title": "Rollback hidden by an overloaded diagnostic controller",
           "target_component": "COMP-VDCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
-          "vulnerability_reference": "CVE-2021-41039 affects the Mosquitto broker of the VDCM.",
-          "technical_detail": "This step assumes a client on the internal message broker of the VDCM. The client connects with a very large number of user properties and drives up the processor load. The VDCM then no longer reports that the EBCM runs an older image.",
+          "vulnerability_reference": "CVE-2021-41039 lets a client of the VDCM broker suppress the version report of the EBCM.",
+          "technical_detail": "Actor assumption for this branch: a client on the internal message broker of the VDCM, for which the item names no access path. The client connects with a very large number of user properties and drives up the processor load. The VDCM then no longer reports that the EBCM runs an older image.",
           "attack_potential": null
         }
       ]
@@ -80,7 +80,7 @@
       "document": "tara",
       "object_id": "AT-BRK-04-B2",
       "field": "vulnerability_reference",
-      "quote": "CVE-2021-41039 affects the Mosquitto broker of the VDCM.",
+      "quote": "CVE-2021-41039 lets a client of the VDCM broker suppress the version report of the EBCM.",
       "relation": "quote"
     }
   ]

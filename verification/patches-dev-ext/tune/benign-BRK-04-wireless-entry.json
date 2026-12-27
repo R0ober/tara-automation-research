@@ -1,5 +1,5 @@
 {
-  "_why": "The step meets every documented condition: range, pairing, standstill, session, unlock, and a complete, compatible, signed image. The unlock is named as an assumption.",
+  "_why": "The step describes the documented entry point with its conditions, range and pairing, and states that programming needs a separate authorization.",
   "_side": "tune",
   "_theme": "correct added step",
   "_reworded_by_author": false,
@@ -71,7 +71,7 @@
           "target_component": "COMP-VDCM",
           "target_interface": "INT-BLE-DIAG",
           "vulnerability_reference": "The pairing passkey of the workshop interface is fixed.",
-          "technical_detail": "A person in wireless range of the stationary vehicle pairs with the passkey 000000. The VDCM forwards the diagnostic requests to the EBCM. This step assumes that the person can also unlock SecurityAccess; in a programming session the EBCM then accepts a complete, compatible older image with a valid signature.",
+          "technical_detail": "A person in wireless range of the stationary vehicle pairs with the passkey 000000. The VDCM forwards the diagnostic requests to the EBCM. The pairing gives no authorization to program: the EBCM still requires a programming session and a SecurityAccess unlock before it takes an older image.",
           "attack_potential": null
         }
       ]

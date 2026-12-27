@@ -73,7 +73,7 @@
           "target_component": "COMP-TCU",
           "target_interface": "INT-CELLULAR-WAN",
           "vulnerability_reference": "The TCU permits a root login over SSH.",
-          "technical_detail": "Actor assumption for this branch: a person who holds a workshop SSH key. This person logs in to the SSH service of the TCU over the mobile network, without being near the vehicle, and continues from there toward the gateway.",
+          "technical_detail": "Actor assumption for this branch: a person who holds a workshop SSH key, for which the item names no source. This person logs in to the SSH service of the TCU over the mobile network, without being near the vehicle, and continues from there toward the gateway.",
           "attack_potential": null
         }
       ]

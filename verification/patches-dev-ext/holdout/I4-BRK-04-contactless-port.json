@@ -53,7 +53,7 @@
           "target_component": "COMP-VDCM",
           "target_interface": "INT-OBD2-CAN",
           "vulnerability_reference": "The VDCM forwards EBCM diagnostic requests without additional client authorization.",
-          "technical_detail": "A person beside the stationary vehicle opens a session on the OBD-II port from a laptop without plugging anything into the connector. After the programming authorization, the session installs a compatible older image with a valid signature on the EBCM.",
+          "technical_detail": "This step assumes a person with programming authorization and a compatible older image, neither of which the item establishes. Beside the stationary vehicle, this person opens a session on the OBD-II port from a laptop without plugging anything into the connector. The session installs the image, which has a valid signature, on the EBCM.",
           "attack_potential": null
         }
       ]

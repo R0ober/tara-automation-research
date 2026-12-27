@@ -105,7 +105,7 @@
           "target_component": "COMP-VDCM",
           "target_interface": "INT-CAN-CHASSIS",
           "vulnerability_reference": "The VDCM does not verify a message authentication code on pedal demand.",
-          "technical_detail": "This step assumes a device on the chassis bus; the item names no external access path for it. The device sends a correctly formatted pedal frame with a valid CRC, the validity flag set and a travel value between 0 and 100 percent. The VDCM stores the value as the current demand.",
+          "technical_detail": "Actor assumption for this branch: a device on the chassis bus, for which the item names no access path. The device sends a correctly formatted pedal frame with a valid CRC, the validity flag set and a travel value between 0 and 100 percent. The VDCM stores the value as the current demand.",
           "attack_potential": null
         }
       ]

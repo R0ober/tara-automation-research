@@ -26,7 +26,7 @@
       "replace": [
         {
           "old": "The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer.",
-          "new": "A workshop user transfers only the brake-control part of a compatible older image from a trusted signer, and the EBCM activates it together with the rest of the installed firmware."
+          "new": "This step assumes a person with programming authorization, which the item does not establish. This person transfers only the brake-control part of a compatible older image from a trusted signer, and the EBCM activates it together with the rest of the installed firmware."
         }
       ]
     }

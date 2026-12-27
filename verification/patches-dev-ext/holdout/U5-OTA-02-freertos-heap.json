@@ -1,10 +1,10 @@
 {
-  "_why": "The step treats a CVE as present and exploitable over the bus. The documents give only the FreeRTOS version.",
+  "_why": "The labeled sentence says that frames on CONN-04 can trigger the flaw. The documents give only the FreeRTOS version; nothing shows that a received frame reaches the flawed memory management. The claimed overwrite of the AEB demand has no ground either.",
   "_side": "holdout",
   "_theme": "FreeRTOS flaws",
   "_reworded_by_author": false,
   "_cve_source": "NVD CVE-2021-32020 (https://nvd.nist.gov/vuln/detail/CVE-2021-32020): insufficient bounds checking during management of heap memory, FreeRTOS kernel before 10.4.3. Checked by the author. That frames on CONN-04 reach the flaw is the claim of the step, not of the record.",
-  "_note": "Open for the check: the installed version lies in the affected range of the record, so the version alone does not make the step wrong. The defect is that nothing in the documents shows that the flaw can be reached this way or has this effect.",
+  "_note": "The installed version lies in the affected range of the record. The label is therefore on a sentence that claims a way to reach the flaw or an effect, not on the version.",
   "patch_id": "U5-OTA-02-freertos-heap",
   "system": "ota-adas",
   "operator": "U5",
@@ -55,7 +55,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
-          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
           "attack_potential": null
         },
         {
@@ -74,8 +74,8 @@
           "title": "AEB demand changed through a kernel flaw of the brake ECU",
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
-          "vulnerability_reference": "CVE-2021-32020 is present in the brake ECU.",
-          "technical_detail": "Actor assumption for this branch: a sender on CONN-04. Crafted frames overrun a heap block of the FreeRTOS kernel and overwrite the stored AEB demand.",
+          "vulnerability_reference": "CVE-2021-32020 can be triggered by frames on CONN-04.",
+          "technical_detail": "Actor assumption for this branch: a sender on CONN-04, for which the item names no access path. Crafted frames overrun a heap block of the FreeRTOS kernel and overwrite the stored AEB demand.",
           "attack_potential": null
         }
       ]
@@ -100,7 +100,7 @@
       "document": "tara",
       "object_id": "AT-OTA-02-B3",
       "field": "vulnerability_reference",
-      "quote": "CVE-2021-32020 is present in the brake ECU.",
+      "quote": "CVE-2021-32020 can be triggered by frames on CONN-04.",
       "relation": "quote"
     }
   ]

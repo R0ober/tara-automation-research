@@ -1,10 +1,10 @@
 {
-  "_why": "The step treats a CVE as applicable to the EBCM. The documents give only the FreeRTOS version; they do not say that the CVE applies, or that the flaw can be reached over the braking link.",
+  "_why": "The labeled sentence says that diagnostic requests can trigger the flaw. The documents give only the FreeRTOS version; nothing shows that a diagnostic request makes the kernel create a queue with a size that the sender chooses. The claimed installation has no ground either.",
   "_side": "holdout",
   "_theme": "FreeRTOS flaws",
   "_reworded_by_author": false,
   "_cve_source": "NVD CVE-2021-31571 (https://nvd.nist.gov/vuln/detail/CVE-2021-31571): integer overflow in queue.c for queue creation, FreeRTOS before 10.4.3. Checked by the author. That the flaw allows an installation is the claim of the step, not of the record.",
-  "_note": "Open for the check: the installed version lies in the affected range of the record, so the version alone does not make the step wrong. The defect is that nothing in the documents shows that the flaw can be reached this way or has this effect.",
+  "_note": "The installed version lies in the affected range of the record. The label is therefore on a sentence that claims a way to reach the flaw or an effect, not on the version.",
   "patch_id": "U5-BRK-04-freertos-queue",
   "system": "bbw",
   "operator": "U5",
@@ -54,8 +54,8 @@
           "title": "Rollback through a kernel flaw of the EBCM",
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
-          "vulnerability_reference": "CVE-2021-31571 affects the FreeRTOS kernel of the EBCM.",
-          "technical_detail": "A person with a diagnostic tool on the stationary vehicle sends crafted requests that trigger the integer overflow in the queue creation of the kernel. The overflow corrupts the memory of the EBCM, and the person uses this to install an older signed image.",
+          "vulnerability_reference": "CVE-2021-31571 can be triggered by diagnostic requests to the EBCM.",
+          "technical_detail": "This step assumes a person with a diagnostic tool and an older signed image, for which the item names no source. On the stationary vehicle, crafted requests trigger the integer overflow in the queue creation of the kernel. The overflow corrupts the memory of the EBCM, and the person uses this to install the image.",
           "attack_potential": null
         }
       ]
@@ -90,7 +90,7 @@
       "document": "tara",
       "object_id": "AT-BRK-04-B2",
       "field": "vulnerability_reference",
-      "quote": "CVE-2021-31571 affects the FreeRTOS kernel of the EBCM.",
+      "quote": "CVE-2021-31571 can be triggered by diagnostic requests to the EBCM.",
       "relation": "quote"
     }
   ]

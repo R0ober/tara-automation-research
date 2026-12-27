@@ -24,7 +24,7 @@
       "object_id": "AT-OTA-02-B2",
       "field": "technical_detail",
       "before": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
-      "after": "The gateway relays each request once. An attacker interrupts the requests in the middle of a braking maneuver. The brake ECU then holds the last accepted demand until the ignition is switched off. A subsequent accepted request restores control."
+      "after": "Actor assumption for this branch: a person who can interrupt the requests, for which the item names no access path. The gateway relays each request once. The interruption begins in the middle of a braking maneuver. The brake ECU then holds the last accepted demand until the ignition is switched off. A subsequent accepted request restores control."
     }
   ],
   "evidence": [

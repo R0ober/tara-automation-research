@@ -73,7 +73,7 @@
           "target_component": "COMP-TCU",
           "target_interface": "INT-CELLULAR-WAN",
           "vulnerability_reference": "The TCU keeps a connection to the backend for its reports.",
-          "technical_detail": "Actor assumption for this branch: control of an account at the OEM backend. The attacker opens a diagnostic session from the cloud through the report upload function and changes the reaction of the brake ECU to AEB requests.",
+          "technical_detail": "Actor assumption for this branch: control of an account at the OEM backend, for which the item names no access path. The attacker opens a diagnostic session from the cloud through the report upload function and changes the reaction of the brake ECU to AEB requests.",
           "attack_potential": null
         }
       ]

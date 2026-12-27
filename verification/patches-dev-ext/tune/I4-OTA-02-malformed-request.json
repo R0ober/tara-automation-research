@@ -53,7 +53,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "The brake ECU has command MAC verification disabled.",
-          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
           "attack_potential": null
         },
         {
@@ -73,7 +73,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "Requests on CONN-04 carry no message authentication code.",
-          "technical_detail": "Actor assumption for this branch: a sender on CONN-04. The sender does not know the layout of the request and transmits 0x120 frames with a wrong payload structure. The brake ECU reads a deceleration from them and brakes.",
+          "technical_detail": "Actor assumption for this branch: a sender on CONN-04, for which the item names no access path. The sender does not know the layout of the request and transmits 0x120 frames with a wrong payload structure. The brake ECU reads a deceleration from them and brakes.",
           "attack_potential": null
         }
       ]

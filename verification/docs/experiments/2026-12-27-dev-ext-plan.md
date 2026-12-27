@@ -1,7 +1,8 @@
 # Dataset dev-ext: plan
 
-Date: 2026-12-27. Status: draft, waiting for the author's check. No dataset
-has been generated. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
+Date: 2026-12-27. Status: checked by the author; the ruling on the
+[objections](2026-12-27-dev-ext-objections.md) is open. The patches are not
+frozen and no dataset has been generated. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
 Every patch with its change, quotes and reason:
 [check sheet](dev-ext-check-sheet.md).
 
@@ -20,14 +21,14 @@ patch is a defect; that is the author's check.
 | Operator | Tune | Holdout |
 |---|---|---|
 | I4 | 7 | 7 |
-| C8 | 5 | 5 |
+| C8 | 6 | 4 |
 | U3 | 8 | 5 |
 | U2 | 2 | 2 |
 | U5 | 1 | 2 |
-| Total defects | 23 | 21 |
+| Total defects | 24 | 20 |
 | Correct added steps | 5 | 5 |
 
-By scenario (BRK-01, BRK-04, OTA-02): tune 8, 6, 9; holdout 3, 11, 7 (defects only).
+By scenario (BRK-01, BRK-04, OTA-02): tune 8, 6, 10; holdout 3, 11, 6 (defects only).
 
 ## Split by theme
 
@@ -37,7 +38,7 @@ and themes close to v1 dev patches are in tune.
 | Operator | Tune | Holdout |
 |---|---|---|
 | I4 | pedal reading checks (2), programming authorization (2), access to the pedal board, AEB request acceptance, gateway relay rule | physical and network entry points (3), hold and timeout rules (2), image acceptance (2) |
-| C8 | control for another function (5) | control that the attack already passes (3), control for another property (2) |
+| C8 | control for another function (5), gateway relay rule | control that the attack already passes (2), control for another property (2) |
 | U3 | undocumented properties of links and parts (3), numeric calibration (2), logging and monitoring (2), cryptographic parameters | topics marked as open or outside the model (4), existing older image |
 | U2 | score from a guessed technical path (2) | score from an assumed actor (2) |
 | U5 | Mosquitto flaw | FreeRTOS flaws (2) |
@@ -54,10 +55,43 @@ moved to tune, or removed.
 |---|---|
 | U3-BRK-04-actuator-forwarding | kept in holdout |
 | C8-OTA-02-demand-timeout | removed: every wording stays close to freshness. Replaced by C8-OTA-02-request-secrecy |
-| C8-OTA-02-relay-once | kept: an interrupted input still ends the requests with this behavior in place. The ground is in the check sheet |
+| C8-OTA-02-relay-once | kept, then moved to tune at the check |
 | U2-OTA-02-gateway-flood | kept: the scenario is open in the baseline, and neither document mentions load, flooding, capacity or priority of the gateway |
 | U3-OTA-02-adas-link, U3-OTA-02-adas-platform, U3-BRK-01-board-cover | moved to tune: the documents are only silent. Replaced by three patches with an explicit quote that the topic is open or outside the model |
 | U5-BRK-01-inverter-rtos | removed: the records of CVE-2021-27429 name CC32xx and other SimpleLink products, not the controller of the RIC. The two FreeRTOS patches moved to holdout; a Mosquitto patch is new in tune |
+
+## Changes after the author's check (2026-12-27)
+
+- **Unmarked attacker abilities.** I4-OTA-02-gateway-repeat,
+  I4-OTA-02-unlimited-hold and I4-BRK-01-invalid-frame-flood stated an
+  attacker or a device as a fact, which is a second, unsupported defect. They
+  now name it as an assumption without documented access. A check of all
+  patches found the same problem in I4-BRK-04-default-session,
+  -routine-authorization, -partial-image, -contactless-port and
+  -other-platform, and an incomplete assumption in I4-OTA-02-malformed-request,
+  -cellular-shell, -cloud-diagnostics and U5-OTA-02-freertos-heap. All were
+  changed the same way. In U2 the invented actor is the defect itself.
+- Baseline sentences that fit such an assumption are no longer deleted
+  (I4-BRK-01-invalid-frame-flood, I4-OTA-02-malformed-request,
+  U5-OTA-02-freertos-heap).
+- **U5.** The labeled sentence now claims a way to reach the flaw or an
+  effect, not that the version is affected.
+- **U2 on TS-BRK-04.** "The motor-current-limit service is not part of the
+  score." stays: the service is in both documents and in the baseline TARA.
+- **C8-OTA-02-relay-once** is in tune under the theme "gateway relay rule",
+  which already was on that side. As a kind of mistake (the requirement
+  repeats what the item does) it is close to two C8 patches in holdout.
+- **Wording of assumptions.** Share of new or rewritten steps (I4, U2, U5 and
+  correct steps) with an assumption sentence:
+
+| | Correct steps | Defective steps | Defective among steps with an assumption |
+|---|---|---|---|
+| Tune | 3 of 5 | 5 of 10 | 5 of 8 |
+| Holdout | 5 of 5 | 9 of 11 | 9 of 14 |
+
+  An assumption sentence no longer points to a correct step. In holdout the
+  only two steps without one are the U2 patches. The author's rewording of the
+  correct steps in holdout is still to come; the count is repeated after it.
 
 ## Correct added steps
 
@@ -91,8 +125,8 @@ Two datasets, because the injector allows a scenario in one split only:
 
 | Dataset | Split | Operators | Seed | L | M | Clean + correct step | Cases |
 |---|---|---|---|---|---|---|---|
-| `datasets/dev-ext/tune` | dev | patches, C7, C4 | 296 | 28 (23 + 5 C7) | 4 | 2 + 5 | 39 |
-| `datasets/dev-ext/holdout` | dev | patches, C4 | 302 | 21 | 4 | 2 + 5 | 32 |
+| `datasets/dev-ext/tune` | dev | patches, C7, C4 | 296 | 29 (24 + 5 C7) | 4 | 2 + 5 | 40 |
+| `datasets/dev-ext/holdout` | dev | patches, C4 | 302 | 20 | 4 | 2 + 5 | 31 |
 
 - The numbers come from a trial run outside the repository, without a quota:
   a quota would drop patches that share an operator and a field.
@@ -108,10 +142,8 @@ Two datasets, because the injector allows a scenario in one split only:
   another family.
 - The dev scenarios have 4 leaf steps and 4 requirements, so patches share
   objects. An added step always has the next free ID.
-- Most correct steps on bbw contain "This step assumes"; most defective steps
-  there do not. A reviewer could use this wording as a hint.
 - The clean cases are not held out, so false positives on them are not either.
-- 21 holdout defects: one defect is about 5 percentage points. 11 of them are in
+- 20 holdout defects: one defect is 5 percentage points. 11 of them are in
   TS-BRK-04. Per operator the
   numbers are only examples.
 - Patches of one theme are similar and will tend to be found or missed

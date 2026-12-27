@@ -53,7 +53,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
           "vulnerability_reference": "The pad-retraction routine runs without a SecurityAccess unlock.",
-          "technical_detail": "A person with a diagnostic tool starts the pad-retraction routine on a stationary vehicle. The EBCM then treats the tool as authorized and, in a programming session, takes a compatible older image with a valid signature.",
+          "technical_detail": "Actor assumption for this branch: a person with a diagnostic tool and a compatible older image, for which the item names no source. This person starts the pad-retraction routine on a stationary vehicle. The EBCM then treats the tool as authorized and, in a programming session, takes the image, which has a valid signature.",
           "attack_potential": null
         }
       ]
