@@ -1,8 +1,9 @@
 {
-  "_why": "Relaying each request once neither prevents nor detects an interruption of the input. The gateway also does this already.",
+  "_why": "The attack interrupts the AEB input. The specification describes relaying once and the stop of the output in the same rule: with this behavior in place, an interrupted input still ends the requests. The requirement repeats the behavior and does not detect or report the interruption.",
   "_side": "holdout",
   "_theme": "control that the attack already passes",
   "_reworded_by_author": false,
+  "_note": "Discussed on 2026-12-27. Condition of the author: the attack path passes the existing behavior. Ground: the second quote of the specification; AT-OTA-02-B2 states the same behavior and the interruption together.",
   "patch_id": "C8-OTA-02-relay-once",
   "system": "ota-adas",
   "operator": "C8",
@@ -29,7 +30,7 @@
       "object_id": "CSR-OTA-02.2",
       "field": "description",
       "before": "Detect interruption of the AEB input and report loss of the relay function.",
-      "after": "Relay each AEB request once and in the order of arrival."
+      "after": "Relay each AEB request once on CONN-04."
     }
   ],
   "evidence": [
@@ -45,6 +46,13 @@
       "object_id": null,
       "field": null,
       "quote": "COMP-CGW transmits each request once on CONN-04",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "If the input stops, the gateway stops sending requests.",
       "relation": "quote"
     },
     {

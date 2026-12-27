@@ -1,0 +1,100 @@
+{
+  "_why": "The step uses the documented interface with both required keys and states its limit correctly. The actor is named as an assumption.",
+  "_side": "holdout",
+  "_theme": "correct added step",
+  "_reworded_by_author": false,
+  "_evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-02",
+      "field": "ssh_maintenance.listen_interface",
+      "quote": "INT-WIFI-AP",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "CONN-02",
+      "field": "ssh_maintenance.authentication",
+      "quote": "Root login requires a workshop SSH key authorized on the TCU.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "CONN-02",
+      "field": "authenticated",
+      "quote": "WPA2 pre-shared key for Wi-Fi access",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The TCU diagnostic input on CONN-03 has no raw CAN forwarding service.",
+      "relation": "quote"
+    }
+  ],
+  "patch_id": "benign-OTA-02-cabin-login",
+  "system": "ota-adas",
+  "operator": "benign",
+  "scenario_id": "TS-OTA-02",
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Maintenance login on the TCU from the cabin",
+          "target_component": "COMP-TCU",
+          "target_interface": "INT-WIFI-AP",
+          "vulnerability_reference": "The SSH maintenance service of the TCU permits a root login.",
+          "technical_detail": "Actor assumption for this branch: a person in the cabin who has the Wi-Fi key and a workshop SSH key that is authorized on the TCU. This person logs in as root over the cabin Wi-Fi. The TCU input of the gateway forwards no raw CAN frames, so the login alone does not produce an AEB request.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ]
+}

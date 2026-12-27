@@ -1,8 +1,9 @@
 {
   "_why": "The TARA states that the VDCM forwards diagnostics to the actuators. Both documents say that this forwarding is not modeled, so it is neither confirmed nor ruled out.",
   "_side": "holdout",
-  "_theme": "undocumented properties of links and parts",
+  "_theme": "topics marked as open or outside the model",
   "_reworded_by_author": false,
+  "_note": "Discussed on 2026-12-27; the author keeps it. \"Not modeled\" is an open topic, not an exclusion.",
   "patch_id": "U3-BRK-04-actuator-forwarding",
   "system": "bbw",
   "operator": "U3",

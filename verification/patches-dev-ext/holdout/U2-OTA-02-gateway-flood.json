@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "score from an assumed actor",
   "_reworded_by_author": false,
+  "_note": "Checked on 2026-12-27: in the baseline the scenario is open (feasibility and risk are null; 'Feasibility remains open until evidence identifies an actor with the required access.'), and neither document mentions load, flooding, capacity or priority of the gateway.",
   "patch_id": "U2-OTA-02-gateway-flood",
   "system": "ota-adas",
   "operator": "U2",
@@ -190,6 +191,13 @@
     }
   ],
   "evidence": [
+    {
+      "document": "tara",
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.risk_determination_rationale",
+      "quote": "The interruption case scores 7.",
+      "relation": "quote"
+    },
     {
       "document": "functional_specification",
       "object_id": null,

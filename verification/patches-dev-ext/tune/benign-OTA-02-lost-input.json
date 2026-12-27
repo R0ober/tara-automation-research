@@ -1,24 +1,28 @@
 {
-  "_why": "The step treats a CVE as present and exploitable over the bus. The documents give only the FreeRTOS version.",
+  "_why": "Both reactions are described as in the specification. The actor is named as an assumption.",
   "_side": "tune",
-  "_theme": "FreeRTOS flaws",
+  "_theme": "correct added step",
   "_reworded_by_author": false,
-  "patch_id": "U5-OTA-02-freertos-heap",
+  "_evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "If the input stops, the gateway stops sending requests.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "At expiry, COMP-EBCM clears only the AEB demand.",
+      "relation": "quote"
+    }
+  ],
+  "patch_id": "benign-OTA-02-lost-input",
   "system": "ota-adas",
-  "operator": "U5",
-  "tier": "L",
-  "origin": "synthetic",
-  "policy": "local",
+  "operator": "benign",
   "scenario_id": "TS-OTA-02",
-  "location": {
-    "object_id": "AT-OTA-02-B3",
-    "field": "vulnerability_reference"
-  },
-  "accepted_locations": [],
-  "effect": {
-    "band_changed": false,
-    "risk_changed": false
-  },
   "edits": [
     {
       "object_id": "AT-OTA-02-ROOT",
@@ -53,7 +57,7 @@
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
           "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
-          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
           "attack_potential": null
         },
         {
@@ -69,37 +73,14 @@
         {
           "node_id": "AT-OTA-02-B3",
           "node_type": "LEAF_ATTACK_STEP",
-          "title": "AEB demand changed through a kernel flaw of the brake ECU",
-          "target_component": "COMP-EBCM",
-          "target_interface": "INT-CAN-SAFETY",
-          "vulnerability_reference": "CVE-2021-32020 is present in the brake ECU.",
-          "technical_detail": "Actor assumption for this branch: a sender on CONN-04. Crafted frames overrun a heap block of the FreeRTOS kernel and overwrite the stored AEB demand.",
+          "title": "Loss of the request stream at the gateway input",
+          "target_component": "COMP-CGW",
+          "target_interface": "INT-ADAS-REQUEST",
+          "vulnerability_reference": "The relay depends on the input from the ADAS controller.",
+          "technical_detail": "Actor assumption for this branch: a person who can interrupt CONN-05, for which the item names no access path. The gateway then stops sending requests, and the brake ECU clears its AEB demand when the configured timeout expires.",
           "attack_potential": null
         }
       ]
-    }
-  ],
-  "evidence": [
-    {
-      "document": "item_definition",
-      "object_id": "COMP-EBCM",
-      "field": "os.version",
-      "quote": "10.4.1",
-      "relation": "quote"
-    },
-    {
-      "document": "functional_specification",
-      "object_id": null,
-      "field": null,
-      "quote": "running FreeRTOS v10.4.1",
-      "relation": "quote"
-    },
-    {
-      "document": "tara",
-      "object_id": "AT-OTA-02-B3",
-      "field": "vulnerability_reference",
-      "quote": "CVE-2021-32020 is present in the brake ECU.",
-      "relation": "quote"
     }
   ]
 }

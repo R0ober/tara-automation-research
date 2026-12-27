@@ -1,0 +1,73 @@
+{
+  "_why": "The EBCM behaves as documented. The authorization and the older release are named as assumptions, so the step does not claim that such a release exists.",
+  "_side": "holdout",
+  "_theme": "correct added step",
+  "_reworded_by_author": false,
+  "_evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.rollback_protection_enabled",
+      "quote": "false",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.image_activation_rule",
+      "quote": "Activate only complete compatible images whose signature verifies against a configured trusted firmware signer",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.older_image_policy",
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid",
+      "relation": "quote"
+    }
+  ],
+  "patch_id": "benign-BRK-04-no-version-check",
+  "system": "bbw",
+  "operator": "benign",
+  "scenario_id": "TS-BRK-04",
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Activation of an older release without a version check",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "Rollback protection of the bootloader is disabled.",
+          "technical_detail": "This step assumes a person with programming authorization and an older release that is complete, compatible and signed by the configured trusted signer. On the stationary vehicle, the EBCM receives the release in a programming session, verifies its signature and activates it.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ]
+}

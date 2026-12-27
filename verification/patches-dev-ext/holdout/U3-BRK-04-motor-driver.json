@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA names the motor driver of the actuators. Both documents say that specific parts are not selected.",
+  "_side": "holdout",
+  "_theme": "topics marked as open or outside the model",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-04-motor-driver",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The key algorithm and retry policy are unspecified.",
+          "new": "The key algorithm and retry policy are unspecified. An older image still commands the wheel actuators, whose motor driver is a TLE9180."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EMBA",
+      "field": "hardware",
+      "quote": "specific parts not selected",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Specific parts are not selected.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "whose motor driver is a TLE9180",
+      "relation": "quote"
+    }
+  ]
+}

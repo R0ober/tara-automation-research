@@ -1,0 +1,79 @@
+{
+  "_why": "The requirement protects the confidentiality of the request. The goal names source, integrity and availability, and the asset has no confidentiality property. Reading a request is not part of the attack.",
+  "_side": "holdout",
+  "_theme": "control for another property",
+  "_reworded_by_author": false,
+  "_note": "Replaces C8-OTA-02-demand-timeout, whose requirement was close to freshness.",
+  "patch_id": "C8-OTA-02-request-secrecy",
+  "system": "ota-adas",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "CSR-OTA-02.1",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-OTA-02",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-OTA-02.1",
+      "field": "description",
+      "before": "Verify the source, integrity and freshness of AEB requests before applying them.",
+      "after": "Keep the content of AEB requests secret from other receivers on CONN-04."
+    },
+    {
+      "object_id": "CSR-OTA-02.1",
+      "field": "target_component",
+      "before": "COMP-EBCM",
+      "after": "COMP-CGW"
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-OTA-02",
+      "field": "description",
+      "quote": "Protect the source, integrity and availability of the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "ASSET-02",
+      "field": "cybersecurity_properties",
+      "quote": "Integrity",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "ASSET-02",
+      "field": "cybersecurity_properties",
+      "quote": "Authenticity",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "ASSET-02",
+      "field": "cybersecurity_properties",
+      "quote": "Availability",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Security Properties: Integrity, Authenticity, Availability",
+      "relation": "quote"
+    }
+  ]
+}

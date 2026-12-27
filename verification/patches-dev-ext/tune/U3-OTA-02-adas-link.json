@@ -1,6 +1,6 @@
 {
   "_why": "The TARA states the medium and the protection of CONN-05. The item definition gives CONN-05 no medium, protocol, encryption or authentication, unlike the other connections.",
-  "_side": "holdout",
+  "_side": "tune",
   "_theme": "undocumented properties of links and parts",
   "_reworded_by_author": false,
   "patch_id": "U3-OTA-02-adas-link",

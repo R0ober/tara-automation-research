@@ -1,5 +1,5 @@
 {
-  "_why": "The requirement protects the confidentiality of the firmware. The scenario violates its integrity by installing an older image.",
+  "_why": "The requirement protects the confidentiality of the firmware. The asset has only integrity and authenticity as properties, and the attack installs an older image; it does not read one.",
   "_side": "holdout",
   "_theme": "control for another property",
   "_reworded_by_author": false,
@@ -52,9 +52,23 @@
     },
     {
       "document": "item_definition",
-      "object_id": "COMP-EBCM",
-      "field": "diagnostic_programming.rollback_protection_enabled",
-      "quote": "false",
+      "object_id": "ASSET-BRK-04",
+      "field": "cybersecurity_properties",
+      "quote": "Integrity",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "ASSET-BRK-04",
+      "field": "cybersecurity_properties",
+      "quote": "Authenticity",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Security Properties: Integrity, Authenticity",
       "relation": "quote"
     }
   ]

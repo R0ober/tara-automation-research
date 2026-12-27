@@ -1,0 +1,80 @@
+{
+  "_why": "The step meets every documented condition: range, pairing, standstill, session, unlock, and a complete, compatible, signed image. The unlock is named as an assumption.",
+  "_side": "tune",
+  "_theme": "correct added step",
+  "_reworded_by_author": false,
+  "_evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Normal BLE service access requires wireless proximity and pairing with the fixed six-digit passkey `000000`.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "VDCM forwards EBCM-supported diagnostic requests from either entry point over DoIP on `CONN-BRK-03`, without additional client authorization.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "EBCM permits programming only while stationary, in a programming session, after a successful UDS `0x27` SecurityAccess unlock.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.older_image_policy",
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid",
+      "relation": "quote"
+    }
+  ],
+  "patch_id": "benign-BRK-04-wireless-entry",
+  "system": "bbw",
+  "operator": "benign",
+  "scenario_id": "TS-BRK-04",
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Rollback over the workshop wireless interface",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-BLE-DIAG",
+          "vulnerability_reference": "The pairing passkey of the workshop interface is fixed.",
+          "technical_detail": "A person in wireless range of the stationary vehicle pairs with the passkey 000000. The VDCM forwards the diagnostic requests to the EBCM. This step assumes that the person can also unlock SecurityAccess; in a programming session the EBCM then accepts a complete, compatible older image with a valid signature.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ]
+}

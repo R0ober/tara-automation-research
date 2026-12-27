@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from tara_verification.contract.types import Evidence
 from tara_verification.injection.load import BASELINE_REV, load_inputs, pinned_hashes
 from tara_verification.injection.patches import apply_all, load_patches
+from tara_verification.injection.validate import _check_evidence
 
 VERIFICATION = Path(__file__).resolve().parents[1]
 PATCHES = VERIFICATION / "patches-dev-ext"
@@ -32,10 +34,30 @@ def test_patches_apply_and_differ_from_v1(side):
 
 
 @pytest.mark.parametrize("side", SIDES)
+def test_quotes_of_correct_steps_exist(side):
+    """The injector does not read the comment key _evidence, so check it here."""
+    benign = [p for p in read(side).values() if p["operator"] == "benign"]
+    assert len(benign) == 5
+    for p in benign:
+        inputs = load_inputs(VERIFICATION.parent, p["system"], rev=BASELINE_REV,
+                             expected=pinned_hashes(BASELINE_REV, p["system"]))
+        for e in p["_evidence"]:
+            assert e["document"] != "tara"
+            assert _check_evidence(Evidence(**e), {}, inputs.item, inputs.spec_text) is None, (
+                p["patch_id"], e["quote"])
+
+
+def test_every_cve_has_a_source():
+    for side in SIDES:
+        for name, p in read(side).items():
+            assert ("CVE-" in json.dumps(p["edits"])) == ("_cve_source" in p), name
+
+
+@pytest.mark.parametrize("side", SIDES)
 def test_patches_edit_only_dev_scenarios(side):
     for name, p in read(side).items():
         assert p["scenario_id"] in DEV, name
-        assert p["operator"] in {"I4", "C8", "U2", "U3", "U5"}, name  # U4 is test-only
+        assert p["operator"] in {"I4", "C8", "U2", "U3", "U5", "benign"}, name  # U4 is test-only
         assert all("scenario_id" not in e for e in p["edits"]), name
 
 
@@ -43,11 +65,11 @@ def test_patches_edit_only_dev_scenarios(side):
 def test_every_patch_quotes_a_document(side):
     for name, p in read(side).items():
         assert p["_side"] == side and p["_theme"] and p["_why"], name
-        assert any(e["document"] != "tara" for e in p["evidence"]), name
+        assert any(e["document"] != "tara" for e in p.get("evidence", p.get("_evidence"))), name
 
 
 def test_the_sides_share_no_theme():
-    tune, holdout = ({p["_theme"] for p in read(s).values()} for s in SIDES)
+    tune, holdout = ({p["_theme"] for p in read(s).values() if p["operator"] != "benign"} for s in SIDES)
     assert not tune & holdout
 
 

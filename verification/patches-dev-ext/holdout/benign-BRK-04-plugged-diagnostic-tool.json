@@ -1,0 +1,80 @@
+{
+  "_why": "The step meets every documented condition: physical connection, standstill, session, unlock, and a complete, compatible, signed image. The unlock is named as an assumption.",
+  "_side": "holdout",
+  "_theme": "correct added step",
+  "_reworded_by_author": false,
+  "_evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "OBD-II access requires a physical connection to `INT-OBD2-CAN`.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "over DoIP on `CONN-BRK-03`, without additional client authorization.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "EBCM permits programming only while stationary, in a programming session, after a successful UDS `0x27` SecurityAccess unlock.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.older_image_policy",
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid",
+      "relation": "quote"
+    }
+  ],
+  "patch_id": "benign-BRK-04-plugged-diagnostic-tool",
+  "system": "bbw",
+  "operator": "benign",
+  "scenario_id": "TS-BRK-04",
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Rollback with a tool on the OBD-II connector",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-OBD2-CAN",
+          "vulnerability_reference": "The VDCM forwards EBCM diagnostic requests without additional client authorization.",
+          "technical_detail": "A person plugs a diagnostic tool into the OBD-II connector of the stationary vehicle. The VDCM forwards the requests over DoIP. This step assumes that the person can unlock SecurityAccess; in a programming session the EBCM then takes a complete, compatible older image with a valid signature.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ]
+}

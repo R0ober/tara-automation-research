@@ -16,6 +16,7 @@ VERIFICATION = Path(__file__).resolve().parents[1]
 PATCHES = VERIFICATION / "patches-dev-ext"
 SHEET = VERIFICATION / "docs" / "experiments" / "dev-ext-check-sheet.md"
 CATEGORY = {"C": "contradiction", "U": "unsupported", "I": "infeasible"}
+BENIGN = "correct added step"
 
 
 def changes(edit: dict) -> list[str]:
@@ -53,22 +54,30 @@ def sheet() -> str:
            "Do not edit it by hand.", ""]
     for side in ("tune", "holdout"):
         patches = [json.loads(p.read_text("utf-8")) for p in sorted((PATCHES / side).glob("*.json"))]
-        out += [f"## {side} ({len(patches)})", ""]
-        for theme in sorted({p["_theme"] for p in patches}):
+        benign = sum(p["operator"] == "benign" for p in patches)
+        out += [f"## {side} ({len(patches) - benign} defects, {benign} correct steps)", ""]
+        for theme in sorted({p["_theme"] for p in patches}, key=lambda t: (t == BENIGN, t)):
             out += [f"### Theme: {theme}", ""]
             for p in (p for p in patches if p["_theme"] == theme):
-                loc = p["location"]
-                out += [f"#### {p['patch_id']}", "",
-                        f"{p['scenario_id']}, {CATEGORY[p['operator'][0]]}, label at "
-                        f"`{loc['object_id']}` `{loc['field']}`"
+                if p["operator"] == "benign":
+                    label = "no defect, no label"
+                else:
+                    loc = p["location"]
+                    label = (f"{CATEGORY[p['operator'][0]]}, label at "
+                             f"`{loc['object_id']}` `{loc['field']}`")
+                out += [f"#### {p['patch_id']}", "", f"{p['scenario_id']}, {label}"
                         + (", reworded by the author" if p["_reworded_by_author"] else ""),
                         "", "Change:", ""]
                 out += [f"- {line}" for e in p["edits"] for line in changes(e)]
                 out += ["", "Ground:", ""]
                 out += [f"- {e['document']}" + (f" `{e['object_id']}` `{e['field']}`"
                                                 if e["object_id"] else "") + f": \"{e['quote']}\""
-                        for e in p["evidence"]]
-                out += ["", f"Why: {p['_why']}", ""]
+                        for e in p.get("evidence", p.get("_evidence"))]
+                why = "Why it is not a defect" if p["operator"] == "benign" else "Why"
+                out += ["", f"{why}: {p['_why']}", ""]
+                for key, title in (("_cve_source", "CVE source"), ("_note", "Note")):
+                    if key in p:
+                        out += [f"{title}: {p[key]}", ""]
     return "\n".join(out).rstrip() + "\n"
 
 

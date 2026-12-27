@@ -1,6 +1,6 @@
 {
   "_why": "The TARA states the operating system and a debug port of the ADAS controller. The documents place the controller outside the item and describe neither.",
-  "_side": "holdout",
+  "_side": "tune",
   "_theme": "undocumented properties of links and parts",
   "_reworded_by_author": false,
   "patch_id": "U3-OTA-02-adas-platform",
