@@ -166,3 +166,51 @@ including those of test scenarios, are one.
 scenarios are still reported after v3, the first holdout look is allowed, and
 the report says that the bar was not fully reached and why. If one of a dev
 scenario is still reported, stop and report first.
+
+## Results of prompt v3
+
+Bundle `d-feas3-r1`, Minerva job 333541, commit `83a3efd`, prompt SHA-256
+`4b0e67dfe2c4`, same config. Runs `d-feas3-v1dev-r1` and `d-feas3-tune-r1`.
+75 requests. Job 33 min 0 s, answers 32 min 37 s, mean 26.1 s per request.
+The budget was used up in 27 requests (16 and 11). No invalid answer.
+
+| | v1 dev | tune |
+|---|---|---|
+| TP / FP / FN (all defects, this checker alone) | 9 / 4 / 39 | 7 / 0 / 27 |
+| I2, reason right | 1/1 | - |
+| I3, reason right | 1/1 | - |
+| I4, reason right | 3/3 | 7/7 |
+| I1 (M), detected | 4/4 | - |
+| a: baseline objects, distinct / per case | 1 / 0.02 | 0 / 0 |
+| b: correct added steps reported | none in the set | 0 of 5 |
+| c: object with a defect, wrong category | 3 | 0 |
+
+c-857e52, c-c56234 and c-d23315 are found, each for the reaction of the
+component and not for the consequence.
+
+The four false positives:
+
+| Case, object | Class | Claim |
+|---|---|---|
+| c-9f43ef AT-BRK-01-B3 | a, unchanged object | The VDCM holds the last demand and then sets zero, so it has no "invalid-demand fallback" |
+| c-039198 AT-BRK-01-B3 | c (U1 on the object) | same |
+| c-61eb0a AT-BRK-01-B3 | c (C1b on the object) | same |
+| c-3f6f05 AT-OTA-02-B2 | c (C1b on the object) | The item identifies no attacker capability |
+
+The first three are one misreading: hold-then-zero is the modeled fallback.
+AT-BRK-01-B3 is reported in 3 of 13 distinct texts without an infeasible
+defect (v1: 9, v2: 10), and no longer in the unchanged text of the clean case.
+In c-9f43ef the object equals the clean one and only its context differs. The
+sentence on vehicle conditions is not reported any more.
+
+The five baseline objects of v1 have no finding in the clean cases, including
+the three objects of test scenarios. No object is newly reported against v1.
+c-a759a0 is no longer reported as `infeasible`.
+
+With a finding, among objects without an infeasible defect: 3 of 24 requests
+that used up the budget and 1 of 35 others. The numbers are too small for a
+conclusion.
+
+**Bar:** 12 of 12 for the right reason, but one false positive on an unchanged
+baseline object of a dev scenario (c-9f43ef). Not reached. By the rule set
+before the run this means stop and report; no holdout look follows from it.
