@@ -83,7 +83,7 @@ CHECKERS = {
     "claim": Checker("unsupported", claim_units, ("v1", "v2")),
     "rationale": Checker("contradiction", rationale_units, ("v1",),
                          "attack_potential.{}.label"),
-    "control": Checker("contradiction", control_units, ("v1",)),
+    "control": Checker("contradiction", control_units, ("v1", "v2")),
 }
 
 

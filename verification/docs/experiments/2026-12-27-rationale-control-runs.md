@@ -106,3 +106,27 @@ text. That is the reason the model gives. The entry is older than these runs.
 | c-61eb0a (C1b) | CSR-BRK-04.2 | Not reported |
 | c-9f43ef (C1a) | CSR-BRK-01.2, CSR-BRK-04.2 | Not reported |
 | c-039198 (U1) | AT-BRK-01-B3 | Not reported; "no text to contradict the ratings" |
+
+## Decisions after v1 (author, 2026-12-28)
+
+rationale is fixed at prompt v1 with the budget of 8192. control gets a v2.
+
+## Control prompt v2
+
+| Change | Grounds |
+|---|---|
+| A step that records no attacker capability or access path still counts; this is never a reason to report (same rule as in feasibility v2) | c-1994f0, c-1e9156, c-ac6ea3 |
+| A requirement at another component than the attack step is no defect by itself, if the component lies on the attack path or on the data flow under attack. What it protects is still checked | No defect: c-857e52, c-b50e22. Defect: c-0ddb46, c-27fb0b, c-690411, c-a9c5f1 (tune), c-8abcc3 (v1 dev) |
+| Detecting or reporting an attack on this scenario is part of the criterion, no longer only an exception | No defect: c-9120df, c-bdcb83. Defect: c-0ddb46, which detects something of another function |
+
+Five C8 defects move the requirement to another component: c-0ddb46 and
+c-27fb0b to COMP-TCU, c-690411 and c-a9c5f1 to COMP-VDCM, c-8abcc3 to
+COMP-EMBA. c-18dcd1, c-57baa8 and c-fb135f keep the component. COMP-VDCM
+receives the pedal demand, so it lies on the data flow of TS-BRK-01. The rule
+therefore excuses only the component, not the function that is protected.
+
+No rule is added for c-c56234 and c-f45382, one case each.
+
+To be reported after the run: whether c-0ddb46, c-fb135f and the five C8
+defects with another component are still found for the right reason. The bar
+stays as it is.
