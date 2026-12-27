@@ -93,6 +93,7 @@ How it is enforced:
 
 **Settings**
 - Checkers: Qwen3.6-35B-A3B. B: Qwen3.8-27B. Both thinking on, greedy, seed 295, budget 4096, `max_tokens` 6144, `cache_prompt` false, as in the probe.
+- **Final budgets of the checkers (author, 2026-12-27):** feasibility 4096; rationale, control and claim 8192, with `max_tokens` 10240 (`minerva-qwen3.6-35b-a3b-d-b8192.json`). Grounds: the budget experiment of claim v2, in which 8192 took about 5 % more time, gave the same findings and cut off no answer.
 - The budget of 4096 also holds for B (author, 2026-12-27). Every run records how many answers used up the budget, for the checkers and for B. In the probe, Qwen3.8-27B did so in 9 of 18.
 
 **Cache**

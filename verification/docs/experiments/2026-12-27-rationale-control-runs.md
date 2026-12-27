@@ -15,10 +15,11 @@ The false-positive classes are those of `report_d.py`.
   attack step of the scenario targets or names, as for feasibility. The steps
   are shown without `scoring_basis`.
 - The requests of feasibility v3 and claim v2 did not change (same keys).
-- Both use the budget of 4096 (`minerva-qwen3.6-35b-a3b-d.json`), as decided
-  at I2. Only claim has 8192.
+- Both use the budget of 8192 (`minerva-qwen3.6-35b-a3b-d-b8192.json`), as
+  claim does (author, 2026-12-27). Grounds: the budget experiment of claim v2,
+  with about 5 % more time and the same findings, and no answer cut off.
 
-## Bars, proposed before any result (not yet confirmed by the author)
+## Bars, confirmed by the author before any result (2026-12-27)
 
 **rationale**, at most 2 prompt versions
 - At least 5 of the 6 C7 defects, with the right factor and the right reason.
