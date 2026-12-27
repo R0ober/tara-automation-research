@@ -2,7 +2,8 @@
 
     python verification/experiments/decomposed/stage_d.py --bundle-id ID --model MODEL \
         --config CONFIG --run RUN_ID=DATASET [--run ...] [--checkers feasibility=v1] \
-        [--shard i/n] [--holdout-look N] [--reuse-plans] [--run-config RUN_ID=CONFIG ...]
+        [--shard i/n] [--holdout-look N] [--reuse-plans] [--run-config RUN_ID=CONFIG ...] \
+        [--run-checkers RUN_ID=CHECKERS ...]
 
 DATASET is a dataset root; its dev split is planned (reviewer_d.plan_run) into
 verification/runs/decomposed/<run_id>/, which stays on the laptop. The bundle
@@ -13,6 +14,9 @@ no case IDs and no labels. It passes the label check of stage.py.
 --run-config gives one run another config than --config, for example another
 thinking budget. All configs of a bundle need the same model and context size,
 because one server answers them. The job answers the runs in the given order.
+
+--run-checkers gives one run other checkers than --checkers, for example
+RUN_ID=control=v1, so that each checker can have a run of its own.
 
 --reuse-plans stages runs that are planned already: for another shard, or to
 continue an interrupted job. Answers that are in the run directory are put
@@ -64,7 +68,8 @@ def _sha256(path: Path) -> str:
 def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
           checkers: dict[str, str], out: Path, runs_dir: Path = RUNS, shard: str = "1/1",
           holdout_look: int | None = None, reuse_plans: bool = False,
-          ledger: Path = DEFAULT_LEDGER, run_configs: dict[str, Path] | None = None) -> dict:
+          ledger: Path = DEFAULT_LEDGER, run_configs: dict[str, Path] | None = None,
+          run_checkers: dict[str, dict[str, str]] | None = None) -> dict:
     for name in (bundle_id, *runs):
         if not stage.RUN_ID_RE.match(name):
             raise StageError(f"bad ID {name!r}")
@@ -73,6 +78,10 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
         raise StageError(f"unknown model {model!r}")
     if set(run_configs or {}) - set(runs):
         raise StageError("--run-config names a run that is not staged")
+    if set(run_checkers or {}) - set(runs):
+        raise StageError("--run-checkers names a run that is not staged")
+    if run_checkers and reuse_plans:
+        raise StageError("--reuse-plans keeps the checkers of the plans; drop --run-checkers")
     configs = {r: Path((run_configs or {}).get(r, config)) for r in runs}
     if len({c.name for c in configs.values()}) != len(set(configs.values())):
         raise StageError("two configs have the same file name")
@@ -88,7 +97,9 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
             raise StageError(f"runs exist: {taken}; use new run IDs or --reuse-plans")
         for run_id, dataset in runs.items():
             plan_run(split_dir=Path(dataset) / "dev", config_path=configs[run_id],
-                     run_dir=runs_dir / run_id, checkers=checkers, holdout_look=holdout_look,
+                     run_dir=runs_dir / run_id,
+                     checkers=(run_checkers or {}).get(run_id, checkers),
+                     holdout_look=holdout_look,
                      ledger=ledger,
                      dataset_manifest_sha256=_sha256(Path(dataset) / "manifest.json"))
     counts, missing = {}, {}
@@ -141,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--run", required=True, action="append", metavar="RUN_ID=DATASET")
     p.add_argument("--run-config", action="append", default=[], metavar="RUN_ID=CONFIG")
+    p.add_argument("--run-checkers", action="append", default=[], metavar="RUN_ID=CHECKERS")
     p.add_argument("--checkers", default="feasibility=v1")
     p.add_argument("--shard", default="1/1")
     p.add_argument("--holdout-look", type=int)
@@ -154,7 +166,9 @@ def main(argv: list[str] | None = None) -> int:
                     out=VERIFICATION / "build" / a.bundle_id, shard=a.shard,
                     holdout_look=a.holdout_look, reuse_plans=a.reuse_plans,
                     run_configs={k: Path(v).resolve() for k, v in
-                                 (r.split("=", 1) for r in a.run_config)})
+                                 (r.split("=", 1) for r in a.run_config)},
+                    run_checkers={k: parse_checkers(v) for k, v in
+                                  (r.split("=", 1) for r in a.run_checkers)})
     except (StageError, ReviewerError, ConfigError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

@@ -80,6 +80,21 @@ def test_run_configs_of_another_run_or_model_are_refused(tmp_path):
     assert not (tmp_path / "runs").exists()
 
 
+def test_runs_with_their_own_checkers(tmp_path):
+    runs = {"d-r": RUNS["d-v1"], "d-c": RUNS["d-v1"]}
+    own = {"d-r": {"rationale": "v1"}, "d-c": {"control": "v1"}}
+    run = build(tmp_path, runs=runs, run_checkers=own)
+    assert run["requests"] == {"d-r": 10, "d-c": 39}
+    assert sd.stage.bundle_problems(tmp_path / "bundle") == []
+    for run_id, checkers in own.items():
+        doc = json.loads((tmp_path / "bundle/runs" / run_id / "requests.json").read_text())
+        assert {r["checker"] for r in doc["requests"]} == set(checkers)
+    with pytest.raises(sd.StageError, match="keeps the checkers"):
+        build(tmp_path, runs=runs, run_checkers=own, reuse_plans=True)
+    with pytest.raises(sd.StageError, match="not staged"):
+        build(tmp_path, runs=runs, run_checkers={"d-x": {"control": "v1"}}, reuse_plans=True)
+
+
 def test_the_job_pairs_every_run_with_its_config(tmp_path):
     """The loop of job.sh with a stub in place of python's answer command."""
     text = (EXPERIMENTS / "decomposed/job.sh").read_text("utf-8")

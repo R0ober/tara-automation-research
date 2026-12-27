@@ -20,6 +20,8 @@ SECTION_RE = re.compile(r"(?m)^(?=\d+\.(?:\d+\.)? )")
 STEP_FIELDS = ("title", "target_component", "target_interface", "vulnerability_reference",
                "technical_detail", "scoring_basis")
 STEP_PROSE = ("vulnerability_reference", "technical_detail", "scoring_basis")
+FACTORS = ("elapsed_time", "specialist_expertise", "knowledge_of_item",
+           "window_of_opportunity", "equipment")
 
 
 @dataclass(frozen=True)
@@ -55,9 +57,9 @@ def named_components(item: dict, target: str | None, text: str) -> set[str]:
     return {c for c in known if c == target or id_occurs(c, text)}
 
 
-def item_excerpt(item: dict, components: set[str], interface: str | None = None) -> dict:
+def item_excerpt(item: dict, components: set[str], interfaces: set[str | None]) -> dict:
     """The components, every connection that starts or ends at one of them, and
-    the interfaces of these connections and the given interface."""
+    the interfaces of these connections and the given interfaces."""
     connections = [c for c in item.get("connections") or []
                    if components & {c.get("source_component"), c.get("target_component")}]
     ids = {c.get("connection_id") for c in connections}
@@ -67,7 +69,7 @@ def item_excerpt(item: dict, components: set[str], interface: str | None = None)
                        if c.get("component_id") in components],
         "connections": connections,
         "interfaces": [i for i in item.get("interfaces") or []
-                       if i.get("connection_id") in ids or i.get("interface_id") == interface],
+                       if i.get("connection_id") in ids or i.get("interface_id") in interfaces],
     }
 
 
@@ -101,7 +103,7 @@ def feasibility_units(tara: dict, item: dict, spec: str) -> list[Unit]:
             (("OBJECT TO CHECK", dump(step)),
              ("TARA CONTEXT", dump(context)),
              ("ITEM DEFINITION (excerpt)",
-              dump(item_excerpt(item, components, node.get("target_interface")))),
+              dump(item_excerpt(item, components, {node.get("target_interface")}))),
              ("FUNCTIONAL SPECIFICATION (excerpt)",
               spec_excerpt(spec, components).rstrip()))))
     return out
@@ -117,3 +119,61 @@ def claim_units(tara: dict, item: dict, spec: str) -> list[Unit]:
                   ("ITEM DEFINITION", dump(item)),
                   ("FUNCTIONAL SPECIFICATION", spec.rstrip())))
             for s, node, step, context in attack_steps(tara)]
+
+
+def rationale_units(tara: dict, item: dict, spec: str) -> list[Unit]:
+    """One unit per node with rated factors and a scoring_basis, with the factor
+    tables of the TARA. The fields are the names of the node's rated factors;
+    the scores are left out, because the rule reviewer checks them."""
+    tables = ((tara.get("tara_metadata") or {}).get("methodology") or {}).get(
+        "attack_potential_parameters")
+    out = []
+    for s in tara.get("threat_scenarios_and_attack_trees") or []:
+        for node, _ in walk(s.get("attack_tree")):
+            rated = {f: {"label": v["label"]} for f in FACTORS
+                     if isinstance(v := (node.get("attack_potential") or {}).get(f), dict)
+                     and v.get("label") is not None}
+            if not rated or not node.get("scoring_basis"):
+                continue
+            out.append(Unit(
+                s["threat_scenario_id"], node["node_id"], tuple(rated),
+                (("OBJECT TO CHECK", dump({"node_id": node["node_id"],
+                                           "attack_potential": rated,
+                                           "scoring_basis": node["scoring_basis"]})),
+                 ("TARA CONTEXT (factor tables)",
+                  dump({"attack_potential_parameters": tables})))))
+    return out
+
+
+def control_units(tara: dict, item: dict, spec: str) -> list[Unit]:
+    """One unit per cybersecurity requirement, with its goals, the damage and
+    the attack steps of its scenario, and the parts of the documents about the
+    components that the requirement or a step targets or names."""
+    steps: dict[str, list[tuple[dict, dict]]] = {}
+    for s, node, step, _ in attack_steps(tara):
+        # scoring_basis explains ratings, which are not shown here.
+        steps.setdefault(s["threat_scenario_id"], []).append(
+            (node, {k: v for k, v in step.items() if k != "scoring_basis"}))
+    out = []
+    for s in tara.get("threat_scenarios_and_attack_trees") or []:
+        treatment = s.get("proposed_risk_treatment") or {}
+        own = steps.get(s["threat_scenario_id"], [])
+        context = {"threat_scenario": scenario_head(s),
+                   "damage_scenario": (s.get("associated_damage_scenario") or {}).get(
+                       "description"),
+                   "cybersecurity_goals": treatment.get("cybersecurity_goals"),
+                   "attack_steps": [step for _, step in own]}
+        for req in treatment.get("cybersecurity_requirements") or []:
+            components = named_components(item, req.get("target_component"), dump(req))
+            for node, step in own:
+                components |= named_components(item, node.get("target_component"), dump(step))
+            interfaces = {node.get("target_interface") for node, _ in own}
+            out.append(Unit(
+                s["threat_scenario_id"], req["requirement_id"], ("description",),
+                (("OBJECT TO CHECK", dump(req)),
+                 ("TARA CONTEXT", dump(context)),
+                 ("ITEM DEFINITION (excerpt)",
+                  dump(item_excerpt(item, components, interfaces))),
+                 ("FUNCTIONAL SPECIFICATION (excerpt)",
+                  spec_excerpt(spec, components).rstrip()))))
+    return out

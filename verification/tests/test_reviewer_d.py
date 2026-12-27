@@ -16,7 +16,8 @@ from tara_verification.review.llm.answers import (AnswerStore, MissingAnswer, re
                                                   shard_of)
 from tara_verification.review.llm.client import ClientError, Completion
 from tara_verification.review.llm.postfilter import run_postfilter
-from tara_verification.review.llm.units import claim_units, feasibility_units
+from tara_verification.review.llm.units import (FACTORS, claim_units, control_units,
+                                                feasibility_units, rationale_units)
 from tara_verification.review.rules.__main__ import main as rules_main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,19 +108,22 @@ def test_components_named_in_the_text_are_in_the_context():
     assert {"CONN-04", "CONN-05"} <= {c["connection_id"] for c in item["connections"]}
 
 
-@pytest.mark.parametrize("dataset, units, category, defects", [
-    (V1, feasibility_units, "infeasible", 5), (TUNE, feasibility_units, "infeasible", 7),
-    (V1, claim_units, "unsupported", 1), (TUNE, claim_units, "unsupported", 12)],
-    ids=["feasibility-v1", "feasibility-tune", "claim-v1", "claim-tune"])
-def test_context_holds_the_label_evidence_of_every_defect(dataset, units, category, defects):
-    found = 0
+@pytest.mark.parametrize("dataset, checker, operators, defects", [
+    (V1, "feasibility", "I2 I3 I4", 5), (TUNE, "feasibility", "I2 I3 I4", 7),
+    (V1, "claim", "U2 U3 U5", 1), (TUNE, "claim", "U2 U3 U5", 12),
+    (V1, "rationale", "C7", 1), (TUNE, "rationale", "C7", 5),
+    (V1, "control", "C8", 2), (TUNE, "control", "C8", 6)])
+def test_context_holds_the_label_evidence_of_every_defect(dataset, checker, operators, defects):
+    found, units = 0, rd.CHECKERS[checker].units
     for case in sorted((dataset / "dev/cases").iterdir()):
         label = read(dataset / "labels" / f"{case.name}.json")
         for d in label["defects"]:
-            if d["tier"] != "L" or d["category"] != category:
+            if d["operator"] not in operators.split():
                 continue
+            assert (d["tier"], d["category"]) == ("L", rd.CHECKERS[checker].category)
             unit = case_units(case.name, dataset, units)[d["location"]["object_id"]]
-            assert d["location"]["field"] in unit.fields
+            path = rd.CHECKERS[checker].field_path
+            assert d["location"]["field"] in [path.format(f) for f in unit.fields]
             text = " ".join("\n".join(t for _, t in unit.parts).split())
             for e in d["evidence"]:
                 if e["quote"] and e["relation"] == "quote":
@@ -138,11 +142,72 @@ def test_claim_units_are_the_steps_with_the_whole_documents():
         assert u.parts[3][1] == (case / "functional-specification.txt").read_text().rstrip()
 
 
+def rated_node(**changes):
+    factors = {f: {"label": "L", "score": 7} for f in FACTORS}
+    return {"node_id": "N1", "scoring_basis": "Text.",
+            "attack_potential": {**factors, "total_score": 35, **changes}}
+
+
+def rationale_of(node):
+    return rationale_units({"tara_metadata": {"methodology": {
+        "attack_potential_parameters": {"equipment": {"L": 7}}}},
+        "threat_scenarios_and_attack_trees": [
+            {"threat_scenario_id": "S", "attack_tree": {"node_id": "R", "children": [node]}}]},
+        {}, "")
+
+
+def test_rationale_units_show_ratings_text_and_tables_only():
+    unit, = rationale_of(rated_node())
+    assert unit.object_id == "N1" and unit.fields == FACTORS
+    assert [h for h, _ in unit.parts] == ["OBJECT TO CHECK", "TARA CONTEXT (factor tables)"]
+    shown = json.loads(unit.parts[0][1])
+    assert shown == {"node_id": "N1", "scoring_basis": "Text.",
+                     "attack_potential": {f: {"label": "L"} for f in FACTORS}}
+    assert json.loads(unit.parts[1][1]) == {
+        "attack_potential_parameters": {"equipment": {"L": 7}}}
+
+
+def test_rationale_offers_only_rated_factors_and_skips_nodes_without_them():
+    unit, = rationale_of(rated_node(equipment={"label": None}, elapsed_time=None))
+    assert unit.fields == ("specialist_expertise", "knowledge_of_item", "window_of_opportunity")
+    assert rationale_of({**rated_node(), "scoring_basis": None}) == []
+    assert rationale_of({**rated_node(), "attack_potential": None}) == []
+
+
+def test_control_units_are_the_requirements_with_goals_and_steps():
+    units = case_units("c-de5c78", units=control_units)
+    tara = read(V1 / "dev/cases/c-de5c78/tara.json")
+    assert set(units) == {
+        r["requirement_id"] for s in tara["threat_scenarios_and_attack_trees"]
+        for r in s["proposed_risk_treatment"]["cybersecurity_requirements"]}
+    unit = units["CSR-OTA-02.1"]
+    assert unit.fields == ("description",)
+    context = json.loads(unit.parts[1][1])
+    assert [g["goal_id"] for g in context["cybersecurity_goals"]] == ["CG-OTA-02"]
+    assert {s["node_id"] for s in context["attack_steps"]} == {"AT-OTA-02-B1", "AT-OTA-02-B2"}
+    assert context["damage_scenario"]
+    for u in units.values():
+        assert "attack_potential" not in u.parts[1][1] and "scoring_basis" not in u.parts[1][1]
+
+
+def test_control_shows_the_components_and_interfaces_of_the_steps():
+    # c-8abcc3: the requirement is about another component than the attack step.
+    unit = case_units("c-8abcc3", units=control_units)["CSR-BRK-04.2"]
+    item = json.loads(unit.parts[2][1])
+    steps = json.loads(unit.parts[1][1])["attack_steps"]
+    assert {s["target_component"] for s in steps} <= {c["component_id"]
+                                                       for c in item["components"]}
+    assert {s["target_interface"] for s in steps} <= {i["interface_id"]
+                                                       for i in item["interfaces"]}
+
+
 # ---------------------------------------------------------------- plan
 
-@pytest.mark.parametrize("checker, version", [("feasibility", "v3"), ("claim", "v1")])
-@pytest.mark.parametrize("dataset, units, distinct", [(V1, 220, 36), (TUNE, 218, 39)],
-                         ids=["v1", "tune"])
+@pytest.mark.parametrize("checker, version, dataset, units, distinct", [
+    ("feasibility", "v3", V1, 220, 36), ("feasibility", "v3", TUNE, 218, 39),
+    ("claim", "v1", V1, 220, 36), ("claim", "v1", TUNE, 218, 39),
+    ("rationale", "v1", V1, 143, 10), ("rationale", "v1", TUNE, 131, 16),
+    ("control", "v1", V1, 258, 39), ("control", "v1", TUNE, 246, 51)])
 def test_plan_sizes_are_those_of_the_design(tmp_path, dataset, units, distinct, checker,
                                             version):
     r = plan(tmp_path, split=dataset / "dev", checkers={checker: version})
@@ -390,6 +455,95 @@ def test_a_claim_finding_is_unsupported_and_the_checkers_run_together(tmp_path):
     found = read(tmp_path / "d1/cases" / case / "findings.json")["findings"]
     assert [f["category"] for f in found] == ["infeasible", "unsupported"]
     assert len({f["location"]["object_id"] for f in found}) == 1
+
+
+def rationale_answer(field):
+    return json.dumps({"analysis": "The text says proficient.", "findings": [{
+        "field": field, "claim": "The text describes proficient personnel.",
+        "evidence": [
+            {"document": "tara", "object_id": "AT-BRK-01-B3", "field": "scoring_basis",
+             "quote": "proficient personnel", "relation": "quote"},
+            {"document": "tara", "object_id": "AT-BRK-01-B3",
+             "field": "attack_potential.specialist_expertise.label",
+             "quote": "Layman", "relation": "quote"}]}]})
+
+
+def run_rationale(tmp_path, reply):
+    """c-066e6a: the text says "proficient personnel", the rating is Layman."""
+    plan(tmp_path, cases=["c-066e6a"], checkers={"rationale": "v1"})
+    client = Client(lambda t: reply(t) if "Layman\"\n" in t or t.startswith("Your previous")
+                    else EMPTY)
+    assert answer(tmp_path, client) == 0
+    s = rd.assemble_run(run_dir=tmp_path / "d1", answers=[tmp_path / "answers-out"])
+    case = tmp_path / "d1/cases/c-066e6a"
+    return client, s, case, read(case / "findings.json")["findings"]
+
+
+def test_a_rationale_finding_gets_the_path_of_the_rating(tmp_path):
+    client, s, case, (f,) = run_rationale(
+        tmp_path, lambda t: rationale_answer("specialist_expertise"))
+    assert f["category"] == "contradiction"
+    assert f["location"] == {"scenario_id": "TS-BRK-01", "object_id": "AT-BRK-01-B3",
+                             "field": "attack_potential.specialist_expertise.label"}
+    assert read(case / "evidence.json")["findings"][0]["all_resolved"]
+    # The model's own word stays on record.
+    raw = {u["object_id"]: u for u in read(case / "raw.json")["units"]}
+    assert raw["AT-BRK-01-B3"]["answer"]["findings"][0]["field"] == "specialist_expertise"
+    t = run_postfilter(source=tmp_path / "d1", split_dir=V1 / "dev", filters=("F1", "F3a"),
+                       run_id="d1-f", runs_dir=tmp_path)
+    assert (t.findings_in, t.findings_out) == (1, 1)
+    totals = evaluate(V1 / "labels", tmp_path / "d1", None, load_table(default_table_path()))
+    assert (totals["totals"]["tp"], totals["totals"]["fp"]) == (1, 0)
+
+
+NOT_FACTORS = ["expertise", "attack_potential.specialist_expertise.label", "scoring_basis",
+               "total_score", "Specialist_Expertise", ""]
+
+
+@pytest.mark.parametrize("field", NOT_FACTORS)
+def test_a_name_that_is_no_factor_is_retried_and_then_counts_as_invalid(tmp_path, field):
+    client, s, case, found = run_rationale(tmp_path, lambda t: rationale_answer(field))
+    retry = [m for m, _ in client.calls if len(m) == 4]
+    assert len(retry) == 1 and "field must be one of" in retry[0][-1]["content"]
+    assert "specialist_expertise" in retry[0][-1]["content"]
+    assert (s["requests"]["retried"], s["requests"]["invalid"]) == (1, 1)
+    assert found == [] and s["status_counts"]["invalid_output"] == 1
+    assert "field must be one of" in read(case / "status.json")["error"]
+
+
+def test_a_factor_named_on_the_retry_is_used(tmp_path):
+    client, s, case, found = run_rationale(tmp_path, lambda t: rationale_answer(
+        "specialist_expertise" if t.startswith("Your previous") else "expertise"))
+    assert (s["requests"]["retried"], s["requests"]["invalid"]) == (1, 0)
+    assert [f["location"]["field"] for f in found] == [
+        "attack_potential.specialist_expertise.label"]
+
+
+def test_a_factor_that_the_node_does_not_rate_is_invalid():
+    unit, = rationale_of(rated_node(equipment={"label": None}))
+    assert rd.parse_answer(rationale_answer("specialist_expertise"), unit.fields)[1] is None
+    assert "field must be one of" in rd.parse_answer(rationale_answer("equipment"),
+                                                     unit.fields)[1]
+
+
+def test_a_control_finding_is_a_contradiction_on_the_description(tmp_path):
+    plan(tmp_path, cases=["c-57baa8"], checkers={"control": "v1"})
+    found = json.dumps({"analysis": "It protects a message, not the calibration.", "findings": [{
+        "field": "description", "claim": "The control does not protect the calibration.",
+        "evidence": [{"document": "tara", "object_id": "CG-BRK-01", "field": "description",
+                      "quote": "Protect pedal zero-point calibration", "relation": "quote"}]}]})
+    client = Client(lambda t: found if "freshness counter to the pedal" in t else EMPTY)
+    assert answer(tmp_path, client) == 0
+    s = rd.assemble_run(run_dir=tmp_path / "d1", answers=[tmp_path / "answers-out"])
+    assert s["findings"] == 1
+    f, = read(tmp_path / "d1/cases/c-57baa8/findings.json")["findings"]
+    assert f["category"] == "contradiction"
+    assert f["location"] == {"scenario_id": "TS-BRK-01", "object_id": "CSR-BRK-01.2",
+                             "field": "description"}
+    split = V1 / "dev"
+    t = run_postfilter(source=tmp_path / "d1", split_dir=split, filters=("F1", "F3a"),
+                       run_id="d1-f", runs_dir=tmp_path)
+    assert (t.findings_in, t.findings_out) == (1, 1)
 
 
 def test_an_invalid_answer_is_retried_once_and_replayed(tmp_path):

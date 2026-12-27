@@ -16,7 +16,9 @@ post-filter, hybrid and evaluation read the run unchanged. It fails if an
 answer is missing.
 
 A checker reports one category. The program sets the category and the
-location's scenario and object; the model names only the field. Evidence is
+location's scenario and object; the model names only the field. For rationale
+it names the factor, which must be a rated factor of the node (else the answer
+is invalid), and the program completes it to the path of the rating. Evidence is
 recorded, not enforced, as in reviewer A; list indices in evidence paths are
 removed by evidence_v2.py.
 
@@ -56,7 +58,7 @@ from .request_config import load_request_config
 from .reviewer_a import (EVIDENCE_KEYS, ReviewerError, _runtime_identity, _usage, call_records,
                          check_context, findings_schema, load_runtime_info, load_split,
                          sha256_text, strip_fences, token_summary, truncation_reasons)
-from .units import Unit, claim_units, feasibility_units
+from .units import Unit, claim_units, control_units, feasibility_units, rationale_units
 
 REVIEWER = "llm_d"
 MAX_LOOKS = 3
@@ -73,11 +75,15 @@ class Checker:
     category: str
     units: Callable[[dict, dict, str], list[Unit]]
     prompts: tuple[str, ...]  # versions; a prompt file is never edited
+    field_path: str = "{}"  # from the field the model names to the field of the finding
 
 
 CHECKERS = {
     "feasibility": Checker("infeasible", feasibility_units, ("v1", "v2", "v3")),
     "claim": Checker("unsupported", claim_units, ("v1", "v2")),
+    "rationale": Checker("contradiction", rationale_units, ("v1",),
+                         "attack_potential.{}.label"),
+    "control": Checker("contradiction", control_units, ("v1",)),
 }
 
 
@@ -418,8 +424,9 @@ def _write_case(case_dir: Path, cid: str, units: list[dict], done: dict, counted
             errors.append(f"{u['checker']} {u['object_id']}: {x['error']}")
         index = None
         for f in x["answer"]["findings"] if x["answer"] else []:
-            composed = compose(f, CHECKERS[u["checker"]].category, u["scenario_id"],
-                               u["object_id"])
+            checker = CHECKERS[u["checker"]]
+            composed = compose({**f, "field": checker.field_path.format(f["field"])},
+                               checker.category, u["scenario_id"], u["object_id"])
             composed, records_v2 = canonical_finding(composed, docs)
             index = len(findings)
             findings.append(to_dict(Finding.from_dict(composed)))

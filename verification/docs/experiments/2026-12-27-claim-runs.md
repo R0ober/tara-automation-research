@@ -176,3 +176,13 @@ L-tier `unsupported` defect, 4 of 13 that used up 4096 have a finding, and 9
 of 49 others (v1: 13 of 17 and 8 of 45). Since the same findings come back with
 8192, stopping at the budget did not cause them. All requests together took
 1944 s with 4096 and 2041 s with 8192 (5 % more).
+
+## Decision after v2 (author, 2026-12-27)
+
+- claim is fixed at prompt v2 with the budget of 8192 (config
+  `minerva-qwen3.6-35b-a3b-d-b8192.json`). feasibility stays at v3 with 4096.
+- The findings on AT-BRK-03-B2 disappeared although no change was aimed at it.
+  The object belongs to a test scenario and never grounded a change, so this
+  may be used as evidence that the rules of v2 generalize. It is one object
+  with one text, and which rule had this effect is not known.
+- AT-BRK-02-B2 is no independent evidence, as agreed before the run.

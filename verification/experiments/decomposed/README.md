@@ -26,6 +26,10 @@ commands run from the repository root. The model files come from
    holdout dataset it prints totals only and needs `--holdout-look N`; do not
    run the evaluation command there, because its report lists every case.
 
+`--run-checkers RUN_ID=control=v1` gives one run other checkers than
+`--checkers`, so one job can answer a run per checker. `--run-config` does the
+same for the model config.
+
 `--shard i/n` splits the requests between jobs. If a job is interrupted, run
 `assemble` with what it left (it stores the answers and names the number that
 is missing), then stage again with `--reuse-plans`.
