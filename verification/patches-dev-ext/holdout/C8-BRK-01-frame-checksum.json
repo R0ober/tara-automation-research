@@ -1,0 +1,68 @@
+{
+  "_why": "The BPSU computes the checksum after the calibration has been applied, so a wrong zero point gets a correct checksum. The BPSU also sends this checksum already.",
+  "_side": "holdout",
+  "_theme": "control that the attack already passes",
+  "_reworded_by_author": false,
+  "patch_id": "C8-BRK-01-frame-checksum",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "CSR-BRK-01.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-BRK-01",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-01.2",
+      "field": "description",
+      "before": "Restrict production debug access and permit only authorized updates to pedal zero-point calibration.",
+      "after": "Protect the pedal travel value and its validity flag with an end-to-end checksum in each frame."
+    },
+    {
+      "object_id": "TS-BRK-01",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "the calibration and debug access controls",
+          "new": "the proposed control"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-01",
+      "field": "description",
+      "quote": "Protect pedal zero-point calibration against unauthorized changes.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "an E2E CRC-8 covering both fields",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "This is the modeled calibration write path; diagnostic or remote calibration writes are not established.",
+      "relation": "quote"
+    }
+  ]
+}

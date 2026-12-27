@@ -1,0 +1,57 @@
+{
+  "_why": "The step activates a part of an image. The documents say that the EBCM rejects incomplete images.",
+  "_side": "holdout",
+  "_theme": "image acceptance",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-04-partial-image",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer.",
+          "new": "A workshop user transfers only the brake-control part of a compatible older image from a trusted signer, and the EBCM activates it together with the rest of the installed firmware."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.image_activation_rule",
+      "quote": "reject incomplete, unsigned, or invalidly signed images",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Incomplete, unsigned, or invalidly signed images are rejected.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "transfers only the brake-control part of a compatible older image",
+      "relation": "quote"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA states a limit of 6 m/s2. The documents only speak of a configured range and give no number.",
+  "_side": "tune",
+  "_theme": "numeric calibration",
+  "_reworded_by_author": false,
+  "patch_id": "U3-OTA-02-deceleration-range",
+  "system": "ota-adas",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "COMP-CGW relays it on CONN-04.",
+          "new": "COMP-CGW relays it on CONN-04. The brake ECU accepts requests of up to 6 m/s2."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "hosted_software",
+      "quote": "Accept a correctly formatted request within the configured deceleration range.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "within the configured deceleration range",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B1",
+      "field": "technical_detail",
+      "quote": "The brake ECU accepts requests of up to 6 m/s2.",
+      "relation": "quote"
+    }
+  ]
+}

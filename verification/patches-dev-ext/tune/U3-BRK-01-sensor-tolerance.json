@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA gives the sensor-agreement tolerance as 5 percent. Both documents say that its numeric value is outside the item definition.",
+  "_side": "tune",
+  "_theme": "numeric calibration",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-01-sensor-tolerance",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "pass the range and agreement checks",
+          "new": "pass the range check and differ by no more than 5 percent"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "item_definition",
+      "field": "modeling_assumptions",
+      "quote": "Their numeric calibration is outside this item definition.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Sensor-agreement tolerance and communication timeouts are configurable; their numeric calibration is outside this item definition.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "quote": "differ by no more than 5 percent",
+      "relation": "quote"
+    }
+  ]
+}

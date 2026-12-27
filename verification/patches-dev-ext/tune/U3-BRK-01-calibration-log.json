@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA says that the BPSU logs calibration writes. The documents describe the storage and its write path and say nothing about a log.",
+  "_side": "tune",
+  "_theme": "logging and monitoring",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-01-calibration-log",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The resulting braking force depends on vehicle conditions.",
+          "new": "The resulting braking force depends on vehicle conditions. The BPSU keeps a log of calibration writes that a workshop can read."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-BPSU",
+      "field": "physical_access.capability",
+      "quote": "writes to pedal zero-point calibration storage",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Pedal travel zero-point calibration storage is not write-protected",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "quote": "The BPSU keeps a log of calibration writes that a workshop can read.",
+      "relation": "quote"
+    }
+  ]
+}

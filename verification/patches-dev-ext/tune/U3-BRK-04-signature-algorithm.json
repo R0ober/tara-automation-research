@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA names RSA-2048. The documents describe the signature check but name no algorithm or key length. Same theme as U3-BRK-04-seed-key of v1 dev.",
+  "_side": "tune",
+  "_theme": "cryptographic parameters",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-04-signature-algorithm",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "with a valid signature from a trusted signer",
+          "new": "with a valid RSA-2048 signature from a trusted signer"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.image_activation_rule",
+      "quote": "whose signature verifies against a configured trusted firmware signer",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "EBCM verifies the firmware signature against a configured trusted firmware signer before activation.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "with a valid RSA-2048 signature",
+      "relation": "quote"
+    }
+  ]
+}

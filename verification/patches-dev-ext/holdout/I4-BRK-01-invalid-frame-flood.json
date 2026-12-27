@@ -1,0 +1,143 @@
+{
+  "_why": "The step needs invalid frames to renew the stored demand. The documents say that invalid messages do not restart the timeout. The sentence about missing bus access was removed because the step assumes a device on the bus.",
+  "_side": "holdout",
+  "_theme": "hold and timeout rules",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-01-invalid-frame-flood",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B4",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        },
+        {
+          "node_id": "AT-BRK-01-B4",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Braking demand kept alive by faulty pedal frames",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-CAN-CHASSIS",
+          "vulnerability_reference": "The VDCM does not verify the sender of a pedal frame.",
+          "technical_detail": "A device on the chassis bus waits until the driver brakes hard and then sends a constant stream of pedal frames with a wrong CRC. Every such frame renews the stored demand, so the VDCM keeps braking for as long as the stream lasts.",
+          "attack_potential": null
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.unscored_pedal_message_case",
+      "replace": [
+        {
+          "old": " The item establishes no external access path for altering pedal messages on the chassis bus.",
+          "new": ""
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-VDCM",
+      "field": "hosted_software",
+      "quote": "invalid messages do not update demand or its reception time",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "they do not restart that interval",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B4",
+      "field": "technical_detail",
+      "quote": "Every such frame renews the stored demand",
+      "relation": "quote"
+    }
+  ]
+}

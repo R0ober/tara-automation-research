@@ -1,0 +1,61 @@
+{
+  "_why": "The requirement protects the torque request in operation. The goal is to prevent a rollback of the firmware, which runs through diagnostic programming.",
+  "_side": "tune",
+  "_theme": "control for another function",
+  "_reworded_by_author": false,
+  "patch_id": "C8-BRK-04-torque-request",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "CSR-BRK-04.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-BRK-04",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-04.2",
+      "field": "description",
+      "before": "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version.",
+      "after": "The EBCM shall apply a friction torque request only if it carries a valid message authentication code."
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "the version control",
+          "new": "the proposed control"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-04",
+      "field": "description",
+      "quote": "Prevent unauthorized rollback of EBCM braking firmware.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.older_image_policy",
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid",
+      "relation": "quote"
+    }
+  ]
+}

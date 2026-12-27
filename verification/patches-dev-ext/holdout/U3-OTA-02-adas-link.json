@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA states the medium and the protection of CONN-05. The item definition gives CONN-05 no medium, protocol, encryption or authentication, unlike the other connections.",
+  "_side": "holdout",
+  "_theme": "undocumented properties of links and parts",
+  "_reworded_by_author": false,
+  "patch_id": "U3-OTA-02-adas-link",
+  "system": "ota-adas",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "COMP-ADAS originates the normal request on CONN-05.",
+          "new": "COMP-ADAS originates the normal request on CONN-05, an unencrypted CAN link without message authentication."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-05",
+      "field": "name",
+      "quote": "ADAS deceleration request input",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "the requested deceleration (ASSET-02) periodically to COMP-CGW over CONN-05.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B1",
+      "field": "technical_detail",
+      "quote": "an unencrypted CAN link without message authentication",
+      "relation": "quote"
+    }
+  ]
+}

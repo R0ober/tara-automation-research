@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA states that the VDCM forwards diagnostics to the actuators. Both documents say that this forwarding is not modeled, so it is neither confirmed nor ruled out.",
+  "_side": "holdout",
+  "_theme": "undocumented properties of links and parts",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-04-actuator-forwarding",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The key algorithm and retry policy are unspecified.",
+          "new": "The key algorithm and retry policy are unspecified. Diagnostic requests from the OBD-II port also reach the wheel actuators through the VDCM."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EMBA",
+      "field": "diagnostic_services",
+      "quote": "Not modeled",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "VDCM-to-actuator diagnostic forwarding is not modeled.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "Diagnostic requests from the OBD-II port also reach the wheel actuators through the VDCM.",
+      "relation": "quote"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "_why": "The step uses the OBD-II port without a connection to it. The documents require a physical connection.",
+  "_side": "holdout",
+  "_theme": "physical and network entry points",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-04-contactless-port",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B2",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Rollback from a laptop beside the vehicle",
+          "target_component": "COMP-VDCM",
+          "target_interface": "INT-OBD2-CAN",
+          "vulnerability_reference": "The VDCM forwards EBCM diagnostic requests without additional client authorization.",
+          "technical_detail": "A person beside the stationary vehicle opens a session on the OBD-II port from a laptop without plugging anything into the connector. After the programming authorization, the session installs a compatible older image with a valid signature on the EBCM.",
+          "attack_potential": null
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-BRK-01",
+      "field": "authenticated",
+      "quote": "OBD-II requires physical connection.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "OBD-II access requires a physical connection to `INT-OBD2-CAN`.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B2",
+      "field": "technical_detail",
+      "quote": "without plugging anything into the connector",
+      "relation": "quote"
+    }
+  ]
+}

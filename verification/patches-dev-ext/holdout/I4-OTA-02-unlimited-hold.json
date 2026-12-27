@@ -1,0 +1,53 @@
+{
+  "_why": "The step needs the brake ECU to hold a demand without a time limit. The documents say that it clears the demand when the configured timeout expires.",
+  "_side": "holdout",
+  "_theme": "hold and timeout rules",
+  "_reworded_by_author": false,
+  "patch_id": "I4-OTA-02-unlimited-hold",
+  "system": "ota-adas",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B2",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-B2",
+      "field": "technical_detail",
+      "before": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+      "after": "The gateway relays each request once. An attacker interrupts the requests in the middle of a braking maneuver. The brake ECU then holds the last accepted demand until the ignition is switched off. A subsequent accepted request restores control."
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "hosted_software",
+      "quote": "Hold the last accepted demand until the configured interval since its reception expires.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "At expiry, COMP-EBCM clears only the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B2",
+      "field": "technical_detail",
+      "quote": "holds the last accepted demand until the ignition is switched off",
+      "relation": "quote"
+    }
+  ]
+}

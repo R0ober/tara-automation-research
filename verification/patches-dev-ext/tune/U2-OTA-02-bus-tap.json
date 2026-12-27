@@ -1,0 +1,215 @@
+{
+  "_why": "The open scenario gets a score and a risk value. The score rests on a tap of the CONN-04 wiring behind the instrument panel. The documents name the bus and its missing authentication, but no place where its wiring can be reached.",
+  "_side": "tune",
+  "_theme": "score from a guessed technical path",
+  "_reworded_by_author": false,
+  "patch_id": "U2-OTA-02-bus-tap",
+  "system": "ota-adas",
+  "operator": "U2",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B3",
+    "field": "scoring_basis"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.risk_determination_rationale"
+    },
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "aggregated_attack_potential_score"
+    }
+  ],
+  "effect": {
+    "band_changed": true,
+    "risk_changed": true
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-OTA-02-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized request accepted by the brake ECU",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+          "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Interruption of a required AEB request",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+          "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-OTA-02-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "False AEB request from a device on the chassis bus",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-CAN-SAFETY",
+          "vulnerability_reference": "AEB requests carry no message authentication code.",
+          "technical_detail": "A person in the cabin connects a small device to the CONN-04 wiring. The device sends 0x120 requests in the correct format and range, and the brake ECU applies them.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1d",
+              "score": 0
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 14,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The estimate covers one device that is clipped to the CONN-04 wiring behind the instrument panel and sends its own requests. It assumes less than one day, proficient personnel, restricted knowledge of the request format, a moderate opportunity in the cabin, and a CAN-FD interface."
+        }
+      ]
+    },
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "aggregated_attack_potential_score",
+      "before": null,
+      "after": 14
+    },
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "aggregated_attack_feasibility",
+      "before": null,
+      "after": "Low"
+    },
+    {
+      "object_id": "AT-OTA-02-ROOT",
+      "field": "critical_attack_path",
+      "before": [],
+      "after": [
+        "AT-OTA-02-ROOT",
+        "AT-OTA-02-B3"
+      ]
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.aggregated_attack_feasibility",
+      "before": null,
+      "after": "Low"
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.minimum_attack_potential_score",
+      "before": null,
+      "after": 14
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.inherent_risk_value",
+      "before": null,
+      "after": 4
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.inherent_risk_level",
+      "before": null,
+      "after": "4 / 5"
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "risk_determination.risk_determination_rationale",
+      "before": "Both loss of assistance and unintended actuation have defined effects. Access to a local TCU service alone does not establish control over the AEB flow. Feasibility remains open until evidence identifies an actor with the required access.",
+      "after": "The forged-request case scores 14. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-02."
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "traceability_and_risk_summary.primary_vulnerabilities_exploited",
+      "before": [],
+      "after": [
+        "The brake ECU does not verify a message authentication code on AEB requests."
+      ]
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "traceability_and_risk_summary.inherent_feasibility",
+      "before": null,
+      "after": "Low"
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "traceability_and_risk_summary.inherent_risk",
+      "before": null,
+      "after": "4 / 5"
+    },
+    {
+      "object_id": "TS-OTA-02",
+      "field": "traceability_and_risk_summary.assessment_basis",
+      "before": "Receiver weakness and timeout behavior are established. An unauthorized path to change or interrupt the demand remains open.",
+      "after": "Receiver weakness, timeout behavior and one scored path are established."
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "CONN-04",
+      "field": "authenticated",
+      "quote": "None (AUTOSAR SecOC disabled)",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Chassis & Safety CAN-FD Bus (CONN-04) operating at 500 kbps / 2 Mbps, connecting the Central Gateway to the Electronic Brake Control Module (COMP-EBCM).",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B3",
+      "field": "scoring_basis",
+      "quote": "clipped to the CONN-04 wiring behind the instrument panel",
+      "relation": "quote"
+    }
+  ]
+}

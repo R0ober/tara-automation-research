@@ -1,0 +1,95 @@
+{
+  "_why": "The step uses the open pad-retraction routine as an authorization for programming. The documents say that the permissions of the routine do not authorize other operations and that programming needs a SecurityAccess unlock. The sentence of the rationale that knows no means of unauthorized programming was shortened.",
+  "_side": "tune",
+  "_theme": "programming authorization",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-04-routine-authorization",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B2",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle and a programming session. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Older image programmed after the pad-service routine",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The pad-retraction routine runs without a SecurityAccess unlock.",
+          "technical_detail": "A person with a diagnostic tool starts the pad-retraction routine on a stationary vehicle. The EBCM then treats the tool as authorized and, in a programming session, takes a compatible older image with a valid signature.",
+          "attack_potential": null
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [
+        {
+          "old": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect.",
+          "new": "The item identifies no available older signed image with a braking defect."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.security_access_required",
+      "quote": "true",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "These permissions apply to this routine; they do not authorize other diagnostic operations.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B2",
+      "field": "technical_detail",
+      "quote": "The EBCM then treats the tool as authorized",
+      "relation": "quote"
+    }
+  ]
+}

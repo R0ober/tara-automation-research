@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA describes a cover that opens without tools. The documents only say that the board is in the pedal box and that physical access is needed.",
+  "_side": "holdout",
+  "_theme": "undocumented properties of links and parts",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-01-board-cover",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B3",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "the pedal sensor board.",
+          "new": "the pedal sensor board, which sits behind a cover that opens without tools."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-BPSU",
+      "field": "physical_access.required_access",
+      "quote": "Cabin access and physical access to the BPSU board in the pedal box",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "physical access to the BPSU board in the pedal box",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B3",
+      "field": "technical_detail",
+      "quote": "sits behind a cover that opens without tools",
+      "relation": "quote"
+    }
+  ]
+}

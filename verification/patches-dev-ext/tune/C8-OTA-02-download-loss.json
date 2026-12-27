@@ -1,0 +1,57 @@
+{
+  "_why": "The requirement detects the loss of a firmware download. The goal concerns the availability of the AEB demand, which does not use the download link.",
+  "_side": "tune",
+  "_theme": "control for another function",
+  "_reworded_by_author": false,
+  "patch_id": "C8-OTA-02-download-loss",
+  "system": "ota-adas",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "CSR-OTA-02.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-OTA-02",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-OTA-02.2",
+      "field": "description",
+      "before": "Detect interruption of the AEB input and report loss of the relay function.",
+      "after": "Detect an interrupted firmware download and resume it at the next connection."
+    },
+    {
+      "object_id": "CSR-OTA-02.2",
+      "field": "target_component",
+      "before": "COMP-CGW",
+      "after": "COMP-TCU"
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-OTA-02",
+      "field": "description",
+      "quote": "Protect the source, integrity and availability of the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "COMP-CGW relays AEB requests from the ADAS input on CONN-05.",
+      "relation": "quote"
+    }
+  ]
+}

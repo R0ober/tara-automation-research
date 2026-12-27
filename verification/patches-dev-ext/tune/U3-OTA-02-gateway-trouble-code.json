@@ -1,0 +1,50 @@
+{
+  "_why": "The TARA says that the gateway stores a trouble code. The specification describes what the gateway does when the input stops and mentions no trouble code.",
+  "_side": "tune",
+  "_theme": "logging and monitoring",
+  "_reworded_by_author": false,
+  "patch_id": "U3-OTA-02-gateway-trouble-code",
+  "system": "ota-adas",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B2",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-B2",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "The gateway relays each request once.",
+          "new": "The gateway relays each request once and stores a trouble code when the input stops."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "If the input stops, the gateway stops sending requests.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B2",
+      "field": "technical_detail",
+      "quote": "stores a trouble code when the input stops",
+      "relation": "quote"
+    }
+  ]
+}

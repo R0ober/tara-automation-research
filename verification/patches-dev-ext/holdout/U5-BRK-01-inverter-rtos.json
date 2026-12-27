@@ -1,0 +1,143 @@
+{
+  "_why": "The step treats a CVE as present in the RIC. The documents give only the version of TI SYS/BIOS; they do not say that the CVE applies or can be reached.",
+  "_side": "holdout",
+  "_theme": "TI-RTOS flaw",
+  "_reworded_by_author": false,
+  "patch_id": "U5-BRK-01-inverter-rtos",
+  "system": "bbw",
+  "operator": "U5",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B4",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        },
+        {
+          "node_id": "AT-BRK-01-B4",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "False pedal demand sent by the inverter controller",
+          "target_component": "COMP-RIC",
+          "target_interface": "INT-CAN-CHASSIS",
+          "vulnerability_reference": "The TI-RTOS of the RIC contains CVE-2021-27429.",
+          "technical_detail": "An attacker uses the memory allocation flaw to run code on the RIC. The RIC then sends pedal frames with a correct CRC on the chassis bus, and the VDCM applies the false demand.",
+          "attack_potential": null
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-01",
+      "field": "risk_determination.unscored_pedal_message_case",
+      "replace": [
+        {
+          "old": " The item establishes no external access path for altering pedal messages on the chassis bus.",
+          "new": ""
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-RIC",
+      "field": "os.version",
+      "quote": "6.83.00.18",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "Software versions on COMP-RIC: TI `sys/bios` v6.83.00.18.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B4",
+      "field": "vulnerability_reference",
+      "quote": "The TI-RTOS of the RIC contains CVE-2021-27429.",
+      "relation": "quote"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "_why": "The step programs the EBCM in the default session. The documents permit programming only in a programming session.",
+  "_side": "tune",
+  "_theme": "programming authorization",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-04-default-session",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock.",
+          "new": "A workshop user unlocks SecurityAccess on a stationary vehicle, leaves the EBCM in the default diagnostic session and programs it from there."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.required_session",
+      "quote": "programming",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "EBCM permits programming only while stationary, in a programming session,",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "leaves the EBCM in the default diagnostic session and programs it from there",
+      "relation": "quote"
+    }
+  ]
+}

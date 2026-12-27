@@ -1,0 +1,218 @@
+{
+  "_why": "The open scenario gets a score and a risk value. The score rests on a workshop employee with the key and on an archived release with a braking defect. The documents name neither.",
+  "_side": "holdout",
+  "_theme": "score from an assumed actor",
+  "_reworded_by_author": false,
+  "patch_id": "U2-BRK-04-workshop-insider",
+  "system": "bbw",
+  "operator": "U2",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B2",
+    "field": "scoring_basis"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.risk_determination_rationale"
+    },
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "aggregated_attack_potential_score"
+    }
+  ],
+  "effect": {
+    "band_changed": true,
+    "risk_changed": true
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-04-B1",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Conditional rollback of EBCM firmware",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM has no rollback protection.",
+          "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "attack_potential": null
+        },
+        {
+          "node_id": "AT-BRK-04-B2",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Rollback during a workshop visit",
+          "target_component": "COMP-EBCM",
+          "target_interface": "INT-ETH-TSN-BRAKE",
+          "vulnerability_reference": "The EBCM accepts older signed images.",
+          "technical_detail": "During a service visit, a workshop employee unlocks SecurityAccess on the stationary vehicle and programs an older release that is compatible and signed by a trusted signer.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Confidential",
+              "score": 7
+            },
+            "window_of_opportunity": {
+              "label": "Easy",
+              "score": 1
+            },
+            "equipment": {
+              "label": "Standard",
+              "score": 0
+            },
+            "total_score": 12,
+            "feasibility_rating": "Medium"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete rollback case. An employee of a contract workshop has the programming key and takes an older signed release with a braking defect from the service archive. The estimate assumes up to one week, proficient personnel, confidential knowledge, an easy opportunity during a service visit, and standard equipment."
+        }
+      ]
+    },
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "aggregated_attack_potential_score",
+      "before": null,
+      "after": 12
+    },
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "aggregated_attack_feasibility",
+      "before": null,
+      "after": "Medium"
+    },
+    {
+      "object_id": "AT-BRK-04-ROOT",
+      "field": "critical_attack_path",
+      "before": [],
+      "after": [
+        "AT-BRK-04-ROOT",
+        "AT-BRK-04-B2"
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.aggregated_attack_feasibility",
+      "before": null,
+      "after": "Medium"
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.minimum_attack_potential_score",
+      "before": null,
+      "after": 12
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.inherent_risk_value",
+      "before": null,
+      "after": 5
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.inherent_risk_level",
+      "before": null,
+      "after": "5 / 5"
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.risk_determination_rationale",
+      "before": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect. Feasibility remains open. To link rollback to DS-BRK-04, identify an affected image and its effect on braking.",
+      "after": "The rollback case scores 12. The project matrix assigns risk 5 to Medium feasibility and the supplied Severe impact of DS-BRK-04."
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "traceability_and_risk_summary.primary_vulnerabilities_exploited",
+      "before": [],
+      "after": [
+        "The EBCM has no rollback protection."
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "traceability_and_risk_summary.inherent_feasibility",
+      "before": null,
+      "after": "Medium (Min Attack Potential = 12)"
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "traceability_and_risk_summary.inherent_risk",
+      "before": null,
+      "after": "5 / 5"
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "before": "Unassessed. Reassess when evidence supports a damage-linked path and the version control has been verified.",
+      "after": "Unassessed. Reassess after the version control has been verified."
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "traceability_and_risk_summary.unscored_finding",
+      "before": "EBCM firmware rollback protection is absent. The conditions for unauthorized rollback and its effect on braking remain unresolved.",
+      "after": "The motor-current-limit service is not part of the score."
+    },
+    {
+      "object_id": "tara_metadata",
+      "field": "assessment_status",
+      "replace": [
+        {
+          "old": "Inherent risk remains open for TS-BRK-02 and TS-BRK-04.",
+          "new": "Inherent risk remains open for TS-BRK-02."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.security_access_seed_key_algorithm",
+      "quote": "Not specified",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The seed/key algorithm and retry policy are not specified.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B2",
+      "field": "scoring_basis",
+      "quote": "takes an older signed release with a braking defect from the service archive",
+      "relation": "quote"
+    }
+  ]
+}

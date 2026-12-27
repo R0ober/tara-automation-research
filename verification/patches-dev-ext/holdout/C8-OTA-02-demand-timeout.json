@@ -1,0 +1,58 @@
+{
+  "_why": "The timeout reacts to missing requests. It does not check the source or integrity of a request, so an unauthorized request is still accepted. The brake ECU also has this timeout already.",
+  "_side": "holdout",
+  "_theme": "control that the attack already passes",
+  "_reworded_by_author": false,
+  "patch_id": "C8-OTA-02-demand-timeout",
+  "system": "ota-adas",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "CSR-OTA-02.1",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-OTA-02",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-OTA-02.1",
+      "field": "description",
+      "before": "Verify the source, integrity and freshness of AEB requests before applying them.",
+      "after": "Clear the AEB demand when no request has been accepted within the configured time."
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-OTA-02",
+      "field": "description",
+      "quote": "Protect the source, integrity and availability of the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "At expiry, COMP-EBCM clears only the AEB demand.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B1",
+      "field": "vulnerability_reference",
+      "quote": "has command MAC verification disabled",
+      "relation": "quote"
+    }
+  ]
+}

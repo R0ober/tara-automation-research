@@ -1,0 +1,68 @@
+{
+  "_why": "The older image of this scenario has a valid signature, so a signature check does not stop the rollback. The EBCM also does this check already.",
+  "_side": "holdout",
+  "_theme": "control that the attack already passes",
+  "_reworded_by_author": false,
+  "patch_id": "C8-BRK-04-signature-check",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "CSR-BRK-04.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-BRK-04",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-04.2",
+      "field": "description",
+      "before": "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version.",
+      "after": "Before activation, the EBCM shall verify that the firmware image has a valid signature from a trusted firmware signer."
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "the version control",
+          "new": "the proposed control"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-04",
+      "field": "description",
+      "quote": "Prevent unauthorized rollback of EBCM braking firmware.",
+      "relation": "quote"
+    },
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "diagnostic_programming.older_image_policy",
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer.",
+      "relation": "quote"
+    }
+  ]
+}

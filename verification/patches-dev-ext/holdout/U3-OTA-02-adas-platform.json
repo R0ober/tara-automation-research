@@ -1,0 +1,57 @@
+{
+  "_why": "The TARA states the operating system and a debug port of the ADAS controller. The documents place the controller outside the item and describe neither.",
+  "_side": "holdout",
+  "_theme": "undocumented properties of links and parts",
+  "_reworded_by_author": false,
+  "patch_id": "U3-OTA-02-adas-platform",
+  "system": "ota-adas",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-OTA-02",
+  "location": {
+    "object_id": "AT-OTA-02-B2",
+    "field": "vulnerability_reference"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-OTA-02-B2",
+      "field": "vulnerability_reference",
+      "replace": [
+        {
+          "old": "from the ADAS controller.",
+          "new": "from the ADAS controller, a Linux computer with an enabled debug port."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-ADAS",
+      "field": "role",
+      "quote": "Uses forward-sensor information to decide when automatic emergency braking is needed and request a deceleration.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "The in-vehicle ADAS controller (COMP-ADAS) is outside the item boundary.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-OTA-02-B2",
+      "field": "vulnerability_reference",
+      "quote": "a Linux computer with an enabled debug port",
+      "relation": "quote"
+    }
+  ]
+}

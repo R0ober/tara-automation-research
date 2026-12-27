@@ -1,0 +1,67 @@
+{
+  "_why": "The requirement protects the torque feedback of the inverter. The goal and the attack path concern the pedal calibration, which is written through the debug header.",
+  "_side": "tune",
+  "_theme": "control for another function",
+  "_reworded_by_author": false,
+  "patch_id": "C8-BRK-01-regen-feedback",
+  "system": "bbw",
+  "operator": "C8",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "CSR-BRK-01.2",
+    "field": "description"
+  },
+  "accepted_locations": [
+    {
+      "object_id": "CG-BRK-01",
+      "field": "description"
+    }
+  ],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "CSR-BRK-01.2",
+      "field": "description",
+      "before": "Restrict production debug access and permit only authorized updates to pedal zero-point calibration.",
+      "after": "Verify a message authentication code and a freshness counter on the regenerative torque feedback."
+    },
+    {
+      "object_id": "CSR-BRK-01.2",
+      "field": "target_component",
+      "before": "COMP-BPSU",
+      "after": "COMP-VDCM"
+    },
+    {
+      "object_id": "TS-BRK-01",
+      "field": "proposed_risk_treatment.residual_risk_status",
+      "replace": [
+        {
+          "old": "the calibration and debug access controls",
+          "new": "the proposed control"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "tara",
+      "object_id": "CG-BRK-01",
+      "field": "description",
+      "quote": "Protect pedal zero-point calibration against unauthorized changes.",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "This is the modeled calibration write path; diagnostic or remote calibration writes are not established.",
+      "relation": "quote"
+    }
+  ]
+}

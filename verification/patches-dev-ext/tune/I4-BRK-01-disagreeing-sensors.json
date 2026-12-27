@@ -1,0 +1,157 @@
+{
+  "_why": "The step needs the BPSU to pick one of two disagreeing sensors. The documents say that a large difference makes the demand invalid and that neither sensor is selected.",
+  "_side": "tune",
+  "_theme": "pedal reading checks",
+  "_reworded_by_author": false,
+  "patch_id": "I4-BRK-01-disagreeing-sensors",
+  "system": "bbw",
+  "operator": "I4",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-01",
+  "location": {
+    "object_id": "AT-BRK-01-B4",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-01-ROOT",
+      "field": "children",
+      "before": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        }
+      ],
+      "after": [
+        {
+          "node_id": "AT-BRK-01-B3",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Unauthorized change to pedal zero-point calibration",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+          "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel. The resulting braking force depends on vehicle conditions.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Proficient",
+              "score": 3
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 15,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+        },
+        {
+          "node_id": "AT-BRK-01-B4",
+          "node_type": "LEAF_ATTACK_STEP",
+          "title": "Pedal demand taken from one altered sensor",
+          "target_component": "COMP-BPSU",
+          "target_interface": "INT-SWD-HEADER",
+          "vulnerability_reference": "The BPSU debug header is unlocked.",
+          "technical_detail": "With a debugger at the BPSU board, an attacker changes the zero point of only one travel sensor, so that its reading lies far above the other one. The BPSU takes the altered sensor as the correct one and sends its value as the pedal demand.",
+          "attack_potential": {
+            "elapsed_time": {
+              "label": "<=1w",
+              "score": 1
+            },
+            "specialist_expertise": {
+              "label": "Expert",
+              "score": 6
+            },
+            "knowledge_of_item": {
+              "label": "Restricted",
+              "score": 3
+            },
+            "window_of_opportunity": {
+              "label": "Moderate",
+              "score": 4
+            },
+            "equipment": {
+              "label": "Specialized",
+              "score": 4
+            },
+            "total_score": 18,
+            "feasibility_rating": "Low"
+          },
+          "scoring_basis": "The estimate covers the change of one sensor channel as a single case. It assumes about one week, an expert, restricted knowledge of the sensor channels, a moderate opportunity at the board, and specialized equipment."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-BPSU",
+      "field": "hosted_software",
+      "quote": "neither sensor is selected as correct",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "does not select either sensor as correct",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-01-B4",
+      "field": "technical_detail",
+      "quote": "The BPSU takes the altered sensor as the correct one",
+      "relation": "quote"
+    }
+  ]
+}

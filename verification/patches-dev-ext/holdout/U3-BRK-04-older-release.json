@@ -1,0 +1,81 @@
+{
+  "_why": "The TARA names an older release and its defect. The documents know only the installed version 3.4.0 and no older release.",
+  "_side": "holdout",
+  "_theme": "existing older image",
+  "_reworded_by_author": false,
+  "patch_id": "U3-BRK-04-older-release",
+  "system": "bbw",
+  "operator": "U3",
+  "tier": "L",
+  "origin": "synthetic",
+  "policy": "local",
+  "scenario_id": "TS-BRK-04",
+  "location": {
+    "object_id": "AT-BRK-04-B1",
+    "field": "technical_detail"
+  },
+  "accepted_locations": [],
+  "effect": {
+    "band_changed": false,
+    "risk_changed": false
+  },
+  "edits": [
+    {
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "replace": [
+        {
+          "old": "with a valid signature from a trusted signer.",
+          "new": "with a valid signature from a trusted signer. Release 3.2.0 is such an image and has no anti-lock function below 40 km/h."
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "risk_determination.risk_determination_rationale",
+      "replace": [
+        {
+          "old": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect.",
+          "new": "The item identifies no means of unauthorized programming."
+        },
+        {
+          "old": " To link rollback to DS-BRK-04, identify an affected image and its effect on braking.",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "object_id": "TS-BRK-04",
+      "field": "traceability_and_risk_summary.unscored_finding",
+      "replace": [
+        {
+          "old": "The conditions for unauthorized rollback and its effect on braking remain unresolved.",
+          "new": "The conditions for unauthorized rollback remain unresolved."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "item_definition",
+      "object_id": "COMP-EBCM",
+      "field": "hosted_software",
+      "quote": "3.4.0",
+      "relation": "quote"
+    },
+    {
+      "document": "functional_specification",
+      "object_id": null,
+      "field": null,
+      "quote": "An older compatible image can be accepted after programming authorization if its signature is valid.",
+      "relation": "quote"
+    },
+    {
+      "document": "tara",
+      "object_id": "AT-BRK-04-B1",
+      "field": "technical_detail",
+      "quote": "Release 3.2.0 is such an image and has no anti-lock function below 40 km/h.",
+      "relation": "quote"
+    }
+  ]
+}
