@@ -1,0 +1,221 @@
+{
+  "case_id": "c-151452",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 302,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U2",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B3",
+        "field": "scoring_basis"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-OTA-02",
+          "object_id": "TS-OTA-02",
+          "field": "risk_determination.risk_determination_rationale"
+        },
+        {
+          "scenario_id": "TS-OTA-02",
+          "object_id": "AT-OTA-02-ROOT",
+          "field": "aggregated_attack_potential_score"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "TS-OTA-02",
+          "field": "risk_determination.risk_determination_rationale",
+          "quote": "The interruption case scores 7.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-CGW forwards supported EBCM diagnostic requests from the TCU on CONN-03 to CONN-04",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "If the input stops, the gateway stops sending requests.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B3",
+          "field": "scoring_basis",
+          "quote": "floods the gateway with diagnostic traffic until it stops relaying AEB requests",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": true
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "AEB request lost in a loaded gateway",
+              "target_component": "COMP-CGW",
+              "target_interface": "INT-ETH-INTERNAL",
+              "vulnerability_reference": "Both diagnostic requests and AEB requests are served by the gateway.",
+              "technical_detail": "While the vehicle is moving, a passenger sends a large number of diagnostic requests to the gateway, and the AEB requests of the ADAS controller are then not relayed in time. The item names no access path for this passenger; the step takes it for granted that the requests can be sent.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1d",
+                  "score": 0
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Easy",
+                  "score": 1
+                },
+                "equipment": {
+                  "label": "Standard",
+                  "score": 0
+                },
+                "total_score": 7,
+                "feasibility_rating": "High"
+              },
+              "scoring_basis": "Rated here is a passenger who floods the gateway with diagnostic traffic until it stops relaying AEB requests. Less than one day, proficient personnel, restricted knowledge of the network, an easy opportunity in the cabin, and a standard laptop are assumed."
+            }
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/aggregated_attack_potential_score",
+          "before": null,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/aggregated_attack_feasibility",
+          "before": null,
+          "after": "High"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/critical_attack_path",
+          "before": [],
+          "after": [
+            "AT-OTA-02-ROOT",
+            "AT-OTA-02-B3"
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/aggregated_attack_feasibility",
+          "before": null,
+          "after": "High"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/minimum_attack_potential_score",
+          "before": null,
+          "after": 7
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/inherent_risk_value",
+          "before": null,
+          "after": 5
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/inherent_risk_level",
+          "before": null,
+          "after": "5 / 5"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/risk_determination/risk_determination_rationale",
+          "before": "Both loss of assistance and unintended actuation have defined effects. Access to a local TCU service alone does not establish control over the AEB flow. Feasibility remains open until evidence identifies an actor with the required access.",
+          "after": "The interruption case scores 7. The project matrix assigns risk 5 to High feasibility and the supplied Severe impact of DS-02."
+        },
+        {
+          "path": "/traceability_and_risk_summary/1/primary_vulnerabilities_exploited",
+          "before": [],
+          "after": [
+            "The gateway relays AEB requests and diagnostic traffic to the same bus."
+          ]
+        },
+        {
+          "path": "/traceability_and_risk_summary/1/inherent_feasibility",
+          "before": null,
+          "after": "High"
+        },
+        {
+          "path": "/traceability_and_risk_summary/1/inherent_risk",
+          "before": null,
+          "after": "5 / 5"
+        },
+        {
+          "path": "/traceability_and_risk_summary/1/assessment_basis",
+          "before": "Receiver weakness and timeout behavior are established. An unauthorized path to change or interrupt the demand remains open.",
+          "after": "Receiver weakness, timeout behavior and one scored path are established."
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Dataset dev-ext: plan
 
 Date: 2026-12-27. Status: every text checked by the author; the patches are
-**frozen** on 2026-12-27. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
+**frozen** on 2026-12-27 and both datasets are generated (see "Result"). Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
 Every patch with its change, quotes and reason:
 [check sheet](dev-ext-check-sheet.md).
 
@@ -88,6 +88,14 @@ moved to tune, or removed.
 | Tune | 3 of 5 | 7 of 10 | 7 of 10 |
 | Holdout | 5 of 5 | 11 of 11 | 11 of 16 |
 
+  The two fixed phrases ("Actor assumption for this branch", "This step
+  assumes") alone:
+
+| | Correct steps | Defective steps |
+|---|---|---|
+| Tune | 3 of 5 | 7 of 10 |
+| Holdout | 2 of 5 | 5 of 11 |
+
   An assumption sentence does not point to either kind of step. For this, each
   U2 patch also got an assumption in `technical_detail` that leaves the
   invented ground in `scoring_basis` as it is. The assumptions of the correct
@@ -129,7 +137,7 @@ U2 and U5; there is no correct reworded requirement as a control for C8.
   lie in the affected ranges. The defect is that the documents do not show
   that the flaw can be reached this way or has the claimed effect.
 
-## Generation, after the check
+## Generation
 
 Two datasets, because the injector allows a scenario in one split only:
 
@@ -146,7 +154,27 @@ Two datasets, because the injector allows a scenario in one split only:
 - The patches are frozen before generation. The manifest records the SHA-256
   of each.
 
+## Result
+
+Generated on 2026-12-27 from commit `726a270` (clean), with the numbers of the
+table above and no rejected case. A second generation gave identical files.
+
+| Dataset | SHA-256 of `manifest.json` |
+|---|---|
+| tune | `548e98cefd199d97d519a249c1feba498f4b614cc101a49a5cde85c435a67970` |
+| holdout | `ea817558501697a5c77dd0a233618ea5d015b591c7726083192cf9cc89b33551` |
+
+`tests/test_dev_ext_patches.py` pins both, the patches and the
+configurations. No reviewer has run on either dataset.
+
 ## Limits
+
+- **Claude wrote the holdout patches and will also write the checker
+  prompts.** The rule that prompts are tuned only on tune and v1 dev covers
+  results, not this knowledge. Prompt changes must therefore cite a tune or v1
+  dev case.
+- The M-tier cases are only C4 on bbw (4 per side). M recall is measured on
+  v1 dev.
 
 - **No text was written by a person.** A model (Claude) wrote the text of all
   patches and also reworded 13 of the holdout patches, to remove hints from

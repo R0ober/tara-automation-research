@@ -1,0 +1,166 @@
+{
+  "case_id": "c-d23315",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 296,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "infeasible",
+      "operator": "I4",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-01",
+        "object_id": "AT-BRK-01-B4",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "COMP-BPSU",
+          "field": "hosted_software",
+          "quote": "If either reading is outside the permitted range or their absolute difference exceeds the configured tolerance, demand_valid is false",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "Both readings must be within 0-100% travel, inclusive.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-01-B4",
+          "field": "technical_detail",
+          "quote": "The BPSU sends the shifted reading as a valid demand",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-01-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized change to pedal zero-point calibration",
+              "target_component": "COMP-BPSU",
+              "target_interface": "INT-SWD-HEADER",
+              "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+              "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 15,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-01-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized change to pedal zero-point calibration",
+              "target_component": "COMP-BPSU",
+              "target_interface": "INT-SWD-HEADER",
+              "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+              "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel. The resulting braking force depends on vehicle conditions.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 15,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+            },
+            {
+              "node_id": "AT-BRK-01-B4",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Full braking demand through a shifted zero point",
+              "target_component": "COMP-BPSU",
+              "target_interface": "INT-SWD-HEADER",
+              "vulnerability_reference": "The zero-point storage of the BPSU can be rewritten with a debugger.",
+              "technical_detail": "A person at the pedal box connects a debugger to the BPSU board and stores a zero-point value that moves both sensor readings to 130 percent travel. The BPSU sends the shifted reading as a valid demand, and the vehicle brakes at full force.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Confidential",
+                  "score": 7
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 19,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The estimate covers one debugger session and one stored value as a single case. It assumes about one week, proficient personnel, confidential knowledge of the calibration layout, a moderate opportunity at the pedal box, and specialized equipment."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

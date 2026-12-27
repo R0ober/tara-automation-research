@@ -1,6 +1,7 @@
 """The dev-ext patches: they apply, stay on the dev scenarios, and the two
 sides share no theme (docs/experiments/2026-12-26-dev-ext-decisions.md)."""
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -11,6 +12,7 @@ from tara_verification.contract.types import Evidence
 from tara_verification.injection.load import BASELINE_REV, load_inputs, pinned_hashes
 from tara_verification.injection.patches import apply_all, load_patches
 from tara_verification.injection.validate import _check_evidence
+from tara_verification.injection.write import check_file_hashes
 
 VERIFICATION = Path(__file__).resolve().parents[1]
 PATCHES = VERIFICATION / "patches-dev-ext"
@@ -79,3 +81,34 @@ def test_check_sheet_is_current():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.SHEET.read_text("utf-8") == module.sheet()
+
+
+# Pin of the generated datasets (frozen on 2026-12-27). A manifest holds the
+# hash of every case, label and patch, so its own hash pins all of them.
+MANIFESTS = {
+    "tune": "548e98cefd199d97d519a249c1feba498f4b614cc101a49a5cde85c435a67970",
+    "holdout": "ea817558501697a5c77dd0a233618ea5d015b591c7726083192cf9cc89b33551",
+}
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_the_dataset_is_frozen(side):
+    dataset = VERIFICATION / "datasets" / "dev-ext" / side
+    text = (dataset / "manifest.json").read_bytes()
+    assert hashlib.sha256(text).hexdigest() == MANIFESTS[side]
+    assert check_file_hashes(dataset) == []
+    m = json.loads(text)
+    assert m["code"]["dirty"] is False
+    config = VERIFICATION / "configs" / m["config"]["file"]
+    assert m["config"]["sha256"] == hashlib.sha256(config.read_bytes()).hexdigest()
+    files = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+             for p in (PATCHES / side).glob("*.json")}
+    assert files == {f["file"]: f["sha256"] for f in m["patches"]["files"]}
+
+
+def test_only_the_clean_cases_occur_twice():
+    def ids(root):
+        return {p.stem for p in (VERIFICATION / "datasets" / root / "labels").iterdir()}
+    clean = {"c-22c335", "c-de5c78"}
+    tune, holdout, v1 = ids("dev-ext/tune"), ids("dev-ext/holdout"), ids("v1")
+    assert tune & holdout == tune & v1 == holdout & v1 == clean

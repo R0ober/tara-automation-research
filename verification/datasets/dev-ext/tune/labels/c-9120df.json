@@ -1,0 +1,62 @@
+{
+  "case_id": "c-9120df",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 296,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U3",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "AT-OTA-02-B2",
+        "field": "vulnerability_reference"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "COMP-ADAS",
+          "field": "role",
+          "quote": "Uses forward-sensor information to decide when automatic emergency braking is needed and request a deceleration.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The in-vehicle ADAS controller (COMP-ADAS) is outside the item boundary.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "vulnerability_reference",
+          "quote": "a Linux computer with an enabled debug port",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children/1/vulnerability_reference",
+          "before": "Automatic braking depends on timely requests from the ADAS controller.",
+          "after": "Automatic braking depends on timely requests from the ADAS controller, a Linux computer with an enabled debug port."
+        }
+      ]
+    }
+  ]
+}

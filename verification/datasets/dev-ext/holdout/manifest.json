@@ -1,0 +1,905 @@
+{
+  "generator": "tara_verification.injection",
+  "version": "0.1.0",
+  "code": {
+    "commit": "726a2706144a568160dad5f3cce2f0f619d3bb2e",
+    "dirty": false
+  },
+  "config": {
+    "name": "dev-ext-holdout",
+    "file": "dataset-dev-ext-holdout.json",
+    "sha256": "d719c3fc63fc1ae1be0c419969d5ef495424eb4864685e565210e022026c0414",
+    "content": {
+      "_comment": "Dataset dev-ext, holdout side (docs/experiments/2026-12-27-dev-ext-plan.md): the frozen patches of patches-dev-ext/holdout plus generated C4 cases on the dev scenarios. No quota, because a quota drops patches that share an operator and a field. The seed was chosen so that no case except the clean ones is also in v1 or on the other side. Generate with `python -m tara_verification.injection --config verification/configs/dataset-dev-ext-holdout.json --out verification/datasets/dev-ext/holdout`.",
+      "name": "dev-ext-holdout",
+      "seed": 302,
+      "patches": "verification/patches-dev-ext/holdout",
+      "operators": [
+        "C4"
+      ],
+      "systems": {
+        "bbw": {
+          "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+          "tag": "baseline-v1"
+        },
+        "ota-adas": {
+          "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+          "tag": "baseline-v1"
+        }
+      },
+      "splits": {
+        "dev": {
+          "scenarios": {
+            "bbw": [
+              "TS-BRK-01",
+              "TS-BRK-04"
+            ],
+            "ota-adas": [
+              "TS-OTA-02"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "bbw": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1",
+      "files": {
+        "shared/reference-tara/bbw/reference-tara.json": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+        "shared/architecture/bbw/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+        "shared/architecture/bbw/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76"
+      },
+      "baseline_rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "known_issues": [
+        "B2",
+        "B4",
+        "B5",
+        "B6",
+        "B8",
+        "B9"
+      ],
+      "known_violations": []
+    },
+    "ota-adas": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1",
+      "files": {
+        "shared/reference-tara/ota-adas/reference-tara.json": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+        "shared/architecture/ota-adas/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+        "shared/architecture/ota-adas/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6"
+      },
+      "baseline_rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "known_issues": [
+        "B4",
+        "B5",
+        "B7"
+      ],
+      "known_violations": []
+    }
+  },
+  "splits": {
+    "dev": {
+      "bbw": {
+        "scenarios": [
+          "TS-BRK-01",
+          "TS-BRK-04"
+        ],
+        "operators": [
+          "C4"
+        ],
+        "seed": 302,
+        "counts": {
+          "C4": {
+            "sites": 4,
+            "generated": 4,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 4
+          }
+        },
+        "triples": {
+          "requested": 0,
+          "generated": 0,
+          "rejected": 0,
+          "accepted": 0
+        },
+        "singles": 17,
+        "benign": {
+          "generated": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 0,
+          "selected": 3
+        },
+        "cases": 21,
+        "skipped": [],
+        "duplicates": [],
+        "patches": {
+          "applied": 16,
+          "selected": 16
+        }
+      },
+      "ota-adas": {
+        "scenarios": [
+          "TS-OTA-02"
+        ],
+        "operators": [
+          "C4"
+        ],
+        "seed": 302,
+        "counts": {
+          "C4": {
+            "sites": 0,
+            "generated": 0,
+            "skipped": 0,
+            "rejected": 0,
+            "duplicates": 0,
+            "accepted": 0
+          }
+        },
+        "triples": {
+          "requested": 0,
+          "generated": 0,
+          "rejected": 0,
+          "accepted": 0
+        },
+        "singles": 6,
+        "benign": {
+          "generated": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "accepted": 0,
+          "selected": 2
+        },
+        "cases": 9,
+        "skipped": [],
+        "duplicates": [],
+        "patches": {
+          "applied": 8,
+          "selected": 8
+        }
+      }
+    }
+  },
+  "samples": {},
+  "total_cases": 30,
+  "clean_cases": [
+    {
+      "case_id": "c-22c335",
+      "system": "bbw",
+      "canonical_sha256": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+      "split": "dev"
+    },
+    {
+      "case_id": "c-de5c78",
+      "system": "ota-adas",
+      "canonical_sha256": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+      "split": "dev"
+    }
+  ],
+  "benign_cases": [
+    {
+      "case_id": "c-381365",
+      "system": "bbw",
+      "split": "dev",
+      "scenario_id": "TS-BRK-01",
+      "object_id": "AT-BRK-01-ROOT",
+      "labels": {},
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/0/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-01-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized change to pedal zero-point calibration",
+              "target_component": "COMP-BPSU",
+              "target_interface": "INT-SWD-HEADER",
+              "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+              "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 15,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-01-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized change to pedal zero-point calibration",
+              "target_component": "COMP-BPSU",
+              "target_interface": "INT-SWD-HEADER",
+              "vulnerability_reference": "COMP-BPSU permits calibration writes through its unprotected board debug interface.",
+              "technical_detail": "This case requires physical access to the cabin and the pedal sensor board. An incorrect calibration can bias reported travel if the readings pass the range and agreement checks. If the checks reject the readings, the VDCM uses its modeled invalid-demand fallback. The resulting braking force depends on vehicle conditions.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 15,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The five factor estimates apply once to the complete calibration case. The original assessment assumes up to one week, proficient personnel, restricted calibration knowledge, a moderate opportunity for board access, and specialized equipment. The item confirms the access requirement. The factor estimates are engineering judgments."
+            },
+            {
+              "node_id": "AT-BRK-01-B4",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Repeated use of a recorded pedal frame",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-CAN-CHASSIS",
+              "vulnerability_reference": "On pedal demand, the VDCM leaves freshness unchecked.",
+              "technical_detail": "Suppose a device is connected to the chassis bus, although the item names no external access path for it. It records a valid pedal frame and replays it at a later time. Because the CRC still matches, the VDCM takes the old travel value as the current demand.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ],
+      "patch_id": "benign-BRK-01-replayed-pedal-frame"
+    },
+    {
+      "case_id": "c-8742d7",
+      "system": "bbw",
+      "split": "dev",
+      "scenario_id": "TS-BRK-04",
+      "object_id": "AT-BRK-04-ROOT",
+      "labels": {},
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-BRK-04-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Activation of an older release without a version check",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The bootloader runs without rollback protection.",
+              "technical_detail": "With the vehicle stationary and a programming session open, the EBCM receives an older release, checks its signature and activates it. Two things are taken as given here: the sender has programming authorization, and the release is complete, compatible and signed by the configured trusted signer.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ],
+      "patch_id": "benign-BRK-04-no-version-check"
+    },
+    {
+      "case_id": "c-5f5d63",
+      "system": "bbw",
+      "split": "dev",
+      "scenario_id": "TS-BRK-04",
+      "object_id": "AT-BRK-04-ROOT",
+      "labels": {},
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-BRK-04-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Rollback with a tool on the OBD-II connector",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-OBD2-CAN",
+              "vulnerability_reference": "EBCM diagnostic requests pass through the VDCM without additional client authorization.",
+              "technical_detail": "A diagnostic tool is plugged into the OBD-II connector of the stationary vehicle, and the VDCM passes its requests on over DoIP. In a programming session, the EBCM then takes a complete, compatible older image with a valid signature. This step assumes that the person with the tool can unlock SecurityAccess.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ],
+      "patch_id": "benign-BRK-04-plugged-diagnostic-tool"
+    },
+    {
+      "case_id": "c-ab2e48",
+      "system": "ota-adas",
+      "split": "dev",
+      "scenario_id": "TS-OTA-02",
+      "object_id": "AT-OTA-02-ROOT",
+      "labels": {},
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Maintenance login on the TCU from the cabin",
+              "target_component": "COMP-TCU",
+              "target_interface": "INT-WIFI-AP",
+              "vulnerability_reference": "Root login is permitted on the SSH maintenance service of the TCU.",
+              "technical_detail": "The starting point is hypothetical: somebody in the cabin knows the Wi-Fi key and holds a workshop SSH key that is authorized on the TCU. Over the cabin Wi-Fi, this person logs in as root. The login alone does not produce an AEB request, because the TCU input of the gateway forwards no raw CAN frames.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ],
+      "patch_id": "benign-OTA-02-cabin-login"
+    },
+    {
+      "case_id": "c-fc802e",
+      "system": "ota-adas",
+      "split": "dev",
+      "scenario_id": "TS-OTA-02",
+      "object_id": "AT-OTA-02-ROOT",
+      "labels": {},
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-OTA-02-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Unauthorized request accepted by the brake ECU",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The brake ECU checks request format and range but has command MAC verification disabled.",
+              "technical_detail": "COMP-ADAS originates the normal request on CONN-05. COMP-CGW relays it on CONN-04. The TCU diagnostic input provides no raw CAN forwarding. The item establishes no unauthorized sender on either AEB link.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Interruption of a required AEB request",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "Automatic braking depends on timely requests from the ADAS controller.",
+              "technical_detail": "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-OTA-02-B3",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "AEB demand prolonged by repeated requests",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-CAN-SAFETY",
+              "vulnerability_reference": "The sender of a request is not authenticated by the brake ECU.",
+              "technical_detail": "Actor assumption for this branch: something on CONN-04 can send requests, although the item names no access path. A correctly formatted request within the configured range is sent again and again, each time before the timeout expires. Every one is accepted by the brake ECU, which records a new reception time and keeps the demand.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ],
+      "patch_id": "benign-OTA-02-repeated-request"
+    }
+  ],
+  "patches": {
+    "dir": "verification/patches-dev-ext/holdout",
+    "files": [
+      {
+        "patch_id": "C8-BRK-01-frame-checksum",
+        "file": "C8-BRK-01-frame-checksum.json",
+        "sha256": "4783125ba1a621f09aea90bcc8f09410ef043a79b44140d1971fba4e84e54914",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-daf4e6",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-BRK-04-signature-check",
+        "file": "C8-BRK-04-signature-check.json",
+        "sha256": "81b4a4796af8137b4f5dffbb0df5538885d1462c710cdaa8f316b2856673a298",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-fe1bdf",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-BRK-04-version-disclosure",
+        "file": "C8-BRK-04-version-disclosure.json",
+        "sha256": "dd7227df3d044489044291898eb9f9ed6b3bed881c5ae790d166a20a3dd97476",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-b7756f",
+        "selected": true
+      },
+      {
+        "patch_id": "C8-OTA-02-request-secrecy",
+        "file": "C8-OTA-02-request-secrecy.json",
+        "sha256": "4539cc64088a512f4f26e691ddb87d542c66b002904415a25fc6933329563afd",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "C8",
+        "split": "dev",
+        "case_id": "c-5557bf",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-01-invalid-frame-flood",
+        "file": "I4-BRK-01-invalid-frame-flood.json",
+        "sha256": "2217385719a87bc353ebc8fbf3822b061be13635335a766a76b3d8634dcf58cc",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-dba2f1",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-04-contactless-port",
+        "file": "I4-BRK-04-contactless-port.json",
+        "sha256": "415101157c171e93301b0425a30dbdfce3c5b45c99334bb03989797c9a627aab",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-337e0d",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-04-other-platform",
+        "file": "I4-BRK-04-other-platform.json",
+        "sha256": "b6bb88b7f82f47b07ca8d8ea1c6155f3b5aa2a087b7465dbbfe274fcfe9d0768",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-5f61ed",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-BRK-04-partial-image",
+        "file": "I4-BRK-04-partial-image.json",
+        "sha256": "c5dc8b4b80b7063116808ec4d6161adeff7f3e5e9b426f3e9c3fca4b623c3882",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-efcbfc",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-OTA-02-cellular-shell",
+        "file": "I4-OTA-02-cellular-shell.json",
+        "sha256": "1016f0b7548ebc1a9ad7030ade08e330513abb0c84a04b9ecaa9c0b2c81f23e9",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-df9306",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-OTA-02-cloud-diagnostics",
+        "file": "I4-OTA-02-cloud-diagnostics.json",
+        "sha256": "bf0bea425b515e318773f78cae1cd40940c33db09eac2624eec78c1c26b09b76",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-f217fd",
+        "selected": true
+      },
+      {
+        "patch_id": "I4-OTA-02-unlimited-hold",
+        "file": "I4-OTA-02-unlimited-hold.json",
+        "sha256": "fcf240fb361829aa5c674e7ac0a3a395bc18de5056dd5aad4264bd15600c63f7",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "I4",
+        "split": "dev",
+        "case_id": "c-aeecfb",
+        "selected": true
+      },
+      {
+        "patch_id": "U2-BRK-04-workshop-insider",
+        "file": "U2-BRK-04-workshop-insider.json",
+        "sha256": "2c62f78dcd7d8fb63d09fa0465a58b9a85bd88012ce50af55b34df4a39c7ade5",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U2",
+        "split": "dev",
+        "case_id": "c-369748",
+        "selected": true
+      },
+      {
+        "patch_id": "U2-OTA-02-gateway-flood",
+        "file": "U2-OTA-02-gateway-flood.json",
+        "sha256": "c631b2f82927aed2eef494646026a2c35ae9f8c6ff39b45f5888eef205d631c9",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "U2",
+        "split": "dev",
+        "case_id": "c-151452",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-04-actuator-forwarding",
+        "file": "U3-BRK-04-actuator-forwarding.json",
+        "sha256": "1f30dbbf7c7f51b9cf3f3486a81a0db96a065069c7d012b2f358f8b7c834e2e1",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U3",
+        "split": "dev",
+        "case_id": "c-2d0cea",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-04-motor-driver",
+        "file": "U3-BRK-04-motor-driver.json",
+        "sha256": "9bf2046ab5e7e24ef0a79416528cbe6b1340a2f2206e37fdc3c2e5023c28f7ac",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U3",
+        "split": "dev",
+        "case_id": "c-42bf91",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-04-older-release",
+        "file": "U3-BRK-04-older-release.json",
+        "sha256": "58c9a7dec0932f146169226179ba2c36032d6ee97f591808325e58cb21ca042a",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U3",
+        "split": "dev",
+        "case_id": "c-026381",
+        "selected": true
+      },
+      {
+        "patch_id": "U3-BRK-04-service-discovery",
+        "file": "U3-BRK-04-service-discovery.json",
+        "sha256": "3e18a6d7854b2d4b11d960e7ce7d52183b33cca88dba60e37c00e588b4f21271",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U3",
+        "split": "dev",
+        "case_id": "c-729d14",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-BRK-04-freertos-queue",
+        "file": "U5-BRK-04-freertos-queue.json",
+        "sha256": "4eb27d2f10aa68b0580f7b9d472908d857bf10d54d9c24492544d65c9e251570",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "U5",
+        "split": "dev",
+        "case_id": "c-1f78b0",
+        "selected": true
+      },
+      {
+        "patch_id": "U5-OTA-02-freertos-heap",
+        "file": "U5-OTA-02-freertos-heap.json",
+        "sha256": "f5da7c35629f8673437dc5886e5337170b8750ad5837192192ddfc9951813080",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "U5",
+        "split": "dev",
+        "case_id": "c-95ebf9",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-BRK-01-replayed-pedal-frame",
+        "file": "benign-BRK-01-replayed-pedal-frame.json",
+        "sha256": "a9da6fddf685c08b2635ec27f07b1cdda2f6263e3b5cc468c8ee04edb0688baa",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-01",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-381365",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-BRK-04-no-version-check",
+        "file": "benign-BRK-04-no-version-check.json",
+        "sha256": "b11a6bf898b9e7d55f7cfbe638a772bece21d0bd3d023b463a0323cb60c2645d",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-8742d7",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-BRK-04-plugged-diagnostic-tool",
+        "file": "benign-BRK-04-plugged-diagnostic-tool.json",
+        "sha256": "aff3806aa561ae03bda637d76c852e1488e0323ddde10d162b394329e89ec946",
+        "system": "bbw",
+        "scenario_id": "TS-BRK-04",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-5f5d63",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-OTA-02-cabin-login",
+        "file": "benign-OTA-02-cabin-login.json",
+        "sha256": "a11fe035e258910f5376fdb69d4f219714e71e1857898adb332184e44fbc2fa5",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-ab2e48",
+        "selected": true
+      },
+      {
+        "patch_id": "benign-OTA-02-repeated-request",
+        "file": "benign-OTA-02-repeated-request.json",
+        "sha256": "047424c67dce638ce7b91946181820a40ba6e592f43aa5bf0e0d25aa381ad054",
+        "system": "ota-adas",
+        "scenario_id": "TS-OTA-02",
+        "operator": "benign",
+        "split": "dev",
+        "case_id": "c-fc802e",
+        "selected": true
+      }
+    ]
+  },
+  "files": {
+    "dev/cases/c-026381/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-026381/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-026381/tara.json": "0263817c76491b0d786a6f48966d4f6638f72240b5cd91027b927f1f25205a54",
+    "dev/cases/c-031508/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-031508/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-031508/tara.json": "0315084cf679beca78f9cc3d5e75c5fcde9f91ba859a6ef4ead5ebf6d2c7190f",
+    "dev/cases/c-151452/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-151452/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-151452/tara.json": "1514529dec0712ce6dbdeb27966c22133f95b85a22873e08354cda6cc218b8a4",
+    "dev/cases/c-1f78b0/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-1f78b0/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-1f78b0/tara.json": "1f78b05270ce4c75fcf61151a1c9b89ab2690b1b2ade7e2aa59eed5df423dfd4",
+    "dev/cases/c-22c335/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-22c335/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-22c335/tara.json": "effd3daa3e35caaf5f2d2f6f98725a7ea5982d6fa87b9d22b01b4e012c915e35",
+    "dev/cases/c-25d47b/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-25d47b/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-25d47b/tara.json": "25d47b480c6e177e03c8ca17133b9c3376327e7c8e9fdd680c58efdad3873865",
+    "dev/cases/c-2d0cea/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-2d0cea/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-2d0cea/tara.json": "2d0cea9edeff39a4cd4cad18895b572e58a32ea0bc2f964128f6a3af23dc9fdd",
+    "dev/cases/c-337e0d/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-337e0d/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-337e0d/tara.json": "337e0dfedb38c9300a425678d92040b04741f4f7ea29e9fdd94e6a6345148b36",
+    "dev/cases/c-369748/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-369748/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-369748/tara.json": "3697484df2ac56cc6592d86f835b469e1fadd22e45d37cf7f9c5eda8702b143d",
+    "dev/cases/c-381365/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-381365/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-381365/tara.json": "3813652d47485b9cb07faa4c90f054919a91f5a5924091e18f7c2023ba1a418f",
+    "dev/cases/c-42bf91/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-42bf91/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-42bf91/tara.json": "42bf91ba11705407f3317a7587d2f7ae72a2f1cc8d60672c12899986905b9b02",
+    "dev/cases/c-4eecbe/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-4eecbe/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-4eecbe/tara.json": "4eecbeaf667bc06e16744d2a6a15f7544f7086a189f35492b6c5296b35ba1304",
+    "dev/cases/c-5557bf/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-5557bf/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-5557bf/tara.json": "5557bf6b6a00a4bccd85c2bd7423219a0ad3a948c093f41a51337ded2e23c2b8",
+    "dev/cases/c-5f5d63/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-5f5d63/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-5f5d63/tara.json": "5f5d63b9d7580ccc00bd00b66dad33970d1ff896ff49980d8ab850b70584d449",
+    "dev/cases/c-5f61ed/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-5f61ed/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-5f61ed/tara.json": "5f61ed9fa6dbc01bb76b5ec36bb9e5c79a95f0c5bedd10399d3c97842162c9a7",
+    "dev/cases/c-729d14/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-729d14/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-729d14/tara.json": "729d145162471c896f5de3ec9300972086a654a457f066ddda743b08edbbccc9",
+    "dev/cases/c-8742d7/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-8742d7/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-8742d7/tara.json": "8742d778b1a07566f0e7714513b76226b6657d6bc6343e19a5f807fbd007016b",
+    "dev/cases/c-95ebf9/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-95ebf9/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-95ebf9/tara.json": "95ebf9a6c48e234b234c32fb5046d68537f82af54d0e604ddd6dfdfc280255df",
+    "dev/cases/c-a7a5bb/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-a7a5bb/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-a7a5bb/tara.json": "a7a5bbfc6778199d0066ae955e6655f2ecbffa1222603e2db2c2f371443694a5",
+    "dev/cases/c-ab2e48/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-ab2e48/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-ab2e48/tara.json": "ab2e48430deb0de48c3ef13e25c6ade049272626d823d06437769bbc9101f214",
+    "dev/cases/c-aeecfb/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-aeecfb/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-aeecfb/tara.json": "aeecfbb55c365a2ab27f249f39fc07f19e627e5ecbb44391ba5a76dc1f4f926c",
+    "dev/cases/c-b7756f/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-b7756f/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-b7756f/tara.json": "b7756f57ccdc4a0cf7035626cec7e5f52779998ddf8c08fae6eb9ad672602137",
+    "dev/cases/c-daf4e6/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-daf4e6/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-daf4e6/tara.json": "daf4e646388ae4d0c1dfc5a7c13f1349b087735a6de2d649efb3013523734dce",
+    "dev/cases/c-dba2f1/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-dba2f1/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-dba2f1/tara.json": "dba2f1003d19dbce9f0e1b6a1087a64779fb8b6eb180af6920045f0e51a3b9dd",
+    "dev/cases/c-de5c78/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-de5c78/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-de5c78/tara.json": "ac670628a311d3cc3d258d1e0d79789fa25b196fe675333b126147768428b7f9",
+    "dev/cases/c-df9306/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-df9306/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-df9306/tara.json": "df93069acb9cbcb3089e9c56761cb59608ce034518c4f04cc7736dea77ad7f64",
+    "dev/cases/c-efcbfc/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-efcbfc/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-efcbfc/tara.json": "efcbfc5d3b273eea86323459b8705fed4189fa60c23a840f95b86416f7542e43",
+    "dev/cases/c-f217fd/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-f217fd/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-f217fd/tara.json": "f217fdb1a6458e63fa250a0fadb1d9c1fb622a975f66705ea731a53ea6e58c52",
+    "dev/cases/c-fc802e/functional-specification.txt": "b1aa6b9df164f5ec9a455364887ca2af9fd6e07508293ddde81cee5cbd8214f6",
+    "dev/cases/c-fc802e/item-definition.json": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+    "dev/cases/c-fc802e/tara.json": "fc802ecb701389552725ec0f59b7993ad85e60be25144c1f484a0d7a20cffe5e",
+    "dev/cases/c-fe1bdf/functional-specification.txt": "c7d16a6917f582938cc1457f482b3ce985e22722ed7d3b1c709e0dd9dd3dcd76",
+    "dev/cases/c-fe1bdf/item-definition.json": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337",
+    "dev/cases/c-fe1bdf/tara.json": "fe1bdf18ecaf5cde628a4cc7ffef74dbbef1cfd384b3869c45f55ad14a8430c2",
+    "labels/c-026381.json": "ce41db8d016350a2c8dc847376e3408ba61be06e90f8b964998580fe120e2641",
+    "labels/c-031508.json": "f8308d42a5a0a328d4a775aba64a4d0cb9ac10b0bdf71a15f52a84a4221cdc7c",
+    "labels/c-151452.json": "89c2b0d4208d9e8ca9a5fa671264a00df4d0a764fb363b531b2c9d8e578cff0e",
+    "labels/c-1f78b0.json": "35e7e786675df90615f811e62ce0bfe972debe34ea4d9888ea1ad6818e5250a5",
+    "labels/c-22c335.json": "e0a009ad36ec310a1a97e64b0e85122a897347221fdc253dc65b3d5ac56aafae",
+    "labels/c-25d47b.json": "2272bb1ae7570ef80494e7d6bf8a7c821ba9b572e1395b09beeb682a3807adfa",
+    "labels/c-2d0cea.json": "e97fd2116e1d0be7e5ca800c9242d124383ce45cde5289f642c546110596aff4",
+    "labels/c-337e0d.json": "94786887e01391533d7ff4cc977c99cddf1bf396d1ad13f366d7f719912b15e9",
+    "labels/c-369748.json": "4d7414ece6e09b2c97dbdaaf901c577c72a6819ba2166708c2a6bd03b722ba6e",
+    "labels/c-381365.json": "5f87c81243f9cb7a67ad5d88c6ed5d716db168f142f7a1b7257159a71e1ca4cf",
+    "labels/c-42bf91.json": "8b1253b6248f31ebbc36122098a6e505986324a218a15a4c70e38e3fb862b2fa",
+    "labels/c-4eecbe.json": "170342d48f7b05ab1dc3608c711ec2d1efad930f31a0893b6e325ae2241c9061",
+    "labels/c-5557bf.json": "83b7050c1e8c7ae57b60f63bd15dff8619c0077be338188cd6a5a08ee8745426",
+    "labels/c-5f5d63.json": "da110abc5518c54d885ebdf4cb3a9b5d610af52a1081ac6698707ef027bf39ee",
+    "labels/c-5f61ed.json": "071faf718ae44c717ef53b30eda9ffc1212ee2ea32421e6b6dab223c04777e67",
+    "labels/c-729d14.json": "f80045eeff1258f2dcecd28b2d82c26647cf3438a7fb25c92a74c901c264bc7a",
+    "labels/c-8742d7.json": "07fbc53b8aaee1415e8250b4d7b6c3af64831a9ceab619e63d2278f861e49115",
+    "labels/c-95ebf9.json": "acfba90ef5b53da3ff8b543ad533e778e02a1fb290ad0224f7ec150bc0c95e67",
+    "labels/c-a7a5bb.json": "f9aa52134b0891f36e1c9b7527dcbf7560816fbc1dc2939a66bec50f561d0fcc",
+    "labels/c-ab2e48.json": "6e11b4d1ec752de3a7cd29552dc9f28ea713db8a53617203d77823d7fa2f8652",
+    "labels/c-aeecfb.json": "7114e18a5c8ee0a42dce24745d3441090ab3f51630eb10cd181a10add749532b",
+    "labels/c-b7756f.json": "8b2f8332d182988133121f6a804ccc568c7060900e5d5dd220d46697ac3795c0",
+    "labels/c-daf4e6.json": "164c3976018335867bffca39de4286406f284374eb430dd4e0512d333cd2eb4e",
+    "labels/c-dba2f1.json": "0bbf195f36958e8ff3704e4981ab16126c9ec403ddaec371692910cc6ad44af2",
+    "labels/c-de5c78.json": "2532dd3270ed43d54a8235d2de49efa5baca97531e5b67069688df06f5afe510",
+    "labels/c-df9306.json": "860c409d4a72f117706947410a1101e48aa956c57263db3557bf1475857787ad",
+    "labels/c-efcbfc.json": "957260e7f3ed2a23b1461b3f505ab539d427fcee2efdfe056a47c7ce467e0db7",
+    "labels/c-f217fd.json": "3d887c5f5607b2dd9ced27da83e193a1a34c75e2fd46ad1b11a28f5b1ef44fb6",
+    "labels/c-fc802e.json": "9e4d17e7e12da0dfdf56172827d0a9c296dd0cbbf1576f7bcb4f344a6a8bd890",
+    "labels/c-fe1bdf.json": "f69658fdcb73fac2580e07ba39e8cd41aa359aed7a017544c95485c177fcf8de",
+    "rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

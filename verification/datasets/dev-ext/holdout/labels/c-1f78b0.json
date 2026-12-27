@@ -1,0 +1,99 @@
+{
+  "case_id": "c-1f78b0",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 302,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U5",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-04",
+        "object_id": "AT-BRK-04-B2",
+        "field": "vulnerability_reference"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "os.version",
+          "quote": "10.4.1",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "It runs FreeRTOS v10.4.1",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B2",
+          "field": "vulnerability_reference",
+          "quote": "CVE-2021-31571 can be triggered by diagnostic requests to the EBCM.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-BRK-04-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Rollback through a kernel flaw of the EBCM",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "CVE-2021-31571 can be triggered by diagnostic requests to the EBCM.",
+              "technical_detail": "This step assumes a person with a diagnostic tool and an older signed image, for which the item names no source. On the stationary vehicle, crafted requests trigger the integer overflow in the queue creation of the kernel. The overflow corrupts the memory of the EBCM, and the person uses this to install the image.",
+              "attack_potential": null
+            }
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/risk_determination_rationale",
+          "before": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect. Feasibility remains open. To link rollback to DS-BRK-04, identify an affected image and its effect on braking.",
+          "after": "The item identifies no available older signed image with a braking defect. Feasibility remains open. To link rollback to DS-BRK-04, identify an affected image and its effect on braking."
+        }
+      ]
+    }
+  ]
+}

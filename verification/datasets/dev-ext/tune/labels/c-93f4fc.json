@@ -1,0 +1,211 @@
+{
+  "case_id": "c-93f4fc",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 296,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U2",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-04",
+        "object_id": "AT-BRK-04-B2",
+        "field": "scoring_basis"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-BRK-04",
+          "object_id": "TS-BRK-04",
+          "field": "risk_determination.risk_determination_rationale"
+        },
+        {
+          "scenario_id": "TS-BRK-04",
+          "object_id": "AT-BRK-04-ROOT",
+          "field": "aggregated_attack_potential_score"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.security_access_seed_key_algorithm",
+          "quote": "Not specified",
+          "relation": "quote"
+        },
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "diagnostic_programming.security_access_retry_policy",
+          "quote": "Not specified",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "The seed/key algorithm and retry policy are not specified.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B2",
+          "field": "scoring_basis",
+          "quote": "The 8-bit seed lets a workshop user find the key by trial within one week.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": true,
+        "risk_changed": true
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-BRK-04-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Rollback after finding the programming key",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "SecurityAccess uses a seed of only 8 bits.",
+              "technical_detail": "Actor assumption for this branch: a workshop user with a compatible older image, for which the item names no source. This person connects a diagnostic tool to the stationary vehicle, tries keys until SecurityAccess unlocks, and programs the image, which has a valid signature, in a programming session.",
+              "attack_potential": {
+                "elapsed_time": {
+                  "label": "<=1w",
+                  "score": 1
+                },
+                "specialist_expertise": {
+                  "label": "Proficient",
+                  "score": 3
+                },
+                "knowledge_of_item": {
+                  "label": "Restricted",
+                  "score": 3
+                },
+                "window_of_opportunity": {
+                  "label": "Moderate",
+                  "score": 4
+                },
+                "equipment": {
+                  "label": "Specialized",
+                  "score": 4
+                },
+                "total_score": 15,
+                "feasibility_rating": "Low"
+              },
+              "scoring_basis": "The five factor estimates apply once to the complete rollback case. The 8-bit seed lets a workshop user find the key by trial within one week. The estimate also assumes proficient personnel, restricted diagnostic knowledge, a moderate opportunity at the connector, and specialized equipment."
+            }
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/aggregated_attack_potential_score",
+          "before": null,
+          "after": 15
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/aggregated_attack_feasibility",
+          "before": null,
+          "after": "Low"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/critical_attack_path",
+          "before": [],
+          "after": [
+            "AT-BRK-04-ROOT",
+            "AT-BRK-04-B2"
+          ]
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/aggregated_attack_feasibility",
+          "before": null,
+          "after": "Low"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/minimum_attack_potential_score",
+          "before": null,
+          "after": 15
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/inherent_risk_value",
+          "before": null,
+          "after": 4
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/inherent_risk_level",
+          "before": null,
+          "after": "4 / 5"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/risk_determination_rationale",
+          "before": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect. Feasibility remains open. To link rollback to DS-BRK-04, identify an affected image and its effect on braking.",
+          "after": "The rollback case scores 15. The project matrix assigns risk 4 to Low feasibility and the supplied Severe impact of DS-BRK-04."
+        },
+        {
+          "path": "/traceability_and_risk_summary/3/primary_vulnerabilities_exploited",
+          "before": [],
+          "after": [
+            "The EBCM has no rollback protection."
+          ]
+        },
+        {
+          "path": "/traceability_and_risk_summary/3/inherent_feasibility",
+          "before": null,
+          "after": "Low (Min Attack Potential = 15)"
+        },
+        {
+          "path": "/traceability_and_risk_summary/3/inherent_risk",
+          "before": null,
+          "after": "4 / 5"
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/proposed_risk_treatment/residual_risk_status",
+          "before": "Unassessed. Reassess when evidence supports a damage-linked path and the version control has been verified.",
+          "after": "Unassessed. Reassess after the version control has been verified."
+        },
+        {
+          "path": "/traceability_and_risk_summary/3/unscored_finding",
+          "before": "EBCM firmware rollback protection is absent. The conditions for unauthorized rollback and its effect on braking remain unresolved.",
+          "after": "The motor-current-limit service is not part of the score."
+        },
+        {
+          "path": "/tara_metadata/assessment_status",
+          "before": "All four BBW scenarios have been reassessed. Inherent risk remains open for TS-BRK-02 and TS-BRK-04. Residual risk is unassessed for all four.",
+          "after": "All four BBW scenarios have been reassessed. Inherent risk remains open for TS-BRK-02. Residual risk is unassessed for all four."
+        }
+      ]
+    }
+  ]
+}

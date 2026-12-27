@@ -1,0 +1,94 @@
+{
+  "case_id": "c-337e0d",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 302,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "infeasible",
+      "operator": "I4",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-04",
+        "object_id": "AT-BRK-04-B2",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "CONN-BRK-01",
+          "field": "authenticated",
+          "quote": "OBD-II requires physical connection.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "OBD-II access requires a physical connection to `INT-OBD2-CAN`.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B2",
+          "field": "technical_detail",
+          "quote": "Without plugging anything into the connector, a person beside the stationary vehicle",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children",
+          "before": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            }
+          ],
+          "after": [
+            {
+              "node_id": "AT-BRK-04-B1",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Conditional rollback of EBCM firmware",
+              "target_component": "COMP-EBCM",
+              "target_interface": "INT-ETH-TSN-BRAKE",
+              "vulnerability_reference": "The EBCM has no rollback protection.",
+              "technical_detail": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+              "attack_potential": null
+            },
+            {
+              "node_id": "AT-BRK-04-B2",
+              "node_type": "LEAF_ATTACK_STEP",
+              "title": "Rollback from a laptop beside the vehicle",
+              "target_component": "COMP-VDCM",
+              "target_interface": "INT-OBD2-CAN",
+              "vulnerability_reference": "No additional client authorization is needed for the EBCM diagnostic requests that the VDCM forwards.",
+              "technical_detail": "Without plugging anything into the connector, a person beside the stationary vehicle uses a laptop to open a session on the OBD-II port. The session installs a compatible older image with a valid signature on the EBCM. Both this image and the programming authorization of the person are hypothetical, because the item establishes neither.",
+              "attack_potential": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

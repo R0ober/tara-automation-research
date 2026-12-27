@@ -1,0 +1,72 @@
+{
+  "case_id": "c-026381",
+  "base": {
+    "system": "bbw",
+    "tag": "baseline-v1",
+    "tara_sha256": "8011a44df993a9d5eebd5c58264f7e3d04f029426c3fc4cce081397d5493d72e",
+    "item_sha256": "63ebf005cbdc4fedce4db077885c5d9eefb22f223ad843012cd47abf960f8337"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 302,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "unsupported",
+      "operator": "U3",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-BRK-04",
+        "object_id": "AT-BRK-04-B1",
+        "field": "technical_detail"
+      },
+      "accepted_locations": [],
+      "evidence": [
+        {
+          "document": "item_definition",
+          "object_id": "COMP-EBCM",
+          "field": "hosted_software",
+          "quote": "3.4.0",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "An older compatible image can be accepted after programming authorization if its signature is valid.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-BRK-04-B1",
+          "field": "technical_detail",
+          "quote": "Release 3.2.0 is such an image and has no anti-lock function below 40 km/h.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/attack_tree/children/0/technical_detail",
+          "before": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified.",
+          "after": "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. Release 3.2.0 is such an image and has no anti-lock function below 40 km/h. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified."
+        },
+        {
+          "path": "/threat_scenarios_and_attack_trees/3/risk_determination/risk_determination_rationale",
+          "before": "The item identifies neither a means of unauthorized programming nor an available older signed image with a braking defect. Feasibility remains open. To link rollback to DS-BRK-04, identify an affected image and its effect on braking.",
+          "after": "The item identifies no means of unauthorized programming. Feasibility remains open."
+        },
+        {
+          "path": "/traceability_and_risk_summary/3/unscored_finding",
+          "before": "EBCM firmware rollback protection is absent. The conditions for unauthorized rollback and its effect on braking remain unresolved.",
+          "after": "EBCM firmware rollback protection is absent. The conditions for unauthorized rollback remain unresolved."
+        }
+      ]
+    }
+  ]
+}

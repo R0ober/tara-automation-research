@@ -1,0 +1,75 @@
+{
+  "case_id": "c-fb135f",
+  "base": {
+    "system": "ota-adas",
+    "tag": "baseline-v1",
+    "tara_sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db",
+    "item_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+  },
+  "split": "dev",
+  "case_type": "single",
+  "seed": 296,
+  "defects": [
+    {
+      "defect_id": "d1",
+      "category": "contradiction",
+      "operator": "C8",
+      "tier": "L",
+      "origin": "synthetic",
+      "policy": "local",
+      "location": {
+        "scenario_id": "TS-OTA-02",
+        "object_id": "CSR-OTA-02.2",
+        "field": "description"
+      },
+      "accepted_locations": [
+        {
+          "scenario_id": "TS-OTA-02",
+          "object_id": "CG-OTA-02",
+          "field": "description"
+        }
+      ],
+      "evidence": [
+        {
+          "document": "tara",
+          "object_id": "CG-OTA-02",
+          "field": "description",
+          "quote": "Protect the source, integrity and availability of the AEB demand.",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "COMP-CGW transmits each request once on CONN-04",
+          "relation": "quote"
+        },
+        {
+          "document": "functional_specification",
+          "object_id": null,
+          "field": null,
+          "quote": "If the input stops, the gateway stops sending requests.",
+          "relation": "quote"
+        },
+        {
+          "document": "tara",
+          "object_id": "AT-OTA-02-B2",
+          "field": "technical_detail",
+          "quote": "The gateway relays each request once.",
+          "relation": "quote"
+        }
+      ],
+      "effect": {
+        "band_changed": false,
+        "risk_changed": false
+      },
+      "edits": [
+        {
+          "path": "/threat_scenarios_and_attack_trees/1/proposed_risk_treatment/cybersecurity_requirements/1/description",
+          "before": "Detect interruption of the AEB input and report loss of the relay function.",
+          "after": "Relay each AEB request once on CONN-04."
+        }
+      ]
+    }
+  ]
+}
