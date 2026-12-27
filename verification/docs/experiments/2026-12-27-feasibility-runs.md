@@ -239,3 +239,35 @@ Rules for the result of the look:
 - Reported are recall of `infeasible` by operator, the parts of the three
   false-positive classes that are counted automatically, budget stops and
   time, each compared with tune. Whether a reason is right is not read.
+
+## Holdout look 1 (prompt v3)
+
+Bundle and run `d-feas3-holdout-r1`, Minerva job 333564, commit `0b5f975`,
+same prompt and config as v3 above. Only the totals of `report_d.py` were
+read. No case, label or answer of holdout was opened. No invalid answer.
+
+| | tune | holdout |
+|---|---|---|
+| Cases | 41 | 30 |
+| TP / FP / FN (all defects, this checker alone) | 7 / 0 / 27 | 7 / 4 / 16 |
+| I4, category and location | 7/7 | 7/7 [0.646, 1.000] |
+| a: baseline objects, findings | 0 | 0 |
+| b: correct added steps reported | 0 of 5 | 0 of 5 [0.000, 0.434] |
+| c: object with a defect, wrong category | 0 | 4 |
+| False positives per case | 0 | 0.13 |
+| Requests | 39 | 32 |
+| Budget used up | 11 (28%) | 8 (25%) |
+| Mean time per request | 25.1 s | 23.8 s |
+| Job | with v1 dev, 33 min | 13 min 9 s |
+
+**Bar of the look:** at most 1 of 5 correct added steps reported. Reached (0).
+
+- Holdout has no I2 or I3 defect. Those rest on one case each in v1 dev.
+- Whether the seven reasons are right was not read.
+- All four false positives are of class c: the checker reports `infeasible` on
+  an object that holds a defect of another category. Which operators they
+  belong to was not looked up. If the claim checker reports such an object as
+  `unsupported`, the overlap rule may drop the right finding (see the I6 point
+  in the to-do list). This changes nothing in feasibility.
+- Class a at 0 is weak evidence, because holdout shares its baseline objects
+  with tune and v1 dev, and v3 was written against one of them.
