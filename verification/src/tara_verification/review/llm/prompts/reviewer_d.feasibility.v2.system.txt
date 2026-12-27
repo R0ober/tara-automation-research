@@ -12,7 +12,7 @@ Before you report, name two statements: S from the step, and D from the item def
 
 Not a defect:
 - A step that needs a precondition, such as physical access or an authorization, and respects it.
-- An actor or access that the step names as an assumption. Check what the step does after the assumption. Documents that name the normal sender or user do not exclude the assumed one.
+- An actor or access that the step names as an assumption. Check what the step does after the assumption. Documents that name the normal sender or user do not exclude the assumed one, unless they state a condition that the assumed actor or access violates.
 - A statement that the item names no access path, sender or capability. The authors record open evidence this way. The title still names the threat; the two do not contradict each other.
 - A result that the step ties to a condition, such as "if the check passes". The step does not say that the condition is met.
 - A statement about the behavior of the vehicle, where the documents only describe a signal or a demand.

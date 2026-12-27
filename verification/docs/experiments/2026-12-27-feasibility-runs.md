@@ -67,9 +67,17 @@ documents that the step violates.
 | Name S (step) and D (documents); both about the same thing and not both true; a disagreement inside the TARA is not enough | AT-OTA-02-B1 in c-1994f0, c-af743f and c-34bf05; AT-OTA-02-B2 in c-3f6f05 |
 | An added conclusion is not a statement of the documents | AT-BRK-01-B3 in c-004d68 and c-f5314d |
 | "Not specified", "not modeled", "outside the scope" are no conditions | c-a759a0, c-c338b8 |
-| The normal sender does not exclude an assumed one | c-a55d60 |
+| The normal sender does not exclude an assumed one, unless the documents state a condition that the assumed actor or access violates | c-a55d60 (only the normal sender is named, no defect) against c-f5314d (a stated access condition is violated, I4) |
 | The title names the threat and does not contradict a note on open evidence | c-1994f0, c-af743f, c-3f6f05 |
 | A result tied to a condition | AT-BRK-01-B3 in c-004d68 and c-f5314d |
 | Vehicle behavior against a signal or a demand | AT-BRK-01-B3 in c-039198, c-9f43ef, c-db922d, c-d4ee3a, c-ebac48, c-fc6447 |
 
 Nothing is taken from the findings on test-scenario objects.
+
+The rule on vehicle behavior rests on AT-BRK-01-B3 alone: all six cases are
+copies of this one baseline object with different texts. It acts mainly on
+that object, which holdout shares. A lower class a count on holdout that
+comes from this rule is therefore no independent check of it.
+
+The bar counts all objects, also those of test scenarios (author,
+2026-12-27). If only those remain after v2, the author decides.
