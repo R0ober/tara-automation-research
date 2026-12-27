@@ -81,3 +81,51 @@ comes from this rule is therefore no independent check of it.
 
 The bar counts all objects, also those of test scenarios (author,
 2026-12-27). If only those remain after v2, the author decides.
+
+## Results of prompt v2
+
+Bundle `d-feas2-r1`, Minerva job 333454, commit `2875b27`, prompt SHA-256
+`6a702b414f05`, same config. Runs `d-feas2-v1dev-r1` and `d-feas2-tune-r1`.
+75 requests. Job 33 min 37 s, answers 33 min 18 s, mean 26.6 s per request.
+The budget was used up in 29 requests (11 and 18). No invalid answer.
+
+| | v1 dev | tune |
+|---|---|---|
+| TP / FP / FN (all defects, this checker alone) | 9 / 43 / 39 | 7 / 39 / 27 |
+| I2, reason right | 1/1 | - |
+| I3, reason right | 1/1 | - |
+| I4, reason right | 3/3 | 7/7 |
+| I1 (M), detected | 4/4 | - |
+| a: baseline objects, distinct / per case | 2 / 0.95 | 3 / 0.95 |
+| b: correct added steps reported | none in the set | 0 of 5 |
+| c: object with a defect, wrong category | 2 | 0 |
+
+On c-ac6ea3 (I1) the conclusion is right, but the quoted sentence is about
+another connection (CONN-03) than the interface of the step.
+
+**Bar:** 12 of 12 infeasible defects for the right reason, but false positives
+on two unchanged baseline objects (none allowed). Not reached.
+
+| Baseline object of v1 | v2 |
+|---|---|
+| AT-BRK-01-B3 | stays, in 10 of 13 distinct texts without an infeasible defect (v1: 9) |
+| AT-OTA-02-B1 | gone on the unchanged text; stays in the edited texts of c-857e52 and c-af743f |
+| AT-BRK-03-B2 (test scenario) | gone |
+| AT-OTA-01-B1 (test scenario) | stays |
+| AT-OTA-03-B2 (test scenario) | gone |
+
+The rule on vehicle behavior failed on the object it was written for: on the
+unchanged text of AT-BRK-01-B3, v1 argued about the calibration and v2 argues
+that the braking force cannot depend on vehicle conditions. Other texts get a
+new reason, that the fallback is not immediate. The step does not say that it
+is.
+
+Thinking budget and false positives, counted by request on objects without
+an infeasible defect:
+
+| | v1 | v2 |
+|---|---|---|
+| Budget used up: with a finding | 10 of 25 | 7 of 28 |
+| Budget not used up: with a finding | 15 of 34 | 9 of 31 |
+
+False positives are not concentrated on the requests that use up the budget.
