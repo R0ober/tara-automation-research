@@ -28,3 +28,25 @@ own tests; the old behavior stays the default for the step 10 configurations.
 To decide there: whether an index selects exactly that element or is only
 removed (a wrong index should not resolve), and which spellings count (`[0]`,
 `.0`). `evidence.py` is not changed before I4 is approved.
+
+## I4: cost of reviewer B with Qwen3.8-27B
+
+With thinking, one request took about 2 minutes in the probe. The design
+estimates the number of B calls and the time, removes equal requests with the
+cache across cases, and splits a job that is expected to take more than 100
+minutes.
+
+## I4: boundary between infeasible and unsupported
+
+Both Qwen models put c-f5314d under `unsupported`. The checker prompts must
+state the boundary:
+
+- The documents state a condition for access and the step violates it:
+  `infeasible`.
+- The documents do not mention the matter at all: `unsupported`.
+
+## I6: two checker models
+
+Optional, depending on the time: run the checkers with Qwen3.8-27B on the
+tune set too and evaluate the combination that keeps a finding only if both
+models report it.

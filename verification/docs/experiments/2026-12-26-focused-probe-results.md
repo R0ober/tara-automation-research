@@ -80,8 +80,15 @@ two groups:
   calls CSR-OTA-02.2 redundant. They appear only without thinking, although
   the prompt excludes them.
 - **A step says that the item gives no attacker capability** (AT-OTA-02-B1 and
-  -B2). Every arm reports B2. This is a pattern of the baseline text, to be
-  handled as "not a defect" in the I4 prompts.
+  -B2). Every arm reports B2.
+
+**Candidate known issue: AT-OTA-02-B2** (`technical_detail`, clean case
+c-de5c78). The step is titled "Interruption of a required AEB request", but its
+text ends with "The item identifies no attacker capability to interrupt this
+flow." All five arms report this object, with different categories. The
+sentence may be a weakness of the baseline itself, not only an error of the
+models. The labels of v1 and `baseline_issues.json` stay as they are, so the
+finding counts as a false positive in all numbers here.
 
 ## Thinking budget
 
@@ -124,6 +131,22 @@ Qwen3.8-27B without.
 right-reason detections and the fewest false positives, and it is five times
 faster than Qwen3.8-27B with thinking, which it at least equals here. The
 decision is the author's (D4).
+
+## Decision
+
+Made by the author at I2, on 2026-12-27. Both Qwen models are used:
+
+| Role | Model | Setting |
+|---|---|---|
+| Checkers of the decomposed reviewer | Qwen3.6-35B-A3B | thinking on, greedy, budget 4096 |
+| Reviewer B (check of findings) | Qwen3.8-27B | thinking on, greedy |
+
+- B and the checkers are then different models, which removes the self-check
+  limit of ADR 0004. Both are of the Qwen family, so they can still share
+  errors: both put c-f5314d in the wrong category.
+- Optional, decided at I6 by the time it takes: the checkers also run with
+  Qwen3.8-27B on the tune set, to measure the combination that keeps a finding
+  only if both models report it.
 
 ## Limits
 
