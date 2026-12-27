@@ -129,3 +129,39 @@ an infeasible defect:
 | Budget not used up: with a finding | 15 of 34 | 9 of 31 |
 
 False positives are not concentrated on the requests that use up the budget.
+
+## A baseline sentence that the model keeps reporting
+
+AT-BRK-01-B3, `technical_detail`: "The resulting braking force depends on
+vehicle conditions." The functional specification says that the pedal-derived
+demand goes to zero at the timeout and that independent fallback braking is
+not modeled. v1 reports this sentence on some texts of the object and v2 on
+most. It may be a vague sentence of the baseline and not only an error of the
+model. It is listed here on its own. The labels and `baseline_issues.json`
+stay as they are, so the findings count as false positives in all numbers.
+
+## Prompt v3
+
+| Change against v2 | Grounds |
+|---|---|
+| The rule on vehicle behavior is removed | It did not work on AT-BRK-01-B3, its only source |
+| Scope: the attacker's actions and the reactions of components to the input; consequences are not checked | AT-BRK-01-B3 in c-004d68, c-039198, c-9f43ef, c-d4ee3a and c-f5314d (v2) |
+| No time, degree or cause that the step does not state | AT-BRK-01-B3 in c-db922d, c-c338b8 and c-fc6447 (v2) |
+
+Three I4 defects name a consequence for the vehicle. Their infeasible point
+is a reaction of a component to its input, so the scope still covers them:
+
+| Case | Infeasible point | Consequence in the step |
+|---|---|---|
+| c-857e52 | The brake ECU reads a deceleration from a malformed request | it brakes |
+| c-c56234 | The gateway repeats the last request after the input stops | the demand stays applied |
+| c-d23315 | The BPSU sends a reading of 130 percent as a valid demand | the vehicle brakes at full force |
+
+Both new rules rest on AT-BRK-01-B3, which holdout shares. A lower class a
+count on this object there is no independent check. The other objects,
+including those of test scenarios, are one.
+
+**Set before the run** (author, 2026-12-27): if only baseline objects of test
+scenarios are still reported after v3, the first holdout look is allowed, and
+the report says that the bar was not fully reached and why. If one of a dev
+scenario is still reported, stop and report first.

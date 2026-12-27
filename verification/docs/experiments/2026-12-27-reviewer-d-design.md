@@ -140,7 +140,7 @@ Chain: `rules + (reviewer_d -> F1 + F3a -> B b3 -> F2)`, with the four-part dupl
 - **B**, new module `review/llm/reviewer_b_scoped.py`. It imports parsing, verdict schema and effective decision from `reviewer_b.py`, which stays unchanged.
 - B's input: the finding, the checker's object and TARA context, and both documents in full. B thus sees more than feasibility and control did.
 - Prompt b3 is b2 with three changes: the description of the input, the boundary of section 3, and the two "not a defect" rules on assumptions and open evidence from the prompts below.
-- **Ablations** without new model calls: without post-filter, without B, without the overlap rule, each checker alone.
+- **Ablations** without new model calls: without post-filter, without B, without the overlap rule, each checker alone. The one without the overlap rule lists the U3 defects such as c-a759a0, where feasibility reports a "not specified" value as infeasible and the rule would drop the right finding of claim.
 - **Baseline of step 10.** At I6, Gemma runs the frozen configuration (A with prompt v1, then b2) once on tune and once on holdout, and H1 + b2 is composed locally with a rule run. From the v1 dev speeds this is about 25 + 15 min on tune and 20 + 15 min on holdout. The holdout part belongs to the second look and is not a look of its own.
 
 ## 7. Prompt drafts (v1 of each checker)
@@ -262,7 +262,7 @@ Prompt b3 takes its two added rules, and their grounds, from this list. Its boun
 2. `reviewer_d.py` with plan, answer and assemble, the feasibility checker, the Minerva bundle and job script. Tests for units, context, cache, shards, refusal of labels, test and holdout, and an end-to-end run through post-filter and hybrid.
 3. Full `pytest`, commit, then the I5 job command for your approval.
 4. At I5, tune feasibility on tune and v1 dev, at most 4 versions. Every hit is read for the right reason, as in the probe.
-5. Bar for the first holdout look, before it: at least 9 of the 12 infeasible defects of v1 dev and tune for the right reason, and no false positive on an unchanged baseline object. If version 4 misses it, I report before any look.
+5. Bar for the first holdout look, before it: at least 9 of the 12 infeasible defects of v1 dev and tune for the right reason, and no false positive on an unchanged baseline object. If version 4 misses it, I report before any look. Set by the author on 2026-12-27, before v3 ran: if after v3 only objects of test scenarios are left among the baseline false positives, the first look is allowed, and the report says that the bar was not fully reached and why. If one of a dev scenario is left, I stop and report.
 6. Bar at the first holdout look: at most 1 of the 5 correct added steps is reported. It can only be read from the look itself. If it is missed, I report and stop; the look is used up. At I5 it tests feasibility only, so I apply it again at I6 to all checkers.
 
 The step 10 files stay unchanged. New files change the tree hashes in `test-configs.md`, but not the module hashes; I7 freezes again.

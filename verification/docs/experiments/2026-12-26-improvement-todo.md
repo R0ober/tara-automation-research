@@ -50,3 +50,11 @@ state the boundary:
 Optional, depending on the time: run the checkers with Qwen3.8-27B on the
 tune set too and evaluate the combination that keeps a finding only if both
 models report it.
+
+## I6: "not specified" values and the overlap rule
+
+On c-a759a0 (U3) the feasibility checker, in prompts v1 and v2, reports a
+value that the documents call "not specified" as `infeasible`. The overlap
+rule keeps the infeasible finding, so a right `unsupported` finding of the
+claim checker would turn into a wrong category. The ablation without the
+overlap rule must report these cases separately.

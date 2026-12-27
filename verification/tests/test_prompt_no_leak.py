@@ -28,7 +28,8 @@ def test_prompt_files_exist():
                                          "reviewer_a.v2.system.txt", "reviewer_b.system.txt",
                                          "reviewer_b.v2.system.txt",
                                          "reviewer_d.feasibility.v1.system.txt",
-                                         "reviewer_d.feasibility.v2.system.txt"]
+                                         "reviewer_d.feasibility.v2.system.txt",
+                                         "reviewer_d.feasibility.v3.system.txt"]
 
 
 @pytest.mark.parametrize("path", PROMPTS, ids=lambda p: p.name)
