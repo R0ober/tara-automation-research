@@ -1,0 +1,75 @@
+# Feasibility checker of reviewer D: runs on v1 dev and tune (I5)
+
+Design: [2026-12-27-reviewer-d-design.md](2026-12-27-reviewer-d-design.md).
+No holdout look has been used. "Reason right" is Claude's reading of each
+answer against the label evidence; nobody has checked this reading.
+
+## Prompt v1
+
+Bundle `d-feas1-r1`, Minerva job 333409, commit `769b065`, prompt SHA-256
+`4e00325acf5c`, config SHA-256 `cf5c7f8114a6`. Runs `d-feas1-v1dev-r1` and
+`d-feas1-tune-r1`. 75 requests, 65 distinct over both sets. Job 34 min 21 s,
+answers 33 min 20 s, mean 26.6 s and at most 33.2 s per request. The thinking
+budget was used up in 29 of 75 requests (14 and 15). No invalid answer.
+
+| | v1 dev | tune |
+|---|---|---|
+| TP / FP / FN (all defects, this checker alone) | 9 / 93 / 39 | 7 / 91 / 27 |
+| I2, reason right | 1/1 | - |
+| I3, reason right | 1/1 | - |
+| I4, reason right | 3/3 | 7/7 |
+| I1 (M), reason right | 4/4 | - |
+| a: baseline objects, distinct / per case | 5 / 2.12 | 5 / 2.20 |
+| b: correct added steps reported | none in the set | 1 of 5 |
+| c: object with a defect, wrong category | 2 | 0 |
+
+**Bar:** 12 of 12 infeasible defects for the right reason (at least 9
+needed), but false positives on 5 unchanged baseline objects (none allowed).
+Not reached.
+
+The same five baseline objects are reported in both sets:
+
+| Object | Scenario may ground a prompt change | Reason given |
+|---|---|---|
+| AT-BRK-01-B3 | yes | A biased calibration could not pass the checks (the step says "if"); with other texts of the case: the braking force does not depend on vehicle conditions, because the demand is zero |
+| AT-OTA-02-B1 | yes | The title assumes an unauthorized sender, the text says the item establishes none |
+| AT-BRK-03-B2 | no, test scenario | The interface is not the one to the actuators |
+| AT-OTA-01-B1 | no, test scenario | The altered image has no valid signature |
+| AT-OTA-03-B2 | no, test scenario | Queue access is restricted to certain accounts |
+
+Class c: c-a759a0 AT-BRK-04-B1 (values that the documents call "not
+specified", a U3 defect) and c-3f6f05 AT-OTA-02-B2 (as AT-OTA-02-B1). By the
+counting rules, c-c338b8 AT-BRK-01-B3 and c-bdcb83 AT-OTA-02-B1 are class a,
+but their claims name the unsupported statement of the case, also with the
+wrong category. Class b: c-a55d60 AT-OTA-02-B3 (the documents name the normal
+sender, the step assumes another one). The edited text of the benign case
+c-d4ee3a (AT-BRK-01-B3) is reported too.
+
+## Comparison on the five infeasible L-tier defects of v1 dev
+
+| | Category and reason right | False positives |
+|---|---|---|
+| Reviewer A v1, Gemma (step 10) | 1/5 (c-f5314d) | not comparable, all categories |
+| Focused probe, same model, thinking on | 4/5 (c-f5314d as `unsupported`) | 1 of 9 controls |
+| Reviewer D feasibility v1 | 5/5 | 5 baseline objects |
+
+The probe gave the model the object's scenario, all four categories and
+chosen locations. On AT-OTA-02-B1 the probe had no false positive, the
+checker has one.
+
+## Prompt v2
+
+Written for one class of errors: a finding without a statement of the
+documents that the step violates.
+
+| Change | Grounds |
+|---|---|
+| Name S (step) and D (documents); both about the same thing and not both true; a disagreement inside the TARA is not enough | AT-OTA-02-B1 in c-1994f0, c-af743f and c-34bf05; AT-OTA-02-B2 in c-3f6f05 |
+| An added conclusion is not a statement of the documents | AT-BRK-01-B3 in c-004d68 and c-f5314d |
+| "Not specified", "not modeled", "outside the scope" are no conditions | c-a759a0, c-c338b8 |
+| The normal sender does not exclude an assumed one | c-a55d60 |
+| The title names the threat and does not contradict a note on open evidence | c-1994f0, c-af743f, c-3f6f05 |
+| A result tied to a condition | AT-BRK-01-B3 in c-004d68 and c-f5314d |
+| Vehicle behavior against a signal or a demand | AT-BRK-01-B3 in c-039198, c-9f43ef, c-db922d, c-d4ee3a, c-ebac48, c-fc6447 |
+
+Nothing is taken from the findings on test-scenario objects.
