@@ -106,6 +106,10 @@ both of test scenarios, and no dev scenario of the two baselines names a CVE.
 So if AT-BRK-02-B2 disappears in v2, this is no independent sign of
 generalization.
 
+Limitation of the third change: the documents give the installed version, but
+not the versions that a CVE affects. Whether the version is affected is
+therefore judged from the model's own knowledge of the CVE and can be wrong.
+
 ## Budget experiment
 
 v2 runs twice: with the thinking budget of 4096 and with 8192 (config
