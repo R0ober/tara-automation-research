@@ -214,3 +214,28 @@ conclusion.
 **Bar:** 12 of 12 for the right reason, but one false positive on an unchanged
 baseline object of a dev scenario (c-9f43ef). Not reached. By the rule set
 before the run this means stop and report; no holdout look follows from it.
+
+## Decision before the first holdout look
+
+Made by the author on 2026-12-27, before anything was run on holdout.
+
+- The bar asks for no false positive on a baseline object of a dev scenario.
+  v3 leaves one (AT-BRK-01-B3 in c-9f43ef). **The bar was not fully reached.**
+  The rule set before v3 did not allow a look in this case; the author allows
+  it by this decision.
+- Reasons: one class a false positive in 84 cases (0.02 per case on v1 dev, 0
+  on tune). It is an unstable misreading of one object: the request differs
+  from that of the clean case only in `parent_component` in the context. Using
+  the last prompt version on it risks a fit to this one object and a loss of
+  recall. Reviewer B may remove it at I6.
+- Limitation: with greedy decoding, the result is sensitive to small
+  differences in the context.
+
+Rules for the result of the look:
+
+- Whatever the result is, feasibility is not changed because of it. v4 is kept
+  in reserve. If it is used later, its grounds come only from tune or v1 dev.
+- If more than one of the 5 correct added steps is reported: stop and report.
+- Reported are recall of `infeasible` by operator, the parts of the three
+  false-positive classes that are counted automatically, budget stops and
+  time, each compared with tune. Whether a reason is right is not read.
