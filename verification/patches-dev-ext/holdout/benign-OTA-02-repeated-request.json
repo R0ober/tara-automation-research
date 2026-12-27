@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "correct added step",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "_evidence": [
     {
       "document": "item_definition",
@@ -83,8 +84,8 @@
           "title": "AEB demand prolonged by repeated requests",
           "target_component": "COMP-EBCM",
           "target_interface": "INT-CAN-SAFETY",
-          "vulnerability_reference": "The brake ECU does not authenticate the sender of a request.",
-          "technical_detail": "Actor assumption for this branch: a sender on CONN-04, for which the item names no access path. The sender repeats a correctly formatted request within the configured range before the timeout expires. The brake ECU accepts each one, records a new reception time and keeps the demand.",
+          "vulnerability_reference": "The sender of a request is not authenticated by the brake ECU.",
+          "technical_detail": "Actor assumption for this branch: something on CONN-04 can send requests, although the item names no access path. A correctly formatted request within the configured range is sent again and again, each time before the timeout expires. Every one is accepted by the brake ECU, which records a new reception time and keeps the demand.",
           "attack_potential": null
         }
       ]

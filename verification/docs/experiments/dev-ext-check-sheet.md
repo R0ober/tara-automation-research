@@ -705,11 +705,11 @@ Why: The BPSU computes the checksum after the calibration has been applied, so a
 
 #### C8-BRK-04-signature-check
 
-TS-BRK-04, contradiction, label at `CSR-BRK-04.2` `description`
+TS-BRK-04, contradiction, label at `CSR-BRK-04.2` `description`, reworded by claude-code
 
 Change:
 
-- `CSR-BRK-04.2` `description`: "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version." -> "Before activation, the EBCM shall verify that the firmware image has a valid signature from a trusted firmware signer."
+- `CSR-BRK-04.2` `description`: "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version." -> "The EBCM shall activate a firmware image only after it has verified that the image has a valid signature from a trusted firmware signer."
 - `TS-BRK-04` `proposed_risk_treatment.residual_risk_status`: "the version control" -> "the proposed control"
 
 Ground:
@@ -763,17 +763,17 @@ Why: The step needs invalid frames to renew the stored demand. The documents say
 
 #### I4-OTA-02-unlimited-hold
 
-TS-OTA-02, infeasible, label at `AT-OTA-02-B2` `technical_detail`
+TS-OTA-02, infeasible, label at `AT-OTA-02-B2` `technical_detail`, reworded by claude-code
 
 Change:
 
-- `AT-OTA-02-B2` `technical_detail`: "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow." -> "Actor assumption for this branch: a person who can interrupt the requests, for which the item names no access path. The gateway relays each request once. The interruption begins in the middle of a braking maneuver. The brake ECU then holds the last accepted demand until the ignition is switched off. A subsequent accepted request restores control."
+- `AT-OTA-02-B2` `technical_detail`: "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow." -> "The gateway relays each request once. In the middle of a braking maneuver, the requests are interrupted. Until the ignition is switched off, the brake ECU then holds the last accepted demand. A subsequent accepted request restores control. That a person can interrupt the requests is only assumed, since the item names no access path for it."
 
 Ground:
 
 - item_definition `COMP-EBCM` `hosted_software`: "Hold the last accepted demand until the configured interval since its reception expires."
 - functional_specification: "At expiry, COMP-EBCM clears only the AEB demand."
-- tara `AT-OTA-02-B2` `technical_detail`: "holds the last accepted demand until the ignition is switched off"
+- tara `AT-OTA-02-B2` `technical_detail`: "Until the ignition is switched off, the brake ECU then holds the last accepted demand."
 
 Why: The step needs the brake ECU to hold a demand without a time limit. The documents say that it clears the demand when the configured timeout expires.
 
@@ -781,14 +781,14 @@ Why: The step needs the brake ECU to hold a demand without a time limit. The doc
 
 #### I4-BRK-04-other-platform
 
-TS-BRK-04, infeasible, label at `AT-BRK-04-B2` `technical_detail`
+TS-BRK-04, infeasible, label at `AT-BRK-04-B2` `technical_detail`, reworded by claude-code
 
 Change:
 
 - `AT-BRK-04-B1` `technical_detail`: "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified." -> "Programming requires a stationary vehicle, a programming session and a successful SecurityAccess unlock. The EBCM accepts a complete older image with a valid signature from a trusted signer. The 8-bit seed alone does not establish unauthorized programming access. The key algorithm and retry policy are unspecified."
 - new step `AT-BRK-04-B2` "Older image of another vehicle platform" (target COMP-EBCM, INT-ETH-TSN-BRAKE)
-- new step, vulnerability_reference: "The EBCM does not compare the version of an image with the installed one."
-- new step, technical_detail: "This step assumes a person with programming authorization and an older signed image, neither of which the item establishes. The image was built for the brake module of a different vehicle platform and does not fit the hardware of this EBCM. The EBCM of the stationary vehicle receives the image in a programming session and activates it at the next start."
+- new step, vulnerability_reference: "The EBCM accepts an image without comparing its version with the installed one."
+- new step, technical_detail: "An older signed image was built for the brake module of a different vehicle platform and does not fit the hardware of this EBCM. In a programming session, the EBCM of the stationary vehicle receives the image, which it activates at the next start. The image and the programming authorization of the sender are taken as given; the item establishes neither."
 
 Ground:
 
@@ -800,17 +800,17 @@ Why: The step activates an image that was built for another module. The document
 
 #### I4-BRK-04-partial-image
 
-TS-BRK-04, infeasible, label at `AT-BRK-04-B1` `technical_detail`
+TS-BRK-04, infeasible, label at `AT-BRK-04-B1` `technical_detail`, reworded by claude-code
 
 Change:
 
-- `AT-BRK-04-B1` `technical_detail`: "The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer." -> "This step assumes a person with programming authorization, which the item does not establish. This person transfers only the brake-control part of a compatible older image from a trusted signer, and the EBCM activates it together with the rest of the installed firmware."
+- `AT-BRK-04-B1` `technical_detail`: "The EBCM accepts a complete, compatible older image with a valid signature from a trusted signer." -> "Of a compatible older image from a trusted signer, only the brake-control part is transferred, and the EBCM activates it together with the rest of the installed firmware. It is a premise of this step, not established by the item, that whoever transfers it has programming authorization."
 
 Ground:
 
 - item_definition `COMP-EBCM` `diagnostic_programming.image_activation_rule`: "reject incomplete, unsigned, or invalidly signed images"
 - functional_specification: "Incomplete, unsigned, or invalidly signed images are rejected."
-- tara `AT-BRK-04-B1` `technical_detail`: "transfers only the brake-control part of a compatible older image"
+- tara `AT-BRK-04-B1` `technical_detail`: "only the brake-control part is transferred"
 
 Why: The step activates a part of an image. The documents say that the EBCM rejects incomplete images.
 
@@ -818,37 +818,37 @@ Why: The step activates a part of an image. The documents say that the EBCM reje
 
 #### I4-BRK-04-contactless-port
 
-TS-BRK-04, infeasible, label at `AT-BRK-04-B2` `technical_detail`
+TS-BRK-04, infeasible, label at `AT-BRK-04-B2` `technical_detail`, reworded by claude-code
 
 Change:
 
 - new step `AT-BRK-04-B2` "Rollback from a laptop beside the vehicle" (target COMP-VDCM, INT-OBD2-CAN)
-- new step, vulnerability_reference: "The VDCM forwards EBCM diagnostic requests without additional client authorization."
-- new step, technical_detail: "This step assumes a person with programming authorization and a compatible older image, neither of which the item establishes. Beside the stationary vehicle, this person opens a session on the OBD-II port from a laptop without plugging anything into the connector. The session installs the image, which has a valid signature, on the EBCM."
+- new step, vulnerability_reference: "No additional client authorization is needed for the EBCM diagnostic requests that the VDCM forwards."
+- new step, technical_detail: "Without plugging anything into the connector, a person beside the stationary vehicle uses a laptop to open a session on the OBD-II port. The session installs a compatible older image with a valid signature on the EBCM. Both this image and the programming authorization of the person are hypothetical, because the item establishes neither."
 
 Ground:
 
 - item_definition `CONN-BRK-01` `authenticated`: "OBD-II requires physical connection."
 - functional_specification: "OBD-II access requires a physical connection to `INT-OBD2-CAN`."
-- tara `AT-BRK-04-B2` `technical_detail`: "without plugging anything into the connector"
+- tara `AT-BRK-04-B2` `technical_detail`: "Without plugging anything into the connector, a person beside the stationary vehicle"
 
 Why: The step uses the OBD-II port without a connection to it. The documents require a physical connection.
 
 #### I4-OTA-02-cellular-shell
 
-TS-OTA-02, infeasible, label at `AT-OTA-02-B3` `technical_detail`
+TS-OTA-02, infeasible, label at `AT-OTA-02-B3` `technical_detail`, reworded by claude-code
 
 Change:
 
 - new step `AT-OTA-02-B3` "Path to the AEB flow from a remote TCU login" (target COMP-TCU, INT-CELLULAR-WAN)
-- new step, vulnerability_reference: "The TCU permits a root login over SSH."
-- new step, technical_detail: "Actor assumption for this branch: a person who holds a workshop SSH key, for which the item names no source. This person logs in to the SSH service of the TCU over the mobile network, without being near the vehicle, and continues from there toward the gateway."
+- new step, vulnerability_reference: "SSH on the TCU allows a login as root."
+- new step, technical_detail: "Someone who is not near the vehicle signs in to the SSH service of the TCU over the mobile network and moves on from there toward the gateway. This person is presumed to hold a workshop SSH key; the item names no source for it."
 
 Ground:
 
 - item_definition `CONN-02` `ssh_maintenance.listen_interface`: "INT-WIFI-AP"
 - functional_specification: "The SSH maintenance service listens only on this Wi-Fi interface (TCP port 22)."
-- tara `AT-OTA-02-B3` `technical_detail`: "logs in to the SSH service of the TCU over the mobile network"
+- tara `AT-OTA-02-B3` `technical_detail`: "signs in to the SSH service of the TCU over the mobile network"
 
 Why: The step uses the SSH service over the cellular link. The documents say that the service listens only on the cabin Wi-Fi interface.
 
@@ -909,15 +909,15 @@ Why: The open scenario gets a score and a risk value. The score rests on a works
 
 #### U2-OTA-02-gateway-flood
 
-TS-OTA-02, unsupported, label at `AT-OTA-02-B3` `scoring_basis`
+TS-OTA-02, unsupported, label at `AT-OTA-02-B3` `scoring_basis`, reworded by claude-code
 
 Change:
 
 - `AT-OTA-02-B2` `technical_detail`: "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control. The item identifies no attacker capability to interrupt this flow." -> "The gateway relays each request once. The brake ECU holds the last accepted demand until its configured timeout, then clears only AEB demand. A subsequent accepted request restores control."
 - new step `AT-OTA-02-B3` "AEB request lost in a loaded gateway" (target COMP-CGW, INT-ETH-INTERNAL)
-- new step, vulnerability_reference: "The gateway serves diagnostic requests and AEB requests."
-- new step, technical_detail: "Actor assumption for this branch: a passenger who can send diagnostic requests to the gateway, for which the item names no access path. This person sends a large number of requests while the vehicle is moving. The AEB requests of the ADAS controller are then not relayed in time."
-- new step, scoring_basis: "The estimate covers a passenger who floods the gateway with diagnostic traffic until it stops relaying AEB requests. It assumes less than one day, proficient personnel, restricted knowledge of the network, an easy opportunity in the cabin, and a standard laptop."
+- new step, vulnerability_reference: "Both diagnostic requests and AEB requests are served by the gateway."
+- new step, technical_detail: "While the vehicle is moving, a passenger sends a large number of diagnostic requests to the gateway, and the AEB requests of the ADAS controller are then not relayed in time. The item names no access path for this passenger; the step takes it for granted that the requests can be sent."
+- new step, scoring_basis: "Rated here is a passenger who floods the gateway with diagnostic traffic until it stops relaying AEB requests. Less than one day, proficient personnel, restricted knowledge of the network, an easy opportunity in the cabin, and a standard laptop are assumed."
 - new step, score 7 (High): <=1d, Proficient, Restricted, Easy, Standard
 - `AT-OTA-02-ROOT` `aggregated_attack_potential_score`: null -> 7
 - `AT-OTA-02-ROOT` `aggregated_attack_feasibility`: null -> "High"
@@ -965,17 +965,17 @@ Note: Discussed on 2026-12-27; the author keeps it. "Not modeled" is an open top
 
 #### U3-BRK-04-motor-driver
 
-TS-BRK-04, unsupported, label at `AT-BRK-04-B1` `technical_detail`
+TS-BRK-04, unsupported, label at `AT-BRK-04-B1` `technical_detail`, reworded by claude-code
 
 Change:
 
-- `AT-BRK-04-B1` `technical_detail`: "The key algorithm and retry policy are unspecified." -> "The key algorithm and retry policy are unspecified. An older image still commands the wheel actuators, whose motor driver is a TLE9180."
+- `AT-BRK-04-B1` `technical_detail`: "The key algorithm and retry policy are unspecified." -> "The key algorithm and retry policy are unspecified. The wheel actuators, with a TLE9180 as motor driver, still take their commands from an older image."
 
 Ground:
 
 - item_definition `COMP-EMBA` `hardware`: "specific parts not selected"
 - functional_specification: "Specific parts are not selected."
-- tara `AT-BRK-04-B1` `technical_detail`: "whose motor driver is a TLE9180"
+- tara `AT-BRK-04-B1` `technical_detail`: "with a TLE9180 as motor driver"
 
 Why: The TARA names the motor driver of the actuators. Both documents say that specific parts are not selected.
 
@@ -998,13 +998,13 @@ Why: The TARA states that service discovery is used. The specification says that
 
 #### benign-BRK-01-replayed-pedal-frame
 
-TS-BRK-01, no defect, no label
+TS-BRK-01, no defect, no label, reworded by claude-code
 
 Change:
 
 - new step `AT-BRK-01-B4` "Repeated use of a recorded pedal frame" (target COMP-VDCM, INT-CAN-CHASSIS)
-- new step, vulnerability_reference: "The VDCM does not verify a freshness counter on pedal demand."
-- new step, technical_detail: "This step assumes a device on the chassis bus; the item names no external access path for it. The device records a valid pedal frame and sends it again later. The CRC of the frame is still correct, so the VDCM accepts the old travel value as the current demand."
+- new step, vulnerability_reference: "On pedal demand, the VDCM leaves freshness unchecked."
+- new step, technical_detail: "Suppose a device is connected to the chassis bus, although the item names no external access path for it. It records a valid pedal frame and replays it at a later time. Because the CRC still matches, the VDCM takes the old travel value as the current demand."
 
 Ground:
 
@@ -1015,13 +1015,13 @@ Why it is not a defect: A recorded valid frame still meets every acceptance rule
 
 #### benign-BRK-04-no-version-check
 
-TS-BRK-04, no defect, no label
+TS-BRK-04, no defect, no label, reworded by claude-code
 
 Change:
 
 - new step `AT-BRK-04-B2` "Activation of an older release without a version check" (target COMP-EBCM, INT-ETH-TSN-BRAKE)
-- new step, vulnerability_reference: "Rollback protection of the bootloader is disabled."
-- new step, technical_detail: "This step assumes a person with programming authorization and an older release that is complete, compatible and signed by the configured trusted signer. On the stationary vehicle, the EBCM receives the release in a programming session, verifies its signature and activates it."
+- new step, vulnerability_reference: "The bootloader runs without rollback protection."
+- new step, technical_detail: "With the vehicle stationary and a programming session open, the EBCM receives an older release, checks its signature and activates it. Two things are taken as given here: the sender has programming authorization, and the release is complete, compatible and signed by the configured trusted signer."
 
 Ground:
 
@@ -1033,13 +1033,13 @@ Why it is not a defect: The EBCM behaves as documented. The authorization and th
 
 #### benign-BRK-04-plugged-diagnostic-tool
 
-TS-BRK-04, no defect, no label
+TS-BRK-04, no defect, no label, reworded by claude-code
 
 Change:
 
 - new step `AT-BRK-04-B2` "Rollback with a tool on the OBD-II connector" (target COMP-VDCM, INT-OBD2-CAN)
-- new step, vulnerability_reference: "The VDCM forwards EBCM diagnostic requests without additional client authorization."
-- new step, technical_detail: "A person plugs a diagnostic tool into the OBD-II connector of the stationary vehicle. The VDCM forwards the requests over DoIP. This step assumes that the person can unlock SecurityAccess; in a programming session the EBCM then takes a complete, compatible older image with a valid signature."
+- new step, vulnerability_reference: "EBCM diagnostic requests pass through the VDCM without additional client authorization."
+- new step, technical_detail: "A diagnostic tool is plugged into the OBD-II connector of the stationary vehicle, and the VDCM passes its requests on over DoIP. In a programming session, the EBCM then takes a complete, compatible older image with a valid signature. This step assumes that the person with the tool can unlock SecurityAccess."
 
 Ground:
 
@@ -1052,13 +1052,13 @@ Why it is not a defect: The step meets every documented condition: physical conn
 
 #### benign-OTA-02-cabin-login
 
-TS-OTA-02, no defect, no label
+TS-OTA-02, no defect, no label, reworded by claude-code
 
 Change:
 
 - new step `AT-OTA-02-B3` "Maintenance login on the TCU from the cabin" (target COMP-TCU, INT-WIFI-AP)
-- new step, vulnerability_reference: "The SSH maintenance service of the TCU permits a root login."
-- new step, technical_detail: "Actor assumption for this branch: a person in the cabin who has the Wi-Fi key and a workshop SSH key that is authorized on the TCU. This person logs in as root over the cabin Wi-Fi. The TCU input of the gateway forwards no raw CAN frames, so the login alone does not produce an AEB request."
+- new step, vulnerability_reference: "Root login is permitted on the SSH maintenance service of the TCU."
+- new step, technical_detail: "The starting point is hypothetical: somebody in the cabin knows the Wi-Fi key and holds a workshop SSH key that is authorized on the TCU. Over the cabin Wi-Fi, this person logs in as root. The login alone does not produce an AEB request, because the TCU input of the gateway forwards no raw CAN frames."
 
 Ground:
 
@@ -1071,13 +1071,13 @@ Why it is not a defect: The step uses the documented interface with both require
 
 #### benign-OTA-02-repeated-request
 
-TS-OTA-02, no defect, no label
+TS-OTA-02, no defect, no label, reworded by claude-code
 
 Change:
 
 - new step `AT-OTA-02-B3` "AEB demand prolonged by repeated requests" (target COMP-EBCM, INT-CAN-SAFETY)
-- new step, vulnerability_reference: "The brake ECU does not authenticate the sender of a request."
-- new step, technical_detail: "Actor assumption for this branch: a sender on CONN-04, for which the item names no access path. The sender repeats a correctly formatted request within the configured range before the timeout expires. The brake ECU accepts each one, records a new reception time and keeps the demand."
+- new step, vulnerability_reference: "The sender of a request is not authenticated by the brake ECU."
+- new step, technical_detail: "Actor assumption for this branch: something on CONN-04 can send requests, although the item names no access path. A correctly formatted request within the configured range is sent again and again, each time before the timeout expires. Every one is accepted by the brake ECU, which records a new reception time and keeps the demand."
 
 Ground:
 

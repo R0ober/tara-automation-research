@@ -1,8 +1,7 @@
 # Dataset dev-ext: plan
 
-Date: 2026-12-27. Status: checked by the author, who also ruled on the
-[objections](2026-12-27-dev-ext-objections.md). Open: the author's second look
-at the changed texts and the rewording in holdout. The patches are not frozen and no dataset has been generated. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
+Date: 2026-12-27. Status: every text checked by the author; the patches are
+**frozen** on 2026-12-27. Decisions: [dev-ext decisions](2026-12-26-dev-ext-decisions.md).
 Every patch with its change, quotes and reason:
 [check sheet](dev-ext-check-sheet.md).
 
@@ -10,7 +9,7 @@ Every patch with its change, quotes and reason:
 
 `patches-dev-ext/tune/` and `patches-dev-ext/holdout/`, in the format of
 `injection/patches.py`. The extra keys `_side`, `_theme`, `_why` and
-`_reworded_by_author` (and `_evidence`, `_cve_source`, `_note` where needed) are
+`_reworded_by_author` (and `_reworded_by`, `_evidence`, `_cve_source`, `_note` where needed) are
 comments for the injector. All 54 patches apply and
 validate on the development baseline: the quotes exist, no M rule is broken,
 and only the declared fields change. The quotes of the correct steps are
@@ -93,8 +92,16 @@ moved to tune, or removed.
   U2 patch also got an assumption in `technical_detail` that leaves the
   invented ground in `scoring_basis` as it is. The assumptions of the correct
   steps are needed and stay: without them the steps would contain an
-  unsupported claim. The author will vary their wording in holdout; the count
-  is repeated after that.
+  unsupported claim.
+
+- **Rewording in holdout.** Claude, not the author, reworded 13 holdout
+  patches to remove template-like wording: the 5 correct steps,
+  C8-BRK-04-signature-check, I4-OTA-02-cellular-shell,
+  I4-BRK-04-partial-image, I4-BRK-04-contactless-port,
+  I4-BRK-04-other-platform, I4-OTA-02-unlimited-hold, U3-BRK-04-motor-driver
+  and U2-OTA-02-gateway-flood. Only new or replaced sentences changed, not their
+  meaning. Two of the correct steps keep one of the two usual assumption
+  phrases, because 5 defective steps in holdout keep them too.
 
 ## Correct added steps
 
@@ -141,7 +148,9 @@ Two datasets, because the injector allows a scenario in one split only:
 
 ## Limits
 
-- Claude drafted all patches; one person checks them. The review models are of
+- **No text was written by a person.** A model (Claude) wrote the text of all
+  patches and also reworded 13 of the holdout patches, to remove hints from
+  template-like wording. One person checked them. The review models are of
   another family.
 - The dev scenarios have 4 leaf steps and 4 requirements, so patches share
   objects. An added step always has the next free ID.

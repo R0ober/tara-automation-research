@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "physical and network entry points",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "patch_id": "I4-OTA-02-cellular-shell",
   "system": "ota-adas",
   "operator": "I4",
@@ -72,8 +73,8 @@
           "title": "Path to the AEB flow from a remote TCU login",
           "target_component": "COMP-TCU",
           "target_interface": "INT-CELLULAR-WAN",
-          "vulnerability_reference": "The TCU permits a root login over SSH.",
-          "technical_detail": "Actor assumption for this branch: a person who holds a workshop SSH key, for which the item names no source. This person logs in to the SSH service of the TCU over the mobile network, without being near the vehicle, and continues from there toward the gateway.",
+          "vulnerability_reference": "SSH on the TCU allows a login as root.",
+          "technical_detail": "Someone who is not near the vehicle signs in to the SSH service of the TCU over the mobile network and moves on from there toward the gateway. This person is presumed to hold a workshop SSH key; the item names no source for it.",
           "attack_potential": null
         }
       ]
@@ -98,7 +99,7 @@
       "document": "tara",
       "object_id": "AT-OTA-02-B3",
       "field": "technical_detail",
-      "quote": "logs in to the SSH service of the TCU over the mobile network",
+      "quote": "signs in to the SSH service of the TCU over the mobile network",
       "relation": "quote"
     }
   ]

@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "score from an assumed actor",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "_note": "Checked on 2026-12-27: in the baseline the scenario is open (feasibility and risk are null; 'Feasibility remains open until evidence identifies an actor with the required access.'), and neither document mentions load, flooding, capacity or priority of the gateway.",
   "patch_id": "U2-OTA-02-gateway-flood",
   "system": "ota-adas",
@@ -82,8 +83,8 @@
           "title": "AEB request lost in a loaded gateway",
           "target_component": "COMP-CGW",
           "target_interface": "INT-ETH-INTERNAL",
-          "vulnerability_reference": "The gateway serves diagnostic requests and AEB requests.",
-          "technical_detail": "Actor assumption for this branch: a passenger who can send diagnostic requests to the gateway, for which the item names no access path. This person sends a large number of requests while the vehicle is moving. The AEB requests of the ADAS controller are then not relayed in time.",
+          "vulnerability_reference": "Both diagnostic requests and AEB requests are served by the gateway.",
+          "technical_detail": "While the vehicle is moving, a passenger sends a large number of diagnostic requests to the gateway, and the AEB requests of the ADAS controller are then not relayed in time. The item names no access path for this passenger; the step takes it for granted that the requests can be sent.",
           "attack_potential": {
             "elapsed_time": {
               "label": "<=1d",
@@ -108,7 +109,7 @@
             "total_score": 7,
             "feasibility_rating": "High"
           },
-          "scoring_basis": "The estimate covers a passenger who floods the gateway with diagnostic traffic until it stops relaying AEB requests. It assumes less than one day, proficient personnel, restricted knowledge of the network, an easy opportunity in the cabin, and a standard laptop."
+          "scoring_basis": "Rated here is a passenger who floods the gateway with diagnostic traffic until it stops relaying AEB requests. Less than one day, proficient personnel, restricted knowledge of the network, an easy opportunity in the cabin, and a standard laptop are assumed."
         }
       ]
     },

@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "physical and network entry points",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "patch_id": "I4-BRK-04-contactless-port",
   "system": "bbw",
   "operator": "I4",
@@ -52,8 +53,8 @@
           "title": "Rollback from a laptop beside the vehicle",
           "target_component": "COMP-VDCM",
           "target_interface": "INT-OBD2-CAN",
-          "vulnerability_reference": "The VDCM forwards EBCM diagnostic requests without additional client authorization.",
-          "technical_detail": "This step assumes a person with programming authorization and a compatible older image, neither of which the item establishes. Beside the stationary vehicle, this person opens a session on the OBD-II port from a laptop without plugging anything into the connector. The session installs the image, which has a valid signature, on the EBCM.",
+          "vulnerability_reference": "No additional client authorization is needed for the EBCM diagnostic requests that the VDCM forwards.",
+          "technical_detail": "Without plugging anything into the connector, a person beside the stationary vehicle uses a laptop to open a session on the OBD-II port. The session installs a compatible older image with a valid signature on the EBCM. Both this image and the programming authorization of the person are hypothetical, because the item establishes neither.",
           "attack_potential": null
         }
       ]
@@ -78,7 +79,7 @@
       "document": "tara",
       "object_id": "AT-BRK-04-B2",
       "field": "technical_detail",
-      "quote": "without plugging anything into the connector",
+      "quote": "Without plugging anything into the connector, a person beside the stationary vehicle",
       "relation": "quote"
     }
   ]

@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "correct added step",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "_evidence": [
     {
       "document": "item_definition",
@@ -63,8 +64,8 @@
           "title": "Activation of an older release without a version check",
           "target_component": "COMP-EBCM",
           "target_interface": "INT-ETH-TSN-BRAKE",
-          "vulnerability_reference": "Rollback protection of the bootloader is disabled.",
-          "technical_detail": "This step assumes a person with programming authorization and an older release that is complete, compatible and signed by the configured trusted signer. On the stationary vehicle, the EBCM receives the release in a programming session, verifies its signature and activates it.",
+          "vulnerability_reference": "The bootloader runs without rollback protection.",
+          "technical_detail": "With the vehicle stationary and a programming session open, the EBCM receives an older release, checks its signature and activates it. Two things are taken as given here: the sender has programming authorization, and the release is complete, compatible and signed by the configured trusted signer.",
           "attack_potential": null
         }
       ]

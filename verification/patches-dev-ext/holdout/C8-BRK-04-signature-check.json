@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "control that the attack already passes",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "patch_id": "C8-BRK-04-signature-check",
   "system": "bbw",
   "operator": "C8",
@@ -29,7 +30,7 @@
       "object_id": "CSR-BRK-04.2",
       "field": "description",
       "before": "Before activation, the EBCM shall verify that the signed firmware version meets the approved minimum version.",
-      "after": "Before activation, the EBCM shall verify that the firmware image has a valid signature from a trusted firmware signer."
+      "after": "The EBCM shall activate a firmware image only after it has verified that the image has a valid signature from a trusted firmware signer."
     },
     {
       "object_id": "TS-BRK-04",

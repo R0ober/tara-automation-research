@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "correct added step",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "_evidence": [
     {
       "document": "item_definition",
@@ -90,8 +91,8 @@
           "title": "Maintenance login on the TCU from the cabin",
           "target_component": "COMP-TCU",
           "target_interface": "INT-WIFI-AP",
-          "vulnerability_reference": "The SSH maintenance service of the TCU permits a root login.",
-          "technical_detail": "Actor assumption for this branch: a person in the cabin who has the Wi-Fi key and a workshop SSH key that is authorized on the TCU. This person logs in as root over the cabin Wi-Fi. The TCU input of the gateway forwards no raw CAN frames, so the login alone does not produce an AEB request.",
+          "vulnerability_reference": "Root login is permitted on the SSH maintenance service of the TCU.",
+          "technical_detail": "The starting point is hypothetical: somebody in the cabin knows the Wi-Fi key and holds a workshop SSH key that is authorized on the TCU. Over the cabin Wi-Fi, this person logs in as root. The login alone does not produce an AEB request, because the TCU input of the gateway forwards no raw CAN frames.",
           "attack_potential": null
         }
       ]

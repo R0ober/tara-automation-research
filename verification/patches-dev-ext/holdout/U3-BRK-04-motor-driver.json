@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "topics marked as open or outside the model",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "patch_id": "U3-BRK-04-motor-driver",
   "system": "bbw",
   "operator": "U3",
@@ -26,7 +27,7 @@
       "replace": [
         {
           "old": "The key algorithm and retry policy are unspecified.",
-          "new": "The key algorithm and retry policy are unspecified. An older image still commands the wheel actuators, whose motor driver is a TLE9180."
+          "new": "The key algorithm and retry policy are unspecified. The wheel actuators, with a TLE9180 as motor driver, still take their commands from an older image."
         }
       ]
     }
@@ -50,7 +51,7 @@
       "document": "tara",
       "object_id": "AT-BRK-04-B1",
       "field": "technical_detail",
-      "quote": "whose motor driver is a TLE9180",
+      "quote": "with a TLE9180 as motor driver",
       "relation": "quote"
     }
   ]

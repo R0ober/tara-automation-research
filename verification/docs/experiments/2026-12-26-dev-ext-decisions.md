@@ -27,7 +27,9 @@ v1 dev.
    argues against each patch: why it might not be a defect. The author decides
    the disputed ones. All of it is recorded in the dev-ext description.
 5. The author rewords about half of the holdout patches. The description marks
-   which ones.
+   which ones. **Changed by the author on 2026-12-27:** Claude rewords 13
+   holdout patches instead. They carry `"_reworded_by": "claude-code"`, and
+   `_reworded_by_author` stays `false` everywhere.
 6. Limits to state: Claude, which is of another model family than the review
    models, drafted the patches; one person checked them; the dev scenarios
    have little structure (4 leaf steps, 4 requirements).

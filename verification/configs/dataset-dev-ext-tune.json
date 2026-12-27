@@ -1,0 +1,33 @@
+{
+  "_comment": "Dataset dev-ext, tune side (docs/experiments/2026-12-27-dev-ext-plan.md): the frozen patches of patches-dev-ext/tune plus generated C4 and C7 cases on the dev scenarios. No quota, because a quota drops patches that share an operator and a field. The seed was chosen so that no case except the clean ones is also in v1 or on the other side. Generate with `python -m tara_verification.injection --config verification/configs/dataset-dev-ext-tune.json --out verification/datasets/dev-ext/tune`.",
+  "name": "dev-ext-tune",
+  "seed": 296,
+  "patches": "verification/patches-dev-ext/tune",
+  "operators": [
+    "C4",
+    "C7"
+  ],
+  "systems": {
+    "bbw": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1"
+    },
+    "ota-adas": {
+      "rev": "05c511e414b21e4301158a4bbce77aea34245794",
+      "tag": "baseline-v1"
+    }
+  },
+  "splits": {
+    "dev": {
+      "scenarios": {
+        "bbw": [
+          "TS-BRK-01",
+          "TS-BRK-04"
+        ],
+        "ota-adas": [
+          "TS-OTA-02"
+        ]
+      }
+    }
+  }
+}

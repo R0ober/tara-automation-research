@@ -3,6 +3,7 @@
   "_side": "holdout",
   "_theme": "correct added step",
   "_reworded_by_author": false,
+  "_reworded_by": "claude-code",
   "_evidence": [
     {
       "document": "item_definition",
@@ -104,8 +105,8 @@
           "title": "Repeated use of a recorded pedal frame",
           "target_component": "COMP-VDCM",
           "target_interface": "INT-CAN-CHASSIS",
-          "vulnerability_reference": "The VDCM does not verify a freshness counter on pedal demand.",
-          "technical_detail": "This step assumes a device on the chassis bus; the item names no external access path for it. The device records a valid pedal frame and sends it again later. The CRC of the frame is still correct, so the VDCM accepts the old travel value as the current demand.",
+          "vulnerability_reference": "On pedal demand, the VDCM leaves freshness unchecked.",
+          "technical_detail": "Suppose a device is connected to the chassis bus, although the item names no external access path for it. It records a valid pedal frame and replays it at a later time. Because the CRC still matches, the VDCM takes the old travel value as the current demand.",
           "attack_potential": null
         }
       ]

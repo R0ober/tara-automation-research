@@ -66,7 +66,8 @@ def sheet() -> str:
                     label = (f"{CATEGORY[p['operator'][0]]}, label at "
                              f"`{loc['object_id']}` `{loc['field']}`")
                 out += [f"#### {p['patch_id']}", "", f"{p['scenario_id']}, {label}"
-                        + (", reworded by the author" if p["_reworded_by_author"] else ""),
+                        + (", reworded by the author" if p["_reworded_by_author"] else "")
+                        + (f", reworded by {p['_reworded_by']}" if "_reworded_by" in p else ""),
                         "", "Change:", ""]
                 out += [f"- {line}" for e in p["edits"] for line in changes(e)]
                 out += ["", "Ground:", ""]
