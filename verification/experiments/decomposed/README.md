@@ -21,7 +21,10 @@ commands run from the repository root. The model files come from
    ```
 
    With several jobs, give the answers and the runtime file of each.
-5. **Evaluate** as for reviewer A.
+5. **Evaluate** as for reviewer A. `report_d.py --dataset DATASET --run RUN`
+   sorts the false positives into the three classes of the design. For a
+   holdout dataset it prints totals only and needs `--holdout-look N`; do not
+   run the evaluation command there, because its report lists every case.
 
 `--shard i/n` splits the requests between jobs. If a job is interrupted, run
 `assemble` with what it left (it stores the answers and names the number that

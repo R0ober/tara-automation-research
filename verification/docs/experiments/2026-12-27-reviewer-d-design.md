@@ -26,6 +26,11 @@ Counts come from a throwaway prototype of the unit and context rules, run on v1 
 - **c. Objects with a defect:** the place is right, but the category or the reason is wrong. This covers added steps and also changed objects, such as the requirements of C8. A wrong category is counted by program. A wrong reason counts as a TP in the automatic match, so it is found by reading, on v1 dev and tune only.
 - On holdout only wrong categories are counted in class c, because its findings are not read. Its TPs may therefore include wrong reasons.
 
+**Counting rules**, fixed on 2026-12-27 before any result of I5 was read (`experiments/decomposed/report_d.py`):
+- A finding that the clean case of the same baseline also has (same category, scenario, object and field) is class a, even if the case holds a defect on that object.
+- Distinct findings are counted by category, scenario and object.
+- A finding on an added object of a case whose defect is elsewhere is listed as "other".
+
 **What holdout can show about false positives.** Holdout and tune share the same baselines. False positives on baseline objects are therefore not an independent test on holdout. The only unseen objects without a defect are its 5 correct steps. Even 0 of 5 allows a true rate of up to 43% (Wilson 95%).
 
 ## 2. Units and context
