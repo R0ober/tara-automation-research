@@ -33,11 +33,12 @@ ablation and T3 are also given after B.
 - Config `experiments/ablation/qwen3.6-35b-a3b-a-b8192-c48k.json`: thinking budget
   8192, 4096 tokens for the answer as in T2, greedy, seed 295.
 - **Context 49,152 instead of 32,768.** With the frozen context, only 23 of the 84
-  cases pass the size check of reviewer A at this budget. The largest input is
-  24,290 tokens by the estimate of reviewer A (about 22,000 to 22,700 by the
-  characters per token measured with Qwen on other requests). A review of the
-  whole TARA in one call and a large thinking budget exclude each other in 32k;
-  the requests of the checkers fit.
+  cases pass the size check of reviewer A at this budget: the check reserves the
+  full output (12,288) next to an input of up to 24,291 tokens by its own
+  estimate. So 32k does not guarantee room for every case. **The run shows that it
+  would have been enough in practice:** no request used more than 30,044 tokens,
+  input and output together. An earlier version of this record said that the whole
+  TARA and this budget exclude each other in 32k; that was too strong.
 - The job compares the context length that the model file states with the
   requested one, and stops before the first request if it is too short.
 - `run_a.py` adds the thinking parameters to each request. Everything else is the
@@ -66,23 +67,77 @@ No new model call. Runs `d-feas1-*-r1`, `d-claim1-*-r1`, `d-rat1-*-r1` and
   biased upwards.
 - 39 L-tier defects in total, 9 in v1 dev and 30 in tune.
 
-## Results known before the run
-
-All from stored answers; each column includes the rules (H1).
-
-| | T2 before B | T2 after b2 | T3-v1 before B | T3 before B | T3 after b3 |
-|---|---|---|---|---|---|
-| **v1 dev** TP/FP/FN | 40/47/8 | 40/20/8 | 47/166/1 | 48/11/0 | 48/0/0 |
-| M recall | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 |
-| L recall | 1/9 | 1/9 | 8/9 | 9/9 | 9/9 |
-| FP per case | 1.093 | 0.465 | 3.860 | 0.256 | 0.000 |
-| **tune** TP/FP/FN | 5/53/29 | 4/11/30 | 28/155/6 | 33/8/1 | 33/0/1 |
-| M recall | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
-| L recall | 1/30 | 0/30 | 24/30 | 29/30 | 29/30 |
-| FP per case | 1.293 | 0.268 | 3.780 | 0.195 | 0.000 |
-
-Known-issue findings are not counted as false positives.
-
 ## Runs
 
-Not run yet.
+| Run | Job | Requests | Invalid / retried | Model time |
+|---|---|---|---|---|
+| `abl-a-v1dev-r1` | 335321 | 43 | 0 / 0 | 48 min |
+| `abl-a-tune-r1` | 335320 | 41 | 0 / 0 | 46 min |
+| `abl-b2-v1dev-r1` | 335340 | 33 | 0 / 0 | 9 min |
+| `abl-b2-tune-r1` | 335339 | 24 | 0 / 0 | 7 min |
+
+All on neptune, code commit `4dc6523`. The model file states a context of 262,144.
+
+| Reviewer A of the ablation | v1 dev | tune |
+|---|---|---|
+| Answers that used up the thinking budget | 25 of 43 | 29 of 41 |
+| Largest input (tokens counted by the server) | 21,595 | 21,628 |
+| Largest input and output together | 30,002 | 30,044 |
+| Findings; removed by F1 and F3a | 33; 0 | 24; 0 |
+
+## Results
+
+Each column includes the rules (H1). Known-issue findings are not counted as false
+positives. "Before" is after F1 and F3a and without B.
+
+**v1 dev (43 cases)**
+
+| | T2 before | T2 b2 | Ablation before | Ablation b2 | T3-v1 before | T3 before | T3 b3 |
+|---|---|---|---|---|---|---|---|
+| TP/FP/FN | 40/47/8 | 40/20/8 | 43/9/5 | 42/8/6 | 47/166/1 | 48/11/0 | 48/0/0 |
+| M recall | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 |
+| L recall | 1/9 | 1/9 | 4/9 | 3/9 | 8/9 | 9/9 | 9/9 |
+| C7 | 0/1 | 0/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 |
+| C8 | 0/2 | 0/2 | 0/2 | 0/2 | 2/2 | 2/2 | 2/2 |
+| I2 | 0/1 | 0/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 |
+| I3 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | 1/1 | 1/1 |
+| I4 | 1/3 | 1/3 | 1/3 | 0/3 | 3/3 | 3/3 | 3/3 |
+| U3 | 0/1 | 0/1 | 1/1 | 1/1 | 0/1 | 1/1 | 1/1 |
+| FP per case | 1.093 | 0.465 | 0.209 | 0.186 | 3.860 | 0.256 | 0 |
+| Known issues | 29 | 29 | 2 | 2 | 66 | 66 | 33 |
+
+**tune (41 cases)**
+
+| | T2 before | T2 b2 | Ablation before | Ablation b2 | T3-v1 before | T3 before | T3 b3 |
+|---|---|---|---|---|---|---|---|
+| TP/FP/FN | 5/53/29 | 4/11/30 | 16/6/18 | 9/5/25 | 28/155/6 | 33/8/1 | 33/0/1 |
+| M recall | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
+| L recall | 1/30 | 0/30 | 12/30 | 5/30 | 24/30 | 29/30 | 29/30 |
+| C7 | 1/5 | 0/5 | 5/5 | 2/5 | 5/5 | 5/5 | 5/5 |
+| C8 | 0/6 | 0/6 | 4/6 | 1/6 | 6/6 | 6/6 | 6/6 |
+| I4 | 0/7 | 0/7 | 2/7 | 1/7 | 7/7 | 7/7 | 7/7 |
+| U2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 1/2 | 1/2 |
+| U3 | 0/9 | 0/9 | 1/9 | 1/9 | 5/9 | 9/9 | 9/9 |
+| U5 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | 1/1 | 1/1 |
+| FP per case | 1.293 | 0.268 | 0.146 | 0.122 | 3.780 | 0.195 | 0 |
+| Known issues | 19 | 19 | 1 | 1 | 56 | 56 | 28 |
+
+**Both sets (84 cases, 39 L-tier defects)**
+
+| | T2 before | T2 b2 | Ablation before | Ablation b2 | T3-v1 before | T3 before | T3 b3 |
+|---|---|---|---|---|---|---|---|
+| L recall | 2/39 | 1/39 | 16/39 | 8/39 | 32/39 | 38/39 | 38/39 |
+| False positives | 100 | 31 | 15 | 13 | 321 | 19 | 0 |
+| FP per case | 1.190 | 0.369 | 0.179 | 0.155 | 3.821 | 0.226 | 0 |
+
+## Observations
+
+- **The false positives of T3-v1 repeat.** 317 of the 321 are on baseline objects,
+  8 distinct ones in v1 dev and 9 in tune. A shared request gives the same finding
+  in every case that has the object.
+- **The budget goes with the misses.** Among the 39 cases of the ablation with an
+  L-tier defect, 7 of 26 that used up the budget have no missed defect, and 9 of 13
+  of the others. This is an association; no larger budget was run.
+- **b2 halves the L recall of the ablation:** 8 true positives lost, 2 false positives
+  removed. Of the 15 findings it removed, it judged 4 wrong and 11 fell because
+  the evidence check failed (`drop_unverified`).
