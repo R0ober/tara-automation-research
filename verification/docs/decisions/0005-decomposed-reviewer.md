@@ -153,6 +153,59 @@ L recall of the full configuration by operator:
 | tune | - | - | 7/7 | 5/5 | 6/6 | 1/2 | 9/9 | 1/1 |
 | holdout | - | - | 6/7 | - | 4/4 | 0/2 | 4/4 | 1/2 |
 
+## Discussion: where the gain comes from
+
+T3 differs from T2 in the model, the decomposition and the prompts. An
+[ablation](../experiments/2026-12-28-ablation-model-decomposition-prompt.md) on v1
+dev and tune (84 cases, 39 L-tier defects) separates them. "Ablation" is reviewer
+A of step 10, one request for the whole TARA with prompt v1, run with
+Qwen3.6-35B-A3B and thinking. "T3-v1" is the four checkers with their first
+prompts. The comparison is made before reviewer B, which differs between the
+columns. M recall is 43/43 everywhere, because the rules find these defects.
+
+| Before B | T2 | Ablation | T3-v1 | T3 |
+|---|---|---|---|---|
+| L recall | 2/39 | 16/39 | 32/39 | 38/39 |
+| False positives per case | 1.190 | 0.179 | 3.821 | 0.226 |
+
+- **Model with thinking (T2 to ablation):** 14 more L-tier defects, and 85% fewer
+  false positives. The gain is mainly in C7 (1 to 6 of 6) and C8 (0 to 4 of 8). Of
+  the 10 I4 defects the ablation finds 3, of the 10 U3 defects 2.
+- **Decomposition (ablation to T3-v1):** 16 more L-tier defects, mainly I4 (3 to
+  10 of 10), C8 (4 to 8 of 8) and U3 (2 to 5 of 10). The price is 21 times the
+  false positives. 317 of the 321 are on baseline objects, 8 distinct ones in v1
+  dev and 9 in tune, and repeat from case to case.
+- **Prompt tuning (T3-v1 to T3):** 94% fewer false positives, and 6 more L-tier
+  defects, 5 of them U3. Decomposition is usable only with this step.
+
+Reviewer B then removes the remaining 19 false positives of T3 without losing a
+true positive. b2 does not do this for the ablation: L recall falls from 16 to 8
+of 39, and 2 of 15 false positives go. 11 of the 15 findings that b2 removed fell
+because its own evidence failed the check.
+
+Limits of this comparison:
+
+- **The share of decomposition holds only for a thinking budget of 8192.** 54 of
+  the 84 answers of the ablation used up the budget. Of the cases with an L-tier
+  defect, 7 of 26 with a used-up budget have no missed defect, against 9 of 13 of
+  the others. A larger budget might raise the recall of the whole-TARA review.
+  This was not tested.
+- **The share of decomposition may be too high.** The first checker prompts were
+  not free of experience: feasibility v1 was written after the focused probe, and
+  claim, rationale and control v1 after the feasibility runs had been read. Prompt
+  A v1 had no such basis for Qwen.
+- **The differences by operator show a direction only.** Each operator has
+  between 1 and 10 defects in the two sets.
+- The model and the use of thinking were changed together, and the ablation also
+  had a longer context (49,152). No request needed more than 32,768.
+- T3-v1 and T3 differ in the prompts of feasibility and claim, and in the budget
+  of claim (4096 and 8192). feasibility v1 also ran with 4096, as in T3.
+- The prompts of T3 were tuned on these two sets, so the share of tuning is biased
+  upwards. The holdout result of T3 (15/19) cannot be split in this way, because
+  the ablation was not run there.
+- The effects depend on the order of the steps. Tuning a prompt for the whole TARA
+  with Qwen was not tried.
+
 ## Consequences
 
 The full configuration reaches the goals of the phase on holdout. It is one of
@@ -222,3 +275,4 @@ the three configurations frozen for test in
   [rationale and control](../experiments/2026-12-27-rationale-control-runs.md)
 - [Overlap rule and reviewer B](../experiments/2026-12-28-reviewer-b3-and-overlap.md)
 - [Holdout look 2](../experiments/2026-12-28-holdout-look-2-plan.md)
+- [Ablation](../experiments/2026-12-28-ablation-model-decomposition-prompt.md)
