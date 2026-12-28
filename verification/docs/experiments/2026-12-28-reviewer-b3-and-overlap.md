@@ -67,5 +67,5 @@ serve all four treatments without another model call.
 | d-b3-v1dev-r1 | 96 | 29 |
 | d-b3-tune-r1 | 100 | 45 |
 
-At 125 s per call this is 154 min, so it is split into three jobs of 24 to 26
-calls (about 53 min each, at most about 85).
+At 125 s per call this is 154 min, so it is split into three jobs of 25, 25 and 24
+calls (about 52 min each, at most about 81).
