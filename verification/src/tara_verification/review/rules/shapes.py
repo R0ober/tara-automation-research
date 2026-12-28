@@ -37,11 +37,16 @@ def scenarios(tara: dict) -> Iterator[tuple[str, dict]]:
 
 def nodes(node: object) -> Iterator[dict]:
     """Every attack-tree node, depth first. Non-object entries are skipped."""
-    if not isinstance(node, dict):
-        return
-    yield node
-    for child in as_list(node.get("children")):
-        yield from nodes(child)
+    for n, _ in nodes_with_path(node):
+        yield n
+
+
+def is_flat_tree(root: object) -> bool:
+    """The tree lists its gates in gate_nodes, or its steps name their parent, as
+    in the generation pipeline (see flat_tree.py). Other trees nest their nodes."""
+    return isinstance(root, dict) and (
+        isinstance(root.get("gate_nodes"), list)
+        or any("parent_node_id" in as_dict(c) for c in as_list(root.get("children"))))
 
 
 def is_int(x: object) -> bool:
@@ -58,6 +63,9 @@ def nodes_with_path(root: object, path: str = "attack_tree") -> Iterator[tuple[d
     yield root, path
     for child in as_list(root.get("children")):
         yield from nodes_with_path(child, f"{path}.children")
+    if is_flat_tree(root):
+        for gate in as_list(root.get("gate_nodes")):
+            yield from nodes_with_path(gate, f"{path}.gate_nodes")
 
 
 def node_location(ts: str, node: dict, path: str, field: str) -> tuple[str, str]:

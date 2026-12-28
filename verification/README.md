@@ -37,7 +37,9 @@ The rule-based reviewer is implemented. It finds every M-tier defect in the
 current dev split and gives no false positives there. It finds none of the
 L-tier `C7`, `I2` and `I3` defects, as expected: no structural rule can see
 them. It calls no model, so the same
-input gives byte-identical findings.
+input gives byte-identical findings. It also reads the format of the
+generation pipeline (see
+[Review a generated TARA](#review-a-generated-tara)).
 
 LLM reviewer A (one model request per case, no checklist, no few-shot
 examples) and the evaluation are implemented. Reviewer A has run with
@@ -428,6 +430,36 @@ B1. The evidence is shortened here:
 {"category": "contradiction", "location": {"scenario_id": "TS-BRK-02", "object_id": "AT-BRK-02-B2", "field": "target_interface"}, "claim": "target_interface must hold an interface ID, but CONN-BRK-01 is a connection.", "evidence": [...]}
 ```
 
+### Review a generated TARA
+
+The TARA of the generation pipeline differs from the reference TARA. The
+reviewer detects the differences per field, so the command is the same:
+
+```bash
+python -m tara_verification.review.rules --tara TARA_FILE --item ITEM_FILE
+```
+
+`TARA_FILE` is the generated `tara-report.json`, and `ITEM_FILE` is the item
+definition it was generated from.
+
+- Asset IDs: the pipeline finds its own assets, so an ID such as
+  `AUTO-OTA-ADAS-01:asset:FUNC-01:1` is not in the item definition. The
+  reviewer checks that the item and the function in the ID exist, and that a
+  scenario ID starts with the ID of its targeted asset.
+- Damage scenarios: `linked_damage_ids` can list several. Each must be
+  defined, `damage_id` must be one of them, and each impact must be the
+  highest that the item definition expects for them. They also give the
+  handwritten asset: `DS-01` belongs to `ASSET-01`.
+- Attack trees: `children` lists all attack steps and `gate_nodes` all gates,
+  with ratings and no scores. The reviewer checks that the tree has one root
+  gate and that every other node hangs below a gate, and that each gate rating
+  follows the min or max rule in `tree_aggregation_rules`.
+
+The reviewer expects the format of PR 50 at commit `d2bd6db`. In older files
+the attack steps have no `parent_node_id`; it gives one finding per tree there.
+
+A generated TARA has no labels, so its findings give no precision or recall.
+
 ## LLM reviewer A
 
 ### Model config
@@ -805,8 +837,13 @@ Injector:
   fixed list in ADR 0001, such as `TBD`. Text such as "To be determined
   later" passes both the validator and the rule-based reviewer.
 - The rule-based reviewer treats a null value as "not assessed" and never
-  reports it. It checks only OR gates, because the methodology describes the
-  AND rule only in words.
+  reports it. In a nested attack tree it checks only OR gates, because the
+  methodology describes the AND rule only in words.
+- For a generated TARA, the reviewer cannot check the parent component and
+  connections of a generated asset, because the item definition has no entry
+  for it. It does not report a rated attack step without a rationale, a gate
+  label that differs from the gate nodes, or a treatment decision for a risk
+  that is null.
 - The rule-based reviewer checks attack steps against the architecture only:
   an interface must belong to the target component. Checks against attacker
   capabilities need judgement and belong to the LLM-based reviewer.

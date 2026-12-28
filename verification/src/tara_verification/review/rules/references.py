@@ -7,6 +7,13 @@ scenario. A target interface must belong to the target component, and the
 damage scenario, parent component and connections of a threat scenario must
 belong to its asset.
 
+The generation pipeline finds its own assets. Their IDs, such as
+ITEM-1:asset:FUNC-01:1, are not in the item definition, so the reviewer checks
+the item and the function that the ID names, and that a generated scenario ID
+starts with the ID of its asset. A generated asset has no entry to compare the
+damage scenario, parent component and connections with. A scenario may list
+several damage scenarios in linked_damage_ids; damage_id must be one of them.
+
 A null value means "not assessed" and is never reported (B7). An object
 without its own ID is located at the nearest object that has one; a scenario
 without an ID cannot be located and is skipped.
@@ -25,13 +32,14 @@ from ...contract import Finding
 from ..evidence import PROSE_WORDS
 from .case import Case
 from .finding import absent, finding, quote
-from .item import ID_KEYS, ItemFacts, item_facts
+from .item import ItemFacts, generated_asset, item_facts
 from .shapes import as_dict, as_id, as_list, node_location, nodes, nodes_with_path, scenarios
 
 SUMMARY = "traceability_and_risk_summary"
 
 # One ID: upper-case segments joined by "-" or ".", with no spaces or other text.
 ID_RE = re.compile(r"^[A-Z0-9]+(?:[-.][A-Z0-9]+)+$")
+LINKED = "associated_damage_scenario.linked_damage_ids"
 REQUIREMENTS = "proposed_risk_treatment.cybersecurity_requirements"
 
 # Goal and requirement IDs inside the free text of treatment_decision.
@@ -99,7 +107,7 @@ def check_interface_endpoints(case: Case) -> Iterator[Finding]:
             if facts.kind(comp) != "component" or facts.kind(intf) != "interface":
                 continue  # the reference checks report these
             endpoints = facts.interface_endpoints.get(intf, ())
-            if comp not in endpoints:
+            if comp not in endpoints and facts.instances.get(comp) not in endpoints:
                 nid, field = node_location(ts, node, path, "target_interface")
                 yield finding(
                     "infeasible", ts, nid, field,
@@ -148,8 +156,35 @@ def check_asset_damage(case: Case) -> Iterator[Finding]:
                        for c in own_connections)])
 
 
+def check_generated_scenario(case: Case) -> Iterator[Finding]:
+    """C1: a generated scenario ID, <asset ID>:scenario:<n>, names the targeted asset."""
+    for ts, s in scenarios(case.tara):
+        named = ts.rpartition(":scenario:")[0]
+        asset = as_dict(s.get("targeted_asset")).get("asset_id")
+        if generated_asset(named) and isinstance(asset, str) and asset != named:
+            field = "targeted_asset.asset_id"
+            yield finding(
+                "contradiction", ts, ts, field,
+                f"The scenario ID names the asset {named}, but the targeted asset is {asset}.",
+                [quote("tara", ts, field, asset), quote("tara", ts, "threat_scenario_id", ts)])
+
+
+def check_linked_damages(case: Case) -> Iterator[Finding]:
+    """C1: damage_id is one of the linked damage scenarios."""
+    for ts, s in scenarios(case.tara):
+        damage = as_dict(s.get("associated_damage_scenario"))
+        did, linked = as_id(damage.get("damage_id")), damage.get("linked_damage_ids")
+        if did and isinstance(linked, list) and did not in linked:
+            field = "associated_damage_scenario.damage_id"
+            yield finding(
+                "contradiction", ts, ts, field,
+                f"{did} is not one of the linked damage scenarios {_json(linked)}.",
+                [quote("tara", ts, field, did),
+                 *(quote("tara", ts, LINKED, d) for d in linked if as_id(d))])
+
+
 CHECKS = [check_references, check_internal_references, check_interface_endpoints,
-          check_asset_damage]
+          check_asset_damage, check_generated_scenario, check_linked_damages]
 
 
 # Helpers
@@ -158,6 +193,10 @@ CHECKS = [check_references, check_internal_references, check_interface_endpoints
 def _check_reference(facts: ItemFacts, ts: str, object_id: str, field: str, kind: str,
                      value: object) -> Iterator[Finding]:
     if value is None:
+        return
+    generated = generated_asset(value) if kind == "asset" else None
+    if generated:
+        yield from _check_generated(facts, ts, object_id, field, value, *generated)
         return
     if not isinstance(value, str) or not ID_RE.match(value):
         yield finding(
@@ -176,7 +215,23 @@ def _check_reference(facts: ItemFacts, ts: str, object_id: str, field: str, kind
             "contradiction", ts, object_id, field,
             f"{field} must hold {_a(kind)} ID, but {value} is {_a(actual)}.",
             [quote("tara", object_id, field, value),
-             quote("item_definition", value, ID_KEYS[actual], value)])
+             quote("item_definition", value, facts.id_key(value), value)])
+
+
+def _check_generated(facts: ItemFacts, ts: str, object_id: str, field: str, value: str,
+                     item_id: str, function: str) -> Iterator[Finding]:
+    """A generated asset ID names this item and one of its functions."""
+    if facts.item_id is not None and item_id != facts.item_id:
+        yield finding(
+            "contradiction", ts, object_id, field,
+            f"{value} names the item {item_id}, but the item is {facts.item_id}.",
+            [quote("tara", object_id, field, value),
+             quote("item_definition", "item_definition", "item_id", facts.item_id)])
+    if function not in facts.functions:
+        yield finding(
+            "contradiction", ts, object_id, field,
+            f"{value} names the function {function}, which the item definition does not define.",
+            [quote("tara", object_id, field, value), absent("item_definition", function)])
 
 
 def _check_list(facts: ItemFacts, ts: str, object_id: str, field: str, kind: str,
@@ -209,6 +264,8 @@ def _reference_fields(tara: dict) -> Iterator[tuple[str, str, str, str, object, 
             target.get("associated_connections"), True
         yield ts, ts, "associated_damage_scenario.damage_id", "damage", \
             as_dict(s.get("associated_damage_scenario")).get("damage_id"), False
+        yield ts, ts, LINKED, "damage", \
+            as_dict(s.get("associated_damage_scenario")).get("linked_damage_ids"), True
         for node, path in nodes_with_path(s.get("attack_tree")):
             for key, kind in (("target_component", "component"),
                               ("target_interface", "interface")):

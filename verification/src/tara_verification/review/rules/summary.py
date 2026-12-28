@@ -7,7 +7,7 @@ attack path runs from the root to the lowest-scored child at each OR node.
 
 A comparison is made only when both values are present. A null on either side
 means "not assessed" and is not reported. Paths through AND gates are not
-checked, as in step 3.
+checked, as in step 3. Flat trees have no scores, so their path is not checked.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from ...contract import Finding
 from .case import Case
 from .finding import finding, quote
-from .shapes import as_dict, as_id, as_list, is_int, nodes, scenarios
+from .shapes import as_dict, as_id, as_list, is_flat_tree, is_int, nodes, scenarios
 
 SUMMARY = "traceability_and_risk_summary"
 RD = "risk_determination"
@@ -88,6 +88,8 @@ def check_critical_path(case: Case) -> Iterator[Finding]:
     """The critical path follows the lowest-scored child at each OR node."""
     for ts, s in scenarios(case.tara):
         root = as_dict(s.get("attack_tree"))
+        if is_flat_tree(root):
+            continue
         path = root.get("critical_attack_path")
         root_id = as_id(root.get("node_id"))
         if not isinstance(path, list) or not root_id or not as_list(root.get("children")):

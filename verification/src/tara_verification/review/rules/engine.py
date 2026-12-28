@@ -21,14 +21,14 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 
 from ...contract import Finding
-from . import rationale, references, scoring, summary
+from . import flat_tree, rationale, references, scoring, summary
 from .case import Case
 from .finding import problems, sort_key
 
 Check = Callable[[Case], Iterable[Finding]]
 
 CHECKS: list[Check] = [*references.CHECKS, *scoring.CHECKS, *summary.CHECKS,
-                       *rationale.CHECKS]
+                       *flat_tree.CHECKS, *rationale.CHECKS]
 
 
 def review(case: Case, checks: list[Check] | None = None, merge: bool = True) -> list[Finding]:
