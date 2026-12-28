@@ -102,13 +102,15 @@ def test_the_job_pairs_every_run_with_its_config(tmp_path):
     loop = text[text.index("shard=$(read_run shard)"):text.index("answer_end=$(stamp)")]
     (tmp_path / "input").mkdir()
     (tmp_path / "input/run.json").write_text(json.dumps({
-        "shard": "1/1", "run_ids": ["r1", "r2"], "run_configs": ["configs/a", "configs/b"]}))
+        "shard": "1/1", "run_ids": ["r1", "r2"], "run_configs": ["configs/a", "configs/b"],
+        "run_modules": ["reviewer_d", "reviewer_b_scoped"]}))
     stub = 'python3() { if [[ $1 == -m ]]; then echo "$@"; else command python3 "$@"; fi; }\n'
     r = subprocess.run(["bash", "-euc", helper + stub + "endpoint=E; rc=0\n" + loop],
                        cwd=tmp_path, capture_output=True, text=True, check=True)
     lines = r.stdout.splitlines()
     assert len(lines) == 2
     assert "input/runs/r1/requests.json --config input/configs/a" in lines[0]
+    assert "llm.reviewer_d answer" in lines[0] and "llm.reviewer_b_scoped answer" in lines[1]
     assert "input/runs/r2/requests.json --config input/configs/b" in lines[1]
 
 

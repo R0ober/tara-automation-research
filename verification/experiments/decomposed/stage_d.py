@@ -18,9 +18,10 @@ because one server answers them. The job answers the runs in the given order.
 --run-checkers gives one run other checkers than --checkers, for example
 RUN_ID=control=v1, so that each checker can have a run of its own.
 
---reuse-plans stages runs that are planned already: for another shard, or to
-continue an interrupted job. Answers that are in the run directory are put
-into the bundle, so the job does not ask for them again.
+--reuse-plans stages runs that are planned already: for another shard, to
+continue an interrupted job, or for reviewer B, whose runs are planned by
+reviewer_b_scoped.py. Answers that are in the run directory are put into the
+bundle, so the job does not ask for them again.
 """
 
 from __future__ import annotations
@@ -49,6 +50,8 @@ _spec = importlib.util.spec_from_file_location(
 stage = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(stage)
 
+# The module whose answer command the job runs, by the reviewer of the plan.
+MODULES = {"llm_d": "reviewer_d", "llm_b_scoped": "reviewer_b_scoped"}
 MODELS = HERE.parent / "probe" / "models.json"
 RUNS = VERIFICATION / "runs" / "decomposed"
 
@@ -127,7 +130,10 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
                "context_tokens": _json(next(iter(configs.values())))["context_tokens"],
                "run_ids": list(runs),
                "run_configs": [f"configs/{configs[r].name}" for r in runs],
-               "config_sha256": {c.name: _sha256(c) for c in configs.values()}, "shard": shard, "requests": counts,
+               "run_modules": [MODULES[_json(runs_dir / r / "config.json")["reviewer"]]
+                               for r in runs],
+               "config_sha256": {c.name: _sha256(c) for c in configs.values()},
+               "shard": shard, "requests": counts,
                "requests_to_ask": missing,
                "code": {"commit": stage.git("rev-parse", "HEAD"),
                         "dirty": bool(stage.git("status", "--porcelain", "--",

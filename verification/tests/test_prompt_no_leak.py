@@ -27,6 +27,7 @@ def test_prompt_files_exist():
     assert [p.name for p in PROMPTS] == ["annotator.system.txt", "reviewer_a.system.txt",
                                          "reviewer_a.v2.system.txt", "reviewer_b.system.txt",
                                          "reviewer_b.v2.system.txt",
+                                         "reviewer_b.v3.system.txt",
                                          "reviewer_d.claim.v1.system.txt",
                                          "reviewer_d.claim.v2.system.txt",
                                          "reviewer_d.control.v1.system.txt",

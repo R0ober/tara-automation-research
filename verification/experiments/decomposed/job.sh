@@ -8,8 +8,8 @@
 #SBATCH --output=slurm.log
 
 # Reviewer D on Minerva: serve the model that input/run.json names and fill the
-# answer store of every run in input/runs/. The bundle comes from stage_d.py
-# and holds no labels. The server part follows experiments/minerva/job.sh,
+# answer store of every run in input/runs/ (checkers, or reviewer B on their
+# findings). The bundle comes from stage_d.py and holds no labels. The server part follows experiments/minerva/job.sh,
 # with the same image and server arguments.
 
 set -euo pipefail
@@ -164,6 +164,7 @@ answer_start=$(stamp)
 shard=$(read_run shard)
 read -ra run_ids <<< "$(read_run run_ids)"
 read -ra run_configs <<< "$(read_run run_configs)"
+read -ra run_modules <<< "$(read_run run_modules)"
 for i in "${!run_ids[@]}"; do
     run_id="${run_ids[$i]}"
     config="input/${run_configs[$i]}"
@@ -173,7 +174,7 @@ for i in "${!run_ids[@]}"; do
     if [[ -d "input/runs/$run_id/answers" ]]; then
         cp -r "input/runs/$run_id/answers/." "$answers/"
     fi
-    PYTHONPATH=input/src python3 -m tara_verification.review.llm.reviewer_d answer \
+    PYTHONPATH=input/src python3 -m "tara_verification.review.llm.${run_modules[$i]}" answer \
         --requests "input/runs/$run_id/requests.json" --config "$config" \
         --answers "$answers" --base-url "$endpoint/v1" --shard "$shard" || rc=$?
 done

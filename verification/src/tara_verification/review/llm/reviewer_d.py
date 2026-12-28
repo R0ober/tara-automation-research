@@ -293,8 +293,12 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
 # ---------------------------------------------------------------- answer
 
 def answer_requests(*, requests_file: Path, config_sha256: str, answers: Path,
-                    client: ModelClient, shard: str = "1/1", log=None) -> int:
-    """Fill the answer store. Returns the number of requests without an answer."""
+                    client: ModelClient, shard: str = "1/1", log=None,
+                    problem=lambda request: lambda text: parse_answer(text, request["fields"])[1],
+                    retry=retry_message) -> int:
+    """Fill the answer store. Returns the number of requests without an answer.
+    problem(request) gives the check of its answers, retry(error) the message
+    after a refused one; reviewer B passes its own."""
     doc = _read(requests_file)
     if doc["model_config_sha256"] != config_sha256:
         raise DecomposedError(f"{requests_file} was planned with another model config")
@@ -306,7 +310,7 @@ def answer_requests(*, requests_file: Path, config_sha256: str, answers: Path,
             raise DecomposedError(f"request {r['key'][:12]} does not match its key")
         try:
             attempts = exchange(r["messages"], r["params"], config_sha256, fetch,
-                                lambda text: parse_answer(text, r["fields"])[1], retry_message)
+                                problem(r), retry)
         except ClientError as exc:
             failed += 1
             note = f"{type(exc).__name__}: {exc}"

@@ -264,3 +264,23 @@ against 14).
 case has the finding too. It therefore comes back in every OTA case whose
 TS-OTA-02 is unchanged. In v1 dev and tune many OTA cases change TS-OTA-02, so
 the rates above are too low for a set in which it is mostly unchanged.
+
+## Decisions after the selection (author, 2026-12-28)
+
+control is fixed at v1. Its bar is not reached: C8 is, "no false positive" is
+not. Final settings: feasibility v3 with 4096; claim v2, rationale v1 and
+control v1 with 8192.
+
+**Fallback, set before any run of reviewer B:**
+- The finding on the baseline text of CSR-OTA-02.2 (also in the clean case
+  c-de5c78) is watched. The author states that TS-OTA-02 is unchanged in every
+  OTA case of test, so it would come back in each of them. After the run of B,
+  the report says whether B removes it.
+- If B does not, control gets its fourth and last version, aimed at this text
+  only (grounds: c-de5c78, an object of a dev scenario). It is compared with v1
+  by the count by reason over all objects; the one with fewer false positives
+  is taken. It must still find 8 of 8 C8 defects.
+
+**Limitation:** the control prompt is very sensitive. One added rule changes
+the judgment on unrelated objects: v3 adds one sentence group and gets a wrong
+reason on CSR-BRK-02.1.

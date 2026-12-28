@@ -34,5 +34,18 @@ same for the model config.
 `assemble` with what it left (it stores the answers and names the number that
 is missing), then stage again with `--reuse-plans`.
 
+**Reviewer B** (prompt b3) checks the findings of reviewer D. Join the checker
+runs, filter, and plan; then stage with `--reuse-plans`, submit and assemble as
+above, with `reviewer_b_scoped` in place of `reviewer_d`:
+
+```bash
+python -m tara_verification.review.llm.combine --run RUN --run RUN ... \
+  --overlap both --run-id ID --runs-dir verification/runs/decomposed
+python -m tara_verification.review.llm.postfilter --run RUN --split-dir SPLIT \
+  --filters F1,F3a --run-id ID --runs-dir verification/runs/decomposed
+python -m tara_verification.review.llm.reviewer_b_scoped plan --source RUN \
+  --split-dir SPLIT --config verification/configs/minerva-qwen3.8-27b-b.json --run-dir RUN
+```
+
 A holdout split needs `--holdout-look N`. Each number works once and is
 recorded in `docs/experiments/holdout-looks.json`.
