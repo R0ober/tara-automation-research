@@ -220,3 +220,47 @@ is that of v2.
 (2026-12-28):** a version must find all 8 C8 defects. Among those, the one with
 the fewest false positives by reason over all objects is taken. If v1 and v3
 are about equal, v3 is taken. What is left goes to reviewer B.
+
+## Results of control prompt v3 and selection
+
+Bundle `d-ctl3-r1`, Minerva job 333702, commit `6b6086d`, prompt SHA-256
+`fc2ba4034696`, config SHA-256 `f74ae7ca10ee` (budget 8192). Runs
+`d-ctl3-{v1dev,tune}-r1`. 90 requests, job 36 min 35 s, mean 24.1 s, longest
+53.4 s, budget never used up, no invalid answer.
+
+| v1 dev / tune | v1 | v2 | v3 |
+|---|---|---|---|
+| TP / FP / FN, v1 dev | 3 / 6 / 45 | 2 / 10 / 46 | 2 / 1 / 46 |
+| TP / FP / FN, tune | 6 / 8 / 28 | 6 / 13 / 28 | 6 / 3 / 28 |
+| C8 found, reason right | 2/2, 6/6 | 2/2, 6/6 | 2/2, 6/6 |
+| FP on dev scenarios | 6 / 8 | 0 / 0 | 1 / 3 |
+| CSR-OTA-01.2 (test scenario) | 0 / 0 | 10 / 13 | 0 / 0 |
+| CSR-BRK-02.1 with a wrong reason (test scenario, counted as B2) | 0 / 0 | 33 / 28 | 33 / 28 |
+| **FP by reason** | **6 / 8** | 43 / 41 | 34 / 31 |
+| **per case** | **0.14 / 0.195** | 1.0 / 1.0 | 0.79 / 0.76 |
+| Different texts behind them, both sets | 9 | 2 | 5 |
+
+C8: all versions name the right reason for c-0ddb46, c-fb135f and the five
+defects with another component.
+
+**False positives of v3 on dev scenarios**, all on CSR-OTA-02.2: c-1e9156 and
+c-a55d60 (wrong component, detection only), c-9120df (detection only),
+c-f45382 (repeats the trouble code that the false statement of the U3 step
+names). c-a55d60 and c-f45382 have no finding on this object with v1.
+
+**CSR-BRK-02.1:** v3 gives the wrong reason of v2, that the requirement does
+not address the diagnostic override. The goal of this scenario also names the
+integrity of the torque feedback. CSR-BRK-03.1 is reported with the reason of
+B2, as with v1. The rule that v2 and v3 share is the only change of v3, so this
+one rule is enough to change the reason on CSR-BRK-02.1.
+
+**Selection:** all versions find 8 of 8. By reason over all objects, v1 has 14
+false positives, v3 65 and v2 84. v1 and v3 are not about equal, so the rule
+selects **v1**. By the count of the evaluation alone, v3 would be first (4
+against 14).
+
+**What v1 leaves to reviewer B:** 14 findings from 9 texts, on CSR-OTA-02.2
+(13) and CSR-OTA-02.1 (1). One text is the unchanged baseline: the clean OTA
+case has the finding too. It therefore comes back in every OTA case whose
+TS-OTA-02 is unchanged. In v1 dev and tune many OTA cases change TS-OTA-02, so
+the rates above are too low for a set in which it is mostly unchanged.
