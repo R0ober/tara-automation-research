@@ -53,6 +53,12 @@ reviewer H1 are implemented and tuned on dev.
 configurations, and
 [the test configurations](docs/experiments/test-configs.md) are frozen.
 
+Reviewer D splits the review into four checkers that each ask one question
+about one object, and a second model checks their findings.
+[ADR 0005](docs/decisions/0005-decomposed-reviewer.md) records the design and the
+results on dev and on a held-out extension of dev. It has not run on the test
+split.
+
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the
 labels. Both annotators ran on Minerva in two rounds on v1
