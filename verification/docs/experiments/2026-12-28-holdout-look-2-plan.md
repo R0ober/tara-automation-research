@@ -131,3 +131,69 @@ No module of the frozen step 10 configuration changes.
   themes of the holdout patches. No patch, case or label was opened. The
   configuration was already fixed, and these themes are not a ground for any
   change.
+
+## Results of look 2 (2026-12-28)
+
+Only the totals of `report_d.py --holdout-look 2` were read, after all jobs were
+complete. No case, label, finding or answer of holdout was opened.
+
+Minerva jobs (L40S, neptune): checkers 334917; A 334918 (holdout) and 334919
+(tune); B b3 335057; b2 335058 (holdout) and 335059 (tune). Code commits
+`a2f3dd2` (first wave) and `0c12c2e` (second wave). No invalid answer, no
+suspected truncation.
+
+**Reproduction of look 1:** all 32 answers of feasibility are identical to those
+of look 1, also in the reasoning text. The checker alone again gives 7/4/16.
+
+| Holdout, 30 cases | Rules alone | Step 10 (H1 + b2, Gemma) | Full configuration |
+|---|---|---|---|
+| TP / FP / FN | 4 / 0 / 19 | 5 / 9 / 18 | 19 / 2 / 4 |
+| L recall | 0/19 [0.000, 0.168] | 1/19 [0.009, 0.246] | 15/19 [0.567, 0.915] |
+| I4 | 0/7 [0.000, 0.354] | 0/7 [0.000, 0.354] | 6/7 [0.487, 0.974] |
+| C8 | 0/4 [0.000, 0.490] | 0/4 [0.000, 0.490] | 4/4 [0.510, 1.000] |
+| U3 | 0/4 [0.000, 0.490] | 1/4 [0.046, 0.699] | 4/4 [0.510, 1.000] |
+| U2 | 0/2 [0.000, 0.658] | 0/2 [0.000, 0.658] | 0/2 [0.000, 0.658] |
+| U5 | 0/2 [0.000, 0.658] | 0/2 [0.000, 0.658] | 1/2 [0.095, 0.906] |
+| M recall (C4) | 4/4 | 4/4 | 4/4 |
+| FP per case, evaluation | 0 | 0.300 | 0.067 |
+| Known-issue findings | 0 | 13 | 21 |
+| FP per case, upper bound | 0 | 0.733 | 0.767 |
+| Correct added steps reported | 0 of 5 | 0 of 5 | 0 of 5 |
+| FP on baseline objects / wrong category | 0 / 0 | 9 / 0 | 0 / 2 |
+| Budget used up | - | - | 17 of 137 requests |
+| Model time | - | 26 min | 92 min |
+
+| Tune, 41 cases | Rules alone | Step 10 (H1 + b2, Gemma) | Full configuration |
+|---|---|---|---|
+| TP / FP / FN | 4 / 0 / 30 | 4 / 11 / 30 | 33 / 0 / 1 |
+| L recall | 0/30 [0.000, 0.114] | 0/30 [0.000, 0.114] | 29/30 [0.833, 0.994] |
+| M recall (C4) | 4/4 | 4/4 | 4/4 |
+| FP per case, evaluation | 0 | 0.268 | 0 |
+| Known-issue findings | 0 | 19 | 28 |
+| FP per case, upper bound | 0 | 0.732 | 0.683 |
+| Correct added steps reported | 0 of 5 | 0 of 5 | 0 of 5 |
+| Budget used up | - | - | 19 of 183 requests |
+| Model time | - | 36 min | 120 min |
+
+**Criteria:** all four are reached.
+
+| Criterion | Result |
+|---|---|
+| L recall at least 8 of 19 | 15 of 19 |
+| At most 6 false positives | 2 |
+| At most 1 of 5 correct added steps reported | 0 |
+| M recall not below the rules alone | 4/4 against 4/4 |
+
+**Reading:**
+- L recall falls from 29/30 on tune to 15/19 on holdout. The drop is in the
+  expected direction, since the prompts were tuned on tune.
+- Missed: both U2, one U5 and one I4. feasibility alone finds 7 of 7 I4, so one
+  I4 is lost in a later step. Which step was not looked up. Reviewer B is the
+  likely one, because the overlap rule keeps infeasible findings.
+- Both false positives have a wrong category on an object with a defect. There
+  is none on a baseline object, but these objects are shared with tune.
+- The upper bound of the full configuration is not below 0.2. It counts all 21
+  known-issue findings as false positives. Their reasons were not read.
+- A true positive means the right category and place. Whether the reason is
+  right was not read.
+- M recall rests on 4 defects of one operator, all found by the rules.
