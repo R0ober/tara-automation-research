@@ -23,7 +23,8 @@ recorded, not enforced, as in reviewer A; list indices in evidence paths are
 removed by evidence_v2.py.
 
 A split path with a "test" component is refused. A "holdout" path needs
---holdout-look with a number that the ledger does not hold yet.
+--holdout-look with a number that the ledger does not hold yet, or that
+stage_d.py registered for this run together with the other runs of the look.
 
 Files of a run directory besides the reviewer A format:
 
@@ -109,8 +110,24 @@ def _read(path: Path) -> Any:
         raise DecomposedError(f"cannot read {path}: {exc}") from exc
 
 
-def check_split(split: Path, look: int | None, ledger: Path) -> list[dict] | None:
-    """Refuse test splits, and holdout splits without an unused look number.
+def register_look(look: int, run_ids: list[str], ledger: Path) -> None:
+    """Open one holdout look for several runs. The number is used up by this call.
+    Each named run of reviewer D can then be planned once under the look."""
+    if not 1 <= look <= MAX_LOOKS:
+        raise DecomposedError(f"the holdout look must be 1 to {MAX_LOOKS}")
+    if not run_ids or len(set(run_ids)) != len(run_ids):
+        raise DecomposedError("a holdout look needs run IDs, each named once")
+    entries = _read(ledger) if Path(ledger).exists() else []
+    if any(e["look"] == look for e in entries):
+        raise DecomposedError(f"holdout look {look} is used up (see {ledger})")
+    write_json(ledger, [*entries, {"look": look, "run_ids": list(run_ids), "planned": [],
+                                   "registered_at": utc_now(),
+                                   "commit": code_state()["commit"]}])
+
+
+def check_split(split: Path, look: int | None, ledger: Path, run_id: str) -> list[dict] | None:
+    """Refuse test splits, and holdout splits without a look that is unused or
+    registered for this run (register_look) and not yet planned.
     Returns the ledger's entries for a holdout split, None for any other."""
     parts = {p.lower() for p in (*Path(split).parts, *Path(split).resolve().parts)}
     if "test" in parts:
@@ -124,9 +141,23 @@ def check_split(split: Path, look: int | None, ledger: Path) -> list[dict] | Non
     if not 1 <= look <= MAX_LOOKS:
         raise DecomposedError(f"the holdout look must be 1 to {MAX_LOOKS}")
     entries = _read(ledger) if Path(ledger).exists() else []
-    if any(e["look"] == look for e in entries):
-        raise DecomposedError(f"holdout look {look} is used up (see {ledger})")
+    for e in entries:
+        if e["look"] == look and (run_id not in e.get("run_ids", ())
+                                  or run_id in e["planned"]):
+            raise DecomposedError(f"holdout look {look} is used up for {run_id} (see {ledger})")
     return entries
+
+
+def record_look(entries: list[dict], look: int, record: dict, ledger: Path) -> None:
+    """Write a planned run to the ledger: into its registered look, or as a new one."""
+    run_id = record["run_id"]
+    if any(e["look"] == look for e in entries):
+        entries = [{**e, "planned": [*e["planned"], run_id]} if e["look"] == look else e
+                   for e in entries]
+    else:
+        entries = [*entries, {"look": look, "run_id": run_id, "planned_at": record["planned_at"],
+                              "commit": record["code"]["commit"]}]
+    write_json(ledger, entries)
 
 
 # ---------------------------------------------------------------- request
@@ -225,7 +256,7 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
     if not checkers:
         raise DecomposedError("no checker given")
     prompts = {name: load_prompt(name, version) for name, version in checkers.items()}
-    entries = check_split(split_dir, holdout_look, ledger)
+    entries = check_split(split_dir, holdout_look, ledger, run_dir.name)
     if run_dir.exists():
         raise DecomposedError(f"{run_dir} exists; a new plan needs a new run ID")
     config, raw, extra = load_request_config(config_path)
@@ -284,9 +315,7 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
         "requests": [requests[k] for k in sorted(requests)]})
     write_json(run_dir / "config.json", record)
     if entries is not None:
-        write_json(ledger, [*entries, {"look": holdout_look, "run_id": run_dir.name,
-                                       "planned_at": record["planned_at"],
-                                       "commit": record["code"]["commit"]}])
+        record_look(entries, holdout_look, record, ledger)
     return record
 
 

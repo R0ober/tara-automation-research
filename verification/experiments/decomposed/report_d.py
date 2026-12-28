@@ -1,7 +1,7 @@
 """False positives in three classes, and totals that are safe for holdout.
 
     python verification/experiments/decomposed/report_d.py --dataset DATASET --run RUN \
-        [--out FILE] [--holdout-look N]
+        [--model-run RUN ...] [--out FILE] [--holdout-look N]
 
 Works for any run in the reviewer A format. Labels are read here, on the
 laptop. TP, FP and FN are those of the evaluation (main view). Each false
@@ -27,6 +27,11 @@ Distinct findings of class a are counted by (category, scenario, object).
 A match with the right category and a wrong reason counts as a TP here. It is
 found by reading, and only on v1 dev and tune.
 
+Recall has Wilson 95% intervals, by operator and by tier. "fp_upper_bound"
+counts every known-issue finding as a false positive. --model-run names the
+runs with the model calls behind a hybrid run; for each, the requests, budget
+stops, suspected truncations and model time are given.
+
 A holdout dataset needs --holdout-look with a look that the ledger holds.
 Then only totals are printed: no case, object or claim, and no file.
 """
@@ -43,7 +48,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
 from tara_verification.evaluation.issues import default_table_path, load_table  # noqa: E402
-from tara_verification.evaluation.metrics import evaluate  # noqa: E402
+from tara_verification.evaluation.metrics import evaluate, wilson  # noqa: E402
 from tara_verification.review.llm.reviewer_d import DEFAULT_LEDGER  # noqa: E402
 from tara_verification.review.llm.units import walk  # noqa: E402
 
@@ -134,12 +139,16 @@ def totals(metrics: dict, classes: dict, summary: dict) -> dict:
     t = metrics["totals"]
     base = [r for r in rows if r["class"] == "a"]
     recall: dict[str, dict] = {}
+    tiers = {t: {"defects": 0, "tp": 0} for t in ("L", "M")}
     for c in metrics["cases"]:
         for d in c["defects"]:
-            r = recall.setdefault(f"{d['tier']} {d['category']} {d['operator']}",
-                                  {"defects": 0, "tp": 0})
-            r["defects"] += 1
-            r["tp"] += int(d["detected"])
+            group = recall.setdefault(f"{d['tier']} {d['category']} {d['operator']}",
+                                      {"defects": 0, "tp": 0})
+            for r in (group, tiers[d["tier"]]):
+                r["defects"] += 1
+                r["tp"] += int(d["detected"])
+    for r in (*recall.values(), *tiers.values()):
+        r["ci95"] = wilson(r["tp"], r["defects"])
     reported = {(r["case_id"], r["object_id"]) for r in rows if r["class"] == "b"}
     requests = summary.get("requests") or {}
     return {
@@ -147,6 +156,9 @@ def totals(metrics: dict, classes: dict, summary: dict) -> dict:
         "tp_fp_fn": [t["tp"], t["fp"], t["fn"]],
         "duplicate": t["duplicate"], "known_issue": t["known_issue"],
         "fp_per_case": round(t["fp"] / n, 3),
+        "fp_upper_bound": {"findings": t["fp"] + t["known_issue"],
+                           "per_case": round((t["fp"] + t["known_issue"]) / n, 3)},
+        "recall_by_tier": tiers,
         "recall": dict(sorted(recall.items())),
         "a_baseline_objects": {
             "findings": len(base), "per_case": round(len(base) / n, 3),
@@ -162,6 +174,20 @@ def totals(metrics: dict, classes: dict, summary: dict) -> dict:
         "budget_stops": requests.get("budget_stops"),
         "invalid_requests": requests.get("invalid"),
         "latency_s": summary.get("latency_s")}
+
+
+def model_run(run_dir: Path) -> dict:
+    """Requests, budget stops, truncations and model time of one run; numbers only."""
+    summary = _json(Path(run_dir) / "summary.json")
+    requests = summary.get("requests") or {}
+    latency = summary.get("latency_s")
+    if latency is None:  # reviewer A of step 10 has it per case only
+        latency = sum(_json(p)["latency_s"] for p in Path(run_dir).glob("cases/*/status.json"))
+    return {"run_id": summary["run_id"],
+            "requests": requests.get("distinct", summary.get("model_calls")),
+            "budget_stops": requests.get("budget_stops"),
+            "suspected_truncations": len(summary.get("suspected_truncation_cases") or []),
+            "status_counts": summary.get("status_counts"), "latency_s": round(latency, 1)}
 
 
 def report(dataset: Path, run_dir: Path) -> tuple[dict, dict]:
@@ -181,6 +207,7 @@ def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", required=True, type=Path)
     p.add_argument("--run", required=True, type=Path)
+    p.add_argument("--model-run", type=Path, action="append", default=[])
     p.add_argument("--out", type=Path, help="write totals and rows as JSON (not for holdout)")
     p.add_argument("--holdout-look", type=int)
     a = p.parse_args(argv)
@@ -196,6 +223,8 @@ def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int
             if a.out:
                 raise ReportError("a holdout report is not written to a file")
         numbers, classes = report(a.dataset, a.run)
+        if a.model_run:
+            numbers["model_runs"] = [model_run(r) for r in a.model_run]
     except ReportError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

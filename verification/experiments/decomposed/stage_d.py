@@ -3,7 +3,7 @@
     python verification/experiments/decomposed/stage_d.py --bundle-id ID --model MODEL \
         --config CONFIG --run RUN_ID=DATASET [--run ...] [--checkers feasibility=v1] \
         [--shard i/n] [--holdout-look N] [--reuse-plans] [--run-config RUN_ID=CONFIG ...] \
-        [--run-checkers RUN_ID=CHECKERS ...]
+        [--run-checkers RUN_ID=CHECKERS ...] [--look-run RUN_ID ...]
 
 DATASET is a dataset root; its dev split is planned (reviewer_d.plan_run) into
 verification/runs/decomposed/<run_id>/, which stays on the laptop. The bundle
@@ -17,6 +17,11 @@ because one server answers them. The job answers the runs in the given order.
 
 --run-checkers gives one run other checkers than --checkers, for example
 RUN_ID=control=v1, so that each checker can have a run of its own.
+
+--holdout-look registers one look for all planned runs of this call. --look-run
+names further runs of the same look that are not planned here (reviewer B, or
+the Gemma runs, whose stage.py has no holdout check), so that the ledger
+lists them.
 
 --reuse-plans stages runs that are planned already: for another shard, to
 continue an interrupted job, or for reviewer B, whose runs are planned by
@@ -42,7 +47,7 @@ from tara_verification.review.llm.answers import shard_of  # noqa: E402
 from tara_verification.review.llm.client import ConfigError  # noqa: E402
 from tara_verification.review.llm.reviewer_a import ReviewerError  # noqa: E402
 from tara_verification.review.llm.reviewer_d import (  # noqa: E402
-    DEFAULT_LEDGER, parse_checkers, plan_run)
+    DEFAULT_LEDGER, parse_checkers, plan_run, register_look)
 from tara_verification.review.run_record import utc_now, write_json  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
@@ -72,8 +77,9 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
           checkers: dict[str, str], out: Path, runs_dir: Path = RUNS, shard: str = "1/1",
           holdout_look: int | None = None, reuse_plans: bool = False,
           ledger: Path = DEFAULT_LEDGER, run_configs: dict[str, Path] | None = None,
-          run_checkers: dict[str, dict[str, str]] | None = None) -> dict:
-    for name in (bundle_id, *runs):
+          run_checkers: dict[str, dict[str, str]] | None = None,
+          look_runs: list[str] = ()) -> dict:
+    for name in (bundle_id, *runs, *look_runs):
         if not stage.RUN_ID_RE.match(name):
             raise StageError(f"bad ID {name!r}")
     models = _json(MODELS)
@@ -93,11 +99,18 @@ def build(*, bundle_id: str, model: str, config: Path, runs: dict[str, Path],
             raise StageError(f"{c} is not a config of {model}")
     if len({_json(c)["context_tokens"] for c in configs.values()}) > 1:
         raise StageError("the configs have different context sizes")
+    if look_runs and (holdout_look is None or reuse_plans):
+        raise StageError("--look-run needs --holdout-look and new plans")
     shard_of([], shard)  # refuses a malformed shard
     if not reuse_plans:
         taken = [r for r in runs if (runs_dir / r).exists()]
         if taken:
             raise StageError(f"runs exist: {taken}; use new run IDs or --reuse-plans")
+        if holdout_look is not None:
+            for dataset in runs.values():
+                if "holdout" not in {p.lower() for p in Path(dataset).resolve().parts}:
+                    raise StageError(f"{dataset} is not holdout; drop --holdout-look")
+            register_look(holdout_look, [*runs, *look_runs], ledger)
         for run_id, dataset in runs.items():
             plan_run(split_dir=Path(dataset) / "dev", config_path=configs[run_id],
                      run_dir=runs_dir / run_id,
@@ -162,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--checkers", default="feasibility=v1")
     p.add_argument("--shard", default="1/1")
     p.add_argument("--holdout-look", type=int)
+    p.add_argument("--look-run", action="append", default=[], metavar="RUN_ID")
     p.add_argument("--reuse-plans", action="store_true")
     a = p.parse_args(argv)
     try:
@@ -171,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
                     checkers=parse_checkers(a.checkers),
                     out=VERIFICATION / "build" / a.bundle_id, shard=a.shard,
                     holdout_look=a.holdout_look, reuse_plans=a.reuse_plans,
+                    look_runs=a.look_run,
                     run_configs={k: Path(v).resolve() for k, v in
                                  (r.split("=", 1) for r in a.run_config)},
                     run_checkers={k: parse_checkers(v) for k, v in

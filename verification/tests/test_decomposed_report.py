@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT / "experiments/decomposed"))
 
 import report_d as rp  # noqa: E402
 
+from tara_verification.evaluation.metrics import wilson  # noqa: E402
+
 TUNE = ROOT / "datasets/dev-ext/tune"
 # Clean and correct steps of both systems, an I4 step, a C8 requirement.
 CASES = ["c-22c335", "c-de5c78", "c-7f1c1c", "c-2a30d5", "c-17b02f", "c-18dcd1", "c-404eeb"]
@@ -70,7 +72,9 @@ def test_each_class(tmp_path):
                                              "distinct_unchanged": 1, "on_edited_text": 1}
     assert numbers["b_correct_added_steps"] == {"steps": 2, "steps_reported": 1}
     assert (numbers["c_wrong_category"], numbers["other_fp"]) == (2, 0)
-    assert numbers["recall"]["L infeasible I4"] == {"defects": 2, "tp": 1}
+    assert numbers["recall"]["L infeasible I4"] == {"defects": 2, "tp": 1, "ci95": wilson(1, 2)}
+    assert numbers["recall_by_tier"] == {"L": {"defects": 3, "tp": 1, "ci95": wilson(1, 3)},
+                                         "M": {"defects": 0, "tp": 0, "ci95": None}}
     assert (numbers["budget_stops"], numbers["latency_s"]) == (2, 7.0)
 
 
@@ -90,12 +94,30 @@ def test_findings_on_a_known_issue_are_listed_with_their_claim(tmp_path, capsys)
     assert "known B2 x2 contradiction CSR-BRK-02.1 description: claim on CSR-BRK-02.1" in text
     numbers, out = rp.report(TUNE, run)
     assert (numbers["tp_fp_fn"][1], numbers["known_issue"], out["rows"]) == (0, 2, [])
+    assert numbers["fp_upper_bound"] == {"findings": 2, "per_case": 0.286}
 
 
 def test_tune_has_five_correct_added_steps(tmp_path):
     metrics = {"cases": [{"case_id": p.stem} for p in (TUNE / "labels").glob("*.json")],
                "findings": []}
     assert len(rp.classify(TUNE, write_run(tmp_path, {}), metrics)["added_correct"]) == 5
+
+
+def test_model_runs_add_requests_and_time(tmp_path, capsys):
+    run = write_run(tmp_path, {})
+    summary = {"run_id": "m", "requests": {"distinct": 5, "budget_stops": 2}, "latency_s": 7.0,
+               "status_counts": {"ok": 7}, "suspected_truncation_cases": ["c-22c335"]}
+    (run / "summary.json").write_text(json.dumps(summary))
+    a = write_run(tmp_path / "a", {})  # as reviewer A: no requests, latency per case only
+    (a / "summary.json").write_text(json.dumps({"run_id": "a", "model_calls": 7}))
+    assert rp.main(["--dataset", str(TUNE), "--run", str(run), "--model-run", str(run),
+                    "--model-run", str(a)]) == 0
+    out = capsys.readouterr().out
+    got = json.JSONDecoder().raw_decode(out)[0]["model_runs"]
+    assert got[0] == {"run_id": "m", "requests": 5, "budget_stops": 2,
+                      "suspected_truncations": 1, "status_counts": {"ok": 7}, "latency_s": 7.0}
+    assert (got[1]["requests"], got[1]["budget_stops"], got[1]["latency_s"]) == (7, None, 7.0)
+    assert "c-22c335" not in out
 
 
 @pytest.fixture

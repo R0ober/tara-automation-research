@@ -1,8 +1,8 @@
 # Holdout look 2: plan
 
-Date: 2026-12-28. Nothing here has been run. The metrics and the rules after
-the look are fixed by the author. The runs, the jobs and the code changes wait
-for approval.
+Date: 2026-12-28. Approved by the author on 2026-12-28, with the code changes and
+the second run of feasibility. The metrics, the criteria and the rules after the
+look are fixed before anything is run.
 
 ## Metrics, fixed before the look (author, 2026-12-28)
 
@@ -21,6 +21,19 @@ added steps, 2 clean cases):
 6. Time.
 
 Only totals are read. No case, label, finding or answer is opened.
+
+## Criteria, fixed before the look (author, 2026-12-28)
+
+For the full configuration on holdout:
+
+| Criterion | Reached if |
+|---|---|
+| L-tier recall | at least 8 of 19 (40%) |
+| False positives, count of the evaluation | at most 6 (0.2 per case) |
+| Correct added steps reported | at most 1 of 5 |
+| M-tier recall | not below the rule reviewer alone |
+
+The rule reviewer is run on holdout locally for the last row.
 
 ## Rules after the look, fixed before the look (author, 2026-12-28)
 
@@ -50,7 +63,8 @@ added steps is reported, stop and report.
 - The number for B is known only after the checkers.
 - feasibility is asked again under look 2, with the same prompt and config.
   This keeps all checkers under one look. The checker alone gave 7/4/16 at look
-  1; the new run should repeat this.
+  1; the new run should repeat this, because decoding is greedy. If it does
+  not, the difference is reported.
 
 **(b) Step 10 baseline (Gemma: A v1 -> F1 + F3a -> b2, then H1)**
 
@@ -112,3 +126,8 @@ No module of the frozen step 10 configuration changes.
 - A match counts as a true positive even if its reason is wrong, because
   reasons are not read.
 - Claude drafted the holdout patches (see the dev-ext plan).
+- **Exposure while planning (2026-12-28):** when Claude looked up the composition
+  table in the dev-ext plan, the output also showed the short overview of the
+  themes of the holdout patches. No patch, case or label was opened. The
+  configuration was already fixed, and these themes are not a ground for any
+  change.

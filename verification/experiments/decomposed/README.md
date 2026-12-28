@@ -47,5 +47,6 @@ python -m tara_verification.review.llm.reviewer_b_scoped plan --source RUN \
   --split-dir SPLIT --config verification/configs/minerva-qwen3.8-27b-b.json --run-dir RUN
 ```
 
-A holdout split needs `--holdout-look N`. Each number works once and is
-recorded in `docs/experiments/holdout-looks.json`.
+A holdout split needs `--holdout-look N`. Each number works once. One call of
+`stage_d.py` registers the look for all its runs; `--look-run ID` adds runs that
+are staged elsewhere. The looks are recorded in `docs/experiments/holdout-looks.json`.

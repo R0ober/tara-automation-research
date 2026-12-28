@@ -1,6 +1,7 @@
 """The Minerva bundle and job of reviewer D (experiments/decomposed)."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -141,3 +142,32 @@ def test_the_job_answers_a_bundle_with_the_staged_code(tmp_path):
         capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "1 request(s) without an answer" in r.stderr
     assert not list(tmp_path.glob("a/*.json"))
+
+
+def test_one_look_covers_all_runs_of_a_call(tmp_path):
+    ds = tmp_path / "x/holdout"
+    shutil.copytree(RUNS["d-tune"] / "dev", ds / "dev")
+    shutil.copy2(RUNS["d-tune"] / "manifest.json", ds)
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([{"look": 1, "run_id": "old"}]))
+    big = ROOT / "configs/minerva-qwen3.6-35b-a3b-d-b8192.json"
+    kw = {"runs": {"h-a": ds, "h-b": ds}, "run_configs": {"h-b": big}, "holdout_look": 2}
+    with pytest.raises(sd.StageError, match="is not holdout"):
+        build(tmp_path, runs={"h-a": RUNS["d-tune"]}, holdout_look=2)
+    with pytest.raises(sd.ReviewerError, match="each named once"):
+        build(tmp_path, **kw, look_runs=["h-a"])
+    assert len(json.loads(ledger.read_text())) == 1
+    build(tmp_path, **kw, look_runs=["gemma-a"])
+    entry = json.loads(ledger.read_text())[1]
+    assert (entry["look"], entry["run_ids"], entry["planned"]) == (
+        2, ["h-a", "h-b", "gemma-a"], ["h-a", "h-b"])
+    for run in ("h-a", "h-b"):
+        assert json.loads((tmp_path / f"runs/{run}/config.json").read_text())["holdout_look"] == 2
+    with pytest.raises(sd.ReviewerError, match="used up"):
+        build(tmp_path, runs={"h-c": ds}, holdout_look=2)
+    shutil.rmtree(tmp_path / "runs/h-a")  # a planned run cannot be planned again
+    with pytest.raises(sd.ReviewerError, match="used up"):
+        sd.plan_run(split_dir=ds / "dev", config_path=CONFIG, run_dir=tmp_path / "runs/h-a",
+                    checkers={"feasibility": "v1"}, holdout_look=2, ledger=ledger)
+    with pytest.raises(sd.StageError, match="--look-run needs"):
+        build(tmp_path, look_runs=["x"])
