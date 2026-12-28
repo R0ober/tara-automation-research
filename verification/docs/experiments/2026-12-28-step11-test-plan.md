@@ -1,7 +1,8 @@
 # Step 11: plan for the test split (draft)
 
-Date: 2026-12-28. **Draft; nothing here has been run.** Every step needs the
-approval of the author. The configurations are those of Part 1 of
+Date: 2026-12-28. **Draft; nothing here has been run.** The criteria and the rules for
+reading the findings are fixed by the author (2026-12-28). Each Minerva job still
+needs the approval of the author. The configurations are those of Part 1 of
 [test-configs.md](test-configs.md).
 
 ## Order
@@ -27,8 +28,11 @@ label or finding.
 `reviewer_d.py`, `reviewer_b_scoped.py`, `stage_d.py` and `report_d.py` refuse
 test or read only the `dev` split.
 
-- Test is accepted only with an explicit option. As for holdout, each run is
-  entered in a ledger and can be planned once.
+- Test is accepted only with an explicit option. **Each of T1, T2 and T3 can be
+  staged on test once** (author, 2026-12-28): staging registers the configuration
+  with its run IDs in `test-runs.json`, and the name is then used up. A job that
+  fails before any answer is submitted again from the same bundle, by the rules of
+  `test-configs.md`.
 - `stage_d.py` makes the checks that `stage.py` makes for test: a frozen dataset,
   a clean commit, committed configs.
 - `report_d.py` prints totals only for test, until step 8.
@@ -77,16 +81,17 @@ The same as for holdout look 2, for T1, T2 and T3 side by side:
 
 ADR 0002 also asks for precision with and without the clean cases. It is added.
 
-**Proposed criteria for T3**, to be decided by the author before step 2:
+**Criteria for T3**, fixed before any run on test (author, 2026-12-28):
 
-| Criterion | Value on holdout |
+| Criterion | Value on holdout, for comparison |
 |---|---|
 | L-tier recall at least 40% | 79% |
 | At most 0.2 false positives per case (count of the evaluation) | 0.067 |
 | M-tier recall not below T1 | equal |
 
-They only describe the result. Whether they are reached or not, nothing is
-changed and nothing is run again.
+They only decide how the conclusion of the report is worded. If one is missed,
+no configuration is changed and nothing is run again. The result on test is the
+final result.
 
 ## Reading the findings after the test run
 
@@ -97,18 +102,32 @@ marked as such.
 
 | Question | What is read | Sets |
 |---|---|---|
-| Is the reason right? | every L-tier true positive of T3 and T2, against the label evidence | holdout, test |
-| How many known-issue findings are real false positives? | every known-issue finding with a different text, against the note of the issue | holdout, test |
+| Is the reason right? | every L-tier true positive of T2 and T3, against the label evidence | holdout, test |
+| How many known-issue findings are real false positives? | every known-issue finding of T2 and T3, against the note of the issue | holdout, test |
 | Why was the I4 defect of holdout lost? | the finding of feasibility and the verdict of B on it | holdout |
 | Why are U2 defects missed? | the answers of claim on the U2 steps, and B's verdict if there was a finding | holdout, test |
-| What are the false positives? | every false positive of T3 | holdout, test |
+| Which false positives are real? | every false positive of T2 and T3 | holdout, test |
 
-- Claude prepares a sheet with the finding, the quotes and the label evidence, and
-  a proposed judgment. The author makes each decision. The judgments are "right
-  reason", "partly right", "wrong reason" and "cannot tell".
+**Blind reading (author, 2026-12-28):**
+
+- **Scope:** all L-tier true positives, all false positives and all known-issue
+  findings of T2 and T3. Nothing is sampled.
+- Claude prepares a sheet with the finding, the text of the object, the quotes, and
+  the label evidence or the note of the known issue. **The sheet does not name the
+  configuration, the model or the run, and the order is random.** Claude adds no
+  judgment of its own.
+- The key from item to configuration is a separate file. Its SHA-256 is recorded
+  before the author starts, and it is opened only when all judgments are final.
+- The author judges each item: for a true positive "reason right" or "reason
+  wrong"; for a false positive or a known-issue finding "real false positive" or
+  "not". A known-issue finding is a real false positive if its reason is not that
+  issue.
 - Equal findings on equal objects are judged once and counted per case.
-- The results are: recall with the right reason next to the recall of step 7, and
-  false positives per case by reason between the two bounds.
+- Then the key is opened, and recall and false positives per case are given by
+  reason, next to the unchanged numbers of step 7.
+- The lost I4 and the missed U2 defects are looked at after the key is opened,
+  because this needs the source.
+- Limit: the style of a claim may show which model wrote it.
 - After this, holdout is no longer held out. Any later work needs new data.
 
 ## Limits to state in the report
@@ -122,10 +141,3 @@ marked as such.
   an independent test.
 - T2 was tuned on v1 dev only, T3 on v1 dev and tune.
 - One greedy run per configuration; the variation between runs is not measured.
-
-## Questions for the author
-
-1. Is step 0 approved in this form?
-2. Are the criteria above right, or should the result be described without
-   criteria?
-3. Is every L-tier true positive read, or a sample?
