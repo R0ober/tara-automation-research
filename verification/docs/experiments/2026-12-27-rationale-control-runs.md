@@ -215,3 +215,8 @@ v1 plus one rule: a step that records no attacker capability, access path or
 sender still counts, and this is never a reason to report. Grounds: c-1994f0,
 c-1e9156, c-ac6ea3 (v1 dev), and the same rule in feasibility v2. The wording
 is that of v2.
+
+**Rule for the selection, set by the author before any result of v3
+(2026-12-28):** a version must find all 8 C8 defects. Among those, the one with
+the fewest false positives by reason over all objects is taken. If v1 and v3
+are about equal, v3 is taken. What is left goes to reviewer B.
