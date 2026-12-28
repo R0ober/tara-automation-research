@@ -1,0 +1,24 @@
+{
+  "comment": "Ablation of step 11 (author, 2026-12-28): reviewer A of step 10 with Qwen3.6-35B-A3B. minerva-qwen3.6-35b-a3b-d-b8192.json with a context of 49152 instead of 32768, because the whole TARA and the thinking budget do not fit, and with 4096 tokens for the answer as in minerva-gemma3-27b.json (max_tokens = 8192 + 4096). Not a configuration for test.",
+  "backend": "openai",
+  "base_url": null,
+  "model": "qwen3.6-35b-a3b",
+  "api_key_env": null,
+  "temperature": 0,
+  "top_p": null,
+  "seed": 295,
+  "max_tokens": 12288,
+  "context_tokens": 49152,
+  "timeout_s": 1800,
+  "response_format": "json_schema",
+  "max_retries": 1,
+  "backoff_s": 5.0,
+  "request_extra": {
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    },
+    "cache_prompt": false,
+    "reasoning_budget_tokens": 8192,
+    "reasoning_budget_message": "\nThe thinking budget is used up. I give the answer now.\n"
+  }
+}
