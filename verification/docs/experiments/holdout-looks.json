@@ -4,5 +4,25 @@
     "run_id": "d-feas3-holdout-r1",
     "planned_at": "2026-12-27T18:01:52Z",
     "commit": "0b5f975a9b591ea89475bec7b6ea06b002f2e306"
+  },
+  {
+    "look": 2,
+    "run_ids": [
+      "d-feas3-holdout-r2",
+      "d-claim2-holdout-r1",
+      "d-rat1-holdout-r1",
+      "d-ctl1-holdout-r1",
+      "d-b3-holdout-r1",
+      "gemma3-27b-holdout-a-r1",
+      "gemma3-27b-holdout-b2-r1"
+    ],
+    "planned": [
+      "d-feas3-holdout-r2",
+      "d-claim2-holdout-r1",
+      "d-rat1-holdout-r1",
+      "d-ctl1-holdout-r1"
+    ],
+    "registered_at": "2026-12-28T15:35:46Z",
+    "commit": "a2f3dd2d82411a06fa113116ca018957ecbb2ba6"
   }
 ]
