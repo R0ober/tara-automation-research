@@ -23,10 +23,11 @@ needs the approval of the author. The configurations are those of Part 1 of
 No metric is computed before step 7. Until step 8 nobody opens a test case,
 label or finding.
 
-## Step 0: open the test split
+## Step 0: open the test split (done 2026-12-28, `c27afb7`)
 
-`reviewer_d.py`, `reviewer_b_scoped.py`, `stage_d.py` and `report_d.py` refuse
-test or read only the `dev` split.
+`reviewer_d.py`, `reviewer_b_scoped.py`, `stage_d.py` and `report_d.py` refused
+test or read only the `dev` split. The proof and the new hashes are in
+[test-configs.md](test-configs.md).
 
 - Test is accepted only with an explicit option. **Each of T1, T2 and T3 can be
   staged on test once** (author, 2026-12-28): staging registers the configuration

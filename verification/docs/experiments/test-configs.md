@@ -23,22 +23,26 @@ main configuration is the baseline here.
   reported, whatever the result.
 - The rule run is shared by all three.
 
-### Open point: the code of T3 refuses test
+### One run per configuration
 
-`reviewer_d.py` and `reviewer_b_scoped.py` refuse a split path with `test`, and
-`stage_d.py` and `report_d.py` read only the `dev` split of a dataset. This
-protected the test split during tuning. T3 can therefore not run on test with
-the code below. Step 11 starts with a change to these four files that only opens
-the split, and nothing else:
+The code of T3 refused the test split until 2026-12-28. Step 0 of
+[step 11](2026-12-28-step11-test-plan.md) opened it, approved by the author, and
+Part 1 was frozen again.
 
-- no change to prompts, units, contexts, requests, parsing, decisions or
-  counts;
-- proof: the changed code plans the same request keys as before on v1 dev, tune
-  and holdout, and gives the same findings from the stored answers of v1 dev and
-  tune;
-- the new hashes of the four files are recorded here before anything is run.
-
-T1 and T2 are not affected.
+- `split_ledger.py` registers T1, T2 and T3 with their run IDs in
+  `docs/experiments/test-runs.json`. Each can be registered once, and each named
+  run can be planned once.
+- T1 and T2 run on test only through `stage_test.py`, which registers the run and
+  then calls the unchanged code of step 10. T3 runs through
+  `stage_d.py --test-config T3`, which also compares the checkers and model
+  configs with this file. Calling `minerva/stage.py` directly for test is not
+  allowed; `report_d.py` refuses a run that the ledger does not hold.
+- The change opens the split and nothing else. Proof with the changed code, on v1
+  dev, tune and holdout: the requests and plans of the four checkers and of B b3
+  are equal (15 of 15 runs), the case files from the stored answers are equal byte
+  for byte, and the reports of T2 and T3 give the same numbers (6 of 6). For
+  holdout only the equality was printed. `report_d.py` also gives the precision
+  with and without clean cases now.
 
 ### Prompts
 
@@ -77,14 +81,14 @@ arguments of the job scripts below.
 
 ### Code
 
-The last code commit is `a2f3dd2`. Git tree hashes at that commit:
+The last code commit is `c27afb7`. Git tree hashes at that commit:
 
 | Tree | Hash |
 |---|---|
-| `verification/src` | `463fd25d7d5d692c7a98573ca1e1f02ee680e27e` |
+| `verification/src` | `a15e45d8959cd2d10402c44eb4f3fe85ea632014` |
 | `verification/configs` | `dcfeac18a2edbe38d35227729167eb0f21788858` |
 | `verification/experiments/minerva` | `1df819e90ab91bdfc46912b0f6182fae59512ba3` |
-| `verification/experiments/decomposed` | `efab0b1dcf9af246bc22e95c4512287d6471f9f1` |
+| `verification/experiments/decomposed` | `3b5e43e53c60bac97aa9e4f39d2fd340a102a3d7` |
 | `verification/src/tara_verification/review/rules` | `e81e6b1c5abede0592de70bf9441604d1295ff5e` |
 | `verification/src/tara_verification/evaluation` | `549272c311684946e5a4c94191a7cf85fb814a53` |
 
@@ -92,8 +96,8 @@ The trees of the rules and the evaluation are those of step 10. The first three
 trees differ from Part 2 because files were added. **Every module listed in Part
 2 still has the hash given there.**
 
-Modules under `src/tara_verification/review/`. "Changes" marks the files of the
-open point above.
+Modules under `src/tara_verification/review/`. "Step 0" marks the files that
+were changed or added when the test split was opened.
 
 | Module | Used by | SHA-256 |
 |---|---|---|
@@ -109,8 +113,9 @@ open point above.
 | `llm/reviewer_b.py` | T2; T3 (shared functions) | `0e28682e5dae36ae69eaf493161d06dad7de9ca2a65779fdd7a6b347258c188c` |
 | `llm/__main__.py` | T2 | `376f9ea36823e9eb63233fb83f28c06f7ac1bfb49122a43f25704bba13f2d489` |
 | `llm/verify.py` | T2 | `51f07e30a32d47d9cb5073f09eff203e0ee258b36197335adf229136fc0677dc` |
-| `llm/reviewer_d.py` (changes) | T3 | `36e6c6a0a7bb6506f858f9377b5d404390f83dfae68e366b33b225b319f4cf94` |
-| `llm/reviewer_b_scoped.py` (changes) | T3 | `de45ab56119bf8c4cdb53348d958131c596c5c18579dd37451e81cc55f11b1b4` |
+| `llm/reviewer_d.py` (step 0) | T3 | `f102b13b037ad4167b3487978b092158d5cefda8f0e3d694d0a8f4a09fddc502` |
+| `llm/reviewer_b_scoped.py` (step 0) | T3 | `c80a13bbd3f750198bde6cbb2d5187a2f239c8e9bba77439df41c7782e92ea09` |
+| `llm/split_ledger.py` (step 0, new) | T1, T2, T3 | `964b01587bbcfb7a71a581d5ecf9d1444a84fb17db6a0351392c2f051c640733` |
 | `llm/units.py` | T3 | `59ae63e9dd0d6d226ef502fa39b51ad609a8bcc433cdba55d5cc07e1e71f3aab` |
 | `llm/answers.py` | T3 | `5bede18b52d373a475633102a85821f3fa0bb1d7e6f216f0263689152a60ba33` |
 | `llm/request_config.py` | T3 | `c62afe7dad244184c733e55754ee4c5a485e07e28bb989a45562f7f0e1c89a84` |
@@ -123,8 +128,9 @@ Scripts under `experiments/`:
 | `minerva/stage.py` | T2, T3 (label check) | `c8148c55a8d4d2e6fca1c4707325b83514d6dddd2ad0efeb924757a787cfd1f5` |
 | `minerva/job.sh` | T2 | `b0f5bf76106f7ba2b9e4eb5720521efd51a212c32cba63f5b989e123f0a8a0de` |
 | `decomposed/job.sh` | T3 | `3e63eb1a5c9c7758feed03967e730722bbe36fb2553a1054c01b66c5faa7c17b` |
-| `decomposed/stage_d.py` (changes) | T3 | `1ab477777b4f5a26beb34a535426664a0df4671591836d581d28c84238510279` |
-| `decomposed/report_d.py` (changes) | metrics of all three | `b790e2cf59d705fe58b6232740e10d898c03b3cea1fc53cbb3b66d6018f6897f` |
+| `decomposed/stage_d.py` (step 0) | T3 | `d93c643078fda6b5f4f63af7fca3539e8fd17c74955a939bb5d6812b3e8ea35a` |
+| `decomposed/stage_test.py` (step 0, new) | T1, T2 | `ab57b957fd67db3cb3078a8c39fc267ecffeefb9990ad40d6f4255e643b643a7` |
+| `decomposed/report_d.py` (step 0) | metrics of all three | `2ad3e000f918d2c75bebc5618720f8dda9f06b1d1a2faccfce3e5a8e3e031e11` |
 
 The dataset is v1, as in Part 2, manifest SHA-256
 `b3f5e8d254df85349deda9a0f85b3ccca366343bc2d702d690bd5c519caa3949`.
