@@ -130,3 +130,44 @@ No rule is added for c-c56234 and c-f45382, one case each.
 To be reported after the run: whether c-0ddb46, c-fb135f and the five C8
 defects with another component are still found for the right reason. The bar
 stays as it is.
+
+## Results of control prompt v2
+
+Bundle `d-ctl2-r1`, Minerva job 333694, commit `0295597`, prompt SHA-256
+`4dbf23b3b596`, config SHA-256 `f74ae7ca10ee` (budget 8192). Runs
+`d-ctl2-{v1dev,tune}-r1`. 90 requests, job 34 min 10 s, mean 22.5 s, longest
+52.8 s, budget never used up, no invalid answer.
+
+| | v1, v1 dev | v1, tune | v2, v1 dev | v2, tune |
+|---|---|---|---|---|
+| TP / FP / FN (all defects, this checker alone) | 3 / 6 / 45 | 6 / 8 / 28 | 2 / 10 / 46 | 6 / 13 / 28 |
+| Counted as known baseline issue | 66 | 56 | 33 | 28 |
+| FP per case | 0.14 | 0.195 | 0.233 | 0.317 |
+| C8 found, reason right | 2/2 | 6/6 | 2/2 | 6/6 |
+| FP on objects of dev scenarios | 6 | 8 | 0 | 0 |
+| FP on objects of test scenarios | 0 | 0 | 10 | 13 |
+
+**Bar: not fully reached.** All 8 C8 defects are found for the right reason,
+also c-0ddb46 (another function), c-fb135f (repeats the item) and the five with
+another component (c-0ddb46, c-27fb0b, c-690411, c-a9c5f1, c-8abcc3). All 14
+false positives of v1 are gone, also those of c-c56234 and c-f45382, for which
+no rule was added. No object of a dev scenario has a false positive.
+
+**New false positive:** CSR-OTA-01.2, reported in every OTA case (10 and 13)
+from one text. v1 did not report it. Reason given: it controls the credentials
+of the gateway's own update, not the programming of the target. The object is
+of a test scenario, so it cannot ground a prompt change.
+
+**A false positive that the count hides:** CSR-BRK-02.1 is reported in every
+brake case (33 and 28) and counts as known issue B2, because the table matches
+this object without looking at the reason. v1 gave the reason of B2 (the
+target component disagrees with the text). v2 gives another one: the
+requirement is about regenerative torque feedback, not the diagnostic
+override. The goal of this scenario names the integrity of that feedback, so
+the reason is wrong. By reason, v2 therefore has 43 false positives on v1 dev
+and 41 on tune (1.0 per case each), from two texts of test scenarios. B2 on
+CSR-BRK-03.1 is no longer reported.
+
+**Listed separately:** c-3fe6e6 (C1a), reported by v1 for a half wrong reason,
+is no longer reported; this is the TP that v1 dev loses. c-61eb0a (C1b) and
+both of c-9f43ef (C1a) are not reported, as with v1.
