@@ -82,6 +82,16 @@ def test_a_finding_that_the_clean_case_also_has_is_a_baseline_finding(tmp_path):
                     ("c-18dcd1", "CSR-BRK-04.2", "a", "edited")]
 
 
+def test_findings_on_a_known_issue_are_listed_with_their_claim(tmp_path, capsys):
+    x = f("CSR-BRK-02.1", "TS-BRK-02", "contradiction", "description")
+    run = write_run(tmp_path, {"c-22c335": [x], "c-7f1c1c": [x]})
+    assert rp.main(["--dataset", str(TUNE), "--run", str(run)]) == 0
+    text = capsys.readouterr().out
+    assert "known B2 x2 contradiction CSR-BRK-02.1 description: claim on CSR-BRK-02.1" in text
+    numbers, out = rp.report(TUNE, run)
+    assert (numbers["tp_fp_fn"][1], numbers["known_issue"], out["rows"]) == (0, 2, [])
+
+
 def test_tune_has_five_correct_added_steps(tmp_path):
     metrics = {"cases": [{"case_id": p.stem} for p in (TUNE / "labels").glob("*.json")],
                "findings": []}

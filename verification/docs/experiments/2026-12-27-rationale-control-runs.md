@@ -171,3 +171,47 @@ CSR-BRK-03.1 is no longer reported.
 **Listed separately:** c-3fe6e6 (C1a), reported by v1 for a half wrong reason,
 is no longer reported; this is the TP that v1 dev loses. c-61eb0a (C1b) and
 both of c-9f43ef (C1a) are not reported, as with v1.
+
+## Decisions after control v2 (author, 2026-12-28)
+
+- control v2 is not accepted. Counted by reason over all objects, it has about
+  1.0 false positives per case, v1 has 0.14 and 0.195. The new ones are on
+  objects of test scenarios that v1 never reported wrongly, so v2 is
+  overfitted to the dev scenarios.
+- Numbers on test-scenario objects may be used to compare and select versions.
+  They still never ground a prompt change.
+- From now on every control report has the count **by reason**: a finding on an
+  object with a known baseline issue is a false positive if its reason is not
+  that issue. `report_d.py` lists these findings; the reason is read by Claude.
+- v3 is v1 plus the first rule of v2 only. Each version adds only the smallest
+  change with the best grounds.
+- After v3, all three versions are compared (C8 with reason, false positives
+  on dev and on test scenarios, false positives per case by reason). The best
+  one overall is taken, and what is left goes to reviewer B.
+
+**False positives by reason**
+
+| | v1, v1 dev | v1, tune | v2, v1 dev | v2, tune |
+|---|---|---|---|---|
+| FP of the evaluation | 6 | 8 | 10 | 13 |
+| Known-issue findings | 66 | 56 | 33 | 28 |
+| of these with another reason | 0 | 0 | 33 | 28 |
+| **FP by reason** | **6** | **8** | **43** | **41** |
+| **per case** | **0.14** | **0.195** | **1.0** | **1.0** |
+
+Known-issue findings of v1: CSR-BRK-02.1 and CSR-BRK-03.1, both with the reason
+of B2. Of v2: CSR-BRK-02.1 only, with another reason. The runs of the other
+three checkers have no known-issue finding on v1 dev and tune.
+
+**Prompt changes and objects of test scenarios, both directions:** claim v2
+made the false positives on test-scenario objects disappear (AT-BRK-02-B2 and
+AT-BRK-03-B2, 61 each). control v2 added new ones (CSR-OTA-01.2 with 23 and
+CSR-BRK-02.1 with 61). Both are reported as they are: rules grounded on dev
+scenarios carried over in one case and did harm in the other.
+
+## Control prompt v3
+
+v1 plus one rule: a step that records no attacker capability, access path or
+sender still counts, and this is never a reason to report. Grounds: c-1994f0,
+c-1e9156, c-ac6ea3 (v1 dev), and the same rule in feasibility v2. The wording
+is that of v2.

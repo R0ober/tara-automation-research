@@ -18,6 +18,11 @@ positive gets one class, by these rules in this order:
   holds no defect.
 - other: an added object of a case with a defect elsewhere.
 
+A finding on an object with a known baseline issue is neither TP nor FP in the
+evaluation, whatever its reason. These findings are listed as "known", with the
+code of the issue, so that the reason can be read: with another reason than
+the known issue, the finding is a false positive "by reason".
+
 Distinct findings of class a are counted by (category, scenario, object).
 A match with the right category and a wrong reason counts as a TP here. It is
 found by reading, and only on v1 dev and tune.
@@ -72,8 +77,9 @@ def _key(f: dict) -> tuple:
 
 
 def classify(dataset: Path, run_dir: Path, metrics: dict) -> dict:
-    """{"rows": one per false positive, "added_correct": IDs of the correct
-    added steps of the run's cases}."""
+    """{"rows": one per false positive, "known": one per finding on a known
+    baseline issue, "added_correct": IDs of the correct added steps of the run's
+    cases}."""
     cases = {c["case_id"] for c in metrics["cases"]}
     labels = {cid: _json(dataset / "labels" / f"{cid}.json") for cid in cases}
     taras = {cid: objects(_json(dataset / "dev/cases" / cid / "tara.json")) for cid in cases}
@@ -116,7 +122,10 @@ def classify(dataset: Path, run_dir: Path, metrics: dict) -> dict:
                      "field": loc["field"], "claim": f["claim"]})
     added = [(cid, oid) for cid, lab in sorted(labels.items()) if lab["case_type"] == "benign"
              for oid in taras[cid] if oid not in taras[clean[lab["base"]["tara_sha256"]]]]
-    return {"rows": rows, "added_correct": added}
+    known = [{"case_id": f["case_id"], "issue": f["known_issue"], "category": f["category"],
+              **f["location"], "claim": f["claim"]}
+             for f in metrics["findings"] if f["outcome"] == "known_issue"]
+    return {"rows": rows, "known": known, "added_correct": added}
 
 
 def totals(metrics: dict, classes: dict, summary: dict) -> dict:
@@ -203,6 +212,10 @@ def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int
     for (cls, state, category, oid, field, claim), n in sorted(
             counts.items(), key=lambda x: (x[0][0], x[0][3], -x[1])):
         print(f"{cls} {state or '-'} x{n} {category} {oid} {field}: {claim}")
+    known = Counter((r["issue"], r["category"], r["object_id"], r["field"], r["claim"])
+                    for r in classes["known"])
+    for (issue, category, oid, field, claim), n in sorted(known.items()):
+        print(f"known {issue} x{n} {category} {oid} {field}: {claim}")
     if a.out:
         a.out.write_text(json.dumps({"totals": numbers, **classes}, indent=1,
                                     ensure_ascii=False) + "\n", "utf-8")
