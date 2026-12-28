@@ -17,7 +17,8 @@
       "gemma3-27b-test-b2-r1"
     ],
     "planned": [
-      "gemma3-27b-test-a-r1"
+      "gemma3-27b-test-a-r1",
+      "gemma3-27b-test-b2-r1"
     ],
     "registered_at": "2026-12-28T21:17:30Z",
     "commit": "1d4b8af5c0ffa376c2626dfb750c72aa6948f6fa"
@@ -35,7 +36,8 @@
       "d-feas3-test-r1",
       "d-claim2-test-r1",
       "d-rat1-test-r1",
-      "d-ctl1-test-r1"
+      "d-ctl1-test-r1",
+      "d-b3-test-r1"
     ],
     "registered_at": "2026-12-28T21:17:30Z",
     "commit": "1d4b8af5c0ffa376c2626dfb750c72aa6948f6fa"
