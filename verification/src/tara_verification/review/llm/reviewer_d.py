@@ -22,7 +22,8 @@ is invalid), and the program completes it to the path of the rating. Evidence is
 recorded, not enforced, as in reviewer A; list indices in evidence paths are
 removed by evidence_v2.py.
 
-A split path with a "test" component is refused. A "holdout" path needs
+A split path with a "test" component needs --test-config and a run that is
+registered for it (split_ledger.py). A "holdout" path needs
 --holdout-look with a number that the ledger does not hold yet, or that
 stage_d.py registered for this run together with the other runs of the look.
 
@@ -59,6 +60,7 @@ from .request_config import load_request_config
 from .reviewer_a import (EVIDENCE_KEYS, ReviewerError, _runtime_identity, _usage, call_records,
                          check_context, findings_schema, load_runtime_info, load_split,
                          sha256_text, strip_fences, token_summary, truncation_reasons)
+from .split_ledger import DEFAULT_TEST_LEDGER, check_test_run, is_test, record_test_run
 from .units import Unit, claim_units, control_units, feasibility_units, rationale_units
 
 REVIEWER = "llm_d"
@@ -125,13 +127,21 @@ def register_look(look: int, run_ids: list[str], ledger: Path) -> None:
                                    "commit": code_state()["commit"]}])
 
 
-def check_split(split: Path, look: int | None, ledger: Path, run_id: str) -> list[dict] | None:
-    """Refuse test splits, and holdout splits without a look that is unused or
-    registered for this run (register_look) and not yet planned.
+def check_split(split: Path, look: int | None, ledger: Path, run_id: str,
+                test_config: str | None = None,
+                test_ledger: Path = DEFAULT_TEST_LEDGER) -> list[dict] | None:
+    """Refuse test splits without a registered, unplanned run, and holdout splits
+    without a look that is unused or registered for this run (register_look) and
+    not yet planned.
     Returns the ledger's entries for a holdout split, None for any other."""
     parts = {p.lower() for p in (*Path(split).parts, *Path(split).resolve().parts)}
-    if "test" in parts:
-        raise DecomposedError(f"{split}: reviewer D does not read a test split")
+    if is_test(split):
+        if test_config is None or look is not None:
+            raise DecomposedError(f"{split}: a test split needs --test-config and no look")
+        check_test_run(test_config, run_id, test_ledger)
+        return None
+    if test_config is not None:
+        raise DecomposedError(f"{split} is not a test split; drop --test-config")
     if "holdout" not in parts:
         if look is not None:
             raise DecomposedError(f"{split} is not a holdout split; drop --holdout-look")
@@ -247,7 +257,8 @@ def compose(finding: dict, category: str, scenario_id: str, object_id: str) -> d
 
 def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dict[str, str],
              case_ids: list[str] | None = None, holdout_look: int | None = None,
-             ledger: Path = DEFAULT_LEDGER, dataset_manifest_sha256: str | None = None) -> dict:
+             ledger: Path = DEFAULT_LEDGER, dataset_manifest_sha256: str | None = None,
+             test_config: str | None = None, test_ledger: Path = DEFAULT_TEST_LEDGER) -> dict:
     """Write the run directory with the distinct requests. Returns config.json.
 
     dataset_manifest_sha256 comes from the staging script; the reviewer never
@@ -256,7 +267,8 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
     if not checkers:
         raise DecomposedError("no checker given")
     prompts = {name: load_prompt(name, version) for name, version in checkers.items()}
-    entries = check_split(split_dir, holdout_look, ledger, run_dir.name)
+    entries = check_split(split_dir, holdout_look, ledger, run_dir.name, test_config,
+                          test_ledger)
     if run_dir.exists():
         raise DecomposedError(f"{run_dir} exists; a new plan needs a new run ID")
     config, raw, extra = load_request_config(config_path)
@@ -306,6 +318,8 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
         "runtime": None,
         "planned_at": utc_now(),
     }
+    if test_config is not None:
+        record["test_config"] = test_config
     (run_dir / "prompt").mkdir(parents=True)
     for n, text in prompts.items():
         (run_dir / "prompt" / prompt_name(n, checkers[n])).write_text(text, "utf-8")
@@ -316,6 +330,8 @@ def plan_run(*, split_dir: Path, config_path: Path, run_dir: Path, checkers: dic
     write_json(run_dir / "config.json", record)
     if entries is not None:
         record_look(entries, holdout_look, record, ledger)
+    if test_config is not None:
+        record_test_run(test_config, run_dir.name, test_ledger)
     return record
 
 
@@ -512,6 +528,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="comma-separated <checker>=<prompt version>")
     a.add_argument("--cases", help="comma-separated case IDs (default: all)")
     a.add_argument("--holdout-look", type=int)
+    a.add_argument("--test-config")
     a = sub.add_parser("answer", help="send the requests to the model")
     a.add_argument("--requests", required=True, type=Path)
     a.add_argument("--config", required=True, type=Path)
@@ -532,7 +549,8 @@ def main(argv: list[str] | None = None) -> int:
             cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
             r = plan_run(split_dir=args.split_dir, config_path=args.config,
                          run_dir=args.run_dir, checkers=parse_checkers(args.checkers),
-                         case_ids=cases, holdout_look=args.holdout_look)
+                         case_ids=cases, holdout_look=args.holdout_look,
+                         test_config=args.test_config)
             log(f"planned {args.run_dir}: {len(r['cases'])} cases, {r['requests']}")
         elif args.command == "answer":
             config, _, _ = load_request_config(args.config, base_url=args.base_url)

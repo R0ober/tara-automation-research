@@ -1,7 +1,7 @@
 """LLM reviewer B for reviewer D: check each finding with a scoped input (b3).
 
     python -m tara_verification.review.llm.reviewer_b_scoped plan --source RUN \
-        --split-dir SPLIT --config CONFIG --run-dir RUN
+        --split-dir SPLIT --config CONFIG --run-dir RUN [--test-config T3]
     python -m tara_verification.review.llm.reviewer_b_scoped answer --requests FILE \
         --config CONFIG --answers DIR [--base-url URL] [--shard i/n]
     python -m tara_verification.review.llm.reviewer_b_scoped assemble --run-dir RUN \
@@ -20,7 +20,8 @@ evidence paths (evidence_v2.py), and if B moves a finding to the category,
 object and field of another kept finding of the case, the later one is dropped
 ("merged").
 
-A split path with a "test" component is refused. A holdout split needs a source
+A split path with a "test" component needs --test-config and a run that is
+registered for it (split_ledger.py). A holdout split needs a source
 run that was planned under a holdout look; the look is copied to the record.
 """
 
@@ -49,6 +50,7 @@ from .reviewer_a import (ReviewerError, _runtime_identity, _usage, call_records,
 from .reviewer_b import (EFFECTIVE, KEPT, VerifierError, effective_decision, finding_block,
                          load_source_run, parse_verdict, request_params, retry_message)
 from .reviewer_d import (BASE_URL_ENV, CHECKERS, _read, _reasoning, answer_requests)
+from .split_ledger import DEFAULT_TEST_LEDGER, check_test_run, is_test, record_test_run
 from .units import Unit
 
 REVIEWER = "llm_b_scoped"
@@ -89,10 +91,16 @@ def build_messages(system_prompt: str, unit: Unit, item_text: str, spec_text: st
     return [{"role": "system", "content": system_prompt}, {"role": "user", "content": user}]
 
 
-def check_split(split: Path, look: int | None) -> None:
+def check_split(split: Path, look: int | None, run_id: str, test_config: str | None = None,
+                test_ledger: Path = DEFAULT_TEST_LEDGER) -> None:
     parts = {p.lower() for p in (*Path(split).parts, *Path(split).resolve().parts)}
-    if "test" in parts:
-        raise VerifierError(f"{split}: reviewer B does not read a test split here")
+    if is_test(split):
+        if test_config is None:
+            raise VerifierError(f"{split}: a test split needs --test-config")
+        check_test_run(test_config, run_id, test_ledger)
+        return
+    if test_config is not None:
+        raise VerifierError(f"{split} is not a test split; drop --test-config")
     if "holdout" in parts and look is None:
         raise VerifierError(f"{split}: the source run has no holdout look")
 
@@ -100,7 +108,8 @@ def check_split(split: Path, look: int | None) -> None:
 # ---------------------------------------------------------------- plan
 
 def plan_run(*, source: Path, split_dir: Path, config_path: Path, run_dir: Path,
-             prompt_version: str = DEFAULT_PROMPT) -> dict:
+             prompt_version: str = DEFAULT_PROMPT, test_config: str | None = None,
+             test_ledger: Path = DEFAULT_TEST_LEDGER) -> dict:
     """Write the run directory with the distinct requests. Returns config.json."""
     run_dir = Path(run_dir)
     prompt = load_prompt(prompt_version)
@@ -109,7 +118,7 @@ def plan_run(*, source: Path, split_dir: Path, config_path: Path, run_dir: Path,
     if not checkers or set(checkers) - set(CHECKERS):
         raise VerifierError(f"{source} is not a run of reviewer D")
     look = src["config"].get("holdout_look")
-    check_split(split_dir, look)
+    check_split(split_dir, look, run_dir.name, test_config, test_ledger)
     if run_dir.exists():
         raise VerifierError(f"{run_dir} exists; a new plan needs a new run ID")
     config, raw, extra = load_request_config(config_path)
@@ -156,6 +165,8 @@ def plan_run(*, source: Path, split_dir: Path, config_path: Path, run_dir: Path,
                           for cid, c in src["cases"].items()},
         "requests": {"units": n, "distinct": len(requests), "cache_hits": n - len(requests)},
         "code": code_state(), "runtime": None, "planned_at": utc_now()}
+    if test_config is not None:
+        record["test_config"] = test_config
     (run_dir / "prompt").mkdir(parents=True)
     (run_dir / "prompt" / PROMPTS[prompt_version]).write_text(prompt, "utf-8")
     write_json(run_dir / "plan.json", plan)
@@ -163,6 +174,8 @@ def plan_run(*, source: Path, split_dir: Path, config_path: Path, run_dir: Path,
         "run_id": run_dir.name, "model_config_sha256": config_sha,
         "requests": [requests[k] for k in sorted(requests)]})
     write_json(run_dir / "config.json", record)
+    if test_config is not None:
+        record_test_run(test_config, run_dir.name, test_ledger)
     return record
 
 
@@ -310,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--config", required=True, type=Path)
     a.add_argument("--run-dir", required=True, type=Path)
     a.add_argument("--prompt", default=DEFAULT_PROMPT)
+    a.add_argument("--test-config")
     a = sub.add_parser("answer")
     a.add_argument("--requests", required=True, type=Path)
     a.add_argument("--config", required=True, type=Path)
@@ -328,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "plan":
             r = plan_run(source=args.source, split_dir=args.split_dir, config_path=args.config,
-                         run_dir=args.run_dir, prompt_version=args.prompt)
+                         run_dir=args.run_dir, prompt_version=args.prompt,
+                         test_config=args.test_config)
             log(f"planned {args.run_dir}: {len(r['cases'])} cases, {r['requests']}")
         elif args.command == "answer":
             config, _, _ = load_request_config(args.config, base_url=args.base_url)

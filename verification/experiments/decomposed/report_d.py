@@ -1,7 +1,7 @@
 """False positives in three classes, and totals that are safe for holdout.
 
     python verification/experiments/decomposed/report_d.py --dataset DATASET --run RUN \
-        [--model-run RUN ...] [--out FILE] [--holdout-look N]
+        [--model-run RUN ...] [--out FILE] [--holdout-look N | --test-config T1|T2|T3]
 
 Works for any run in the reviewer A format. Labels are read here, on the
 laptop. TP, FP and FN are those of the evaluation (main view). Each false
@@ -32,6 +32,10 @@ counts every known-issue finding as a false positive. --model-run names the
 runs with the model calls behind a hybrid run; for each, the requests, budget
 stops, suspected truncations and model time are given.
 
+The split (dev or test) is the one that the run reviewed. A run on test needs
+--test-config, and its runs must be registered for that configuration in the
+test ledger. The same rule as for holdout applies: totals only, no file.
+
 A holdout dataset needs --holdout-look with a look that the ledger holds.
 Then only totals are printed: no case, object or claim, and no file.
 """
@@ -50,6 +54,8 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 from tara_verification.evaluation.issues import default_table_path, load_table  # noqa: E402
 from tara_verification.evaluation.metrics import evaluate, wilson  # noqa: E402
 from tara_verification.review.llm.reviewer_d import DEFAULT_LEDGER  # noqa: E402
+from tara_verification.review.llm.split_ledger import (  # noqa: E402
+    DEFAULT_TEST_LEDGER, entries, is_test)
 from tara_verification.review.llm.units import walk  # noqa: E402
 
 
@@ -81,13 +87,34 @@ def _key(f: dict) -> tuple:
     return f["category"], loc["scenario_id"], loc["object_id"], loc["field"]
 
 
+def split_of(config: dict) -> str:
+    """The split a run reviewed, by its record: "dev" or "test"."""
+    dataset = config.get("dataset") or {}
+    split_dir = dataset.get("split_dir") or ""
+    return "test" if dataset.get("split") == "test" or is_test(Path(split_dir)) else "dev"
+
+
+def check_test_report(config: dict, model_runs: list[dict], name: str | None,
+                      ledger: Path) -> None:
+    """Every run behind a report on test must be registered for its configuration."""
+    known = {e["config"]: set(e["planned"]) for e in entries(ledger)}
+    if name not in known:
+        raise ReportError("a report on test needs --test-config with a registered configuration")
+    own = [config.get("llm_run_id", config.get("run_id"))] + [r["run_id"] for r in model_runs]
+    if set(own) - known[name]:
+        raise ReportError(f"a run of the report is not registered for {name}")
+    if "llm_run_id" in config and config.get("rules_run_id") not in known.get("T1", ()):
+        raise ReportError("the rule run is not the registered run of T1")
+
+
 def classify(dataset: Path, run_dir: Path, metrics: dict) -> dict:
     """{"rows": one per false positive, "known": one per finding on a known
     baseline issue, "added_correct": IDs of the correct added steps of the run's
     cases}."""
     cases = {c["case_id"] for c in metrics["cases"]}
     labels = {cid: _json(dataset / "labels" / f"{cid}.json") for cid in cases}
-    taras = {cid: objects(_json(dataset / "dev/cases" / cid / "tara.json")) for cid in cases}
+    split = split_of(_json(Path(run_dir) / "config.json"))
+    taras = {cid: objects(_json(dataset / split / "cases" / cid / "tara.json")) for cid in cases}
     clean = {lab["base"]["tara_sha256"]: cid for cid, lab in labels.items()
              if lab["case_type"] == "clean"}
     missing = {lab["base"]["tara_sha256"] for lab in labels.values()} - set(clean)
@@ -155,6 +182,8 @@ def totals(metrics: dict, classes: dict, summary: dict) -> dict:
         "cases": n, "status_counts": metrics["reviewer"]["status_counts"],
         "tp_fp_fn": [t["tp"], t["fp"], t["fn"]],
         "duplicate": t["duplicate"], "known_issue": t["known_issue"],
+        "precision": t["precision"],
+        "precision_without_clean_cases": t["precision_without_clean_cases"],
         "fp_per_case": round(t["fp"] / n, 3),
         "fp_upper_bound": {"findings": t["fp"] + t["known_issue"],
                            "per_case": round((t["fp"] + t["known_issue"]) / n, 3)},
@@ -202,7 +231,8 @@ def is_holdout(path: Path) -> bool:
     return "holdout" in {p.lower() for p in (*Path(path).parts, *Path(path).resolve().parts)}
 
 
-def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int:
+def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER,
+         test_ledger: Path = DEFAULT_TEST_LEDGER) -> int:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", required=True, type=Path)
@@ -210,18 +240,29 @@ def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int
     p.add_argument("--model-run", type=Path, action="append", default=[])
     p.add_argument("--out", type=Path, help="write totals and rows as JSON (not for holdout)")
     p.add_argument("--holdout-look", type=int)
+    p.add_argument("--test-config")
     a = p.parse_args(argv)
     # The run says what it reviewed, so another spelling of the path does not help.
+    held_out = is_holdout(a.dataset) or is_holdout(a.run)
+    on_test = is_test(a.run)
     try:
         config = _json(a.run / "config.json")
         split = str((config.get("dataset") or {}).get("split_dir") or "")
         held_out = is_holdout(a.dataset) or is_holdout(Path(split))
+        on_test = split_of(config) == "test"
         if held_out:
             looks = {e["look"] for e in _json(ledger)} if Path(ledger).exists() else set()
             if a.holdout_look not in looks:
                 raise ReportError("a holdout report needs --holdout-look with a recorded look")
             if a.out:
                 raise ReportError("a holdout report is not written to a file")
+        if on_test:
+            check_test_report(config, [_json(r / "summary.json") for r in a.model_run],
+                              a.test_config, test_ledger)
+            if a.out:
+                raise ReportError("a report on test is not written to a file")
+        elif a.test_config:
+            raise ReportError("the run is not on test; drop --test-config")
         numbers, classes = report(a.dataset, a.run)
         if a.model_run:
             numbers["model_runs"] = [model_run(r) for r in a.model_run]
@@ -229,12 +270,13 @@ def main(argv: list[str] | None = None, *, ledger: Path = DEFAULT_LEDGER) -> int
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:
-        if not (is_holdout(a.dataset) or is_holdout(a.run)):
+        if not (held_out or on_test):
             raise
-        print(f"error: {type(exc).__name__} (details withheld for holdout)", file=sys.stderr)
+        print(f"error: {type(exc).__name__} (details withheld for holdout and test)",
+              file=sys.stderr)
         return 2
     print(json.dumps(numbers, indent=1))
-    if held_out:
+    if held_out or on_test:
         return 0
     counts = Counter((r["class"], r["state"], r["category"], r["object_id"], r["field"],
                       r["claim"]) for r in classes["rows"])
