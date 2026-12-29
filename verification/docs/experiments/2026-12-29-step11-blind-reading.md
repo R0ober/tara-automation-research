@@ -96,7 +96,8 @@ Criteria of the author:
 - Known issue: a real false positive if the reason is not that issue.
 
 The notes do not use the words "partly", "other category" and "unsure" themselves.
-Claude assigned them by the content of the notes, before the key was opened:
+Claude assigned them by the content of the notes, before the key was opened. The author
+confirmed all of them on 2026-12-29, after it was opened:
 
 | Mark | Items |
 |---|---|
