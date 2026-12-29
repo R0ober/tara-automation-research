@@ -32,6 +32,29 @@ if type, place, category, claim, evidence, object text and documents are equal.
 - Second findings on a defect that is already found (`duplicate`) are not in the
   sheet; the evaluation counts them neither as true nor as false positives.
 
+## Aid for the reading: facts only
+
+During the blind reading the author uses a helper script that lists facts only,
+`experiments/blind/facts.py`. All judgments are made by a person, the author; the
+script and Claude make none. It writes `facts.md` (local, not committed) with one
+section for each of the 55 items:
+
+1. the values of the TARA and item definition fields that the finding names;
+2. if attack potential or a methodology table is concerned, label and score of every
+   factor of every node in the scenario next to the score of the table, with the
+   rows that differ marked;
+3. the places in the item definition and the specification of the IDs, numbers, CVE
+   numbers, versions and quoted phrases of the claim, or "not found";
+4. for true positives, the quotes of the label with their context;
+5. the quotes of the finding with their context.
+
+- It reads `sheet.md`, `documents/` and the TARA files that the sheet names. It does
+  not read `key.json` or `judgments.csv`, and it writes no source, model or run.
+- The same lookups run for every item. Claude checked the format on v1 dev cases and
+  has not opened `facts.md`; only the number of sections (55) and totals were read.
+- The words are taken from the claim by patterns, so some can be missing. "Not found"
+  means that this spelling does not occur, not that the documents say nothing.
+
 ## Limits
 
 - The totals per configuration were known to the author before the reading. They
