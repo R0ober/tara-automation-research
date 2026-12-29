@@ -35,8 +35,8 @@ if type, place, category, claim, evidence, object text and documents are equal.
 ## Aid for the reading: facts only
 
 During the blind reading the author uses a helper script that lists facts only,
-`experiments/blind/facts.py`. All judgments are made by a person, the author; the
-script and Claude make none. It writes `facts.md` (local, not committed) with one
+`experiments/blind/facts.py`. The script makes no judgment (how the judgments were
+made: see "Judgments"). It writes `facts.md` (local, not committed) with one
 section for each of the 55 items:
 
 1. the values of the TARA and item definition fields that the finding names;
@@ -64,8 +64,46 @@ section for each of the 55 items:
 - The sheet says for each quote where it is in the documents, by one search for all
   items. It does not show the evidence check of the runs, which differs between
   the configurations.
-- One person judges.
+- One person judges, with the help of Claude, and Claude also wrote the prompts and
+  the code of the reviewers. This is not an independent human check.
+
+## Judgments
+
+**Judged by the author with the help of Claude** (statement of the author,
+2026-12-29): Claude gave an analysis and a suggestion for each item, and the author
+checked them against the sheet and filled in the judgment. Claude did not know the
+sources of the items.
+
+All 55 items are judged (`sheet.py check`: 55 judged, no problem). Committed before
+the key was opened:
+
+| File (local, not committed) | SHA-256 |
+|---|---|
+| `judgments.csv` | `e848ab083960afb3245fc33f5183f31b6065cc7f4c9561dd520e210f03e06317` |
+
+| Type | Items | Judgment |
+|---|---|---|
+| True positive | 26 | 24 reason right, 2 reason wrong (029, 050) |
+| False positive | 19 | 17 real, 2 not (001, 003) |
+| Known issue | 10 | 0 real, 10 not |
+
+Criteria of the author:
+
+- True positive: right if the core reason is right; an error next to it is noted
+  as "partly".
+- False positive: real if the problem it states does not exist. If the problem
+  exists, but with another category or missing in the label, it is not real, with a note.
+- Known issue: a real false positive if the reason is not that issue.
+
+The notes do not use the words "partly", "other category" and "unsure" themselves.
+Claude assigned them by the content of the notes, before the key was opened:
+
+| Mark | Items |
+|---|---|
+| Partly: right core reason with an error or a weak part | 017, 022, 034 |
+| Problem exists, other category or place than the label | 001 (place), 003 (category) |
+| Unsure ("disputed" in the note) | 007, 022 |
 
 ## Result
 
-Open until all judgments are final.
+Open until the key is opened.
