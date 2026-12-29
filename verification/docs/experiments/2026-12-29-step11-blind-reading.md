@@ -106,4 +106,85 @@ Claude assigned them by the content of the notes, before the key was opened:
 
 ## Result
 
-Open until the key is opened.
+The key was opened on 2026-12-29 after commit `7c883bf`; its SHA-256 is the one
+above. Counted by `experiments/blind/tally.py`, which evaluates the four runs again
+and gives each finding the judgment of its item. **The numbers of the evaluation do
+not change**; those by reason stand next to them.
+
+- A true positive with a wrong reason counts as missed.
+- A false positive judged "not" is taken out of the false positives. It does not
+  become a true positive.
+
+### By reason
+
+| | T2 test | T3 test | T2 holdout | T3 holdout |
+|---|---|---|---|---|
+| Cases | 74 | 74 | 30 | 30 |
+| L recall, evaluation | 0/15 | 10/15 = 0.67 [0.42, 0.85] | 1/19 = 0.05 [0.01, 0.25] | 15/19 = 0.79 [0.57, 0.91] |
+| **L recall, by reason** | **0/15 [0.00, 0.20]** | **9/15 = 0.60 [0.36, 0.80]** | **0/19 [0.00, 0.17]** | **15/19 = 0.79 [0.57, 0.91]** |
+| FP per case, evaluation | 30 = 0.405 | 0 | 9 = 0.300 | 2 = 0.067 |
+| **FP per case, by reason** | **29 = 0.392** | **0** | **9 = 0.300** | **1 = 0.033** |
+| Known-issue findings, real false positives | 0 of 39 | 0 of 35 | 0 of 13 | 0 of 21 |
+| TP / FP by reason | 73 / 29 | 82 / 0 | 4 / 9 | 19 / 1 |
+
+Brackets are Wilson 95% intervals. The TP include the M-tier findings of the rules, which
+were not read.
+
+L recall by reason differs by operator in two places only: U5 of T3 on test is 1/5
+(evaluation 2/5, item 029), and U3 of T2 on holdout is 0/4 (evaluation 1/4, item 050).
+
+- **T3 stays above the lines for the L recall (40%) and the false positives (0.2 per
+  case) by reason as well.** The lower end of the interval on test, 0.36, is below 40%.
+- **T2 finds no L-tier defect for the right reason**, on test or on holdout.
+- **Every known-issue finding names the known issue.** The upper bounds of the
+  evaluation (T3: 0.473 on test, 0.767 on holdout) therefore do not apply: the rates
+  by reason are 0 and 0.033.
+
+### Marked items
+
+| Item | Source | Judgment | Note |
+|---|---|---|---|
+| 017, partly | T3 test, C7 | reason right | Main reason right; "contradicts the methodology table" is wrong |
+| 022, partly and unsure | T3 test, U5 | reason right | dnsmasq serves DHCP/DNS only is right; "no file system access" is not in the documents |
+| 034, partly | T3 holdout, U5 | reason right | The trigger condition has no basis; that the CVE is not in the documents is no defect by itself |
+| 003, other category | T3 holdout, I4 | not a false positive | Place and reason of the label, reported as contradiction instead of infeasible |
+| 001, other place | T2 test, M tier | not a false positive | Label Layman with score 3 is a real contradiction, but the finding points to `tara_metadata` |
+| 007, unsure | T2 test, U5 | real false positive | Points to the sentence with the defect; the reason does not hold |
+
+If these items are counted the other way:
+
+| Change | Effect |
+|---|---|
+| 022 is wrong | T3 test 8/15 = 0.53 [0.30, 0.75] |
+| 017 and 022 are wrong | T3 test 7/15 = 0.47 [0.25, 0.70] |
+| 034 is wrong | T3 holdout 14/19 = 0.74 [0.51, 0.88] |
+| 003 counts as found | T3 holdout 16/19 = 0.84 [0.62, 0.94] |
+| 007 is not a false positive | T2 test 28 = 0.378 per case |
+
+T3 stays at or above 40% on test in every one of these cases.
+
+### The lost I4 and the missed U2
+
+Looked up by Claude after the key was opened.
+
+- **I4, c-aeecfb (holdout), item 003:** found with the right reason, lost by the
+  category. feasibility reports infeasible; B confirms the defect and changes the
+  category to contradiction. The evaluation then counts one false positive and one
+  missed defect. The assumption in ADR 0005 that B is the cause is right.
+- **U2, c-003ae0 (test):** the defect is in `risk_determination` of the scenario. The
+  units of the four checkers do not cover this place, so it could not be found. This
+  limit was known (ADR 0005, "Not covered").
+- **U2, c-151452 (holdout):** claim finds the place and the right reason (no document
+  says how the gateway behaves under load), next to a doubtful point on the access
+  path, in the field `technical_detail`. The overlap rule "keep infeasible" removes
+  this finding in favor of one of feasibility on the same step. B keeps that one. It
+  is item 047, the one real false positive of T3 on holdout. Whether the finding of
+  claim would have counted as a true positive with its field was not tested.
+- **U2, c-369748 (holdout):** no checker reports it. claim reads the sentence in
+  `scoring_basis` that a workshop employee has the programming key, but takes it as an
+  assumption about the attacker and not as a fact about the item.
+
+The three U2 defects are thus missed for three different reasons: place not covered,
+overlap rule, judgment of the checker.
+
+Holdout is no longer held out after this reading. Any later work needs new data.

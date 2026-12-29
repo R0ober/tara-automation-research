@@ -56,8 +56,10 @@ configurations, and
 Reviewer D splits the review into four checkers that each ask one question
 about one object, and a second model checks their findings.
 [ADR 0005](docs/decisions/0005-decomposed-reviewer.md) records the design and the
-results on dev and on a held-out extension of dev. It has not run on the test
-split.
+results on dev and on a held-out extension of dev. The
+[results on the test split](docs/experiments/2026-12-29-step11-results.md) are final;
+the [blind reading](docs/experiments/2026-12-29-step11-blind-reading.md) gives them by
+reason.
 
 The cross-check tool (`crosscheck/`) is implemented: two annotator models
 label the S- and L-tier cases blind, and the tool compares them with the

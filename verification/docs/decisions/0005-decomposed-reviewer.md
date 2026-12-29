@@ -221,11 +221,10 @@ the three configurations frozen for test in
 - **Small samples.** Holdout has 19 L-tier defects, so one is about 5 percentage
   points, and 2 to 7 per operator. M recall on tune and holdout rests on 4
   defects of one operator, C4.
-- **Reasons were not checked on holdout.** A true positive there means the right
-  category and place.
-- **The known-issue findings on holdout were not read.** The 21 findings may
-  contain false positives, so the true rate lies between 0.067 and 0.767 per
-  case.
+- **Reasons on holdout were checked only in step 11**, by the author with the help
+  of Claude: all 15 L-tier true positives have the right reason, and the 21
+  known-issue findings all name the known issue
+  ([blind reading](../experiments/2026-12-29-step11-blind-reading.md)).
 - I2 and I3 rest on one defect each, both in v1 dev. C7 is not in holdout, and
   all 6 C7 defects of the other sets are on one object.
 
@@ -246,8 +245,9 @@ the three configurations frozen for test in
 
 - **U2 is weak:** 1 of 4 over tune and holdout.
 - **One I4 defect of holdout is lost after the checker.** feasibility alone
-  finds 7 of 7, the full configuration 6. Reviewer B is the likely cause. This
-  is an assumption; it was not looked up.
+  finds 7 of 7, the full configuration 6. Reviewer B confirms the defect but
+  changes its category from infeasible to contradiction (looked up in step 11,
+  [blind reading](../experiments/2026-12-29-step11-blind-reading.md)).
 - **B is not stable** in three places:
   - it judges the same known issue differently on CSR-BRK-02.1 and
     CSR-BRK-03.1;

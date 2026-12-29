@@ -3,7 +3,10 @@
 Evaluated once, on 2026-12-29, after all runs of T1, T2 and T3 were complete
 ([plan](2026-12-28-step11-test-plan.md), [configurations](test-configs.md),
 [ledger](test-runs.json)). These numbers are final. No case, label, finding or
-answer was opened. The blind reading has not started.
+answer was opened for them. The [blind reading](2026-12-29-step11-blind-reading.md),
+judged by the author with the help of Claude, came later. By reason, T3 has an
+L recall of 9/15 = 0.60 [0.36, 0.80] and no false positive on test; T2 has 0/15 and
+0.392 false positives per case.
 
 ## Runs
 
