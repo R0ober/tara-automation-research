@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "review_status": "unreviewed",
+  "item_id": "AUTO-OTA-ADAS-01",
+  "input_sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6",
+  "candidate_inventory_sha256": "9d2f0bcb4afca683a1181b2f6cd10d3de4c5ee10d205157338705074fcde836e",
+  "assets": [
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1",
+      "name": "OTA firmware image (update payload)",
+      "requirements": [
+        {
+          "function_id": "FUNC-01",
+          "source_candidate_id": "FUNC-01:1",
+          "security_property": "integrity",
+          "rationale": "The image is downloaded by the TCU (which does not verify firmware signatures) and forwarded in plaintext over CONN-03 and CONN-04, so a tampered image could be installed on the CGW or EBCM and compromise vehicle control functions.",
+          "evidence": [
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            },
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+            },
+            {
+              "element_id": "CONN-03",
+              "pointer": "/connections/2/encrypted"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:2",
+      "name": "CGW firmware",
+      "requirements": [
+        {
+          "function_id": "FUNC-01",
+          "source_candidate_id": "FUNC-01:2",
+          "security_property": "integrity",
+          "rationale": "The CGW's own firmware is the primary update target, and loss of its integrity would corrupt the gateway's routing/forwarding logic that mediates all in-vehicle traffic, including the safety CAN bus.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_activation/trusted_firmware_signature_required"
+            },
+            {
+              "element_id": "FUNC-01",
+              "pointer": "/item_definition/functions/0/description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:3",
+      "name": "EBCM firmware",
+      "requirements": [
+        {
+          "function_id": "FUNC-01",
+          "source_candidate_id": "FUNC-01:3",
+          "security_property": "integrity",
+          "rationale": "The EBCM firmware is forwarded over an unauthenticated CAN-FD link and its programming requires no credential check, so a corrupted or malicious image could alter ASIL-D brake actuation behavior.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_programming/credential_check_required"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/firmware_activation/trusted_firmware_signature_required"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:4",
+      "name": "TCU UDS seed/key programming credential",
+      "requirements": [
+        {
+          "function_id": "FUNC-01",
+          "source_candidate_id": "FUNC-01:4",
+          "security_property": "confidentiality",
+          "rationale": "The CGW accepts firmware programming only after verifying the fixed programming credential held by the TCU OTA agent, which is hardcoded in the TCU, so its disclosure would let an attacker authorize firmware updates on the gateway.",
+          "evidence": [
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key"
+            },
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/firmware_programming/authorization_rule"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1",
+      "name": "Diagnostic and telemetry reports",
+      "requirements": [
+        {
+          "function_id": "FUNC-02",
+          "source_candidate_id": "FUNC-02:1",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality would expose the vehicle's diagnostic and telemetry data that FUNC-02 collects and uploads to the OEM backend to external parties.",
+          "evidence": [
+            {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/purpose"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:2",
+      "name": "Telematics Control Unit (TCU)",
+      "requirements": [
+        {
+          "function_id": "FUNC-02",
+          "source_candidate_id": "FUNC-02:2",
+          "security_property": "integrity",
+          "rationale": "Compromise of the TCU would allow an attacker to alter or suppress the diagnostic and telemetry reports that FUNC-02 collects and uploads.",
+          "evidence": [
+            {
+              "element_id": "COMP-TCU",
+              "pointer": "/components/2"
+            },
+            {
+              "element_id": "FUNC-02",
+              "pointer": "/item_definition/functions/1/description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:3",
+      "name": "OEM OTA & Telemetry Cloud Backend",
+      "requirements": [
+        {
+          "function_id": "FUNC-02",
+          "source_candidate_id": "FUNC-02:3",
+          "security_property": "integrity",
+          "rationale": "Compromise of the cloud backend would allow uploaded diagnostic and telemetry reports to be tampered with or the upload destination spoofed, undermining FUNC-02's reporting.",
+          "evidence": [
+            {
+              "element_id": "COMP-CLOUD",
+              "pointer": "/components/0"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/target_component"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:4",
+      "name": "Cellular OTA & Telemetry Link (CONN-01)",
+      "requirements": [
+        {
+          "function_id": "FUNC-02",
+          "source_candidate_id": "FUNC-02:4",
+          "security_property": "confidentiality",
+          "rationale": "Loss of confidentiality on the external cellular link would expose diagnostic and telemetry reports in transit between the TCU and the OEM backend.",
+          "evidence": [
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/protocol"
+            },
+            {
+              "element_id": "CONN-01",
+              "pointer": "/connections/0/encrypted"
+            },
+            {
+              "element_id": "INT-CELLULAR-WAN",
+              "pointer": "/interfaces/0/exposure"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:1",
+      "name": "AEB deceleration request (CAN ID 0x120)",
+      "requirements": [
+        {
+          "function_id": "FUNC-03",
+          "source_candidate_id": "FUNC-03:1",
+          "security_property": "integrity",
+          "rationale": "If the requested deceleration value is tampered in transit, the EBCM actuates the hydraulic brakes with the wrong demand, causing an unintended hard stop or insufficient braking during an emergency.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/protocol"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:2",
+      "name": "Central Gateway ECU (COMP-CGW)",
+      "requirements": [
+        {
+          "function_id": "FUNC-03",
+          "source_candidate_id": "FUNC-03:2",
+          "security_property": "integrity",
+          "rationale": "If the gateway is compromised, it can inject, alter, or drop the AEB deceleration requests it relays from CONN-05 to CONN-04, causing the brakes to actuate without a valid ADAS request or not at all.",
+          "evidence": [
+            {
+              "element_id": "COMP-CGW",
+              "pointer": "/components/3/forwarding_rules/1"
+            },
+            {
+              "element_id": "FUNC-03",
+              "pointer": "/item_definition/functions/2/description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:3",
+      "name": "Electronic Brake Control Module (COMP-EBCM)",
+      "requirements": [
+        {
+          "function_id": "FUNC-03",
+          "source_candidate_id": "FUNC-03:3",
+          "security_property": "integrity",
+          "rationale": "If the ASIL-D brake controller is compromised, it can actuate the hydraulic brake valves without a valid AEB request, causing an unintended hard stop.",
+          "evidence": [
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/role"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/asil_level"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:4",
+      "name": "Chassis & Safety CAN-FD Bus (CONN-04)",
+      "requirements": [
+        {
+          "function_id": "FUNC-03",
+          "source_candidate_id": "FUNC-03:4",
+          "security_property": "authenticity",
+          "rationale": "Because the bus is unencrypted and unauthenticated (SecOC disabled), forged or replayed ID 0x120 frames from an attacker on the bus would be accepted by the EBCM as valid AEB requests.",
+          "evidence": [
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/authenticated"
+            },
+            {
+              "element_id": "CONN-04",
+              "pointer": "/connections/3/encrypted"
+            },
+            {
+              "element_id": "COMP-EBCM",
+              "pointer": "/components/4/hosted_software/0/security_configuration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-03:5",
+      "name": "ADAS deceleration request input (CONN-05)",
+      "requirements": [
+        {
+          "function_id": "FUNC-03",
+          "source_candidate_id": "FUNC-03:5",
+          "security_property": "integrity",
+          "rationale": "If the deceleration request is tampered between the ADAS controller and the gateway, the wrong brake demand is relayed to the EBCM, causing braking at the wrong intensity.",
+          "evidence": [
+            {
+              "element_id": "CONN-05",
+              "pointer": "/connections/4/source_component"
+            },
+            {
+              "element_id": "INT-ADAS-REQUEST",
+              "pointer": "/interfaces/1/endpoints"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

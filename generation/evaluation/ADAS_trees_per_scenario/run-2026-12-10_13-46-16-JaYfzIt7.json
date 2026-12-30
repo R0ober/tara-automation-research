@@ -1,0 +1,295 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1",
+      "description": "An external threat actor intercepts or otherwise obtains diagnostic and telemetry reports while the TCU (FUNC-02) uploads them to the OEM backend over the cellular link CONN-01. The reports contain collection timestamps, vehicle health logs, diagnostic trouble codes, and GPS coordinates. The consequence is disclosure of the vehicle's location history and health state to an external party; if the vehicle can be linked to a person, multiple reports reveal that person's travel patterns and the places they visit.",
+      "assumptions": [
+        "The reports are attributable to a specific vehicle and can be linked to a person, which DS-03 requires for the full privacy impact (travel patterns, places visited).",
+        "CONN-01 is specified as HTTPS/TLS 1.2 with server-only TLS authentication (no mTLS client certificate) and the item describes no additional per-report origin authentication or integrity protection, so the feasibility of in-transit interception or impersonation of the upload path is uncertain.",
+        "DS-01 (loss of gateway/brake ECU function) and DS-02 (unintended AEB braking) are not linked: they are safety damages arising from integrity/availability failures of the OTA firmware image and the AEB deceleration request, not from disclosure of telemetry report contents, so no supported connection exists from this confidentiality event to them."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/purpose"
+        },
+        {
+          "element_id": "CONN-01",
+          "pointer": "/connections/0/authenticated"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:1",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/2/damage_scenarios/0",
+          "damage_id": "DS-03",
+          "source_asset_id": "ASSET-03",
+          "rationale": "DS-03 describes exactly this consequence: disclosure of the timestamped GPS coordinates carried in the telemetry reports reveals where the vehicle was at a given time, and, when the vehicle is linked to a person, multiple disclosed reports reveal that person's travel patterns and visited places. The report contents (collection timestamp, GPS coordinates, vehicle health logs, DTCs) are the data whose confidentiality the claim protects.",
+          "description": null
+        }
+      ],
+      "asset_name": "Diagnostic and telemetry reports",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "External actor obtains TCU diagnostic/telemetry reports uploaded over CONN-01, enabling DS-03 location/travel-pattern disclosure.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Reports are attributable to a specific vehicle/person, as required by DS-03."
+            ]
+          },
+          {
+            "node_id": "OR-1",
+            "parent_node_id": "ROOT",
+            "node_type": "OR_GATE",
+            "sequence_order": 2,
+            "description": "Any one of the following paths can disclose the reports.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "AND-INTERCEPT",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 3,
+            "description": "Attacker positions on CONN-01 and bypasses server-only TLS to read the HTTPS upload.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The scenario assumes no additional per-report origin authentication or integrity protection on CONN-01, so intercepted upload contents are usable."
+            ]
+          },
+          {
+            "node_id": "LEAF-INT-1",
+            "parent_node_id": "AND-INTERCEPT",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 4,
+            "description": "Place an attacker node on the TCU-to-cloud cellular path.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker can compromise carrier infrastructure, SIM/IMSI, or another network element to position on CONN-01."
+            ]
+          },
+          {
+            "node_id": "LEAF-INT-2",
+            "parent_node_id": "AND-INTERCEPT",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Spoof the OEM cloud or defeat TLS 1.2 server validation by the TCU openssl client.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker can present a certificate trusted by the TCU or exploit a TLS 1.2/openssl 3.0.4 weakness; CONN-01 uses server-only TLS with no mTLS."
+            ]
+          },
+          {
+            "node_id": "LEAF-INT-3",
+            "parent_node_id": "AND-INTERCEPT",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "Extract timestamps, health logs, DTCs, and GPS from the decrypted upload.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The intercepted upload contains the reports in readable form; no additional per-report encryption is specified."
+            ]
+          },
+          {
+            "node_id": "AND-WIFI",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 7,
+            "description": "Use WPA2 Wi-Fi access and root SSH to read queued reports on TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Local reports are retained on TCU until acknowledged, so they can be read before or after upload."
+            ]
+          },
+          {
+            "node_id": "LEAF-WIFI-1",
+            "parent_node_id": "AND-WIFI",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Join the TCU WPA2 pre-shared-key Wi-Fi hotspot.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker obtains the WPA2 PSK or exploits a WPA2/dnsmasq 2.82 weakness; CONN-02 uses WPA2 PSK."
+            ]
+          },
+          {
+            "node_id": "LEAF-WIFI-2",
+            "parent_node_id": "AND-WIFI",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 9,
+            "description": "Use an authorized workshop SSH key to log in as root on TCU.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker obtains an authorized workshop SSH key; CONN-02 enables root SSH login with a workshop key."
+            ]
+          },
+          {
+            "node_id": "LEAF-WIFI-3",
+            "parent_node_id": "AND-WIFI",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 10,
+            "description": "Read queued diagnostic/telemetry reports from TCU persistent storage as root.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Root account can access ASSET-03 local storage; ASSET-03 lists TCU root account as local_read_access."
+            ]
+          },
+          {
+            "node_id": "AND-OBD",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 11,
+            "description": "Use the no-login UART console to gain TCU access and read local reports.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Physical access to the vehicle diagnostic connector is available."
+            ]
+          },
+          {
+            "node_id": "LEAF-OBD-1",
+            "parent_node_id": "AND-OBD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 12,
+            "description": "Physically connect to the manufacturer-specific UART console at the diagnostic connector.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has physical access to the diagnostic connector; CONN-06 requires physical connection and no login credential."
+            ]
+          },
+          {
+            "node_id": "LEAF-OBD-2",
+            "parent_node_id": "AND-OBD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 13,
+            "description": "Use the no-login serial console to obtain a root shell or equivalent privileged access.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "The UART console provides root or equivalent access; CONN-06 confirms no login credential but does not explicitly state privilege level."
+            ]
+          },
+          {
+            "node_id": "LEAF-OBD-3",
+            "parent_node_id": "AND-OBD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 14,
+            "description": "Read queued diagnostic/telemetry reports from TCU persistent storage as root.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Root account can access ASSET-03 local storage; ASSET-03 lists TCU root account as local_read_access, and CONN-06 telemetry_queue_read_access=false is interpreted as not preventing root local read."
+            ]
+          },
+          {
+            "node_id": "AND-CLOUD",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 15,
+            "description": "Access backend storage after compromising the cloud telemetry service.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Reports are stored/readable in the backend after upload; ASSET-03 lists backend_read_access for ingestion service and authorized staff."
+            ]
+          },
+          {
+            "node_id": "LEAF-CLOUD-1",
+            "parent_node_id": "AND-CLOUD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 16,
+            "description": "Exploit nginx 1.22.0, Ubuntu 22.04, or obtain backend credentials to access the telemetry ingestion service.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "A vulnerability or credential path exists in the cloud backend; COMP-CLOUD identifies nginx 1.22.0 and Ubuntu 22.04 but not a specific exploit."
+            ]
+          },
+          {
+            "node_id": "LEAF-CLOUD-2",
+            "parent_node_id": "AND-CLOUD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 17,
+            "description": "Access stored reports containing timestamps, health logs, DTCs, and GPS.",
+            "component_id": "COMP-CLOUD",
+            "entry_point": "INT-CELLULAR-WAN",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Backend storage retains reports and the compromised account/service can read them; ASSET-03 lists backend_read_access."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

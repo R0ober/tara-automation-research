@@ -1,0 +1,167 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:2",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1",
+      "description": "An attacker who gains access to the TCU (for example via the TCU root account or a local TCU interface) reads diagnostic and telemetry reports that are queued in the TCU's persistent storage before the OEM backend acknowledges receipt and the reports are removed. The consequence is disclosure of timestamped GPS coordinates, vehicle health logs, and diagnostic trouble codes to an unauthorized party, potentially revealing the vehicle owner's travel patterns and the places they visit.",
+      "assumptions": [
+        "The item does not specify how the TCU root account or local TCU interfaces are protected, so the feasibility of unauthorized local read access to the report queue is uncertain.",
+        "The reports must be linkable to a person for the full privacy impact stated in DS-03.",
+        "DS-01 and DS-02 are not linked: disclosure of report contents does not cause loss of gateway/brake ECU function or unintended automatic braking, which depend on the integrity and availability of the OTA firmware and AEB request assets rather than on confidentiality of telemetry reports."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-02",
+          "pointer": "/item_definition/functions/1/description"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/local_retention"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/local_read_access"
+        },
+        {
+          "element_id": "ASSET-03",
+          "pointer": "/assets/2/report_contents"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-02:1",
+          "function_id": "FUNC-02",
+          "security_property": "confidentiality",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/2/damage_scenarios/0",
+          "damage_id": "DS-03",
+          "source_asset_id": "ASSET-03",
+          "rationale": "Reading queued reports from TCU persistent storage discloses the same timestamped GPS coordinates and telemetry data as DS-03 describes; once the vehicle is linked to a person, the disclosed reports reveal that person's travel patterns and the places they visit.",
+          "description": null
+        }
+      ],
+      "asset_name": "Diagnostic and telemetry reports",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-02:1:scenario:2",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "Disclosure of queued TCU diagnostic and telemetry reports before backend acknowledgment.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Full privacy impact assumes the reports are linkable to a person (scenario assumption).",
+              "The item does not specify protections for the TCU root account or local TCU interfaces, so unauthorized local read access is assumption-dependent (scenario assumption)."
+            ]
+          },
+          {
+            "node_id": "OR-1",
+            "parent_node_id": "ROOT",
+            "node_type": "OR_GATE",
+            "sequence_order": 2,
+            "description": "Alternative TCU access paths: cabin Wi-Fi SSH or physical OBD2 debug console.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "AND-WIFI",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 3,
+            "description": "Wi-Fi SSH root access and report read are both required on this path.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "LEAF-WIFI-SSH",
+            "parent_node_id": "AND-WIFI",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 4,
+            "description": "Join TCU cabin Wi-Fi and SSH to root using an authorized workshop SSH key (CONN-02).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Assumes attacker is within Wi-Fi range and possesses the WPA2 PSK and an authorized workshop SSH key; the item does not specify PSK strength or key management."
+            ]
+          },
+          {
+            "node_id": "LEAF-WIFI-READ",
+            "parent_node_id": "AND-WIFI",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Use TCU root access to read queued reports before backend acknowledgment removes them (ASSET-03 local_read_access, local_retention).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-WIFI-AP",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Assumes at least one report is pending and the root account can read the persistent storage location; the item confirms root local read access but not filesystem protections."
+            ]
+          },
+          {
+            "node_id": "AND-OBD2",
+            "parent_node_id": "OR-1",
+            "node_type": "AND_GATE",
+            "sequence_order": 6,
+            "description": "Physical OBD2 debug access and report read are both required on this path.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "LEAF-OBD2-CONSOLE",
+            "parent_node_id": "AND-OBD2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 7,
+            "description": "Physically connect to the TCU UART serial console at the diagnostic connector without a login credential (CONN-06).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Assumes attacker has physical access to the diagnostic connector and can reach the TCU UART console; the item requires physical connection and states no login credential."
+            ]
+          },
+          {
+            "node_id": "LEAF-OBD2-READ",
+            "parent_node_id": "AND-OBD2",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Use TCU local/root access to read queued reports before backend acknowledgment removes them (ASSET-03 local_read_access, local_retention).",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Assumes the no-credential serial console provides root or equivalent access to the report queue; CONN-06 telemetry_queue_read_access is false, so the connection itself does not confirm queue read access.",
+              "Assumes at least one report is pending in the queue."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

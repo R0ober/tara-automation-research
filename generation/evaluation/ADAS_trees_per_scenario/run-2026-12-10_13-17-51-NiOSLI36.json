@@ -1,0 +1,262 @@
+{
+  "item_id": "AUTO-OTA-ADAS-01",
+  "threat_scenarios": [
+    {
+      "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:1",
+      "asset_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1",
+      "description": "The OTA firmware image is modified in transit or at rest between the TCU and the target ECU. The TCU downloads the image from the OEM cloud and forwards it to the CGW over the unencrypted, unauthenticated in-vehicle Ethernet link (CONN-03); for an EBCM update the CGW forwards the image over the unauthenticated CAN-FD bus (CONN-04). Because the TCU's OTA agent does not verify the firmware signature, a modified image is accepted and forwarded to the target. If the modified image is programmed and activated on the CGW or EBCM, the gateway or brake-control function is compromised or lost: emergency braking may become unavailable when needed and the vehicle may become unusable, and a modified brake-controller image could also cause unintended automatic braking.",
+      "assumptions": [
+        "Both the CGW and EBCM require a trusted firmware signature at activation and reject the candidate image on check failure (COMP-CGW /components/3/firmware_activation/trusted_firmware_signature_required; COMP-EBCM /components/4/firmware_activation/trusted_firmware_signature_required). The damage outcome therefore assumes the attacker can bypass, forge, or otherwise defeat that check (e.g., signing-key compromise) or that the check does not effectively cover the delivered image; a merely corrupted image with an invalid signature would be rejected at activation.",
+        "The CGW gates programming on a fixed credential held by the TCU OTA agent (COMP-CGW /components/3/firmware_programming/authorization_rule), and the TCU agent uses a hardcoded UDS seed/key (COMP-TCU /components/2/hosted_software/3/security_configuration/hardcoded_uds_seed_key); the EBCM requires no credential check for programming (COMP-EBCM /components/4/firmware_programming/credential_check_required).",
+        "DS-03 (GPS/telemetry privacy) is not linked: the OTA image integrity claim does not affect the confidentiality of telemetry logs."
+      ],
+      "evidence": [
+        {
+          "element_id": "FUNC-01",
+          "pointer": "/item_definition/functions/0/description"
+        },
+        {
+          "element_id": "COMP-TCU",
+          "pointer": "/components/2/hosted_software/3/security_configuration/verify_firmware_signature"
+        },
+        {
+          "element_id": "CONN-03",
+          "pointer": "/connections/2/encrypted"
+        },
+        {
+          "element_id": "CONN-04",
+          "pointer": "/connections/3/authenticated"
+        },
+        {
+          "element_id": "COMP-CGW",
+          "pointer": "/components/3/firmware_programming/authorization_rule"
+        },
+        {
+          "element_id": "COMP-EBCM",
+          "pointer": "/components/4/firmware_programming/credential_check_required"
+        }
+      ],
+      "requirements": [
+        {
+          "source_candidate_id": "FUNC-01:1",
+          "function_id": "FUNC-01",
+          "security_property": "integrity",
+          "rationale": null,
+          "evidence": []
+        }
+      ],
+      "damage_links": [
+        {
+          "pointer": "/assets/0/damage_scenarios/0",
+          "damage_id": "DS-01",
+          "source_asset_id": "ASSET-01",
+          "rationale": "A tampered image installed on the CGW or EBCM can cause loss of gateway or brake ECU function, preventing emergency braking when needed and rendering the vehicle unusable, which is the harm described in DS-01.",
+          "description": null
+        },
+        {
+          "pointer": "/assets/1/damage_scenarios/0",
+          "damage_id": "DS-02",
+          "source_asset_id": "ASSET-02",
+          "rationale": "A tampered EBCM image can alter brake-control behavior, causing unintended automatic braking at highway speed or loss of AEB availability, which is the harm described in DS-02.",
+          "description": null
+        }
+      ],
+      "asset_name": "OTA firmware image (update payload)",
+      "tree_status": "completed",
+      "tree_error": null,
+      "attack_tree": {
+        "threat_id": "AUTO-OTA-ADAS-01:asset:FUNC-01:1:scenario:1",
+        "nodes": [
+          {
+            "node_id": "ROOT",
+            "parent_node_id": null,
+            "node_type": "ROOT",
+            "sequence_order": 1,
+            "description": "A modified OTA firmware image is programmed and activated on the CGW or EBCM, causing loss of gateway/brake function or unintended braking.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "An OTA update for the CGW or EBCM is in progress so the image is available for modification."
+            ]
+          },
+          {
+            "node_id": "G-OR-TARGET",
+            "parent_node_id": "ROOT",
+            "node_type": "OR_GATE",
+            "sequence_order": 2,
+            "description": "Compromise either the CGW firmware or the EBCM firmware; either target is sufficient to realize the threat.",
+            "component_id": null,
+            "entry_point": null,
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-AND-CGW",
+            "parent_node_id": "G-OR-TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 3,
+            "description": "Install a modified image on the CGW. All listed CGW-path steps are required.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-CGW-MOD",
+            "parent_node_id": "G-AND-CGW",
+            "node_type": "OR_GATE",
+            "sequence_order": 4,
+            "description": "Modify the CGW image before CGW programming. Either in-transit or at-rest modification is sufficient.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-CGW-MOD-TRANSIT",
+            "parent_node_id": "G-OR-CGW-MOD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 5,
+            "description": "Modify the CGW OTA image in transit on the plaintext DoIP link CONN-03 between TCU and CGW.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has access to or can inject into CONN-03, for example via compromised TCU/CGW or a physical tap."
+            ]
+          },
+          {
+            "node_id": "L-CGW-MOD-REST",
+            "parent_node_id": "G-OR-CGW-MOD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 6,
+            "description": "Modify the CGW image at rest on the TCU in /tmp/ota_update.bin before the OTA agent forwards it to CGW.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has physical access to the TCU diagnostic connector and the serial console provides OS/root access sufficient to modify /tmp/ota_update.bin."
+            ]
+          },
+          {
+            "node_id": "L-CGW-PROG",
+            "parent_node_id": "G-AND-CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 7,
+            "description": "Authorize CGW programming using the fixed programming credential or the TCU OTA agent's hardcoded UDS seed/key.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker obtains the fixed CGW programming credential or the hardcoded UDS seed/key from the TCU OTA agent."
+            ]
+          },
+          {
+            "node_id": "L-CGW-ACT",
+            "parent_node_id": "G-AND-CGW",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 8,
+            "description": "Activate the modified CGW image despite the trusted firmware signature requirement.",
+            "component_id": "COMP-CGW",
+            "entry_point": "INT-ETH-INTERNAL",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker bypasses, forges, or otherwise defeats the CGW trusted firmware signature check, for example via signing-key compromise.",
+              "The modified image remains a complete image and matches the required CGW target identity."
+            ]
+          },
+          {
+            "node_id": "G-AND-EBCM",
+            "parent_node_id": "G-OR-TARGET",
+            "node_type": "AND_GATE",
+            "sequence_order": 9,
+            "description": "Install a modified image on the EBCM. All listed EBCM-path steps are required.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "G-OR-EBCM-MOD",
+            "parent_node_id": "G-AND-EBCM",
+            "node_type": "OR_GATE",
+            "sequence_order": 10,
+            "description": "Modify the EBCM image before EBCM programming. Either in-transit or at-rest modification is sufficient.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": []
+          },
+          {
+            "node_id": "L-EBCM-MOD-TRANSIT",
+            "parent_node_id": "G-OR-EBCM-MOD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 11,
+            "description": "Modify the EBCM OTA image in transit on the unauthenticated CAN-FD/UDS link CONN-04 between CGW and EBCM.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has access to or can inject into CONN-04, for example via compromised CGW/EBCM or a physical CAN tap."
+            ]
+          },
+          {
+            "node_id": "L-EBCM-MOD-REST",
+            "parent_node_id": "G-OR-EBCM-MOD",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 12,
+            "description": "Modify the EBCM image at rest on the TCU in /tmp/ota_update.bin; TCU forwards it to CGW and CGW forwards it to EBCM over CONN-04.",
+            "component_id": "COMP-TCU",
+            "entry_point": "INT-OBD2-DEBUG",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker has physical access to the TCU diagnostic connector and the serial console provides OS/root access sufficient to modify /tmp/ota_update.bin."
+            ]
+          },
+          {
+            "node_id": "L-EBCM-PROG",
+            "parent_node_id": "G-AND-EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 13,
+            "description": "Program the EBCM via UDS flash over CONN-04 without a credential check.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker can reach EBCM UDS on CONN-04, either directly or via CGW forwarding."
+            ]
+          },
+          {
+            "node_id": "L-EBCM-ACT",
+            "parent_node_id": "G-AND-EBCM",
+            "node_type": "LEAF_EXPLOIT",
+            "sequence_order": 14,
+            "description": "Activate the modified EBCM image despite the trusted firmware signature requirement.",
+            "component_id": "COMP-EBCM",
+            "entry_point": "INT-CAN-SAFETY",
+            "evidence": null,
+            "feasibility": null,
+            "assumptions": [
+              "Attacker bypasses, forges, or otherwise defeats the EBCM trusted firmware signature check, for example via signing-key compromise.",
+              "The modified image remains a complete image and matches the required EBCM target identity."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
