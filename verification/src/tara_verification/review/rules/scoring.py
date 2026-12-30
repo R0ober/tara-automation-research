@@ -7,7 +7,8 @@ one wrong value gives a small set of findings near it.
 
 A null score, band, impact or risk means "not assessed" and is never
 reported (B6, and unscored attack trees). Only OR gates are checked: the
-methodology describes the AND rule only in words, and no TARA has an AND gate.
+methodology describes the AND rule only in words, and no nested tree has an AND
+gate. flat_tree.py checks the gates of a flat tree, which has ratings only.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ from collections.abc import Iterator
 from ...contract import Evidence, Finding
 from .case import Case
 from .finding import finding, quote
-from .shapes import (as_dict, as_id, as_list, is_int as _is_int, node_location,
-                     nodes_with_path, same, scenarios)
+from .shapes import (as_dict, as_id, as_list, is_flat_tree, is_int as _is_int,
+                     node_location, nodes_with_path, same, scenarios)
 
 DIMENSIONS = ("Safety", "Financial", "Operational", "Privacy")
 OVERALL = "overall_impact_rating"
@@ -117,7 +118,7 @@ def check_aggregation(case: Case) -> Iterator[Finding]:
     m = Methodology(case.tara)
     for ts, node, path in _tree_nodes(case.tara):
         children = as_list(node.get("children"))
-        if not children or node.get("gate") != "OR":
+        if not children or node.get("gate") != "OR" or is_flat_tree(node):
             continue
         child_scores = [_node_score(c) for c in children]
         if any(x is not None and not _is_int(x) for x in child_scores):
@@ -209,7 +210,8 @@ def check_risk_determination(case: Case) -> Iterator[Finding]:
 
 def check_impacts(case: Case) -> Iterator[Finding]:
     """The overall impact is the highest of the four, and each impact matches the
-    expected_sfop_impact of the damage scenario in the item definition (C6)."""
+    expected_sfop_impact of the damage scenario in the item definition (C6). With
+    several linked damage scenarios, it matches the highest of their impacts."""
     m = Methodology(case.tara)
     expected_by_damage = _expected_impacts(case.item)
     for ts, s in scenarios(case.tara):
@@ -226,19 +228,20 @@ def check_impacts(case: Case) -> Iterator[Finding]:
                           [quote("tara", ts, field, ratings.get(OVERALL)),
                            quote("tara", ts, f"{IMPACT}.{dimension}.rating",
                                  stated[dimension])])
-        damage_id = damage.get("damage_id")
-        expected = expected_by_damage.get(damage_id) if as_id(damage_id) else None
-        for d in DIMENSIONS if isinstance(expected, dict) else ():
-            if stated[d] is not None and expected.get(d) is not None \
-                    and not same(stated[d], expected[d]):
+        ids = _damage_ids(damage)
+        for d in DIMENSIONS:
+            damage_id, expected = _expected_impact(m, expected_by_damage, ids, d, stated[d])
+            if stated[d] is not None and expected is not None \
+                    and not same(stated[d], expected):
                 field = f"{IMPACT}.{d}.rating"
+                highest = f", the highest of {', '.join(ids)}" if len(ids) > 1 else ""
                 yield finding(
                     "contradiction", ts, ts, field,
-                    f"The item definition expects {d} impact {expected[d]} for {damage_id}, "
-                    f"but the TARA rates it {stated[d]}.",
+                    f"The item definition expects {d} impact {expected} for {damage_id}"
+                    f"{highest}, but the TARA rates it {stated[d]}.",
                     [quote("tara", ts, field, stated[d]),
                      quote("item_definition", damage_id, f"expected_sfop_impact.{d}",
-                           expected[d])])
+                           expected)])
 
 
 CHECKS = [check_node_scores, check_aggregation, check_risk_determination, check_impacts]
@@ -321,6 +324,32 @@ def _expected_impacts(item: dict) -> dict:
             if as_id(d.get("damage_id")):
                 out.setdefault(d["damage_id"], d.get("expected_sfop_impact"))
     return out
+
+
+def _damage_ids(damage: dict) -> list[str]:
+    """The linked damage scenarios of a scenario, or its only damage_id."""
+    linked = [i for i in map(as_id, as_list(damage.get("linked_damage_ids"))) if i]
+    return list(dict.fromkeys(linked)) or [i for i in [as_id(damage.get("damage_id"))] if i]
+
+
+def _expected_impact(m: Methodology, expected_by_damage: dict, ids: list[str],
+                     dimension: str, stated: object) -> tuple[str | None, object]:
+    """(damage ID, impact) with the highest expected impact of the damage scenarios.
+
+    If the impact of one of several is unknown, the highest known one is only a
+    lower bound: (None, None) unless the stated impact is below it."""
+    found = [(i, as_dict(expected_by_damage.get(i)).get(dimension)) for i in ids]
+    if len(found) == 1:
+        return found[0]
+    known = [(i, v) for i, v in found if isinstance(v, str) and v in m.levels]
+    if not known:
+        return None, None
+    top = max(known, key=lambda x: m.levels.index(x[1]))
+    if len(known) < len(found) and not (
+            isinstance(stated, str) and stated in m.levels
+            and m.levels.index(stated) < m.levels.index(top[1])):
+        return None, None
+    return top
 
 
 def _tree_nodes(tara: dict) -> Iterator[tuple[str, dict, str]]:
