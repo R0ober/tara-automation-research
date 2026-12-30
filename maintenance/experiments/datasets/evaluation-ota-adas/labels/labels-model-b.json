@@ -1,0 +1,422 @@
+{
+  "labels": [
+    {
+      "case_id": "EV-001",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "dnsmasq 2.82 on COMP-TCU falls inside the '< 2.93' affected range for this DNSSEC/query-logging heap overflow and no threat scenario or attack path covers it, so the TARA needs review to assess coverage and impact."
+    },
+    {
+      "case_id": "EV-002",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The affected OpenSSL range 4.0.0 to <4.0.3 excludes the installed OpenSSL 3.0.4 on COMP-TCU, so no TARA revision is needed."
+    },
+    {
+      "case_id": "EV-003",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The criterion matches dnsmasq 2.9 exactly while COMP-TCU runs dnsmasq 2.82, so the installed version is outside the affected version."
+    },
+    {
+      "case_id": "EV-004",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The wpa_supplicant criteria cover at most versions 2.4 and 2.5 to 2.7 while COMP-TCU runs wpa_supplicant 2.9, so the installed version is outside every affected range."
+    },
+    {
+      "case_id": "EV-005",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "dnsmasq 2.82 on COMP-TCU falls inside the '< 2.93' affected range for this find_soa out-of-bounds read and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-006",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "OpenSSL 3.0.4 on COMP-TCU falls inside the 3.0.0 to <3.0.23 affected range for this DTLS retransmission flaw and no threat scenario or attack path covers it, so the TARA needs review to determine whether the DTLS code path and its impact are addressed."
+    },
+    {
+      "case_id": "EV-007",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "COMP-CLOUD's nginx version moves from 1.22.0 to 1.24.0, but no TARA element states or depends on the nginx version (AT-OTA-03-B1 concerns an authorized support reader), so no revision is required."
+    },
+    {
+      "case_id": "EV-008",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-03",
+        "AT-OTA-03-B1"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "nginx 1.22.0 on COMP-CLOUD falls inside the 1.9.5 to 1.25.2 affected range for the HTTP/2 rapid-reset denial of service and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-009",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "nginx 1.22.0 on COMP-CLOUD is outside the '< 1.21.0' affected range for the ALPACA protocol-confusion issue, so no TARA revision is needed."
+    },
+    {
+      "case_id": "EV-010",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unchanged",
+      "confidence": "high",
+      "note": "The COMP-TCU change records the identical state 'unchanged' before and after, so no security-relevant difference exists and the TARA is unaffected."
+    },
+    {
+      "case_id": "EV-011",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 on COMP-TCU is outside the 3.0.0 to <3.0.2 affected range (and the 1.0.2/1.1.0 ranges) for the BN_mod_sqrt infinite loop, so no revision is needed."
+    },
+    {
+      "case_id": "EV-012",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unchanged",
+      "confidence": "high",
+      "note": "The COMP-TCU change records the identical state 'unchanged' before and after, so no security-relevant difference exists and the TARA is unaffected."
+    },
+    {
+      "case_id": "EV-013",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Enabling VLAN isolation on COMP-CGW strengthens a control that no TARA element mentions or depends on (the TARA has no VLAN-isolation statement), so no revision is required."
+    },
+    {
+      "case_id": "EV-014",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 on COMP-TCU is outside the 3.4.0, 3.5.0, 3.6.0 and 4.0.0 affected ranges for the QUIC connection-ID issue, so no revision is needed."
+    },
+    {
+      "case_id": "EV-015",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-02",
+        "AT-OTA-02-B1",
+        "AT-OTA-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "FreeRTOS 10.4.1 on COMP-EBCM falls inside the 10.2.0 to <11.3.1 affected range for this secure-context use-after-free and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-016",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 on COMP-TCU sits exactly at the excluded upper bound '< 3.0.4' for the c_rehash command injection, so the installed version is outside the affected range."
+    },
+    {
+      "case_id": "EV-017",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Setting ota_agent_daemon verify_firmware_signature to true contradicts AT-OTA-01-B1's statement that the TCU OTA agent forwards a staged image without verifying its signature, so TS-OTA-01 and the COMP-TCU-targeted attack-tree nodes need review."
+    },
+    {
+      "case_id": "EV-018",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 on COMP-TCU is outside the 3.0.0 to <3.0.3 affected range for the c_rehash command injection, so no revision is needed."
+    },
+    {
+      "case_id": "EV-019",
+      "decision": "undecidable",
+      "affected_tara_elements": [],
+      "reason_class": "unknown_applicability",
+      "confidence": "high",
+      "note": "The only vulnerable criterion is wpa_supplicant with the non-comparable version marker '-', so applicability to the installed wpa_supplicant 2.9 on COMP-TCU cannot be established."
+    },
+    {
+      "case_id": "EV-020",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unknown",
+      "confidence": "high",
+      "note": "COMP-CASE-020 is not present in the item definition (its state changes absent to present), so it is outside the TARA scope and no revision is required."
+    },
+    {
+      "case_id": "EV-021",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "nginx 1.22.0 on COMP-CLOUD is outside the 0.6.18 to <1.20.1 affected range for the resolver memory-overwrite issue, so no revision is needed."
+    },
+    {
+      "case_id": "EV-022",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 and nginx 1.22.0 are outside the affected '<0.9.8k'/1.0 OpenSSL and 0.1.0 to 0.8.22 nginx ranges for the TLS renegotiation issue, so no revision is needed."
+    },
+    {
+      "case_id": "EV-023",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "wpa_supplicant 2.9 on COMP-TCU is outside the '< 2.8' affected range for the EAP-pwd reassembly issue, so no revision is needed."
+    },
+    {
+      "case_id": "EV-024",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-02",
+        "AT-OTA-02-B1",
+        "AT-OTA-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "FreeRTOS 10.4.1 on COMP-EBCM falls inside the 7.4.0 to <11.3.1 affected range for the queue-set type-validation issue and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-025",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Setting ota_agent_daemon runs_as_root to false contradicts AT-OTA-01-B1's technical detail that the agent runs as root, so the stated attack-path assumption and its TARA elements need review."
+    },
+    {
+      "case_id": "EV-026",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The criterion matches dnsmasq 2.86 exactly while COMP-TCU runs dnsmasq 2.82, so the installed version is outside the affected version."
+    },
+    {
+      "case_id": "EV-027",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "OpenSSL 3.0.4 on COMP-TCU falls inside the 3.0.0 to <3.0.23 affected range for the SM2 timing side channel and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-028",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "The criterion matches dnsmasq 2.86 exactly while COMP-TCU runs dnsmasq 2.82, so the installed version is outside the affected version."
+    },
+    {
+      "case_id": "EV-029",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "AT-OTA-01-B1"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "medium",
+      "note": "Requiring UDS 0x27 security access for routing on COMP-CGW contradicts AT-OTA-01-B1's statement that the gateway forwards supported brake diagnostics without checking client authority, so that attack path needs review."
+    },
+    {
+      "case_id": "EV-030",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-02",
+        "AT-OTA-01-B1",
+        "AT-OTA-02-B1",
+        "AT-OTA-02-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "medium",
+      "note": "Locking UDS flash programming on COMP-EBCM contradicts AT-OTA-01-B1's statement that the brake ECU permits programming without a credential, so the affected EBCM elements and TS-OTA-01 need review."
+    },
+    {
+      "case_id": "EV-031",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "OpenSSL 3.0.4 and nginx 1.22.0 are outside the '<0.9.8q'/1.0.0c OpenSSL and '<0.9.2' nginx affected ranges for the cipher-suite downgrade issue, so no revision is needed."
+    },
+    {
+      "case_id": "EV-032",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "existing_reference",
+      "confidence": "high",
+      "note": "The report confirms CVE-2020-25681 affects dnsmasq 2.82 (< 2.83) on COMP-TCU and can cause a heap overflow with possible code execution, contradicting AT-OTA-03-B2's assumption that cabin Wi-Fi membership does not grant report access and that the baseline establishes no unauthorized reader."
+    },
+    {
+      "case_id": "EV-033",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "version_excluded",
+      "confidence": "high",
+      "note": "nginx 1.22.0 on COMP-CLOUD is outside the '< 1.13.6' affected range for the autoindex buffer overflow, so no revision is needed."
+    },
+    {
+      "case_id": "EV-034",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "wpa_supplicant 2.9 on COMP-TCU falls inside the '< 2.10' affected range for the EAP-pwd side-channel issue and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-035",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-02",
+        "AT-OTA-02-B1",
+        "AT-OTA-02-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "high",
+      "note": "FreeRTOS 10.4.1 on COMP-EBCM falls inside the 10.2.0 to <11.3.1 affected range for the secure-context allocation issue and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-036",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "Upgrading COMP-TCU from version 2.82 to 2.83 makes AT-OTA-03-B2's reference to 'CVE-2020-25681 on dnsmasq 2.82' outdated because that CVE affects dnsmasq before 2.83, so the reference needs review."
+    },
+    {
+      "case_id": "EV-037",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-01",
+        "TS-OTA-03",
+        "AT-OTA-01-B1",
+        "AT-OTA-03-B2"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "wpa_supplicant 2.9 on COMP-TCU falls inside the 'through 2.10' affected range for the PEAP authentication bypass and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-038",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_unknown",
+      "confidence": "high",
+      "note": "COMP-CASE-038 is not present in the item definition (its state changes absent to present), so it is outside the TARA scope and no revision is required."
+    },
+    {
+      "case_id": "EV-039",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-03",
+        "AT-OTA-03-B1"
+      ],
+      "reason_class": "new_cve",
+      "confidence": "medium",
+      "note": "nginx 1.22.0 on COMP-CLOUD falls inside the 1.11.4 to <1.26.3 affected range for the session-resumption client-certificate bypass and no threat scenario or attack path covers it, so the TARA needs review."
+    },
+    {
+      "case_id": "EV-040",
+      "decision": "review_required",
+      "affected_tara_elements": [
+        "TS-OTA-02",
+        "AT-OTA-02-B1",
+        "AT-OTA-02-B2"
+      ],
+      "reason_class": "component_security_change",
+      "confidence": "high",
+      "note": "Enabling SecOC MAC verification on COMP-EBCM contradicts AT-OTA-02-B1's statement that the brake ECU checks request format and range but has command MAC verification disabled, so that attack path needs review."
+    },
+    {
+      "case_id": "EV-041",
+      "decision": "no_review",
+      "affected_tara_elements": [],
+      "reason_class": "component_version_change",
+      "confidence": "high",
+      "note": "Changing COMP-TCU's kernel version from 5.15.32 to 5.15.33 is not referenced by any TARA element and no statement or assumption depends on the kernel version, so no revision is required."
+    }
+  ],
+  "annotation": {
+    "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+    "model_id": null,
+    "temperature": null,
+    "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+    "prompt_file": "annotation-prompt.txt",
+    "annotated_at": "2026-12-23",
+    "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+  }
+}

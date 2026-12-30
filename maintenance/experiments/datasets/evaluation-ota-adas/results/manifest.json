@@ -1,0 +1,203 @@
+{
+  "path_base": "dataset",
+  "tool_commit": "2f8c4a032d734503e8248dcea33063e05b141038",
+  "working_tree_dirty": false,
+  "run_at_utc": "2026-12-23T14:52:47.123151Z",
+  "config_path": "../../../config/maintenance.example.json",
+  "dataset": ".",
+  "annotation_mode": "dual",
+  "sealed_at": "2026-12-23T13:49:41.871814Z",
+  "sealed_by": "second-TARA set C dual subagent annotation",
+  "seal_guarantee": "Sealed labels and reference predate this run's reports only; no historical experiment sealing is claimed.",
+  "historical_experiment_seal_claimed": false,
+  "model_annotation_metadata": {
+    "a": {
+      "role": "a",
+      "path": "labels/labels-model-a.json",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "temperature"
+      ]
+    },
+    "b": {
+      "role": "b",
+      "path": "labels/labels-model-b.json",
+      "annotation": {
+        "annotator": "independent language-model subagent (Claude Code general-purpose agent), two separate blind sessions",
+        "model_id": null,
+        "temperature": null,
+        "prompt_sha256": "188176aeaf06d9db08329955671f79f14f6aa45773ce411d35b10ef9a65631f3",
+        "prompt_file": "annotation-prompt.txt",
+        "annotated_at": "2026-12-23",
+        "model_metadata_note": "Model identifier and temperature were not exposed to the dataset author; they are recorded as missing rather than invented."
+      },
+      "model": null,
+      "metadata_complete": false,
+      "missing_metadata": [
+        "model_id",
+        "temperature"
+      ]
+    }
+  },
+  "metadata_complete": false,
+  "metadata_status": "missing_historical_metadata",
+  "inputs": {
+    "config": {
+      "path": "../../../config/maintenance.example.json",
+      "sha256": "bd20c2a39b5d4ff7f4a794ac3c9b7890842c5d42ac70f2a833da3818ff29cc9e"
+    },
+    "changes": {
+      "path": "changes.json",
+      "sha256": "06b71f6907036f58a42883741f56d048cec869fbf2cb16e8ef175864a82635a2"
+    },
+    "reference": {
+      "path": "labels/reference.json",
+      "sha256": "d70cfe89f4a6cc45ddc5a0a73551e27ea98ab26c85222c2c9a8144f5e2eb00e2"
+    },
+    "mapping": {
+      "path": "annotation-mapping.json",
+      "sha256": "90ac0c6925f32ada36bece5e106b6f2c3b363ca51d0dba3202ee2a9cb0b2541f"
+    },
+    "seal": {
+      "path": "labels/seal.json",
+      "sha256": "ace9a100180e8aebf519a41606bee20748bff5b169d6d51376d5271fbac5392e"
+    },
+    "labels_a": {
+      "path": "labels/labels-model-a.json",
+      "sha256": "7b6a6c27dcef4c49af639b0c73f5ec3d9c7be09d966c461e4f8634e76e627ed5"
+    },
+    "labels_b": {
+      "path": "labels/labels-model-b.json",
+      "sha256": "bd6e4859cf65835de2369173f3653f559ba92fad009c7db380b3f979b3864433"
+    },
+    "tara": {
+      "path": "../../../../shared/reference-tara/ota-adas/reference-tara.json",
+      "sha256": "54502bdf5897da6cef6bbc8b873630d84b3739cd83f1be68d6b280c8fcdbd2db"
+    },
+    "architecture": {
+      "path": "../../../../shared/architecture/ota-adas/item-definition.json",
+      "sha256": "07ea8be242c1acf5dc1c5ac92d3f71c0627ff6b7333893ef4bb25352bc7039f6"
+    },
+    "dataset_manifest": {
+      "path": "manifest.json",
+      "sha256": "45e6de51c177b8bb975ff879bb5620533ee9c25361526266e23f54c199bf4656"
+    }
+  },
+  "determinism": {
+    "byte_identical": true,
+    "report_sha256": "f0890ce64741034ed1c36f4d5ed12e8cad2c4a3f962214d914148444dcfac40a",
+    "report_second_sha256": "f0890ce64741034ed1c36f4d5ed12e8cad2c4a3f962214d914148444dcfac40a"
+  },
+  "source_hashes": [
+    {
+      "path": "src/tara_maintenance/__init__.py",
+      "sha256": "7af90b7c643cbf39163b90e28f5d4aaabd2d32537cb893d74f570622e04f0348"
+    },
+    {
+      "path": "src/tara_maintenance/__main__.py",
+      "sha256": "581868c1a1ef93dac66d6e21b530645708af65bba6c7c351e1138124d3e749fc"
+    },
+    {
+      "path": "src/tara_maintenance/baseline.py",
+      "sha256": "4d327bfb753d4493fe03f3a44867c6a3f16954dc95f7b3ea5578c69a336f9886"
+    },
+    {
+      "path": "src/tara_maintenance/cli.py",
+      "sha256": "2c7e917409b7f37e37c9835b03458822c4724f08b728db4da567b58b55a963f8"
+    },
+    {
+      "path": "src/tara_maintenance/config.py",
+      "sha256": "2a59cd9638843926fdb622f6773c1c435c778aa2e2d5a941114fe73a8fca397a"
+    },
+    {
+      "path": "src/tara_maintenance/configuration.py",
+      "sha256": "dc1bfce8afed252bfa46a45c35e7073c20a47aa744e87375abebaa08cde7acac"
+    },
+    {
+      "path": "src/tara_maintenance/cpe.py",
+      "sha256": "eff8c89260decc9e9bd2b8dca006ebd72a014edb326a21c2f495b53524d3ee18"
+    },
+    {
+      "path": "src/tara_maintenance/enrichment.py",
+      "sha256": "a555971853d07abe7335af92d3f1121e1bcfad04661d3884c33839142ab117cd"
+    },
+    {
+      "path": "src/tara_maintenance/evaluate.py",
+      "sha256": "5d0fe489f323e249e0302dfc24ffddc1f651c948604cb84b38ca502d555d5068"
+    },
+    {
+      "path": "src/tara_maintenance/nvd.py",
+      "sha256": "9b28d5a95889668fa73fafddd3f8048be36ebc10ec7e9dbe78735e3edfe33329"
+    },
+    {
+      "path": "src/tara_maintenance/nvd_update.py",
+      "sha256": "b5d4006a9d1670f6dfdcad0bfd1f78616c90e81f83132adf11fd7ecf6b418f79"
+    },
+    {
+      "path": "src/tara_maintenance/relationships.py",
+      "sha256": "6a1bfcd664985540b527663d4d0a959aff848e198b92d5972e49f75187258c79"
+    },
+    {
+      "path": "src/tara_maintenance/review.py",
+      "sha256": "cd1d85c4fc7c9e26c62aeb9bd6663514ecfca9b7861317c2aaab30c19bc41964"
+    },
+    {
+      "path": "experiments/evaluation/annotation_sheet.py",
+      "sha256": "8c7fdbae55bec5020680e715525fd65528d3b33a5125b45d9801d0b19a59855a"
+    },
+    {
+      "path": "experiments/evaluation/build_annotation_pack.py",
+      "sha256": "fb2cff9f9e679081683ad1e87ebb4543508b73002b88968de23564d3074ed906"
+    },
+    {
+      "path": "experiments/evaluation/build_evaluation_set.py",
+      "sha256": "aedbb699cc53e3bd52eba3961ce4e200bebe2a864f18a3778b84657826e64480"
+    },
+    {
+      "path": "experiments/evaluation/run_evaluation.py",
+      "sha256": "47d23005cea6b8daa1ea89919287cecd3303c4ee28da003b18d87ac1247efe43"
+    },
+    {
+      "path": "experiments/evaluation/score.py",
+      "sha256": "b0f1e53742b98221698ff6255c0360fe5237e6200f2ffe54be476888b52a29a7"
+    }
+  ],
+  "source_hash_basis": "Working-tree source files; authoritative alongside tool_commit",
+  "outputs": {
+    "report.json": {
+      "path": "report.json",
+      "sha256": "f0890ce64741034ed1c36f4d5ed12e8cad2c4a3f962214d914148444dcfac40a"
+    },
+    "report-second.json": {
+      "path": "report-second.json",
+      "sha256": "f0890ce64741034ed1c36f4d5ed12e8cad2c4a3f962214d914148444dcfac40a"
+    },
+    "metrics.json": {
+      "path": "metrics.json",
+      "sha256": "1a2c86315e8f6e9b4d4fffa568ab5b029cdfa961cd1d2bc10a892e1b3b5e0312"
+    },
+    "per-case.md": {
+      "path": "per-case.md",
+      "sha256": "6162ec1eedf06a3883669d0942405fd48317021cc33aea83c14652c57191331e"
+    },
+    "agreement.json": {
+      "path": "agreement.json",
+      "sha256": "b98b03d3d137304763148354b3a87d428372047beb8c2a1e45df7174007c8463"
+    },
+    "evidence-review.json": {
+      "path": "evidence-review.json",
+      "sha256": "69315c9d74c0bce838cab843b161ef414b041a9de362f2520defed4b2c72cecd"
+    }
+  }
+}

@@ -331,3 +331,46 @@ safety coverage without changing the eight-record expected labels.
   design `authoritative_parts`.
 - Set A has only two S4 cases; Set B has no S2/S6 cases and only seven S1
   cases. The protocol target ranges are not fully covered.
+
+## Iteration 12: second-TARA evaluation (ota-adas)
+
+### Delivered
+
+- Generalized `build_evaluation_set.py` with an `ota-adas` profile: CVE
+  identifiers referenced by the TARA are derived from its text, S1/S3/S4 are
+  sampled round-robin across the ota-adas inventory products, TARA-referenced
+  and applicable KEV records are forced into the set, and S5 uses ota-adas
+  component-change recipes anchored to declared item-definition values.
+- Built and froze `datasets/evaluation-ota-adas/` (41 cases: S1 10, S2 1,
+  S3 10, S4 6, S5 13, S6 1; all protocol target ranges met; S2 is
+  CVE-2020-25681, S6 is CVE-2023-44487) and its blind pack.
+- Two independent blind model annotation runs (subagents) agreed on all 41
+  decisions (kappa 1.0); two reason-class-only differences were adjudicated to
+  `component_unknown`. A pilot run using only the pack README applied a
+  different convention and was not used. The analyst prompt is recorded in
+  `annotation-prompt.txt`; model identifier and temperature are missing.
+- Sealed and scored with `run_evaluation.py`; reports are byte-identical;
+  structural evidence support 19/19. `results/manifest.json` records tool
+  commit 2f8c4a0 with `working_tree_dirty: false`.
+  `results/evidence-review.json` still has ten `pending_human_review` rows.
+
+### Observed on 2026-12-23
+
+- Overall (41 cases): recall 16/17 (0.941, Wilson 0.730-0.990), strict recall
+  16/18 (0.889), FPR 3/10 (0.300, 0.108-0.603), unresolved 14/41 (0.341).
+- Per stratum: S1 recall 1.0 (strict 0.9; EV-037 abstained); S2 0/1 miss
+  (EV-032: the existing-reference policy returns `no_review`); S3 5 `no_review`
+  and 5 abstentions; S4 1 correct `undecidable` agreement and 5 abstentions;
+  S5 recall 1.0, FPR 3/5 (EV-007, EV-013, EV-041 are component changes on facts
+  the TARA does not depend on), 2 unknown-component abstentions; S6 1/1.
+- 353 Python tests and 14 Node tests pass.
+
+### Open
+
+- Set C is a model annotation, not a human analyst annotation; the ten-case
+  semantic evidence review is pending.
+- Five S4 records have non-numeric bounds the annotators resolved as excluded;
+  the tool abstains on them and on platform-absence records from the open
+  inventory, which drives the 14/41 unresolved rate.
+- The S2 miss and the three S5 false alarms are policy questions
+  (existing-reference handling; component-change over-reporting).
